@@ -42,7 +42,7 @@ const PaymentRequestModal: React.FC<PaymentRequestModalProps> = ({
   modalIsOpen,
   closeModal,
 }) => {
-  const { currentWallet, zecPrice } = useContext(ContextApp);
+  const { currentWallet, fiat } = useContext(ContextApp);
   const [title, setTitle] = useState<string>("");
   const [amount, setAmount] = useState<string>("");
   const [memo, setMemo] = useState<string>("");
@@ -71,7 +71,7 @@ const PaymentRequestModal: React.FC<PaymentRequestModalProps> = ({
       setAmount(zecText.replace(",", "."));
       edited();
     },
-    zecPrice,
+    zecPrice: fiat.price,
     available: currencyName === "ZEC",
     frozen: !!generated,
   });
@@ -142,7 +142,7 @@ const PaymentRequestModal: React.FC<PaymentRequestModalProps> = ({
                 of the same payment. */}
             <div className={cstyles.verticalflex} style={FIELD_GAP}>
               <div style={{ marginBottom: 3 }} className={cstyles.flexspacebetween}>
-                <div className={cstyles.sublight}>Amount ({usdAmount.usdMode ? "USD" : currencyName})</div>
+                <div className={cstyles.sublight}>Amount ({usdAmount.usdMode ? fiat.currency : currencyName})</div>
                 <div className={cstyles.validationerror}>
                   {touched && !!amountError ? (
                     <span className={cstyles.red}>{amountError}</span>
@@ -151,8 +151,8 @@ const PaymentRequestModal: React.FC<PaymentRequestModalProps> = ({
                     <span>
                       ≈ {currencyName} {Utils.maxPrecisionTrimmed(amountZec)}
                     </span>
-                  ) : currencyName === "ZEC" && zecPrice > 0 ? (
-                    <span>{Utils.getZecToUsdString(zecPrice, amountZec)}</span>
+                  ) : currencyName === "ZEC" && fiat.price > 0 ? (
+                    <span>{Utils.getZecToFiatString(fiat, amountZec)}</span>
                   ) : null}
                 </div>
               </div>
@@ -171,7 +171,9 @@ const PaymentRequestModal: React.FC<PaymentRequestModalProps> = ({
                     if (e.key === "Enter") generate();
                   }}
                 />
-                {currencyName === "ZEC" && <AmountCurrencyToggle amount={usdAmount} currencyName={currencyName} />}
+                {currencyName === "ZEC" && (
+                  <AmountCurrencyToggle amount={usdAmount} currencyName={currencyName} fiatCurrency={fiat.currency} />
+                )}
               </div>
             </div>
 

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useContext } from "react";
 import dateformat from "dateformat";
 import styles from "../History.module.css";
 import cstyles from "../../common/Common.module.css";
@@ -6,6 +6,7 @@ import { ValueTransferClass, ValueTransferKindEnum, ValueTransferStatusEnum } fr
 import Utils from "../../../utils/utils";
 import { swapRowLabel } from "../../../swap";
 import ProviderIcon from "../../swap/ProviderIcon";
+import { ContextApp } from "../../../context/ContextAppState";
 
 type VtItemBlockProps = {
   index: number;
@@ -29,6 +30,8 @@ const VtItemBlock: React.FC<VtItemBlockProps> = ({
   addressBookMap,
   joinedWithPrevious,
 }) => {
+  const { fiat } = useContext(ContextApp);
+  const pastFiat: boolean = fiat.currency === "USD";
   const txDate: Date = new Date(vt.time * 1000);
   const datePart: string = dateformat(txDate, "mmm dd, yyyy");
   const timePart: string = dateformat(txDate, "hh:MM tt");
@@ -55,11 +58,13 @@ const VtItemBlock: React.FC<VtItemBlockProps> = ({
   // an empty column, it would be a wrong number.
   const isSwapRow: boolean = vt.type === ValueTransferKindEnum.swap;
   const amountUnit: string = isSwapRow ? (vt.swapAssetTicker ?? "") : currencyName;
-  const priceString: string = isSwapRow
-    ? Utils.getZecToUsdString(vt.swapUsdUnitPrice ?? 0, amount)
-    : currencyName === "ZEC"
-      ? Utils.getZecToUsdString(price, amount)
-      : "";
+  const priceString: string = !pastFiat
+    ? ""
+    : isSwapRow
+      ? Utils.getZecToUsdString(vt.swapUsdUnitPrice ?? 0, amount)
+      : currencyName === "ZEC"
+        ? Utils.getZecToUsdString(price, amount)
+        : "";
 
   //if (index === 0) {
   //  vt.status = ValueTransferStatusEnum.failed;
@@ -189,7 +194,7 @@ const VtItemBlock: React.FC<VtItemBlockProps> = ({
                 <div>Transaction Fee</div>
                 <div className={`${cstyles.small} ${cstyles.padtopsmall}`}>
                   <div>ZEC {Utils.maxPrecisionTrimmed(fees)}</div>
-                  {currencyName === "ZEC" && (
+                  {pastFiat && currencyName === "ZEC" && (
                     <div className={cstyles.sublight}>{Utils.getZecToUsdString(price, fees)}</div>
                   )}
                 </div>

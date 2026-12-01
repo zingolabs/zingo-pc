@@ -28,6 +28,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useSwapAddresses } from "../../swap/useSwapAddresses";
+import type { FiatValue } from "../../../price/fiatCurrencies";
 
 const Spacer = () => {
   return <div style={{ marginTop: "14px" }} />;
@@ -46,7 +47,7 @@ type ToAddrBoxProps = {
   // The earlier row paying this same address, if any. Allowed, but more often
   // a slip than a second payment, so it is pointed out.
   duplicateOfIndex?: number;
-  zecPrice: number;
+  fiat: FiatValue;
   /** True while the send is being confirmed: an amount typed in USD stops following the price. */
   amountFrozen?: boolean;
   updateToField: (address: string | null, amount: string | null, memo: string | null) => void;
@@ -77,7 +78,7 @@ const ToAddrBox = ({
   onExpand,
   onRemove,
   duplicateOfIndex,
-  zecPrice,
+  fiat,
   amountFrozen,
   updateToField,
   updateZnsAlias,
@@ -113,7 +114,7 @@ const ToAddrBox = ({
       setAmountLocal(Number(zecText));
       updateToField(null, zecText, null);
     },
-    zecPrice,
+    zecPrice: fiat.price,
     available: currencyName === "ZEC",
     frozen: !!amountFrozen,
   });
@@ -274,13 +275,13 @@ const ToAddrBox = ({
         addressKind: _addressKind,
       });
 
-      const usdValue: string = Utils.getZecToUsdString(zecPrice, amountLocal);
+      const usdValue: string = Utils.getZecToFiatString(fiat, amountLocal);
       setUsdValue(usdValue);
     })();
     return () => {
       cancelled = true;
     };
-  }, [fromAmount, zecPrice, serverChainName, block, toLocal, amountLocal, memoLocal, toaddr.memoReplyTo]);
+  }, [fromAmount, fiat, serverChainName, block, toLocal, amountLocal, memoLocal, toaddr.memoReplyTo]);
 
   // Returns the contact label for `addr` if it matches an address-book entry
   // ON THE CURRENT NETWORK. Cross-network matches are filtered out so the user
@@ -610,7 +611,9 @@ const ToAddrBox = ({
               value={usdAmount.inputValue}
               onChange={(e) => usdAmount.onInputChange(e.target.value)}
             />
-            {currencyName === "ZEC" && <AmountCurrencyToggle amount={usdAmount} currencyName={currencyName} />}
+            {currencyName === "ZEC" && (
+              <AmountCurrencyToggle amount={usdAmount} currencyName={currencyName} fiatCurrency={fiat.currency} />
+            )}
             <button
               type="button"
               aria-label="Set maximum amount"

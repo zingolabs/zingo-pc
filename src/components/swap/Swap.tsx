@@ -65,6 +65,7 @@ import ScanQrModal from "../common/ScanQrModal";
 import AmountCurrencyToggle from "../common/AmountCurrencyToggle";
 import SwapKitLogo from "./SwapKitLogo";
 import { useUsdAmount } from "../common/useUsdAmount";
+import { formatFromUsd, usdRate } from "../../price/fiatQuote";
 import { faInfoCircle, faShieldAlt } from "@fortawesome/free-solid-svg-icons";
 import { useShieldedRoutes } from "./useShieldedRoutes";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -121,6 +122,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     info,
     readOnly,
     zecPrice,
+    fiat,
     addressBook,
     swapToState,
     setSwapTo,
@@ -505,7 +507,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   const usdAmount = useUsdAmount({
     zecText: amount,
     setZecText: setAmount,
-    zecPrice,
+    zecPrice: fiat.price,
     available: isOutbound && info.currencyName === "ZEC",
     frozen: reviewing,
   });
@@ -532,10 +534,11 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
       : 0;
   const coinPrice = coinId ? quotedCoinPrice || askedPrices[coinId] || 0 : 0;
   const coinSymbol = selectedToken?.ticker ?? selectedToken?.symbol ?? "";
+  const rate = usdRate(fiat, zecPrice);
   const buyUsdAmount = useUsdAmount({
     zecText: amount,
     setZecText: setAmount,
-    zecPrice: coinPrice,
+    zecPrice: coinPrice * rate.perUsd,
     available: !isOutbound && info.currencyName === "ZEC",
     frozen: reviewing,
   });
@@ -929,7 +932,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               balanceLabel: !isOutbound
                 ? undefined
                 : usdAmount.usdMode
-                  ? `Spendable: ${spendable > 0 ? Utils.getZecToUsdString(zecPrice, spendable) : "USD 0.00"}`
+                  ? `Spendable: ${spendable > 0 ? Utils.getZecToFiatString(fiat, spendable) : `${fiat.currency} 0.00`}`
                   : `Spendable: ${spendable} ${info.currencyName}`,
               amount: amountEntry.inputValue,
               editable: true,
@@ -940,6 +943,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
                   <AmountCurrencyToggle
                     amount={amountEntry}
                     currencyName={isOutbound ? info.currencyName : coinSymbol}
+                    fiatCurrency={isOutbound ? fiat.currency : rate.currency}
                   />
                 ) : undefined,
               // The refusal takes the slot when there is one; otherwise the
@@ -950,13 +954,13 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               ) : isOutbound && amountValid && usdAmount.usdMode ? (
                 // Typed in dollars: the ZEC the swap will sell.
                 `≈ ${info.currencyName} ${Utils.maxPrecisionTrimmed(amountNumber)}`
-              ) : isOutbound && amountValid && zecPrice > 0 ? (
-                Utils.getZecToUsdString(zecPrice, amountNumber)
+              ) : isOutbound && amountValid && fiat.price > 0 ? (
+                Utils.getZecToFiatString(fiat, amountNumber)
               ) : !isOutbound && amountValid && buyUsdAmount.usdMode ? (
                 // Typed in dollars: the coin the user pays.
                 `≈ ${coinSymbol} ${Utils.maxPrecisionTrimmed(amountNumber)}`
               ) : !isOutbound && amountValid && coinPrice > 0 ? (
-                Utils.getZecToUsdString(coinPrice, amountNumber)
+                formatFromUsd(coinPrice * amountNumber, rate)
               ) : undefined,
               onSelectAsset: () => setPickerOpen(true),
               selectDisabled: !tokens || tokens.length === 0,
@@ -991,8 +995,8 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               // Inbound the destination is ZEC, so the estimate has a fiat
               // value the same way the source does when outbound.
               amountSub:
-                !isOutbound && chosenRoute && zecPrice > 0
-                  ? Utils.getZecToUsdString(zecPrice, parseFloat(chosenRoute.expectedReceiveAmount))
+                !isOutbound && chosenRoute && fiat.price > 0
+                  ? Utils.getZecToFiatString(fiat, parseFloat(chosenRoute.expectedReceiveAmount))
                   : undefined,
               onSelectAsset: () => setPickerOpen(true),
               selectDisabled: !tokens || tokens.length === 0,

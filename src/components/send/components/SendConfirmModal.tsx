@@ -27,6 +27,7 @@ import type { ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
 import { faArrowCircleUp, faExternalLinkSquareAlt } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { FiatValue } from "../../../price/fiatCurrencies";
 
 // The pane is measured against the window, and the modal ends below it: its
 // own padding and border fall past that line. Leaving this much of the window
@@ -53,13 +54,13 @@ export const worstPrivacyLevel = (levels: string[]): string => {
 type FeeValueProps = {
   sendFee: number;
   currencyName: string;
-  zecPrice: number;
+  fiat: FiatValue;
 };
 
-const FeeValue: React.FC<FeeValueProps> = ({ sendFee, currencyName, zecPrice }) => (
+const FeeValue: React.FC<FeeValueProps> = ({ sendFee, currencyName, fiat }) => (
   <>
     {currencyName} {Utils.maxPrecisionTrimmed(sendFee)}
-    {currencyName === "ZEC" && <div className={cstyles.sublight}>{Utils.getZecToUsdString(zecPrice, sendFee)}</div>}
+    {currencyName === "ZEC" && <div className={cstyles.sublight}>{Utils.getZecToFiatString(fiat, sendFee)}</div>}
   </>
 );
 
@@ -67,18 +68,12 @@ type RecipientSummaryProps = {
   toaddr: ToAddrClass;
   privacyLevel: string;
   currencyName: string;
-  zecPrice: number;
+  fiat: FiatValue;
   /** What looking the recipient's ZNS name up again found, if it was one. */
   znsCheck?: ZnsCheckType;
 };
 
-const RecipientSummary: React.FC<RecipientSummaryProps> = ({
-  toaddr,
-  privacyLevel,
-  currencyName,
-  zecPrice,
-  znsCheck,
-}) => {
+const RecipientSummary: React.FC<RecipientSummaryProps> = ({ toaddr, privacyLevel, currencyName, fiat, znsCheck }) => {
   const { addressBook } = useContext(ContextApp);
 
   // The recipient, and the two things this screen does with it: reveal the
@@ -194,7 +189,7 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
                 <span className={`${cstyles.small} ${styles.zecsmallpart}`}>{amountSmallPart}</span>
               </div>
               {currencyName === "ZEC" && (
-                <div className={cstyles.sublight}>{Utils.getZecToUsdString(zecPrice, toaddr.amount)}</div>
+                <div className={cstyles.sublight}>{Utils.getZecToFiatString(fiat, toaddr.amount)}</div>
               )}
             </>
           }
@@ -255,7 +250,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     blockExplorerTestnetTransaction,
     blockExplorerMainnetTransactionCustom,
     blockExplorerTestnetTransactionCustom,
-    zecPrice,
+    fiat,
   } = context;
 
   const recipients: ToAddrClass[] = sendPageState.toaddrs;
@@ -571,7 +566,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
           <div className={cstyles.center} style={{ marginLeft: 20 }}>
             <BalanceBlockHighlight
               zecValue={sendingTotal}
-              usdValue={info.currencyName === "ZEC" ? Utils.getZecToUsdString(zecPrice, sendingTotal) : ""}
+              usdValue={info.currencyName === "ZEC" ? Utils.getZecToFiatString(fiat, sendingTotal) : ""}
               currencyName={info.currencyName}
             />
           </div>
@@ -599,7 +594,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
                 toaddr={toaddr}
                 privacyLevel={privacyLevels[index] ?? "…"}
                 currencyName={info.currencyName}
-                zecPrice={zecPrice}
+                fiat={fiat}
                 znsCheck={znsChecks[toaddr.id]}
               />
             </div>
@@ -612,7 +607,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
           <FieldRow style={{ padding: "0 10px" }}>
             <Field
               label="Transaction Fee"
-              value={<FeeValue sendFee={sendFee} currencyName={info.currencyName} zecPrice={zecPrice} />}
+              value={<FeeValue sendFee={sendFee} currencyName={info.currencyName} fiat={fiat} />}
             />
             {!single && (
               <Field

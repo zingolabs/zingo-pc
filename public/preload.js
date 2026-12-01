@@ -103,6 +103,7 @@ const ALLOWED_RECEIVE = new Set([
   "about",
   "payuri",
   "blockexplorer",
+  "fiatcurrency",
   "seed",
   "rescan",
   "syncallwallets",

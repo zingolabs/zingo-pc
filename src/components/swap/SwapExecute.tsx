@@ -30,8 +30,8 @@ import {
   swapAddressOf,
   swapAddressTag,
 } from "../../swap";
-import Utils from "../../utils/utils";
 import { ContextApp } from "../../context/ContextAppState";
+import { formatFromUsd, usdRate } from "../../price/fiatQuote";
 import { chainDisplayName } from "./chainDisplayName";
 import type {
   DepositInstructionsType,
@@ -136,7 +136,8 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     sellChain: quoteInput.sellAsset.chain,
     providers: [route.provider],
   }).isShielded(route.provider);
-  const { valueTransfers } = useContext(ContextApp);
+  const { valueTransfers, fiat, zecPrice } = useContext(ContextApp);
+  const rate = usdRate(fiat, zecPrice);
   const [committing, setCommitting] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   // Set when the provider refused this route. Pressing again would ask the
@@ -176,9 +177,9 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   const feesInSell = parseFloat(route.totalFeesInSellAsset ?? "");
   const feesInReceive = parseFloat(route.totalFeesInReceiveAsset ?? "");
   const feeText = Number.isFinite(feesInSell)
-    ? `${formatAmountForDisplay(route.totalFeesInSellAsset)} ${sellSymbol} (${Utils.getZecToUsdString(fiatValueBasis.sellUsdUnitPrice, feesInSell)})`
+    ? `${formatAmountForDisplay(route.totalFeesInSellAsset)} ${sellSymbol} (${formatFromUsd(fiatValueBasis.sellUsdUnitPrice * feesInSell, rate)})`
     : Number.isFinite(feesInReceive)
-      ? `${formatAmountForDisplay(route.totalFeesInReceiveAsset)} ${receiveSymbol} (${Utils.getZecToUsdString(fiatValueBasis.receiveUsdUnitPrice, feesInReceive)})`
+      ? `${formatAmountForDisplay(route.totalFeesInReceiveAsset)} ${receiveSymbol} (${formatFromUsd(fiatValueBasis.receiveUsdUnitPrice * feesInReceive, rate)})`
       : "";
   // What the deposit itself costs on Zcash: a figure set to err high, since
   // the real one is known only once the deposit is proposed.
@@ -474,10 +475,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
             />
             <Field
               label="You receive, at least"
-              value={`${formatAmountForDisplay(route.minReceiveAmount)} ${receiveSymbol} (${Utils.getZecToUsdString(
-                fiatValueBasis.receiveUsdUnitPrice,
-                parseFloat(route.minReceiveAmount),
-              )})`}
+              value={`${formatAmountForDisplay(route.minReceiveAmount)} ${receiveSymbol} (${formatFromUsd(fiatValueBasis.receiveUsdUnitPrice * parseFloat(route.minReceiveAmount), rate)})`}
             />
           </FieldRow>
 

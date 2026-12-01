@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import dateformat from "dateformat";
 import styles from "../Messages.module.css";
 import cstyles from "../../common/Common.module.css";
 import { ValueTransferClass, ValueTransferKindEnum, ValueTransferStatusEnum } from "../../appstate";
 import Utils from "../../../utils/utils";
 import { useCopy } from "../../common/useCopy";
+import { ContextApp } from "../../../context/ContextAppState";
 
 type MessagesItemBlockProps = {
   index: number;
@@ -27,6 +28,7 @@ const MessagesItemBlock: React.FC<MessagesItemBlockProps> = ({
   addressBookMap,
   previousLineWithSameTxid,
 }) => {
+  const { fiat } = useContext(ContextApp);
   const [expandAddress, setExpandAddress] = useState(false);
   // 1500ms, the cadence every other inline click-to-copy in the app uses.
   const { copied, copy } = useCopy(1500);
@@ -164,7 +166,7 @@ const MessagesItemBlock: React.FC<MessagesItemBlockProps> = ({
                 </div>
                 <div className={`${cstyles.small} ${cstyles.zecsmallpart}`}>{smallPart}</div>
               </div>
-              {currencyName === "ZEC" && (
+              {fiat.currency === "USD" && currencyName === "ZEC" && (
                 <div className={`${cstyles.small} ${cstyles.sublight}`} style={{ marginTop: 2 }}>
                   {Utils.getZecToUsdString(price, amount)}
                 </div>

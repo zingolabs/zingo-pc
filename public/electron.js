@@ -315,6 +315,12 @@ class MenuBuilder {
             mainWindow.webContents.send("blockexplorer");
           },
         },
+        {
+          label: "Select &Currency",
+          click: () => {
+            mainWindow.webContents.send("fiatcurrency");
+          },
+        },
         { type: "separator" },
         {
           label: "App &Security",
@@ -480,6 +486,12 @@ class MenuBuilder {
             accelerator: "Ctrl+E",
             click: () => {
               mainWindow.webContents.send("blockexplorer");
+            },
+          },
+          {
+            label: "Select &Currency",
+            click: () => {
+              mainWindow.webContents.send("fiatcurrency");
             },
           },
           { type: "separator" },

@@ -39,7 +39,7 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
     orchardPool,
     saplingPool,
     transparentPool,
-    zecPrice,
+    fiat,
     reopenWallet,
     verificationProgress,
     mixnetView,
@@ -54,6 +54,8 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
   // way up and the price arrives when it lands, so warning there would be
   // wrong within seconds; `unknown` is the state before the first status read
   // answers, which every launch passes through. Neither is an answer yet.
+  const pastFiat = info.currencyName === "ZEC" && fiat.currency === "USD";
+
   const priceNeedsMixnet =
     mixnetView.statusKey === "mixnet.status.off" ||
     mixnetView.statusKey === "mixnet.status.unattached" ||
@@ -311,19 +313,19 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
             <BalanceBlockHighlight
               topLabel="All Funds"
               zecValue={TotalBalanceClass.total(totalBalance)}
-              usdValue={Utils.getZecToUsdString(zecPrice, TotalBalanceClass.total(totalBalance))}
+              usdValue={Utils.getZecToFiatString(fiat, TotalBalanceClass.total(totalBalance))}
               currencyName={info.currencyName}
               zecValueConfirmed={TotalBalanceClass.confirmedTotal(totalBalance)}
-              usdValueConfirmed={Utils.getZecToUsdString(zecPrice, TotalBalanceClass.confirmedTotal(totalBalance))}
+              usdValueConfirmed={Utils.getZecToFiatString(fiat, TotalBalanceClass.confirmedTotal(totalBalance))}
             />
             {orchardPool && (
               <BalanceBlock
                 topLabel="Ironwood"
                 zecValue={totalBalance.totalIronwoodBalance}
-                usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalIronwoodBalance)}
+                usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalIronwoodBalance)}
                 currencyName={info.currencyName}
                 zecValueConfirmed={totalBalance.confirmedIronwoodBalance}
-                usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedIronwoodBalance)}
+                usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedIronwoodBalance)}
               />
             )}
             {orchardPool && totalBalance.totalOrchardBalance > 0 && (
@@ -335,36 +337,36 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
                     : undefined
                 }
                 zecValue={totalBalance.totalOrchardBalance}
-                usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalOrchardBalance)}
+                usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalOrchardBalance)}
                 currencyName={info.currencyName}
                 zecValueConfirmed={totalBalance.confirmedOrchardBalance}
-                usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedOrchardBalance)}
+                usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedOrchardBalance)}
               />
             )}
             {saplingPool && (
               <BalanceBlock
                 topLabel="Sapling"
                 zecValue={totalBalance.totalSaplingBalance}
-                usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalSaplingBalance)}
+                usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalSaplingBalance)}
                 currencyName={info.currencyName}
                 zecValueConfirmed={totalBalance.confirmedSaplingBalance}
-                usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedSaplingBalance)}
+                usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedSaplingBalance)}
               />
             )}
             {transparentPool && (
               <BalanceBlock
                 topLabel="Transparent"
                 zecValue={totalBalance.totalTransparentBalance}
-                usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalTransparentBalance)}
+                usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalTransparentBalance)}
                 currencyName={info.currencyName}
                 zecValueConfirmed={totalBalance.confirmedTransparentBalance}
-                usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedTransparentBalance)}
+                usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedTransparentBalance)}
               />
             )}
           </div>
           {priceNeedsMixnet && (
             <div className={styles.pricenotice}>
-              The ZEC price travels over the Nym mixnet only, so USD values stay blank while the mixnet is not running.
+              The ZEC price travels over the Nym mixnet only, so fiat values stay blank while the mixnet is not running.
               Enable Mixnet Mode to see them.
             </div>
           )}
@@ -477,7 +479,7 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
                           <>
                             <div
                               className={`${styles.detaillines} ${styles.txgrid} ${
-                                info.currencyName === "ZEC" ? styles.txgridUsd : styles.txgridNoUsd
+                                pastFiat ? styles.txgridUsd : styles.txgridNoUsd
                               }`}
                             >
                               {recentTransfers
@@ -522,7 +524,7 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
                                       <div className={styles.txzec}>
                                         {amountUnit} {Utils.maxPrecisionTrimmed(vt.amount)}
                                       </div>
-                                      {info.currencyName === "ZEC" && (
+                                      {pastFiat && (
                                         <div className={styles.txusd} style={{ color: "var(--color-primary)" }}>
                                           {Utils.getZecToUsdString(rowPrice, vt.amount)}
                                         </div>
@@ -575,10 +577,7 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
                             <DetailLine label="Zingo PC Version" value={buildId()} />
                             <DetailLine label="Block Height" value={`${info.latestBlock}`} />
                             {info.currencyName === "ZEC" && (
-                              <DetailLine
-                                label="ZEC Price"
-                                value={zecPrice ? `USD ${zecPrice.toFixed(2)}` : "USD --"}
-                              />
+                              <DetailLine label="ZEC Price" value={Utils.getZecToFiatString(fiat, 1)} />
                             )}
                           </div>
                         </div>

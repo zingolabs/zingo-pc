@@ -16,7 +16,7 @@ type MessagesProps = {};
 
 const Messages: React.FC<MessagesProps> = () => {
   const context = useContext(ContextApp);
-  const { messages, info, addressBook, totalBalance, fetchError, orchardPool, saplingPool, transparentPool, zecPrice } =
+  const { messages, info, addressBook, totalBalance, fetchError, orchardPool, saplingPool, transparentPool, fiat } =
     context;
 
   // Measured, as History measures its own: the fixed offset this pane had was
@@ -90,49 +90,49 @@ const Messages: React.FC<MessagesProps> = () => {
           <BalanceBlockHighlight
             topLabel="All Funds"
             zecValue={TotalBalanceClass.total(totalBalance)}
-            usdValue={Utils.getZecToUsdString(zecPrice, TotalBalanceClass.total(totalBalance))}
+            usdValue={Utils.getZecToFiatString(fiat, TotalBalanceClass.total(totalBalance))}
             currencyName={info.currencyName}
             zecValueConfirmed={TotalBalanceClass.confirmedTotal(totalBalance)}
-            usdValueConfirmed={Utils.getZecToUsdString(zecPrice, TotalBalanceClass.confirmedTotal(totalBalance))}
+            usdValueConfirmed={Utils.getZecToFiatString(fiat, TotalBalanceClass.confirmedTotal(totalBalance))}
           />
           {orchardPool && (
             <BalanceBlock
               topLabel="Ironwood"
               zecValue={totalBalance.totalIronwoodBalance}
-              usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalIronwoodBalance)}
+              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalIronwoodBalance)}
               currencyName={info.currencyName}
               zecValueConfirmed={totalBalance.confirmedIronwoodBalance}
-              usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedIronwoodBalance)}
+              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedIronwoodBalance)}
             />
           )}
           {orchardPool && totalBalance.totalOrchardBalance > 0 && (
             <BalanceBlock
               topLabel="Orchard (legacy)"
               zecValue={totalBalance.totalOrchardBalance}
-              usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalOrchardBalance)}
+              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalOrchardBalance)}
               currencyName={info.currencyName}
               zecValueConfirmed={totalBalance.confirmedOrchardBalance}
-              usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedOrchardBalance)}
+              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedOrchardBalance)}
             />
           )}
           {saplingPool && (
             <BalanceBlock
               topLabel="Sapling"
               zecValue={totalBalance.totalSaplingBalance}
-              usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalSaplingBalance)}
+              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalSaplingBalance)}
               currencyName={info.currencyName}
               zecValueConfirmed={totalBalance.confirmedSaplingBalance}
-              usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedSaplingBalance)}
+              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedSaplingBalance)}
             />
           )}
           {transparentPool && (
             <BalanceBlock
               topLabel="Transparent"
               zecValue={totalBalance.totalTransparentBalance}
-              usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalTransparentBalance)}
+              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalTransparentBalance)}
               currencyName={info.currencyName}
               zecValueConfirmed={totalBalance.confirmedTransparentBalance}
-              usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedTransparentBalance)}
+              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedTransparentBalance)}
             />
           )}
         </div>

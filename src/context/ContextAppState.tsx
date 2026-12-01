@@ -53,6 +53,8 @@ export const defaultAppState: AppState = {
   handleShieldButton: () => {},
   addAddressBookEntry: () => {},
   zecPrice: 0,
+  fiat: { currency: "USD", price: 0 },
+  setFiatCurrency: () => {},
   mixnetView: UNKNOWN_MIXNET_VIEW,
   serverHealth: INITIAL_SERVER_HEALTH,
   rotateServer: () => {},

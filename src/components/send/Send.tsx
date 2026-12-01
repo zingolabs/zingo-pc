@@ -141,7 +141,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     addressBook,
     openConfirmModal,
     openErrorModal,
-    zecPrice,
+    fiat,
     mixnetView,
   } = context;
 
@@ -575,13 +575,13 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
           <BalanceBlockHighlight
             topLabel="All Funds"
             zecValue={TotalBalanceClass.total(totalBalance)}
-            usdValue={Utils.getZecToUsdString(zecPrice, TotalBalanceClass.total(totalBalance))}
+            usdValue={Utils.getZecToFiatString(fiat, TotalBalanceClass.total(totalBalance))}
             currencyName={info.currencyName}
           />
           <BalanceBlockHighlight
             topLabel="Spendable Funds"
             zecValue={totalAmountAvailable}
-            usdValue={Utils.getZecToUsdString(zecPrice, totalAmountAvailable)}
+            usdValue={Utils.getZecToFiatString(fiat, totalAmountAvailable)}
             currencyName={info.currencyName}
             tooltip={tooltip}
           />
@@ -633,7 +633,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
                 onExpand={() => setActiveId(toaddr.id)}
                 onRemove={rows.length > 1 ? () => requestRemove(toaddr, index) : undefined}
                 duplicateOfIndex={duplicateOfIndex(index)}
-                zecPrice={zecPrice}
+                fiat={fiat}
                 // An amount typed in USD follows the price only until the send is being confirmed.
                 amountFrozen={modalIsOpen}
                 updateToField={(address, amount, memo) => updateToField(toaddr.id, address, amount, memo)}
@@ -685,7 +685,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
                   Total {info.currencyName} {Utils.maxPrecisionTrimmed(totalAmount)}
                 </span>
                 {info.currencyName === "ZEC" && (
-                  <span className={cstyles.sublight}> ({Utils.getZecToUsdString(zecPrice, totalAmount)})</span>
+                  <span className={cstyles.sublight}> ({Utils.getZecToFiatString(fiat, totalAmount)})</span>
                 )}
               </div>
               {/* Only once there is one. A dash in its place reads as a fee of

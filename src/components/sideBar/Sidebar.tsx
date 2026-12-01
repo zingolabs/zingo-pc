@@ -15,6 +15,7 @@ import { Logo } from "../logo";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
 import BlockExplorerModal from "./components/BlockExplorerModal";
+import CurrencyModal from "./components/CurrencyModal";
 import { useCopy } from "../common/useCopy";
 
 import { ipcRenderer } from "../../electronBridge";
@@ -281,6 +282,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
   const [payURIModalInputValue, setPayURIModalInputValue] = useState<string | undefined>(undefined);
 
   const [blockExplorerModalIsOpen, setBlockExplorerModalIsOpen] = useState<boolean>(false);
+  const [currencyModalIsOpen, setCurrencyModalIsOpen] = useState<boolean>(false);
   const [mixnetModalIsOpen, setMixnetModalIsOpen] = useState<boolean>(false);
 
   const currentWalletRef = useRef<WalletType | null>(null);
@@ -442,6 +444,10 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
       setBlockExplorerModalIsOpen(true);
     };
 
+    const fiatcurrency = (_event: any) => {
+      setCurrencyModalIsOpen(true);
+    };
+
     // Export Seed
     const seed = async (_event: any) => {
       if (!currentWalletRef.current || !!currentWalletOpenErrorRef.current) {
@@ -517,6 +523,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
       ipcRenderer.on("about", about),
       ipcRenderer.on("payuri", payuri),
       ipcRenderer.on("blockexplorer", blockexplorer),
+      ipcRenderer.on("fiatcurrency", fiatcurrency),
       ipcRenderer.on("seed", seed),
       ipcRenderer.on("rescan", rescan),
       ipcRenderer.on("syncallwallets", syncallwallets),
@@ -595,6 +602,8 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
         actionButtonName="Pay URI"
         actionCallback={payURI}
       />
+
+      <CurrencyModal modalIsOpen={currencyModalIsOpen} closeModal={() => setCurrencyModalIsOpen(false)} />
 
       <BlockExplorerModal
         modalIsOpen={blockExplorerModalIsOpen}

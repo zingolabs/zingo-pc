@@ -34,7 +34,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
     orchardPool,
     saplingPool,
     transparentPool,
-    zecPrice,
+    fiat,
     removeSwapRecord,
   } = context;
 
@@ -197,49 +197,49 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
           <BalanceBlockHighlight
             topLabel="All Funds"
             zecValue={totalFunds}
-            usdValue={Utils.getZecToUsdString(zecPrice, totalFunds)}
+            usdValue={Utils.getZecToFiatString(fiat, totalFunds)}
             currencyName={info.currencyName}
             zecValueConfirmed={confirmedFunds}
-            usdValueConfirmed={Utils.getZecToUsdString(zecPrice, confirmedFunds)}
+            usdValueConfirmed={Utils.getZecToFiatString(fiat, confirmedFunds)}
           />
           {orchardPool && (
             <BalanceBlock
               topLabel="Ironwood"
               zecValue={totalBalance.totalIronwoodBalance}
-              usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalIronwoodBalance)}
+              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalIronwoodBalance)}
               currencyName={info.currencyName}
               zecValueConfirmed={totalBalance.confirmedIronwoodBalance}
-              usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedIronwoodBalance)}
+              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedIronwoodBalance)}
             />
           )}
           {orchardPool && totalBalance.totalOrchardBalance > 0 && (
             <BalanceBlock
               topLabel="Orchard (legacy)"
               zecValue={totalBalance.totalOrchardBalance}
-              usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalOrchardBalance)}
+              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalOrchardBalance)}
               currencyName={info.currencyName}
               zecValueConfirmed={totalBalance.confirmedOrchardBalance}
-              usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedOrchardBalance)}
+              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedOrchardBalance)}
             />
           )}
           {saplingPool && (
             <BalanceBlock
               topLabel="Sapling"
               zecValue={totalBalance.totalSaplingBalance}
-              usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalSaplingBalance)}
+              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalSaplingBalance)}
               currencyName={info.currencyName}
               zecValueConfirmed={totalBalance.confirmedSaplingBalance}
-              usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedSaplingBalance)}
+              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedSaplingBalance)}
             />
           )}
           {transparentPool && (
             <BalanceBlock
               topLabel="Transparent"
               zecValue={totalBalance.totalTransparentBalance}
-              usdValue={Utils.getZecToUsdString(zecPrice, totalBalance.totalTransparentBalance)}
+              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalTransparentBalance)}
               currencyName={info.currencyName}
               zecValueConfirmed={totalBalance.confirmedTransparentBalance}
-              usdValueConfirmed={Utils.getZecToUsdString(zecPrice, totalBalance.confirmedTransparentBalance)}
+              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedTransparentBalance)}
             />
           )}
         </div>
