@@ -62,7 +62,7 @@ import ShieldResultContent from "./ShieldResultContent";
 import LockScreen from "../components/lockScreen/LockScreen";
 import AppSecurityModal from "../components/appSecurity/AppSecurityModal";
 import ImportDataModal, { ImportScanResult } from "../components/importData/ImportDataModal";
-import { DEFAULT_FIAT, FiatCode, FiatValue, isFiatCode } from "../price/fiatCurrencies";
+import { DEFAULT_FIAT, FiatCode, FiatValue, isFiatCode, regionFiats } from "../price/fiatCurrencies";
 
 const { ipcRenderer } = window.electronAPI;
 
@@ -338,6 +338,8 @@ const AppRoutes: React.FC = () => {
       if (isFiatCode(allSettings?.fiatcurrency)) {
         setFiatCurrencyState(allSettings.fiatcurrency);
         rpcRef.current?.setFiatCurrency(allSettings.fiatcurrency);
+      } else if (!allSettings?.currentwalletid && !allSettings?.serveruri) {
+        setFiatCurrency(regionFiats(navigator.languages)[0] ?? DEFAULT_FIAT);
       }
       if (allSettings && Object.prototype.hasOwnProperty.call(allSettings, "blockexplorer")) {
         // A previously-selected explorer may have been removed (e.g. Zypherscan)
@@ -406,7 +408,7 @@ const AppRoutes: React.FC = () => {
       if (fetchErrorTimer.current) clearTimeout(fetchErrorTimer.current);
       subscriptions.forEach((cancel) => cancel());
     };
-  }, []);
+  }, [setFiatCurrency]);
 
   // --- modals ---
   const openErrorModal = useCallback((title: string, body: string | JSX.Element) => {

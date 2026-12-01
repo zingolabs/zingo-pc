@@ -84,3 +84,18 @@ describe("BalanceBlockHighlight", () => {
     expect(screen.getByText("Balance Confirmed")).toBeInTheDocument();
   });
 });
+
+describe("BalanceBlockHighlight fiat pill", () => {
+  it("opens the currency picker from the fiat value", () => {
+    const onFiatClick = jest.fn();
+    render(<BalanceBlockHighlight zecValue={1.5} usdValue="EUR 60.00" currencyName="ZEC" onFiatClick={onFiatClick} />);
+    screen.getByRole("button", { name: "Change the currency" }).click();
+    expect(onFiatClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the fiat value as text without a picker", () => {
+    render(<BalanceBlockHighlight zecValue={1.5} usdValue="EUR 60.00" currencyName="ZEC" />);
+    expect(screen.queryByRole("button", { name: "Change the currency" })).toBeNull();
+    expect(screen.getByText("EUR 60.00")).toBeTruthy();
+  });
+});

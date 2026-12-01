@@ -18,6 +18,7 @@ import DetailLine from "../detailLine/DetailLine";
 import { ShieldBalance } from "../shieldBalance/ShieldBalance";
 import { useNavigate } from "react-router-dom";
 import buildId from "../../buildId";
+import CurrencyModal from "../sideBar/components/CurrencyModal";
 
 type DashboardProps = {
   navigateToHistory: () => void;
@@ -113,6 +114,7 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
   // keeps it hidden too (a completed migration lingers as phase "complete" until
   // dismissed, funds already in Ironwood — clearing is non-destructive).
   const [migrationDismissed, setMigrationDismissed] = useState<boolean>(false);
+  const [currencyOpen, setCurrencyOpen] = useState<boolean>(false);
   const dismissMigration = async (): Promise<void> => {
     setMigrationDismissed(true);
     await RPC.cancelIronwoodMigration();
@@ -317,6 +319,7 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
               currencyName={info.currencyName}
               zecValueConfirmed={TotalBalanceClass.confirmedTotal(totalBalance)}
               usdValueConfirmed={Utils.getZecToFiatString(fiat, TotalBalanceClass.confirmedTotal(totalBalance))}
+              onFiatClick={() => setCurrencyOpen(true)}
             />
             {orchardPool && (
               <BalanceBlock
@@ -676,6 +679,7 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory }) => {
           </div>
         </div>
       </div>
+      <CurrencyModal modalIsOpen={currencyOpen} closeModal={() => setCurrencyOpen(false)} />
     </div>
   );
 };

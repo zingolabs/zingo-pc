@@ -9,6 +9,8 @@ type BalanceBlockProps = {
   status?: ValueTransferStatusEnum | "";
   topLabel?: string;
   tooltip?: string;
+  /** Makes the fiat value a pill that opens the currency picker. */
+  onFiatClick?: () => void;
 };
 
 export default BalanceBlockProps;

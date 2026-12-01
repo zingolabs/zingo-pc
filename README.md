@@ -163,7 +163,8 @@ yarn release:prep 2.0.15 142
 - One-click shielding of the transparent balance
 - Multi-send — several recipients in one transaction
 - Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen under Settings →
-  Select Currency, with the currencies of the system's regions first. Past transactions keep their USD
+  Select Currency or from the fiat value on the Dashboard, with the currencies of the system's regions
+  first. A first install starts in the currency of the system's region. Past transactions keep their USD
   value and show it in USD only
 - Any amount can be typed in the chosen currency instead of ZEC — in Send, in a payment request and in a
   swap; what is sent, requested or swapped is always ZEC
