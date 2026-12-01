@@ -115,6 +115,8 @@ export default class RPC {
 
   /** The currency the fiat price is fetched in. */
   fiatCurrency: FiatCode;
+  /** True until the chosen currency has a price, while it is asked on the USD price's clock. */
+  fiatMissing: boolean;
 
   lastBlockHeight: number;
   lastTxId?: string;
@@ -172,6 +174,7 @@ export default class RPC {
     this.fiatTimerID = undefined;
     this.timers = [];
     this.fiatCurrency = DEFAULT_FIAT;
+    this.fiatMissing = true;
 
     this.syncFailures = INITIAL_SYNC_FAILURES;
     this.healthUri = currentWallet?.uri ?? "";
@@ -339,7 +342,10 @@ export default class RPC {
     // The cure is the network call not holding the lock at all, which is
     // zingolib's to give — the client reference has to outlive the await.
     if (!this.priceTimerID) {
-      this.priceTimerID = setInterval(() => this.once("price", () => this.getZecPrice()), 12_500);
+      this.priceTimerID = setInterval(() => {
+        this.once("price", () => this.getZecPrice());
+        if (this.fiatMissing) this.once("fiat", () => this.getFiatPrice());
+      }, 12_500);
     }
 
     if (!this.fiatTimerID) {
@@ -1634,6 +1640,7 @@ export default class RPC {
       return;
     }
     this.fiatCurrency = currency;
+    this.fiatMissing = true;
     this.fnSetFiatPrice(currency, 0);
     if (this.fiatTimerID) {
       this.once("fiat", () => this.getFiatPrice());
@@ -1651,6 +1658,7 @@ export default class RPC {
     }
     const outcome = await fetchFiatPrice(currency);
     if (currency === this.fiatCurrency) {
+      this.fiatMissing = outcome.kind !== "fiatPrice";
       this.fnSetFiatPrice(currency, outcome.kind === "fiatPrice" ? outcome.price : 0);
     }
   }

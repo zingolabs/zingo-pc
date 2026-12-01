@@ -330,7 +330,8 @@ payment, and fetching the price. Syncing is not one of them.
   the transport is not ready the figures read `USD --` rather than falling
   back
 - **The ZEC price in another currency.** CoinGecko and Coinbase are asked once
-  a minute through the tunnel, and the first valid answer is kept. Only the
+  a minute through the tunnel, and every 12.5 seconds until the first price
+  arrives; the first valid answer is kept. Only the
   chosen currency is asked for, and nothing is asked while it is USD
 
 **Goes over clearnet**
