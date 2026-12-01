@@ -78,6 +78,7 @@ const VtModalInternal: React.FC<VtModalInternalProps> = ({
 }) => {
   const navigate = useNavigate();
   const context = useContext(ContextApp);
+  const pastFiat: boolean = context.fiat.currency === "USD";
   const {
     addressBook,
     addressesUnified,
@@ -203,7 +204,7 @@ const VtModalInternal: React.FC<VtModalInternalProps> = ({
     // price recorded at generation, never the current price; a tx with no
     // recorded price renders `USD --` rather than a wrong figure.
     price = valueTransfer.zec_price || 0;
-    if (currencyName === "ZEC") {
+    if (pastFiat && currencyName === "ZEC") {
       priceString = Utils.getZecToUsdString(price, amount);
     }
   }
@@ -393,7 +394,7 @@ const VtModalInternal: React.FC<VtModalInternalProps> = ({
                 value={
                   <>
                     ZEC {Utils.maxPrecisionTrimmed(fees)}
-                    {currencyName === "ZEC" && (
+                    {pastFiat && currencyName === "ZEC" && (
                       <div className={cstyles.sublight}>{Utils.getZecToUsdString(price, fees)}</div>
                     )}
                   </>

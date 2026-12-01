@@ -35,13 +35,13 @@ const walletOn = (uri: string) => ({ uri, chain_name: "main" }) as unknown as Wa
 
 const makeRpc = (uri = "https://one.example:443"): { rpc: RPC; published: Published } => {
   const published: Published = { errors: [], health: [], status: [] };
-  const setters = Array.from({ length: 12 }, () => jest.fn());
-  // fnSetFetchError is the tenth, fnSetServerHealth the twelfth.
-  setters[9] = jest.fn((command: unknown, error: unknown) =>
+  const setters = Array.from({ length: 13 }, () => jest.fn());
+  // fnSetFetchError is the eleventh, fnSetServerHealth the thirteenth.
+  setters[10] = jest.fn((command: unknown, error: unknown) =>
     published.errors.push({ command: command as string, error: error as string }),
   );
-  setters[7] = jest.fn((status: unknown) => published.status.push(status as SyncStatusType));
-  setters[11] = jest.fn((health: unknown) => published.health.push(health as ServerHealthState));
+  setters[8] = jest.fn((status: unknown) => published.status.push(status as SyncStatusType));
+  setters[12] = jest.fn((health: unknown) => published.health.push(health as ServerHealthState));
   const rpc = new (RPC as unknown as new (...args: unknown[]) => RPC)(...setters, walletOn(uri));
   jest.spyOn(rpc, "refreshSync").mockImplementation(async () => {});
   jest.spyOn(rpc, "fetchSyncStatus").mockImplementation(async () => {});

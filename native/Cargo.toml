@@ -265,9 +265,14 @@ crate-type = ["cdylib"]
 # refund `REFUND:<inbound hash>`. With it, `indexer_uri` answers the session's
 # server whether or not the client is online (#3088), which is what the Nym
 # doctor reads.
-zingolib = { git = "https://github.com/zingolabs/zingolib", rev = "bb4b42def2f9be982f4bed4e231b8dd1148b2cd3", features = ["nym", "perspective"] }
-pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "bb4b42def2f9be982f4bed4e231b8dd1148b2cd3" }
-zingo-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "bb4b42def2f9be982f4bed4e231b8dd1148b2cd3" }
+#
+# This bump (bb4b42de -> 846ae80a) is the commit zingo-mobile's Binding Layer
+# pins. It brings `fetch_over_mixnet` (zingolib #3140), an HTTPS GET through the
+# tunnel that the fiat price uses for CoinGecko and Coinbase. zingolib moved its
+# crates under `crates/`, and `zingo-netutils` became `zl-netutils`.
+zingolib = { git = "https://github.com/zingolabs/zingolib", rev = "846ae80a36629b04dbc2e0a04d2867779d249693", features = ["nym", "perspective"] }
+pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "846ae80a36629b04dbc2e0a04d2867779d249693" }
+zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "846ae80a36629b04dbc2e0a04d2867779d249693" }
 # The txid list zingolib's transmit_calculated takes; the version zingolib uses.
 nonempty = "0.11.0"
 

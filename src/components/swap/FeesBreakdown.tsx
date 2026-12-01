@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useContext } from "react";
+import { ContextApp } from "../../context/ContextAppState";
 import Modal from "react-modal";
 
 import swapStyles from "./Swap.module.css";
@@ -24,6 +25,7 @@ type FeesBreakdownProps = {
  * guess wearing the clothes of a measurement.
  */
 const FeesBreakdown: React.FC<FeesBreakdownProps> = ({ record, modalIsOpen, closeModal }) => {
+  const { fiat } = useContext(ContextApp);
   const receiveAssetId = record.receiveAsset.swapKitId;
   const receiveSymbol = record.receiveAsset.ticker ?? record.receiveAsset.chain ?? record.receiveAsset.symbol;
   /** Once the swap completed, the fees it was charged at the settled prices; the quote's before. */
@@ -64,19 +66,19 @@ const FeesBreakdown: React.FC<FeesBreakdownProps> = ({ record, modalIsOpen, clos
             <Field key={row.key} label={row.label} value={feeText(row.conversion, receiveSymbol)} />
           ))}
 
-          {settled ? (
-            <>
-              <hr style={{ width: "100%" }} />
-              <Field label="Total" value={Utils.getZecToUsdString(1, settledFeesUsd(record, settled))} />
-            </>
-          ) : (
-            !!record.totalFeesInReceiveAsset && (
-              <>
-                <hr style={{ width: "100%" }} />
-                <Field label="Total" value={`${formatFeeAmount(record.totalFeesInReceiveAsset)} ${receiveSymbol}`} />
-              </>
-            )
-          )}
+          {settled
+            ? fiat.currency === "USD" && (
+                <>
+                  <hr style={{ width: "100%" }} />
+                  <Field label="Total" value={Utils.getZecToUsdString(1, settledFeesUsd(record, settled))} />
+                </>
+              )
+            : !!record.totalFeesInReceiveAsset && (
+                <>
+                  <hr style={{ width: "100%" }} />
+                  <Field label="Total" value={`${formatFeeAmount(record.totalFeesInReceiveAsset)} ${receiveSymbol}`} />
+                </>
+              )}
         </div>
 
         <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>

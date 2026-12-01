@@ -62,6 +62,7 @@ import ShieldResultContent from "./ShieldResultContent";
 import LockScreen from "../components/lockScreen/LockScreen";
 import AppSecurityModal from "../components/appSecurity/AppSecurityModal";
 import ImportDataModal, { ImportScanResult } from "../components/importData/ImportDataModal";
+import { DEFAULT_FIAT, FiatCode, FiatValue, isFiatCode, regionFiats } from "../price/fiatCurrencies";
 
 const { ipcRenderer } = window.electronAPI;
 
@@ -194,6 +195,17 @@ const AppRoutes: React.FC = () => {
     if (typeof price === "number") setZecPriceState(price);
   }, []);
 
+  const [fiatCurrency, setFiatCurrencyState] = useState<FiatCode>(DEFAULT_FIAT);
+  const [fiatPrice, setFiatPriceState] = useState<FiatValue>({ currency: DEFAULT_FIAT, price: 0 });
+  const setFiatPrice = useCallback((currency: FiatCode, price: number) => setFiatPriceState({ currency, price }), []);
+  const fiat = useMemo<FiatValue>(
+    () =>
+      fiatCurrency === "USD"
+        ? { currency: "USD", price: zecPrice }
+        : { currency: fiatCurrency, price: fiatPrice.currency === fiatCurrency ? fiatPrice.price : 0 },
+    [fiatCurrency, fiatPrice, zecPrice],
+  );
+
   const [mixnetView, setMixnetViewState] = useState<MixnetView>(defaultAppState.mixnetView);
   const [serverHealth, setServerHealthState] = useState<ServerHealthState>(defaultAppState.serverHealth);
   const setMixnetView = useCallback((view: MixnetView) => setMixnetViewState(view), []);
@@ -259,6 +271,16 @@ const AppRoutes: React.FC = () => {
     blockExplorerTestnetTransactionCustom: defaultAppState.blockExplorerTestnetTransactionCustom,
   });
 
+  const setFiatCurrency = useCallback(async (currency: FiatCode) => {
+    setFiatCurrencyState(currency);
+    rpcRef.current?.setFiatCurrency(currency);
+    try {
+      await ipcRenderer.invoke("saveSettings", { key: "fiatcurrency", value: currency });
+    } catch (e) {
+      console.warn("setFiatCurrency: could not persist setting", e);
+    }
+  }, []);
+
   // --- RPC instance (stable ref, lazy init) ---
   const rpcRef = useRef<RPC | null>(null);
   if (!rpcRef.current) {
@@ -271,6 +293,7 @@ const AppRoutes: React.FC = () => {
       setMessagesList,
       setInfo,
       setZecPrice,
+      setFiatPrice,
       setSyncStatus,
       setVerificationProgress,
       setFetchError,
@@ -312,6 +335,12 @@ const AppRoutes: React.FC = () => {
       const isLocked = !!(allSettings?.requireDeviceAuth && authAvailability === "available");
       setLocked(isLocked);
       setLockChecked(true);
+      if (isFiatCode(allSettings?.fiatcurrency)) {
+        setFiatCurrencyState(allSettings.fiatcurrency);
+        rpcRef.current?.setFiatCurrency(allSettings.fiatcurrency);
+      } else if (!allSettings?.currentwalletid && !allSettings?.serveruri) {
+        setFiatCurrency(regionFiats(navigator.languages)[0] ?? DEFAULT_FIAT);
+      }
       if (allSettings && Object.prototype.hasOwnProperty.call(allSettings, "blockexplorer")) {
         // A previously-selected explorer may have been removed (e.g. Zypherscan)
         // or renamed (Cipherscan became ZecBlock). Map the stored value across
@@ -379,7 +408,7 @@ const AppRoutes: React.FC = () => {
       if (fetchErrorTimer.current) clearTimeout(fetchErrorTimer.current);
       subscriptions.forEach((cancel) => cancel());
     };
-  }, []);
+  }, [setFiatCurrency]);
 
   // --- modals ---
   const openErrorModal = useCallback((title: string, body: string | JSX.Element) => {
@@ -441,6 +470,7 @@ const AppRoutes: React.FC = () => {
     setMessagesList([]);
     setInfo(new InfoClass());
     setZecPrice(0);
+    setFiatPriceState((prev) => ({ ...prev, price: 0 }));
     setSyncStatus({} as SyncStatusType);
     setVerificationProgress(null);
     setFetchError("", "");
@@ -786,6 +816,8 @@ const AppRoutes: React.FC = () => {
       addAddressBookEntry,
       removeSwapRecord,
       zecPrice,
+      fiat,
+      setFiatCurrency,
       mixnetView,
       serverHealth,
       rotateServer,
@@ -838,6 +870,8 @@ const AppRoutes: React.FC = () => {
       addAddressBookEntry,
       removeSwapRecord,
       zecPrice,
+      fiat,
+      setFiatCurrency,
       mixnetView,
       serverHealth,
       rotateServer,

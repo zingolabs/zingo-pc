@@ -162,8 +162,12 @@ yarn release:prep 2.0.15 142
 - Encrypted memos
 - One-click shielding of the transparent balance
 - Multi-send — several recipients in one transaction
-- Any amount can be typed in USD instead of ZEC — in Send, in a payment request and in a swap; what is
-  sent, requested or swapped is always ZEC
+- Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen under Settings →
+  Select Currency or from the fiat value on the Dashboard, with the currencies of the system's regions
+  first. A first install starts in the currency of the system's region. Past transactions keep their USD
+  value and show it in USD only
+- Any amount can be typed in the chosen currency instead of ZEC — in Send, in a payment request and in a
+  swap; what is sent, requested or swapped is always ZEC
 - Payment requests — a `zcash:` link and QR for an amount, a memo and an optional title, from Receive
 - Scan a payment QR in Send — from an image (file, drag and drop, or a pasted screenshot) or the camera;
   decoded on the device, never stored or sent
@@ -321,8 +325,11 @@ payment, and fetching the price. Syncing is not one of them.
 - **The transmissions of the Ironwood migration**, which are payments by another
   name and follow the same rule
 - **The ZEC price.** Mixnet-only: no setting sends it over clearnet, and while
-  the transport is not ready the USD figures read `USD --` rather than falling
+  the transport is not ready the figures read `USD --` rather than falling
   back
+- **The ZEC price in another currency.** CoinGecko and Coinbase are asked once
+  a minute through the tunnel, and the first valid answer is kept. Only the
+  chosen currency is asked for, and nothing is asked while it is USD
 
 **Goes over clearnet**
 

@@ -16,3 +16,18 @@
   padding-top: 8px;
   padding-bottom: 8px;
 }
+
+/* The fiat value as a pill that opens the currency picker. */
+.fiatpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 1px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

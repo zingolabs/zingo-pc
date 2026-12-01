@@ -90,16 +90,18 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
     openConfirmModal,
     setSwapTo,
     readOnly,
+    fiat,
   } = useContext(ContextApp);
+  const pastFiat = fiat.currency === "USD";
   const navigate = useNavigate();
   const swapService = useSwapService();
   const [feesOpen, setFeesOpen] = useState<boolean>(false);
   /** What was sent was worth this: at settlement once the swap completed, at the quote before. */
   const sentValue = inputUsd(record);
-  const sentUsd = sentValue > 0 ? Utils.getZecToUsdString(1, sentValue) : "";
+  const sentUsd = pastFiat && sentValue > 0 ? Utils.getZecToUsdString(1, sentValue) : "";
   /** The fees charged once the swap completed, in USD; empty before, where the quote's estimate shows. */
   const settledFees =
-    record.status === SwapStatusEnum.Completed && record.settledCost
+    pastFiat && record.status === SwapStatusEnum.Completed && record.settledCost
       ? Utils.getZecToUsdString(1, settledFeesUsd(record, record.settledCost))
       : "";
 

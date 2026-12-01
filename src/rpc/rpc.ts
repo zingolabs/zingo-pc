@@ -26,6 +26,8 @@ import { userFacingError } from "../utils/userFacingError";
 import { SyncRecovery } from "./syncFailureMessage";
 import { depositSpendsSourceAddress } from "../swap/depositRouting";
 import { depositTxIds } from "../swap/depositAfterDeshield";
+import { DEFAULT_FIAT, FiatCode } from "../price/fiatCurrencies";
+import { fetchFiatPrice } from "../price/fiatPrice";
 import { INITIAL_SERVER_HEALTH, ServerHealthState, recordCannotServe, recordProbe } from "./components/serverHealth";
 import {
   INITIAL_SYNC_FAILURES,
@@ -77,6 +79,8 @@ const isMixnetNotReady = (error: unknown): boolean => MIXNET_NOT_READY.test(Stri
 // dead server therefore paces itself down to one probe per native timeout,
 // which is the right way round — the less it answers, the less we ask.
 const HEALTH_PROBE_INTERVAL_MS = 15 * 1000;
+/** How often the price in a currency other than USD is asked for. */
+const FIAT_PRICE_MS = 60 * 1000;
 
 export default class RPC {
   fnSetTotalBalance: (tb: TotalBalanceClass) => void;
@@ -86,6 +90,7 @@ export default class RPC {
   fnSetMessagesList: (t: ValueTransferClass[]) => void;
   fnSetInfo: (info: InfoClass) => void;
   fnSetZecPrice: (p?: number) => void;
+  fnSetFiatPrice: (currency: FiatCode, price: number) => void;
   fnSetSyncStatus: (ss: SyncStatusType) => void;
   fnSetVerificationProgress: (verificationProgress: number | null) => void;
   fnSetFetchError: (command: string, error: string) => void;
@@ -105,7 +110,11 @@ export default class RPC {
 
   updateTimerID?: NodeJS.Timeout;
   priceTimerID?: NodeJS.Timeout;
+  fiatTimerID?: NodeJS.Timeout;
   timers: NodeJS.Timeout[];
+
+  /** The currency the fiat price is fetched in. */
+  fiatCurrency: FiatCode;
 
   lastBlockHeight: number;
   lastTxId?: string;
@@ -131,6 +140,7 @@ export default class RPC {
     fnSetMessagesList: (t: ValueTransferClass[]) => void,
     fnSetInfo: (info: InfoClass) => void,
     fnSetZecPrice: (p?: number) => void,
+    fnSetFiatPrice: (currency: FiatCode, price: number) => void,
     fnSetSyncStatus: (ss: SyncStatusType) => void,
     fnSetVerificationProgress: (verificationProgress: number | null) => void,
     fnSetFetchError: (command: string, error: string) => void,
@@ -145,6 +155,7 @@ export default class RPC {
     this.fnSetMessagesList = fnSetMessagesList;
     this.fnSetInfo = fnSetInfo;
     this.fnSetZecPrice = fnSetZecPrice;
+    this.fnSetFiatPrice = fnSetFiatPrice;
     this.fnSetSyncStatus = fnSetSyncStatus;
     this.fnSetVerificationProgress = fnSetVerificationProgress;
     this.fnSetFetchError = fnSetFetchError;
@@ -158,7 +169,9 @@ export default class RPC {
 
     this.updateTimerID = undefined;
     this.priceTimerID = undefined;
+    this.fiatTimerID = undefined;
     this.timers = [];
+    this.fiatCurrency = DEFAULT_FIAT;
 
     this.syncFailures = INITIAL_SYNC_FAILURES;
     this.healthUri = currentWallet?.uri ?? "";
@@ -329,6 +342,11 @@ export default class RPC {
       this.priceTimerID = setInterval(() => this.once("price", () => this.getZecPrice()), 12_500);
     }
 
+    if (!this.fiatTimerID) {
+      this.fiatTimerID = setInterval(() => this.once("fiat", () => this.getFiatPrice()), FIAT_PRICE_MS);
+      this.once("fiat", () => this.getFiatPrice());
+    }
+
     await this.sanitizeTimers();
   }
 
@@ -343,6 +361,11 @@ export default class RPC {
       this.priceTimerID = undefined;
     }
 
+    if (this.fiatTimerID) {
+      clearInterval(this.fiatTimerID);
+      this.fiatTimerID = undefined;
+    }
+
     // and now the array of timers...
     while (this.timers.length > 0) {
       const inter = this.timers.pop();
@@ -354,6 +377,7 @@ export default class RPC {
     this.timers = this.timers.filter((t) => {
       if (this.updateTimerID && t === this.updateTimerID) return true;
       if (this.priceTimerID && t === this.priceTimerID) return true;
+      if (this.fiatTimerID && t === this.fiatTimerID) return true;
       clearInterval(t);
       return false;
     });
@@ -1601,6 +1625,33 @@ export default class RPC {
     } catch (error) {
       console.error(`Error cancel ironwood migration ${error}`);
       return false;
+    }
+  }
+
+  /** Switches the fiat price to `currency`, clears the old one and asks for the new one at once. */
+  setFiatCurrency(currency: FiatCode): void {
+    if (currency === this.fiatCurrency) {
+      return;
+    }
+    this.fiatCurrency = currency;
+    this.fnSetFiatPrice(currency, 0);
+    if (this.fiatTimerID) {
+      this.once("fiat", () => this.getFiatPrice());
+    }
+  }
+
+  /** Fetches ZEC's price in the chosen currency over the mixnet, on mainnet and outside USD only. */
+  async getFiatPrice(): Promise<void> {
+    const currency = this.fiatCurrency;
+    if (
+      currency === "USD" ||
+      (this.currentWallet && this.currentWallet.chain_name !== ServerChainNameEnum.mainChainName)
+    ) {
+      return;
+    }
+    const outcome = await fetchFiatPrice(currency);
+    if (currency === this.fiatCurrency) {
+      this.fnSetFiatPrice(currency, outcome.kind === "fiatPrice" ? outcome.price : 0);
     }
   }
 

@@ -507,7 +507,7 @@ describe("SendConfirmModal layout", () => {
     const props = makeProps({ toaddr: { amount: 2 }, sendFee: 0.0001 });
     // The fiat lines are gated on the wallet actually being on ZEC.
     props.info.currencyName = "ZEC";
-    render(<SendConfirmModal {...props} />, { contextOverrides: { zecPrice: 50 } });
+    render(<SendConfirmModal {...props} />, { contextOverrides: { fiat: { currency: "USD", price: 50 } } });
 
     expect(screen.getByText("USD 100.00")).toBeInTheDocument();
     expect(screen.getByText("USD < 0.01")).toBeInTheDocument();

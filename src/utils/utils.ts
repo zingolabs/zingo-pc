@@ -10,6 +10,7 @@ import randomColor from "randomcolor";
 
 import { native, shell } from "../electronBridge";
 import { ServerChainNameEnum } from "../components/appstate";
+import type { FiatValue } from "../price/fiatCurrencies";
 
 export const NO_CONNECTION: string = "Could not connect to the Server";
 
@@ -307,27 +308,26 @@ export default class Utils {
     return "Thanks for supporting Zingo!";
   }
 
-  static getZecToUsdString(price?: number, zecValue?: number): string {
-    if (!price || !zecValue) {
-      return "USD --";
+  /** Writes `zecValue` ZEC in the fiat's currency at its price, `--` while either is missing. */
+  static getZecToFiatString(fiat: FiatValue, zecValue?: number): string {
+    if (!fiat.price || !zecValue) {
+      return `${fiat.currency} --`;
     }
-
-    if (price * zecValue < 0.01) {
-      return "USD < 0.01";
+    if (fiat.price * zecValue < 0.01) {
+      return `${fiat.currency} < 0.01`;
     }
-
-    return `USD ${(price * zecValue).toFixed(2)}`;
+    return `${fiat.currency} ${(fiat.price * zecValue).toFixed(2)}`;
   }
 
-  /**
-   * Formats the per-ZEC exchange rate. Returns `USD --` when the price is
-   * missing — matches the fallback of `getZecToUsdString` so the UI is
-   * consistent everywhere a USD figure may not be available. Otherwise
-   * `USD x.xx / ZEC`.
-   */
-  static getZecRateString(price?: number): string {
-    if (!price) return "USD --";
-    return `USD ${price.toFixed(2)} / ZEC`;
+  /** Writes `zecValue` ZEC in USD at `price`, for prices zingolib keeps in USD. */
+  static getZecToUsdString(price?: number, zecValue?: number): string {
+    return Utils.getZecToFiatString({ currency: "USD", price: price ?? 0 }, zecValue);
+  }
+
+  /** Writes the price of one ZEC in the fiat's currency. */
+  static getZecRateString(fiat: FiatValue): string {
+    if (!fiat.price) return `${fiat.currency} --`;
+    return `${fiat.currency} ${fiat.price.toFixed(2)} / ZEC`;
   }
 
   static utf16Split(s: string, chunksize: number): string[] {

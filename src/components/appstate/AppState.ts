@@ -10,6 +10,7 @@ import AddressUnifiedClass from "./classes/UnifiedAddressClass";
 import AddressTransparentClass from "./classes/TransparentAddressClass";
 import AddressBookEntryClass from "./classes/AddressBookEntryClass";
 import InfoClass from "./classes/InfoClass";
+import { DEFAULT_FIAT, FiatCode, FiatValue } from "../../price/fiatCurrencies";
 import { SyncStatusType } from "./types/SyncStatusType";
 import { MixnetView, UNKNOWN_MIXNET_VIEW } from "../../rpc/components/mixnetPresenter";
 import { INITIAL_SERVER_HEALTH, ServerHealthState } from "../../rpc/components/serverHealth";
@@ -140,6 +141,10 @@ export default class AppState {
   // render `--` in that case.
   zecPrice: number;
 
+  /** ZEC's current price in the chosen currency. */
+  fiat: FiatValue;
+  setFiatCurrency: (currency: FiatCode) => void;
+
   // The screen projection of Mixnet Mode (ADR 0024): drives the header icon
   // and the fail-closed send gate. Defaults to the unknown (blocked) view
   // until the first status poll.
@@ -199,6 +204,8 @@ export default class AppState {
     this.setSwapTo = () => {};
     this.removeSwapRecord = async () => {};
     this.zecPrice = 0;
+    this.fiat = { currency: DEFAULT_FIAT, price: 0 };
+    this.setFiatCurrency = () => {};
     this.mixnetView = UNKNOWN_MIXNET_VIEW;
     this.serverHealth = INITIAL_SERVER_HEALTH;
     this.rotateServer = () => {};

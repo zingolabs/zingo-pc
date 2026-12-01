@@ -44,7 +44,7 @@ const makeProps = (overrides: Partial<React.ComponentProps<typeof ToAddrBox>> = 
   const toaddr = new ToAddrClass();
   return {
     toaddr,
-    zecPrice: 100,
+    fiat: { currency: "USD" as const, price: 100 },
     updateToField: jest.fn(),
     updateZnsAlias: jest.fn(),
     fromAmount: 10,
@@ -304,7 +304,7 @@ describe("ToAddrBox", () => {
   });
 
   it("offers no USD without a price", () => {
-    render(<ToAddrBox {...makeProps({ zecPrice: 0 })} />);
+    render(<ToAddrBox {...makeProps({ fiat: { currency: "USD" as const, price: 0 } })} />);
     expect(screen.getByRole("button", { name: /needs the current price/ })).toBeDisabled();
   });
 

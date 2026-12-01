@@ -29,7 +29,10 @@ type Props = {
  * variants like `USD -- / ZEC` floating around.
  */
 const UsdValue: React.FC<Props> = ({ price, amount, className, style }) => {
-  const text = amount === undefined ? Utils.getZecRateString(price) : Utils.getZecToUsdString(price, amount);
+  const text =
+    amount === undefined
+      ? Utils.getZecRateString({ currency: "USD", price: price ?? 0 })
+      : Utils.getZecToUsdString(price, amount);
   return (
     <span className={className} style={style}>
       {text}

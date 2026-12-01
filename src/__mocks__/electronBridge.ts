@@ -1,5 +1,6 @@
 export const native = {
   parse_address: jest.fn(),
+  mixnet_fetch: jest.fn(),
   // LoadingScreen
   wallet_exists: jest.fn(),
   locate_wallet: jest.fn(),
