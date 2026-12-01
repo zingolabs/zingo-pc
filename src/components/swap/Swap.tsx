@@ -951,14 +951,14 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               // value when typing the coin.
               amountSub: overBalance ? (
                 <span style={{ color: "var(--color-error)" }}>That is more than the spendable balance.</span>
-              ) : isOutbound && amountValid && usdAmount.usdMode ? (
-                // Typed in dollars: the ZEC the swap will sell.
-                `≈ ${info.currencyName} ${Utils.maxPrecisionTrimmed(amountNumber)}`
+              ) : isOutbound && usdAmount.usdMode ? (
+                // Typed in the chosen currency: the ZEC the swap will sell.
+                `≈ ${info.currencyName} ${amountValid ? Utils.maxPrecisionTrimmed(amountNumber) : 0}`
               ) : isOutbound ? (
                 Utils.getZecToFiatString(fiat, amountValid ? amountNumber : 0)
-              ) : !isOutbound && amountValid && buyUsdAmount.usdMode ? (
-                // Typed in dollars: the coin the user pays.
-                `≈ ${coinSymbol} ${Utils.maxPrecisionTrimmed(amountNumber)}`
+              ) : !isOutbound && buyUsdAmount.usdMode ? (
+                // Typed in the chosen currency: the coin the user pays.
+                `≈ ${coinSymbol} ${amountValid ? Utils.maxPrecisionTrimmed(amountNumber) : 0}`
               ) : (
                 formatFromUsd(amountValid ? coinPrice * amountNumber : 0, rate)
               ),

@@ -158,6 +158,22 @@ describe("Swap buying ZEC in dollars", () => {
 
     expect(screen.getByText("≈ BTC 0.0005")).toBeInTheDocument();
   });
+
+  it("names the coin under an empty amount once the field takes dollars", async () => {
+    const listRoutableTokens = jest.fn(async (_direction: "outbound" | "inbound") => CATALOG);
+    mockService = { listRoutableTokens, usdPrice: jest.fn(async () => 60000) };
+    render(
+      <Arriving
+        spendable={0}
+        handoff={{ address: "bc1qrefund", swapChain: "BTC", direction: SwapDirectionEnum.Inbound }}
+      />,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+
+    fireEvent.click(screen.getByRole("button", { name: "Type the amount in USD" }));
+
+    expect(screen.getByText("≈ BTC 0")).toBeInTheDocument();
+  });
 });
 
 describe("Swap arriving from the Address Book", () => {
