@@ -1650,6 +1650,9 @@ ipcMain.handle("native:zec_price_over_mixnet", async () => {
     throw e;
   }
 });
+ipcMain.handle("native:mixnet_fetch", (_e, url, timeoutMs) =>
+  requireNative("mixnet_fetch").mixnet_fetch(url, timeoutMs),
+);
 // --- Mixnet transport: main-owned, session-level (ADR 0024) ----------------
 // Main spawns and holds the nym-proxy for the whole app session. Switching
 // wallets re-attaches the new LightClient to the same tunnel instead of

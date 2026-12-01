@@ -1177,6 +1177,7 @@ dependencies = [
  "http",
  "hyper",
  "hyper-util",
+ "log",
  "rustls 0.23.42",
  "tokio",
  "tokio-rustls",
@@ -1520,9 +1521,8 @@ dependencies = [
 
 [[package]]
 name = "lightwallet-protocol"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "45cca626469584c9868b342372f7410a959a44aaaca08989e5d2a284c5f9b432"
+version = "0.5.0"
+source = "git+https://github.com/zingolabs/lightwallet-protocol-rust?rev=554197558c1fac19554c8c38d01479d2b82b9a38#554197558c1fac19554c8c38d01479d2b82b9a38"
 dependencies = [
  "prost",
  "tonic",
@@ -1878,15 +1878,13 @@ dependencies = [
 [[package]]
 name = "pepper-sync"
 version = "0.7.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=bb4b42def2f9be982f4bed4e231b8dd1148b2cd3#bb4b42def2f9be982f4bed4e231b8dd1148b2cd3"
+source = "git+https://github.com/zingolabs/zingolib?rev=8ebebd2e230b991ca45de98da4c025081b5adda1#8ebebd2e230b991ca45de98da4c025081b5adda1"
 dependencies = [
  "bip32",
- "byteorder",
  "crossbeam-channel",
  "futures",
  "hex",
  "incrementalmerkletree",
- "jubjub",
  "memuse",
  "orchard",
  "rayon",
@@ -1900,16 +1898,14 @@ dependencies = [
  "tracing",
  "zcash_address",
  "zcash_client_backend",
- "zcash_encoding",
  "zcash_keys",
  "zcash_note_encryption",
  "zcash_primitives",
  "zcash_protocol",
  "zcash_transparent",
- "zingo-memo",
- "zingo-netutils",
- "zingo-status",
  "zip32",
+ "zl-common",
+ "zl-netutils",
 ]
 
 [[package]]
@@ -3900,70 +3896,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "zingo-memo"
-version = "0.3.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=bb4b42def2f9be982f4bed4e231b8dd1148b2cd3#bb4b42def2f9be982f4bed4e231b8dd1148b2cd3"
-dependencies = [
- "zcash_address",
- "zcash_encoding",
- "zcash_keys",
- "zcash_protocol",
-]
-
-[[package]]
-name = "zingo-net-diag"
-version = "0.1.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=bb4b42def2f9be982f4bed4e231b8dd1148b2cd3#bb4b42def2f9be982f4bed4e231b8dd1148b2cd3"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "zingo-netutils"
-version = "7.0.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=bb4b42def2f9be982f4bed4e231b8dd1148b2cd3#bb4b42def2f9be982f4bed4e231b8dd1148b2cd3"
-dependencies = [
- "http",
- "hyper-util",
- "lightwallet-protocol",
- "rand 0.10.2",
- "reqwest",
- "rustls 0.23.42",
- "serde",
- "thiserror 2.0.19",
- "tokio",
- "tokio-rustls",
- "tokio-socks",
- "tokio-stream",
- "tonic",
- "tower",
- "zingo-net-diag",
-]
-
-[[package]]
-name = "zingo-price"
-version = "0.3.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=bb4b42def2f9be982f4bed4e231b8dd1148b2cd3#bb4b42def2f9be982f4bed4e231b8dd1148b2cd3"
-dependencies = [
- "byteorder",
- "serde",
- "serde_json",
- "thiserror 2.0.19",
- "zcash_encoding",
- "zingo-net-diag",
- "zingo-netutils",
-]
-
-[[package]]
-name = "zingo-status"
-version = "0.3.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=bb4b42def2f9be982f4bed4e231b8dd1148b2cd3#bb4b42def2f9be982f4bed4e231b8dd1148b2cd3"
-dependencies = [
- "byteorder",
- "zcash_protocol",
-]
-
-[[package]]
 name = "zingo_common_components"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3975,14 +3907,11 @@ dependencies = [
 [[package]]
 name = "zingolib"
 version = "8.0.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=bb4b42def2f9be982f4bed4e231b8dd1148b2cd3#bb4b42def2f9be982f4bed4e231b8dd1148b2cd3"
+source = "git+https://github.com/zingolabs/zingolib?rev=8ebebd2e230b991ca45de98da4c025081b5adda1#8ebebd2e230b991ca45de98da4c025081b5adda1"
 dependencies = [
- "append-only-vec",
  "bech32",
  "bip0039",
- "bip32",
  "blake2b_simd",
- "bs58",
  "byteorder",
  "chrono",
  "dirs",
@@ -3996,11 +3925,11 @@ dependencies = [
  "nonempty",
  "orchard",
  "pepper-sync",
- "prost",
  "rand 0.10.2",
  "sapling-crypto",
  "secrecy",
  "serde",
+ "serde_json",
  "shardtree",
  "thiserror 2.0.19",
  "tokio",
@@ -4014,13 +3943,11 @@ dependencies = [
  "zcash_proofs",
  "zcash_protocol",
  "zcash_transparent",
- "zingo-memo",
- "zingo-net-diag",
- "zingo-netutils",
- "zingo-price",
- "zingo-status",
  "zingo_common_components",
  "zip32",
+ "zl-common",
+ "zl-file-format",
+ "zl-netutils",
 ]
 
 [[package]]
@@ -4053,10 +3980,10 @@ dependencies = [
  "zcash_proofs",
  "zcash_protocol",
  "zcash_transparent",
- "zingo-netutils",
  "zingo_common_components",
  "zingolib",
  "zip32",
+ "zl-netutils",
 ]
 
 [[package]]
@@ -4084,6 +4011,91 @@ dependencies = [
  "percent-encoding",
  "zcash_address",
  "zcash_protocol",
+]
+
+[[package]]
+name = "zl-common"
+version = "0.1.0"
+source = "git+https://github.com/zingolabs/zingolib?rev=8ebebd2e230b991ca45de98da4c025081b5adda1#8ebebd2e230b991ca45de98da4c025081b5adda1"
+dependencies = [
+ "bip0039",
+ "bip32",
+ "byteorder",
+ "incrementalmerkletree",
+ "jubjub",
+ "memuse",
+ "orchard",
+ "sapling-crypto",
+ "secrecy",
+ "serde",
+ "shardtree",
+ "thiserror 2.0.19",
+ "tracing",
+ "zcash_address",
+ "zcash_client_backend",
+ "zcash_encoding",
+ "zcash_keys",
+ "zcash_primitives",
+ "zcash_protocol",
+ "zcash_transparent",
+ "zingo_common_components",
+ "zip32",
+]
+
+[[package]]
+name = "zl-file-format"
+version = "0.1.0"
+source = "git+https://github.com/zingolabs/zingolib?rev=8ebebd2e230b991ca45de98da4c025081b5adda1#8ebebd2e230b991ca45de98da4c025081b5adda1"
+dependencies = [
+ "append-only-vec",
+ "bip0039",
+ "bip32",
+ "blake2b_simd",
+ "bs58",
+ "byteorder",
+ "incrementalmerkletree",
+ "jubjub",
+ "lightwallet-protocol",
+ "log",
+ "orchard",
+ "prost",
+ "sapling-crypto",
+ "serde",
+ "shardtree",
+ "thiserror 2.0.19",
+ "zcash_address",
+ "zcash_client_backend",
+ "zcash_encoding",
+ "zcash_keys",
+ "zcash_primitives",
+ "zcash_protocol",
+ "zcash_transparent",
+ "zingo_common_components",
+ "zip32",
+ "zl-common",
+]
+
+[[package]]
+name = "zl-netutils"
+version = "7.0.0"
+source = "git+https://github.com/zingolabs/zingolib?rev=8ebebd2e230b991ca45de98da4c025081b5adda1#8ebebd2e230b991ca45de98da4c025081b5adda1"
+dependencies = [
+ "http",
+ "hyper-rustls",
+ "hyper-util",
+ "lightwallet-protocol",
+ "rand 0.10.2",
+ "reqwest",
+ "rustls 0.23.42",
+ "serde",
+ "thiserror 2.0.19",
+ "tokio",
+ "tokio-rustls",
+ "tokio-socks",
+ "tokio-stream",
+ "tonic",
+ "tower",
+ "webpki-roots 1.0.9",
 ]
 
 [[package]]

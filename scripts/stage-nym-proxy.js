@@ -1,9 +1,8 @@
 // Builds the nym-proxy binary and stages it into resources/ for
 // electron-builder extraResources.
 //
-// The source lives in zingolib (zingo-netutils, a separate cargo workspace
-// whose own lockfile resolves the nym-sdk conflict), so this reaches across
-// repos. Rather than depend on a checkout someone happens to have beside this
+// The source lives in zingolib (crates/netutils, the zl-netutils crate), so
+// this reaches across repos. Rather than depend on a checkout someone happens to have beside this
 // one, the script fetches zingolib itself, at exactly the revision
 // native/Cargo.lock already resolved to. That lockfile is the single source of
 // truth for which zingolib this app is built against, and it is what the neon
@@ -132,16 +131,15 @@ if (process.env.ZINGOLIB_PATH) {
   process.exit(1);
 }
 
-const manifest = path.join(zingolib, "zingo-netutils/Cargo.toml");
+const manifest = path.join(zingolib, "crates/netutils/Cargo.toml");
 
 if (!fs.existsSync(manifest)) {
-  console.error(`stage-nym-proxy: no zingo-netutils workspace at ${zingolib} (looked for ${manifest}).`);
+  console.error(`stage-nym-proxy: no zl-netutils crate at ${zingolib} (looked for ${manifest}).`);
   process.exit(1);
 }
 
 // Where cargo puts what it builds from that manifest, asked rather than assumed:
-// zingo-netutils had its own target/ until zingolib took it into its workspace
-// (zingolib #3037), and since then it builds into the workspace's target/.
+// zl-netutils builds into the zingolib workspace's target/.
 const targetDir = JSON.parse(
   execSync(`cargo metadata --format-version 1 --no-deps --manifest-path "${manifest}"`, { encoding: "utf8" }),
 ).target_directory;
@@ -175,13 +173,13 @@ const binName = isWindows ? "nym-proxy.exe" : "nym-proxy";
 const outDir = path.join(repoRoot, "resources");
 const out = path.join(outDir, binName);
 
-// `--clean`, for release builds: wipe the target zingo-netutils builds into so the binary is
+// `--clean`, for release builds: wipe the target zl-netutils builds into so the binary is
 // compiled here and now rather than reused. Also drop whatever is already
 // staged, both the name we are about to write and the other platform's, so a
 // build that dies partway leaves no earlier binary behind for electron-builder
 // to pick up as if it were this run's.
 if (process.argv.includes("--clean")) {
-  console.log("stage-nym-proxy: cleaning zingo-netutils target and staged binaries");
+  console.log("stage-nym-proxy: cleaning zl-netutils target and staged binaries");
   execSync(`cargo clean --manifest-path "${manifest}"`, { stdio: "inherit" });
   for (const stale of ["nym-proxy", "nym-proxy.exe"]) {
     fs.rmSync(path.join(outDir, stale), { force: true });

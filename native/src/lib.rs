@@ -72,7 +72,7 @@ use zingolib::data::receivers::transaction_request_from_receivers;
 use zingolib::mixnet::ExitNodeId;
 use zingolib::wallet::transparent::OpReturnData;
 use zingolib::ActivationHeights;
-use zingo_netutils::{GrpcIndexer, Indexer};
+use zl_netutils::{GrpcIndexer, Indexer};
 
 // Minimal `log` backend so zingolib's log records surface instead of vanishing
 // (nothing registered a logger before, so every log::warn!/info! was dropped —
@@ -148,6 +148,7 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("get_total_value_to_address", get_total_value_to_address)?;
     cx.export_function("get_total_spends_to_address", get_total_spends_to_address)?;
     cx.export_function("zec_price_over_mixnet", zec_price_over_mixnet)?;
+    cx.export_function("mixnet_fetch", mixnet_fetch)?;
     cx.export_function("mixnet_status", mixnet_status)?;
     cx.export_function("detach_mixnet", detach_mixnet)?;
     cx.export_function("mixnet_doctor_snapshot", mixnet_doctor_snapshot)?;
@@ -2500,6 +2501,32 @@ fn zec_price_over_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 }
             })
         })
+    })
+}
+
+/// Sends an HTTPS GET to `url` over the mixnet and answers its `status`, `body`, `via_socks5` and `rtt_ms`.
+fn mixnet_fetch(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let url = cx.argument::<JsString>(0)?.value(&mut cx);
+    let timeout_ms = cx.argument::<JsNumber>(1)?.value(&mut cx) as u64;
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        let uri = url
+            .parse::<http::Uri>()
+            .map_err(|e| ZingolibError::Read(format!("url: {e}")))?;
+        let fetch = with_initialized_lightclient_read(|lightclient| {
+            RT.block_on(async move {
+                lightclient
+                    .fetch_over_mixnet(uri, std::time::Duration::from_millis(timeout_ms))
+                    .await
+                    .map_err(|e| ZingolibError::Read(cause_chain(&e)))
+            })
+        })?;
+        Ok(object! {
+            "status" => fetch.status,
+            "body" => fetch.body,
+            "via_socks5" => fetch.via_socks5,
+            "rtt_ms" => u64::try_from(fetch.round_trip.as_millis()).unwrap_or(u64::MAX),
+        }
+        .pretty(2))
     })
 }
 
