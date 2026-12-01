@@ -27,7 +27,8 @@ describe("fiat currencies", () => {
     expect(formatFromUsd(10, rate)).toBe("EUR 8.00");
   });
 
-  it("stays in USD while the chosen currency has no price", () => {
-    expect(usdRate({ currency: "EUR", price: 0 }, 50)).toEqual({ currency: "USD", perUsd: 1 });
+  it("reads -- in the chosen currency while it has no price", () => {
+    const rate = usdRate({ currency: "EUR", price: 0 }, 50);
+    expect(formatFromUsd(10, rate)).toBe("EUR --");
   });
 });

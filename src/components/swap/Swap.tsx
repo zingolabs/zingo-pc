@@ -954,14 +954,14 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               ) : isOutbound && amountValid && usdAmount.usdMode ? (
                 // Typed in dollars: the ZEC the swap will sell.
                 `≈ ${info.currencyName} ${Utils.maxPrecisionTrimmed(amountNumber)}`
-              ) : isOutbound && amountValid && fiat.price > 0 ? (
-                Utils.getZecToFiatString(fiat, amountNumber)
+              ) : isOutbound ? (
+                Utils.getZecToFiatString(fiat, amountValid ? amountNumber : 0)
               ) : !isOutbound && amountValid && buyUsdAmount.usdMode ? (
                 // Typed in dollars: the coin the user pays.
                 `≈ ${coinSymbol} ${Utils.maxPrecisionTrimmed(amountNumber)}`
-              ) : !isOutbound && amountValid && coinPrice > 0 ? (
-                formatFromUsd(coinPrice * amountNumber, rate)
-              ) : undefined,
+              ) : (
+                formatFromUsd(amountValid ? coinPrice * amountNumber : 0, rate)
+              ),
               onSelectAsset: () => setPickerOpen(true),
               selectDisabled: !tokens || tokens.length === 0,
               address: isOutbound
@@ -992,12 +992,16 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               token: isOutbound ? selectedToken : null,
               amount: chosenRoute ? formatAmountForDisplay(chosenRoute.expectedReceiveAmount) : "",
               editable: false,
-              // Inbound the destination is ZEC, so the estimate has a fiat
-              // value the same way the source does when outbound.
-              amountSub:
-                !isOutbound && chosenRoute && fiat.price > 0
-                  ? Utils.getZecToFiatString(fiat, parseFloat(chosenRoute.expectedReceiveAmount))
-                  : undefined,
+              // The estimate's value in the chosen currency: ZEC at the live
+              // price, a coin at the quote's.
+              amountSub: !isOutbound
+                ? Utils.getZecToFiatString(fiat, chosenRoute ? parseFloat(chosenRoute.expectedReceiveAmount) : 0)
+                : formatFromUsd(
+                    chosenRoute && quoteContext
+                      ? quoteContext.fiatValueBasis.receiveUsdUnitPrice * parseFloat(chosenRoute.expectedReceiveAmount)
+                      : 0,
+                    rate,
+                  ),
               onSelectAsset: () => setPickerOpen(true),
               selectDisabled: !tokens || tokens.length === 0,
               address: isOutbound
