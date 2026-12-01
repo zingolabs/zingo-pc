@@ -216,6 +216,8 @@ yarn release:prep 2.0.15 142
 
 - Swap ZEC to and from assets on other chains through SwapKit (NEAR Intents, Maya, THORChain and Flashnet)
 - Routes compared by cost against the market rate, with the slippage tolerance chosen and the slippage realised
+- Both sides of a swap show their value in the chosen currency: ZEC at the live price, the other asset at
+  its quoted price. A completed swap keeps its USD values, shown only while the currency is USD
 - Swap status and history, with links to each chain's explorer and refund tracking. A completed swap
   shows the value sent and the fees charged, and Swap More starts a new one the same way
 - When no route is offered, each provider's own reason is given (a minimum to reach, a provider that
