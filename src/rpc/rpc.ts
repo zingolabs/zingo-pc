@@ -28,6 +28,7 @@ import { depositSpendsSourceAddress } from "../swap/depositRouting";
 import { depositTxIds } from "../swap/depositAfterDeshield";
 import { DEFAULT_FIAT, FiatCode } from "../price/fiatCurrencies";
 import { fetchFiatPrice } from "../price/fiatPrice";
+import { scanPending } from "../utils/scanPending";
 import { INITIAL_SERVER_HEALTH, ServerHealthState, recordCannotServe, recordProbe } from "./components/serverHealth";
 import {
   INITIAL_SYNC_FAILURES,
@@ -119,6 +120,8 @@ export default class RPC {
   fiatMissing: boolean;
 
   lastBlockHeight: number;
+  /** The spendable balance read while zingolib had nothing left to scan, kept while it scans a newer block. */
+  spendableAtTip: { kind: "none" } | { kind: "read"; zats: number };
   lastTxId?: string;
 
   // The run of failed sync sessions, and whether it has stopped the cycle.
@@ -168,6 +171,7 @@ export default class RPC {
     this.readOnly = false;
 
     this.lastBlockHeight = 0;
+    this.spendableAtTip = { kind: "none" };
 
     this.updateTimerID = undefined;
     this.priceTimerID = undefined;
@@ -914,6 +918,21 @@ export default class RPC {
     }
   }
 
+  /**
+   * The spendable balance to show: the one just read, or the last reading made
+   * while zingolib had nothing left to scan, while it scans a newer block whose
+   * notes count as possibly spent until the scan ends.
+   */
+  spendableShown(zats: number, pending: boolean): number {
+    if (pending && this.spendableAtTip.kind === "read") {
+      return this.spendableAtTip.zats;
+    }
+    if (!pending) {
+      this.spendableAtTip = { kind: "read", zats };
+    }
+    return zats;
+  }
+
   // This method will get the total balances
   async fetchTotalBalance() {
     try {
@@ -928,6 +947,7 @@ export default class RPC {
         return;
       }
       const spendableJSON = JSON.parse(spendableStr);
+      const spendableZats: number = this.spendableShown(spendableJSON.spendable_balance || 0, await scanPending());
 
       const balanceStr: string = await native.get_balance();
       if (!balanceStr) {
@@ -948,7 +968,7 @@ export default class RPC {
         confirmedSaplingBalance: (balanceJSON.confirmed_sapling_balance || 0) / 10 ** 8,
         confirmedTransparentBalance: (balanceJSON.confirmed_transparent_balance || 0) / 10 ** 8,
         // header total balance
-        totalSpendableBalance: (spendableJSON.spendable_balance || 0) / 10 ** 8,
+        totalSpendableBalance: spendableZats / 10 ** 8,
         //totalSpendableBalance: ((balanceJSON.confirmed_orchard_balance + balanceJSON.confirmed_sapling_balance) || 0) / 10 ** 8,
       };
 

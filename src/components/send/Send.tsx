@@ -31,6 +31,7 @@ import { ShieldBalance } from "../shieldBalance/ShieldBalance";
 import { recipientsToSendManyJSON } from "./components/getSendManyJSON";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { scanPending } from "../../utils/scanPending";
 
 const ZATS_PER_ZEC: number = 10 ** 8;
 
@@ -43,6 +44,9 @@ const MARGINAL_FEE_ZATS: number = 5_000;
 // Long enough that typing an amount does not ask the wallet for a proposal on
 // every keystroke.
 const FEE_QUOTE_DEBOUNCE_MS: number = 300;
+/** How long, and how many times, a fee quote that fails while zingolib scans a new block waits to be asked again. */
+const FEE_SCAN_WAIT_MS: number = 2_500;
+const FEE_SCAN_WAITS: number = 12;
 
 const toZats = (amount: number): number => (Number.isFinite(amount) ? Math.round(amount * ZATS_PER_ZEC) : 0);
 
@@ -201,13 +205,27 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   const spendableAddress: string =
     rows.find((r: ToAddrClass) => rowStatuses[r.id]?.addressKind !== undefined)?.to ?? "";
 
+  /** The last maximum read for an address while zingolib had nothing left to scan. */
+  const spendableAtTip = useRef<{ address: string; spendable: number }>({ address: "", spendable: 0 });
   useEffect(() => {
     let cancelled: boolean = false;
     (async () => {
       const { spendable, error } = await calculateSpendable(spendableAddress, totalBalance.totalSpendableBalance);
+      const settled: boolean = (!error && spendable > 0) || !spendableAddress || !(await scanPending());
       if (cancelled) return;
-      setTotalAmountAvailable(spendable);
-      setSpendableError(error);
+      if (settled) {
+        if (!error) spendableAtTip.current = { address: spendableAddress, spendable };
+        setTotalAmountAvailable(spendable);
+        setSpendableError(error);
+        return;
+      }
+      const held = spendableAtTip.current;
+      setTotalAmountAvailable(
+        held.address === spendableAddress && held.spendable > 0
+          ? held.spendable
+          : trimSpendable(totalBalance.totalSpendableBalance),
+      );
+      setSpendableError("");
     })();
     return () => {
       cancelled = true;
@@ -261,7 +279,12 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     if (!quotable) return;
     let cancelled: boolean = false;
     const timer = setTimeout(async () => {
-      const { fee, error } = await calculateSendFee(latestToaddrs.current);
+      let { fee, error } = await calculateSendFee(latestToaddrs.current);
+      for (let wait = 0; error && wait < FEE_SCAN_WAITS && !cancelled && (await scanPending()); wait++) {
+        await new Promise((resolve) => setTimeout(resolve, FEE_SCAN_WAIT_MS));
+        if (cancelled) return;
+        ({ fee, error } = await calculateSendFee(latestToaddrs.current));
+      }
       if (cancelled) return;
       setSendFee(fee);
       setSendFeeError(error);
