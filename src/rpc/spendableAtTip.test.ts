@@ -26,3 +26,13 @@ describe("spendable balance at the tip", () => {
     expect(rpc.spendableShown(30_000_000, true)).toBe(30_000_000);
   });
 });
+
+describe("spendable balance across wallets", () => {
+  it("forgets the reading of the wallet left behind when another wallet opens", () => {
+    const rpc = rpcAtTip();
+    rpc.currentWallet = { id: 1 } as RPC["currentWallet"];
+    rpc.spendableShown(50_000_000, false);
+    rpc.setCurrentWallet({ id: 2 } as NonNullable<RPC["currentWallet"]>);
+    expect(rpc.spendableShown(0, true)).toBe(0);
+  });
+});

@@ -1780,6 +1780,9 @@ export default class RPC {
   }
 
   setCurrentWallet(cw: WalletType) {
+    if (cw.id !== this.currentWallet?.id) {
+      this.spendableAtTip = { kind: "none" };
+    }
     this.currentWallet = cw;
   }
 
