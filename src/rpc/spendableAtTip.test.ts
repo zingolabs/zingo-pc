@@ -36,3 +36,11 @@ describe("spendable balance across wallets", () => {
     expect(rpc.spendableShown(0, true)).toBe(0);
   });
 });
+
+describe("spendable balance during a first sync", () => {
+  it("holds a balance read while blocks are left to scan through a later 0", () => {
+    const rpc = rpcAtTip();
+    expect(rpc.spendableShown(20_000_000, true)).toBe(20_000_000);
+    expect(rpc.spendableShown(0, true)).toBe(20_000_000);
+  });
+});

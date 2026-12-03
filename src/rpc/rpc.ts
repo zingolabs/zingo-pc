@@ -120,7 +120,7 @@ export default class RPC {
   fiatMissing: boolean;
 
   lastBlockHeight: number;
-  /** The spendable balance read while zingolib had nothing left to scan, kept while it scans a newer block. */
+  /** The last spendable balance zingolib gave above 0, or with nothing left to scan. */
   spendableAtTip: { kind: "none" } | { kind: "read"; zats: number };
   lastTxId?: string;
 
@@ -919,18 +919,16 @@ export default class RPC {
   }
 
   /**
-   * The spendable balance to show: the one just read, or the last reading made
-   * while zingolib had nothing left to scan, while it scans a newer block whose
-   * notes count as possibly spent until the scan ends.
+   * The spendable balance to show: the one just read, unless it is a 0 read while
+   * zingolib still has blocks to scan, whose notes count as possibly spent until
+   * the scan ends; that 0 shows the last reading instead.
    */
   spendableShown(zats: number, pending: boolean): number {
-    if (pending && this.spendableAtTip.kind === "read") {
-      return this.spendableAtTip.zats;
-    }
-    if (!pending) {
+    if (zats > 0 || !pending) {
       this.spendableAtTip = { kind: "read", zats };
+      return zats;
     }
-    return zats;
+    return this.spendableAtTip.kind === "read" ? this.spendableAtTip.zats : 0;
   }
 
   // This method will get the total balances
