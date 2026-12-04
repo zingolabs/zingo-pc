@@ -713,6 +713,43 @@ describe("Send", () => {
       expect(native.send).not.toHaveBeenCalled();
     });
 
+    it("keeps the spendable funds when zingolib reads 0 while it still has a block to scan", async () => {
+      (native.get_spendable_balance_with_address as jest.Mock).mockResolvedValue(
+        JSON.stringify({ spendable_balance: 0 }),
+      );
+      (native.status_sync as jest.Mock).mockResolvedValue(
+        JSON.stringify({ scan_ranges: [{ priority: "ChainTip", start_block: 1, end_block: 1 }] }),
+      );
+      render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
+        contextOverrides: {
+          sendPageState: stateWith({ to: "u1abc", amount: 0.5 }),
+          totalBalance: makeBalance({ totalSpendableBalance: 2 }),
+        },
+      });
+      reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
+      await wait(450);
+      expect(document.body.textContent).toContain("Spendable Funds 2.0000");
+    });
+
+    it("refuses the amount when zingolib reads 0 with nothing left to scan", async () => {
+      (native.get_spendable_balance_with_address as jest.Mock).mockResolvedValue(
+        JSON.stringify({ spendable_balance: 0 }),
+      );
+      (native.status_sync as jest.Mock).mockResolvedValue(
+        JSON.stringify({ scan_ranges: [{ priority: "Scanned", start_block: 1, end_block: 1 }] }),
+      );
+      render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
+        contextOverrides: {
+          sendPageState: stateWith({ to: "u1abc", amount: 0.5 }),
+          totalBalance: makeBalance({ totalSpendableBalance: 2 }),
+        },
+      });
+      reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
+      await wait(450);
+      expect(document.body.textContent).toContain("Spendable Funds 0");
+      expect(native.send).not.toHaveBeenCalled();
+    });
+
     it("handles thrown exceptions while reading the spendable funds", async () => {
       (native.get_spendable_balance_with_address as jest.Mock).mockRejectedValue(new Error("boom"));
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
