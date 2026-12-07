@@ -36,7 +36,7 @@
     "react-chartjs-2": "4.3.1",
     "react-dom": "18.3.1",
     "react-modal": "^3.16.3",
-    "react-router-dom": "^6",
+    "react-router-dom": "^7.18.3",
     "react-tabs": "6.0.2",
     "react-textarea-autosize": "^8.5.9",
     "ses": "^2.3.0",
@@ -153,9 +153,9 @@
     "css-minimizer-webpack-plugin": "^7.0.0",
     "dotenv": "8.2.0",
     "dotenv-expand": "5.1.0",
-    "electron": "^40.0.0",
+    "electron": "^45.6.1",
     "electron-build-env": "^0.2.0",
-    "electron-builder": "^26.0.12",
+    "electron-builder": "^26.18.0",
     "electron-devtools-installer": "^4.0.0",
     "electronmon": "^2.0.3",
     "eslint": "8",
@@ -434,7 +434,6 @@
     "allowScripts": {
       "@lavamoat/preinstall-always-fail#3.0.1": false,
       "@pmmmwh/react-refresh-webpack-plugin>core-js-pure#3.49.0": false,
-      "electron#40.10.0": true,
       "keytar#7.9.0": true,
       "react-app-polyfill>core-js#3.49.0": false
     }
