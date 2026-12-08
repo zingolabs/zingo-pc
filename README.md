@@ -131,6 +131,13 @@ yarn release:prep <X.Y.Z> <BUILD>
 yarn release:prep 2.0.15 142
 ```
 
+### Design system
+
+[DESIGN.md](DESIGN.md) sets the colours, type, spacing, motion and component
+rules every screen follows; the tokens live in `src/theme/tokens.css`. Keyboard
+focus shows a ring on every control, and the app follows the system's
+"reduce motion" setting.
+
 ---
 
 ## Features
