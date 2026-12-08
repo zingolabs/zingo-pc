@@ -1,0 +1,155 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  height: var(--control-height);
+  max-width: 100%;
+  padding: 0 var(--space-20);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-instant) var(--ease-emphasized),
+    border-color var(--duration-instant) var(--ease-emphasized),
+    color var(--duration-instant) var(--ease-emphasized),
+    filter var(--duration-instant) var(--ease-emphasized);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+}
+
+.small {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-12);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.primary,
+.nym,
+.danger {
+  color: var(--fg-on-accent);
+}
+
+.primary {
+  background: var(--bg-accent);
+}
+
+.nym {
+  background: var(--bg-nym);
+}
+
+.danger {
+  background: var(--bg-danger);
+}
+
+.primary:hover:not(:disabled),
+.danger:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.nym:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.primary:disabled,
+.nym:disabled,
+.danger:disabled {
+  background: var(--bg-accent-disabled);
+}
+
+.secondary {
+  background: var(--bg-canvas);
+  border-color: var(--bottom-sheet-border);
+  color: var(--fg-default);
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--border-focus);
+}
+
+.secondary:disabled {
+  color: var(--fg-muted);
+}
+
+.quiet,
+.text,
+.dangerText {
+  background: transparent;
+  padding: 0 var(--space-12);
+}
+
+.quiet {
+  color: var(--fg-muted);
+}
+
+.quiet:hover:not(:disabled) {
+  color: var(--fg-default);
+  background: var(--bg-muted-subtle);
+}
+
+.text {
+  color: var(--fg-accent);
+}
+
+.text:hover:not(:disabled) {
+  background: var(--bg-accent-subtle);
+}
+
+.text:disabled {
+  color: var(--fg-accent-disabled);
+}
+
+.dangerText {
+  color: var(--fg-danger);
+}
+
+.dangerText:hover:not(:disabled) {
+  background: var(--bg-danger-subtle);
+}
+
+.dangerText:disabled {
+  color: var(--fg-muted);
+}
+
+.spinner {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-instant) var(--ease-emphasized),
+    color var(--duration-instant) var(--ease-emphasized);
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
+}
+
+.iconButton:disabled {
+  cursor: not-allowed;
+}
