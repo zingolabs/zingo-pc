@@ -273,7 +273,9 @@ yarn release:prep 2.0.15 142
 
 **Zcash Names (ZNS)**
 
-- Type `alice.zcash` or `alice.zec` in the recipient field — auto-resolves to the unified address via the public ZNS indexer
+- Type `alice`, `alice.zcash` or `alice.zec` in the recipient field. The name is looked up through the public ZNS indexer
+  and shown under the field with the address it points to. It goes into the field when you pick it
+- Answers are kept for five minutes, a lookup waits at most 5 s, and a lookup that fails says so apart from a name nobody holds
 - Network-aware (`Mainnet` / `Testnet`), with a one-click link to the public ZNS explorer page
 - Save the alias as a contact: it keeps the name and the address it resolves to. Each send to the
   contact asks the name again; if the owner moved it, the confirmation shows the change and the
