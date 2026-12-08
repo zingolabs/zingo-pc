@@ -240,8 +240,11 @@ Weights are 400, 600 and 700 only.
 
 ## Icons
 
-Lucide, through `lucide-react`, at `--icon-sm` (14), `--icon-md` (16) and
-`--icon-lg` (20), with a stroke of `--icon-stroke` (1.85) at every size.
+Lucide, through `lucide-react`, drawn by `src/components/ui/Icon.tsx` with a
+stroke of `--icon-stroke` (1.85) at every size. Redesigned screens use the
+token sizes `sm` (14), `md` (16) and `token-lg` (20). An icon with a `title`
+is named for screen readers and shows it as a tooltip; without one it is
+decorative.
 
 ## Components
 
@@ -307,10 +310,11 @@ None yet.
 
 ## Known gaps
 
-Every screen keeps its current styles (`Global.css` variables, Roboto, Font
-Awesome, English-only text) until its redesign lands. Each redesign pull
-request moves its screen onto the tokens and removes it from this list. The
-native menu stays in English for now.
+Every screen keeps its current styles (`Global.css` variables, Roboto,
+English-only text, icons at relative sizes `base`, `lg`, `2x`, `3x`) until
+its redesign lands. Each redesign pull request moves its screen onto the
+tokens and removes it from this list. The native menu stays in English for
+now.
 
 ## Changing the system
 

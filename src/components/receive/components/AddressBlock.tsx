@@ -18,8 +18,8 @@ import RPC from "../../../rpc/rpc";
 import { useCopy } from "../../common/useCopy";
 import { downloadQrCanvas, qrFileName } from "../../common/downloadQr";
 import PaymentRequestModal from "./PaymentRequestModal";
-import { faExternalLinkSquareAlt } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { SquareArrowOutUpRightIcon } from "lucide-react";
+import Icon from "../../ui/Icon";
 
 type AddressBlockProps = {
   address: UnifiedAddressClass | TransparentAddressClass;
@@ -186,7 +186,7 @@ const AddressBlock: React.FC<AddressBlockProps> = ({ address, label, currencyNam
                       )
                     }
                   >
-                    View on explorer <FontAwesomeIcon icon={faExternalLinkSquareAlt} />
+                    View on explorer <Icon icon={SquareArrowOutUpRightIcon} />
                   </button>
                 )}
               </div>

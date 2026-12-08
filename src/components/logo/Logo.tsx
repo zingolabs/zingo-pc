@@ -1,6 +1,6 @@
 import logo from "../../assets/img/logobig.png";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSnowflake } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { SnowflakeIcon } from "lucide-react";
 import Utils from "../../utils/utils";
 import APP_VERSION from "../../version";
 
@@ -19,10 +19,10 @@ const Logo = ({ readOnly, onlyVersion }: LogoProps) => {
         <div>
           <img src={logo} width="70" alt="logo" style={{ borderRadius: 5, marginRight: 10 }} />
           {readOnly && (
-            <FontAwesomeIcon
-              icon={faSnowflake}
+            <Icon
+              icon={SnowflakeIcon}
               color={Utils.getCssVariable("--color-zingo")}
-              style={{ height: 30, marginBottom: 20 }}
+              style={{ width: 30, height: 30, marginBottom: 20 }}
             />
           )}
         </div>

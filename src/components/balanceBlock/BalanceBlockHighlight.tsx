@@ -3,8 +3,8 @@ import styles from "./BalanceBlock.module.css";
 import Utils from "../../utils/utils";
 import BalanceBlockProps from "./components/BalanceBlockProps";
 import { ValueTransferStatusEnum } from "../appstate";
-import { faChevronDown, faInfoCircle } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { ChevronDownIcon, InfoIcon } from "lucide-react";
+import Icon from "../ui/Icon";
 
 const BalanceBlockHighlight: React.FC<BalanceBlockProps> = ({
   zecValue,
@@ -29,7 +29,7 @@ const BalanceBlockHighlight: React.FC<BalanceBlockProps> = ({
           {tooltip && (
             <span>
               &nbsp;
-              <FontAwesomeIcon icon={faInfoCircle} className={cstyles.green} />
+              <Icon icon={InfoIcon} className={cstyles.green} />
             </span>
           )}
         </div>
@@ -61,7 +61,7 @@ const BalanceBlockHighlight: React.FC<BalanceBlockProps> = ({
         >
           {onFiatClick ? (
             <button type="button" className={styles.fiatpill} onClick={onFiatClick} aria-label="Change the currency">
-              {usdValue} <FontAwesomeIcon icon={faChevronDown} />
+              {usdValue} <Icon icon={ChevronDownIcon} />
             </button>
           ) : (
             usdValue

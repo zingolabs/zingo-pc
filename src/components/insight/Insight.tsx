@@ -5,8 +5,8 @@ import ScrollPaneTop from "../scrollPane/ScrollPane";
 import { usePaneOffset } from "../scrollPane/usePaneOffset";
 import Utils from "../../utils/utils";
 import { ContextApp } from "../../context/ContextAppState";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faQrcode } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { QrCodeIcon } from "lucide-react";
 import "chart.js/auto";
 import { Chart } from "react-chartjs-2";
 import { native } from "../../electronBridge";
@@ -216,7 +216,7 @@ const Insight: React.FC<InsightProps> = () => {
               marginRight: 10,
             }}
           >
-            <FontAwesomeIcon icon={faQrcode} color={color} style={{ height: 20, marginRight: 10 }} />
+            <Icon icon={QrCodeIcon} color={color} style={{ height: 20, marginRight: 10 }} />
             <div
               style={{
                 display: "flex",

@@ -1,6 +1,6 @@
 import React from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faExchangeAlt } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { ArrowLeftRightIcon } from "lucide-react";
 
 import cstyles from "./Common.module.css";
 import type { UsdAmount } from "./useUsdAmount";
@@ -32,7 +32,7 @@ const AmountCurrencyToggle: React.FC<{ amount: UsdAmount; currencyName: string; 
       onClick={amount.toggle}
       style={{ fontWeight: 700, whiteSpace: "nowrap", opacity: amount.canUseUsd || amount.usdMode ? 1 : 0.4 }}
     >
-      {unit} <FontAwesomeIcon icon={faExchangeAlt} />
+      {unit} <Icon icon={ArrowLeftRightIcon} />
     </button>
   );
 };

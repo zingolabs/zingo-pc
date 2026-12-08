@@ -25,8 +25,8 @@ import SendManyJsonType from "./SendManyJSONType";
 import { native } from "../../../electronBridge";
 import type { ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
-import { faArrowCircleUp, faExternalLinkSquareAlt } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { CircleArrowUpIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+import Icon from "../../ui/Icon";
 import type { FiatValue } from "../../../price/fiatCurrencies";
 
 // The pane is measured against the window, and the modal ends below it: its
@@ -475,7 +475,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
                     }
                   >
                     View transaction &nbsp;
-                    <FontAwesomeIcon icon={faExternalLinkSquareAlt} />
+                    <Icon icon={SquareArrowOutUpRightIcon} />
                   </button>
                   {txids.length > 1 && (
                     <button
@@ -496,7 +496,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
                       }
                     >
                       View transaction &nbsp;
-                      <FontAwesomeIcon icon={faExternalLinkSquareAlt} />
+                      <Icon icon={SquareArrowOutUpRightIcon} />
                     </button>
                   )}
                   {txids.length > 2 && (
@@ -518,7 +518,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
                       }
                     >
                       View transaction &nbsp;
-                      <FontAwesomeIcon icon={faExternalLinkSquareAlt} />
+                      <Icon icon={SquareArrowOutUpRightIcon} />
                     </button>
                   )}
                 </div>
@@ -559,7 +559,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
             className={`${cstyles.center} ${cstyles.verticalflex}`}
             style={{ alignItems: "center", justifyContent: "center" }}
           >
-            <FontAwesomeIcon icon={faArrowCircleUp} style={{ fontSize: "35px", color: "var(--color-text)" }} />
+            <Icon icon={CircleArrowUpIcon} style={{ fontSize: "35px", color: "var(--color-text)" }} />
             Sending
           </div>
 

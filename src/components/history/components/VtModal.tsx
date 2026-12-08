@@ -18,13 +18,8 @@ import {
 import Utils from "../../../utils/utils";
 import { ZcashURITarget } from "../../../utils/uris";
 import { ContextApp } from "../../../context/ContextAppState";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faArrowCircleDown,
-  faArrowCircleUp,
-  faExternalLinkSquareAlt,
-  faTriangleExclamation,
-} from "@fortawesome/free-solid-svg-icons";
+import Icon from "../../ui/Icon";
+import { CircleArrowDownIcon, CircleArrowUpIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
 import routes from "../../../constants/routes.json";
 
 import { native } from "../../../electronBridge";
@@ -32,7 +27,7 @@ import { userFacingError } from "../../../utils/userFacingError";
 import { CopyField, Field, FieldRow } from "../../common/DetailField";
 import DetailNavigator from "./DetailNavigator";
 import SaveContact from "../../common/SaveContact";
-import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import type { LucideIcon } from "lucide-react";
 
 // zingolib PR #2466 split a VT's single pool into two lists. A VT's identity
 // within a txid now depends on both (used to re-find it after a sync refresh).
@@ -143,7 +138,7 @@ const VtModalInternal: React.FC<VtModalInternalProps> = ({
 
   let txid: string = "";
   let typeText: string = "";
-  let typeIcon: IconDefinition | null = null;
+  let typeIcon: LucideIcon | null = null;
   let typeColor: string = "";
   let confirmations: number = 0;
   let status: ValueTransferStatusEnum | "" = "";
@@ -182,10 +177,10 @@ const VtModalInternal: React.FC<VtModalInternalProps> = ({
     txid = valueTransfer.txid;
     typeText = Utils.VTTypeWithConfirmations(valueTransfer.type, valueTransfer.status, valueTransfer.confirmations);
     if (valueTransfer.type === ValueTransferKindEnum.received || ValueTransferKindEnum.shield) {
-      typeIcon = faArrowCircleDown;
+      typeIcon = CircleArrowDownIcon;
       typeColor = "var(--color-primary)";
     } else {
-      typeIcon = faArrowCircleUp;
+      typeIcon = CircleArrowUpIcon;
       typeColor = "var(--color-text)";
     }
 
@@ -291,7 +286,7 @@ const VtModalInternal: React.FC<VtModalInternalProps> = ({
             className={`${cstyles.center} ${cstyles.verticalflex}`}
             style={{ alignItems: "center", justifyContent: "center" }}
           >
-            {typeIcon && <FontAwesomeIcon icon={typeIcon} style={{ fontSize: "35px", color: typeColor }} />}
+            {typeIcon && <Icon icon={typeIcon} style={{ fontSize: "35px", color: typeColor }} />}
             {typeText}
           </div>
 
@@ -330,9 +325,9 @@ const VtModalInternal: React.FC<VtModalInternalProps> = ({
             style={{ width: "100%", alignItems: "center", justifyContent: "center", marginTop: 10 }}
           >
             {(status === ValueTransferStatusEnum.transmitted || status === ValueTransferStatusEnum.calculated) && (
-              <FontAwesomeIcon
+              <Icon
                 style={{ marginRight: 5 }}
-                icon={faTriangleExclamation}
+                icon={TriangleAlertIcon}
                 color={Utils.getCssVariable("--color-warning")}
                 size="xs"
               />
@@ -459,7 +454,7 @@ const VtModalInternal: React.FC<VtModalInternalProps> = ({
                   }
                 >
                   View transaction &nbsp;
-                  <FontAwesomeIcon icon={faExternalLinkSquareAlt} />
+                  <Icon icon={SquareArrowOutUpRightIcon} />
                 </button>
               )}
             </div>

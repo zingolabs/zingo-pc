@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faChevronDown, faChevronRight } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
 import cstyles from "./Common.module.css";
 
@@ -40,7 +40,7 @@ const AdvancedSection: React.FC<AdvancedSectionProps> = ({ label = "Advanced", c
           aria-controls={contentId}
           onClick={() => setOpen((wasOpen) => !wasOpen)}
         >
-          <FontAwesomeIcon icon={open ? faChevronDown : faChevronRight} />
+          <Icon icon={open ? ChevronDownIcon : ChevronRightIcon} />
           {label}
         </button>
       </div>

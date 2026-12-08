@@ -1,6 +1,6 @@
 import React from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faAddressBook, faCheck, faQrcode, faTimesCircle, faUserPlus } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { BookUserIcon, CheckIcon, CircleXIcon, QrCodeIcon, UserPlusIcon } from "lucide-react";
 
 import cstyles from "../common/Common.module.css";
 import styles from "./AssetCard.module.css";
@@ -173,7 +173,7 @@ const AssetCard: React.FC<AssetCardProps> = ({
                 aria-label="Address is valid"
                 role="img"
               >
-                <FontAwesomeIcon icon={faCheck} className={cstyles.green} />
+                <Icon icon={CheckIcon} className={cstyles.green} />
               </span>
             )}
           </div>
@@ -200,7 +200,7 @@ const AssetCard: React.FC<AssetCardProps> = ({
                 aria-label="Clear recipient"
                 title="Clear recipient"
               >
-                <FontAwesomeIcon icon={faTimesCircle} size="lg" />
+                <Icon icon={CircleXIcon} size="lg" />
               </button>
             )}
             {address.onScan && (
@@ -211,7 +211,7 @@ const AssetCard: React.FC<AssetCardProps> = ({
                 aria-label="Scan a QR code"
                 title="Scan a QR code"
               >
-                <FontAwesomeIcon icon={faQrcode} size="lg" />
+                <Icon icon={QrCodeIcon} size="lg" />
               </button>
             )}
             {address.onPick && (
@@ -224,7 +224,7 @@ const AssetCard: React.FC<AssetCardProps> = ({
               >
                 {/* The same icon the sidebar gives the Address Book, so the
                     button reads as the place it opens rather than as a list. */}
-                <FontAwesomeIcon icon={faAddressBook} size="lg" />
+                <Icon icon={BookUserIcon} size="lg" />
               </button>
             )}
             {address.onSave && (
@@ -235,7 +235,7 @@ const AssetCard: React.FC<AssetCardProps> = ({
                 aria-label="Save as contact"
                 title="Save as contact"
               >
-                <FontAwesomeIcon icon={faUserPlus} size="lg" />
+                <Icon icon={UserPlusIcon} size="lg" />
               </button>
             )}
           </div>

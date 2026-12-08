@@ -1,7 +1,7 @@
 import React from "react";
 import Modal from "react-modal";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faWallet } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { WalletIcon } from "lucide-react";
 
 import swapStyles from "./Swap.module.css";
 import cstyles from "../common/Common.module.css";
@@ -55,7 +55,7 @@ const InsufficientFunds: React.FC<InsufficientFundsProps> = ({
   >
     <div className={cstyles.verticalflex} style={{ height: "100%" }}>
       <div className={`${cstyles.center} ${cstyles.padtopsmall}`} style={{ color: "var(--color-warning)" }}>
-        <FontAwesomeIcon icon={faWallet} size="3x" />
+        <Icon icon={WalletIcon} size="3x" />
       </div>
 
       <div className={`${cstyles.center} ${cstyles.xlarge} ${cstyles.padtopsmall}`}>Insufficient funds</div>

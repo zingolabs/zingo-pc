@@ -18,16 +18,16 @@ import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
 import NameResult, { NameLookup, NAME_LOOKUP_MS, nameQueryOf } from "./NameResult";
 import {
-  faAddressBook,
-  faQrcode,
-  faCheck,
-  faEnvelope,
-  faExternalLinkSquareAlt,
-  faTimesCircle,
-  faTrashAlt,
-  faUserPlus,
-} from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+  BookUserIcon,
+  CheckIcon,
+  CircleXIcon,
+  MailIcon,
+  QrCodeIcon,
+  SquareArrowOutUpRightIcon,
+  Trash2Icon,
+  UserPlusIcon,
+} from "lucide-react";
+import Icon from "../../ui/Icon";
 import { useSwapAddresses } from "../../swap/useSwapAddresses";
 import type { FiatValue } from "../../../price/fiatCurrencies";
 
@@ -351,7 +351,7 @@ const ToAddrBox = ({
       title="Remove recipient"
       onClick={onRemove}
     >
-      <FontAwesomeIcon icon={faTrashAlt} size="lg" />
+      <Icon icon={Trash2Icon} size="lg" />
     </button>
   );
 
@@ -385,7 +385,7 @@ const ToAddrBox = ({
           <span className={amountError || needsAmount || needsAmountOrMemo ? cstyles.red : undefined}>
             {currencyName} {isNaN(amountLocal) ? 0 : Utils.maxPrecisionTrimmed(amountLocal)}
           </span>
-          {!!memoLocal && <FontAwesomeIcon icon={faEnvelope} title="Carries a memo" />}
+          {!!memoLocal && <Icon icon={MailIcon} title="Carries a memo" />}
         </button>
         {removeButton}
       </div>
@@ -430,7 +430,7 @@ const ToAddrBox = ({
                   Same address as recipient {duplicateOfIndex + 1}
                 </span>
               )}
-              {!nameQuery && addressIsValid === 1 && <FontAwesomeIcon icon={faCheck} className={cstyles.green} />}
+              {!nameQuery && addressIsValid === 1 && <Icon icon={CheckIcon} className={cstyles.green} />}
               {!nameQuery && addressIsValid === -1 && <span className={cstyles.red}>Invalid Address</span>}
             </div>
             {removeButton}
@@ -471,7 +471,7 @@ const ToAddrBox = ({
                 shell.openExternal(`https://www.zcashnames.com/explorer?name=${name}${env}`);
               }}
             >
-              <FontAwesomeIcon icon={faExternalLinkSquareAlt} size="lg" />
+              <Icon icon={SquareArrowOutUpRightIcon} size="lg" />
             </button>
           )}
           {toLocal.length > 0 && (
@@ -482,7 +482,7 @@ const ToAddrBox = ({
               title="Clear recipient"
               onClick={clearToAddress}
             >
-              <FontAwesomeIcon icon={faTimesCircle} size="lg" />
+              <Icon icon={CircleXIcon} size="lg" />
             </button>
           )}
           <button
@@ -492,7 +492,7 @@ const ToAddrBox = ({
             title="Scan a QR code"
             onClick={() => setScanOpen(true)}
           >
-            <FontAwesomeIcon icon={faQrcode} size="lg" />
+            <Icon icon={QrCodeIcon} size="lg" />
           </button>
           {zcashContacts.length > 0 && (
             <button
@@ -504,7 +504,7 @@ const ToAddrBox = ({
             >
               {/* The icon the sidebar gives the Address Book, so the button
                   reads as the place it opens rather than as a list. */}
-              <FontAwesomeIcon icon={faAddressBook} size="lg" />
+              <Icon icon={BookUserIcon} size="lg" />
             </button>
           )}
           {canSave && (
@@ -515,7 +515,7 @@ const ToAddrBox = ({
               title="Save as contact"
               onClick={() => setSaveContactOpen(true)}
             >
-              <FontAwesomeIcon icon={faUserPlus} size="lg" />
+              <Icon icon={UserPlusIcon} size="lg" />
             </button>
           )}
         </div>

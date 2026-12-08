@@ -1,8 +1,8 @@
 import React, { useEffect } from "react";
 
 import cstyles from "../../common/Common.module.css";
-import { faArrowDown, faArrowUp } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
+import Icon from "../../ui/Icon";
 
 type DetailNavigatorProps = {
   /** Position of the row on screen, within the list History is showing. */
@@ -45,7 +45,7 @@ const DetailNavigator: React.FC<DetailNavigatorProps> = ({ index, length, move }
         style={{ marginRight: 25, cursor: "pointer", ...(atFirst ? { opacity: 0.5 } : {}) }}
         onClick={atFirst ? undefined : () => move(-1)}
       >
-        <FontAwesomeIcon icon={faArrowUp} size="2x" />
+        <Icon icon={ArrowUpIcon} size="2x" />
       </div>
       <div>{(index + 1).toString()}</div>
       <div
@@ -54,7 +54,7 @@ const DetailNavigator: React.FC<DetailNavigatorProps> = ({ index, length, move }
         style={{ marginLeft: 25, cursor: "pointer", ...(atLast ? { opacity: 0.5 } : {}) }}
         onClick={atLast ? undefined : () => move(1)}
       >
-        <FontAwesomeIcon icon={faArrowDown} size="2x" />
+        <Icon icon={ArrowDownIcon} size="2x" />
       </div>
     </div>
   );

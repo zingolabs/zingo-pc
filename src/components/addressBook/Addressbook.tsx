@@ -24,9 +24,9 @@ import { chainDisplayName } from "../swap/chainDisplayName";
 import ScanQrModal from "../common/ScanQrModal";
 import { filterContacts } from "../../utils/contactSearch";
 import { parseZcashURITargets } from "../../utils/uris";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Icon from "../ui/Icon";
 import { useSwapAddresses } from "../swap/useSwapAddresses";
-import { faQrcode } from "@fortawesome/free-solid-svg-icons";
+import { QrCodeIcon } from "lucide-react";
 
 /** The refusal for an address on chains that do not swap with ZEC, naming them. */
 const unswappableMessage = (chains: string[]): string => {
@@ -417,7 +417,7 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
               title="Scan a QR code"
               onClick={() => setScanOpen(true)}
             >
-              <FontAwesomeIcon icon={faQrcode} size="lg" />
+              <Icon icon={QrCodeIcon} size="lg" />
             </button>
           </div>
           {!!scanNotice && (

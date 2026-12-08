@@ -1,6 +1,6 @@
 import React from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faRotateRight } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { RotateCwIcon } from "lucide-react";
 
 import styles from "./QuoteRefreshRing.module.css";
 
@@ -88,7 +88,7 @@ const QuoteRefreshRing: React.FC<QuoteRefreshRingProps> = ({
           }
         />
       </svg>
-      <FontAwesomeIcon icon={faRotateRight} style={{ fontSize: Math.round(size * 0.48), color }} />
+      <Icon icon={RotateCwIcon} style={{ fontSize: Math.round(size * 0.48), color }} />
     </button>
   );
 };

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Modal from "react-modal";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faQrcode } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { QrCodeIcon } from "lucide-react";
 
 import swapStyles from "../swap/Swap.module.css";
 import cstyles from "./Common.module.css";
@@ -237,7 +237,7 @@ const ScanQrModal: React.FC<ScanQrModalProps> = ({ modalIsOpen, closeModal, onSc
               border: `1px dashed var(--color-${draggingOver ? "zingo" : "primary"})`,
             }}
           >
-            <FontAwesomeIcon icon={faQrcode} size="2x" />
+            <Icon icon={QrCodeIcon} size="2x" />
             <div style={{ marginTop: 10 }}>
               {reading ? "Reading…" : "Drop an image here, paste a screenshot, or choose a file."}
             </div>

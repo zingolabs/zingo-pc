@@ -23,7 +23,7 @@ describe("Logo", () => {
 
   it("shows snowflake icon when readOnly is true", () => {
     render(<Logo onlyVersion={false} readOnly={true} />);
-    // FontAwesome renders an SVG; we can check the svg element is present
+    // The icon renders an SVG; we can check the svg element is present
     const svgs = document.querySelectorAll("svg");
     expect(svgs.length).toBeGreaterThan(0);
   });

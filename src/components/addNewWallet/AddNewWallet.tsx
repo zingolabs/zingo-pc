@@ -26,8 +26,8 @@ import { usePaneOffset } from "../scrollPane/usePaneOffset";
 import RPC from "../../rpc/rpc";
 import { useSwapService } from "../../context/ContextSwapService";
 import { SwapStore, readCurrentWalletFingerprint } from "../../swap";
-import { faChevronDown, faChevronUp } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import Icon from "../ui/Icon";
 
 type AddNewWalletProps = {
   closeModal: () => void;
@@ -1118,7 +1118,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
                       style={{ marginRight: 25, cursor: "pointer", opacity: 0.5 }}
                       onClick={() => setServerExpanded(!serverExpanded)}
                     >
-                      <FontAwesomeIcon icon={faChevronDown} />
+                      <Icon icon={ChevronDownIcon} />
                     </div>
                     <div style={{ cursor: "pointer" }} onClick={() => setServerExpanded(!serverExpanded)}>
                       {selectedServer}
@@ -1138,7 +1138,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
                         style={{ marginRight: 25, cursor: "pointer", opacity: 0.5 }}
                         onClick={() => setServerExpanded(!serverExpanded)}
                       >
-                        <FontAwesomeIcon icon={faChevronUp} />
+                        <Icon icon={ChevronUpIcon} />
                       </div>
                     </div>
                     <div className={cstyles.horizontalflex} style={{ margin: "5px 10px", alignItems: "center" }}>

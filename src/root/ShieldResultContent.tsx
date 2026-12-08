@@ -2,8 +2,8 @@ import React from "react";
 import cstyles from "../components/common/Common.module.css";
 import { BlockExplorerEnum, ServerChainNameEnum } from "../components/appstate";
 import Utils from "../utils/utils";
-import { faExternalLinkSquareAlt } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { SquareArrowOutUpRightIcon } from "lucide-react";
+import Icon from "../components/ui/Icon";
 
 type ShieldResultContentProps = {
   txids: string[];
@@ -47,7 +47,7 @@ const ShieldResultContent: React.FC<ShieldResultContentProps> = ({
               onClick={() => Utils.openTxid(txid, chainName, blockExplorerTransaction, blockExplorerTransactionCustom)}
             >
               View transaction &nbsp;
-              <FontAwesomeIcon icon={faExternalLinkSquareAlt} />
+              <Icon icon={SquareArrowOutUpRightIcon} />
             </div>
           ))}
         </div>

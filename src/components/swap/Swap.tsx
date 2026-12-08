@@ -66,9 +66,9 @@ import AmountCurrencyToggle from "../common/AmountCurrencyToggle";
 import SwapKitLogo from "./SwapKitLogo";
 import { useUsdAmount } from "../common/useUsdAmount";
 import { formatFromUsd, usdRate } from "../../price/fiatQuote";
-import { faInfoCircle, faShieldAlt } from "@fortawesome/free-solid-svg-icons";
+import { InfoIcon, ShieldIcon } from "lucide-react";
 import { useShieldedRoutes } from "./useShieldedRoutes";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Icon from "../ui/Icon";
 
 /** SwapKit's default slippage tolerance, in basis points. */
 const DEFAULT_SLIPPAGE_BPS = 100;
@@ -1259,7 +1259,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
                   via {providerShortLabel(chosenRoute.provider)}
                   {shielded.isShielded(chosenRoute.provider) && (
                     <span title="Shielded" style={{ marginLeft: 6, color: "var(--color-primary)" }}>
-                      <FontAwesomeIcon icon={faShieldAlt} />
+                      <Icon icon={ShieldIcon} />
                     </span>
                   )}
                   {!!chosenCustody && <span title={chosenCustody.title}> ({chosenCustody.label})</span>}
@@ -1300,7 +1300,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               {insufficientForCommit ? (
                 <button type="button" className={cstyles.primarybutton} onClick={() => setInsufficientOpen(true)}>
                   Insufficient funds &nbsp;
-                  <FontAwesomeIcon icon={faInfoCircle} />
+                  <Icon icon={InfoIcon} />
                 </button>
               ) : (
                 <button
