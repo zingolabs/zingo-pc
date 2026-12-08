@@ -190,7 +190,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
   const contactsShown: AddressBookEntryClass[] = useMemo(
     () =>
       addressBook
-        .filter((entry) => !swapAddresses.has(entry.address))
+        .filter((entry) => !entry.own && !swapAddresses.has(entry.address))
         .filter((entry) => {
           const isZec = (entry.swapChain ?? ZEC_SWAP_CHAIN) === ZEC_SWAP_CHAIN;
           if (!showAllNetworks && isZec && entry.chain !== currentChain) return false;

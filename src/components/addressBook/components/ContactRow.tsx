@@ -38,13 +38,15 @@ type ContactRowProps = {
 const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, onEdit, onDelete }) => {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { readOnly, setSendTo, setSwapTo, currentWallet } = useContext(ContextApp);
+  const { readOnly, setSendTo, setSwapTo, currentWallet, addressesUnified, addressesTransparent } =
+    useContext(ContextApp);
   const { copied, copy } = useCopy(1500);
 
   // A contact written before the field existed is a Zcash one.
   const swapChain = item.swapChain ?? ZEC_SWAP_CHAIN;
   const isZec = swapChain === ZEC_SWAP_CHAIN;
   const type = isZec ? zcashAddressType(item.address) : undefined;
+  const thisWallet = [...addressesUnified, ...addressesTransparent].some((a) => a.encoded_address === item.address);
 
   // Sending a mainnet address from a testnet wallet would fail, and this
   // wallet holds no other asset to send.
@@ -65,6 +67,7 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
           {showNetwork && isZec && !!item.chain && item.chain !== ServerChainNameEnum.mainChainName && (
             <Badge tone="muted">{Utils.chainDisplayName(item.chain)}</Badge>
           )}
+          {thisWallet && <Badge tone="muted">{t("addressbook.this-wallet")}</Badge>}
         </div>
         <div className={styles.address} title={item.address}>
           {copied

@@ -1,4 +1,4 @@
-import AddressbookImpl from "./AddressbookImpl";
+import AddressbookImpl, { bookWithTags } from "./AddressbookImpl";
 import { AddressBookEntryClass, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../appstate";
 import Utils from "../../utils/utils";
 
@@ -244,5 +244,22 @@ describe("AddressbookImpl.removeAddresses", () => {
     expect(AddressbookImpl.removeAddresses(book, ["u1bought"])).toBe(book);
     expect(write).not.toHaveBeenCalled();
     write.mockRestore();
+  });
+});
+
+describe("bookWithTags", () => {
+  it("Tests that the tags of the open wallet are read beside the contacts, marked own", () => {
+    const book = bookWithTags([contact("Ana", "u1ana")], { u1swap: { label: "ETH → ZEC · Nov 7" } }, MAIN);
+
+    expect(book.map((e) => [e.label, e.own])).toEqual([
+      ["Ana", undefined],
+      ["ETH → ZEC · Nov 7", true],
+    ]);
+  });
+
+  it("Tests that a contact names the address when the user also saved one of the wallet's tagged addresses as a contact", () => {
+    const book = bookWithTags([contact("Savings", "u1mine")], { u1mine: { label: "Swap" } }, MAIN);
+
+    expect(book.map((e) => e.label)).toEqual(["Savings"]);
   });
 });

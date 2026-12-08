@@ -627,7 +627,8 @@
     "scan-none": "Ese código QR no contiene una dirección que esta cartera pueda guardar.",
     "confirm-near": "Es un nombre de cuenta NEAR válido, pero las direcciones de otras cadenas también pueden parecerlo, y NEAR no las rechaza.",
     "confirm-shape": "Las direcciones de otras cadenas se reconocen por su forma, y algunas cadenas comparten forma.",
-    "confirm-chain": "Confirma que es una dirección de {chain}: {address}"
+    "confirm-chain": "Confirma que es una dirección de {chain}: {address}",
+    "this-wallet": "Esta billetera"
   },
   "wallets": {
     "add": "Añadir billetera",

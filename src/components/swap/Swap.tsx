@@ -118,6 +118,7 @@ const DEFAULT_TOKEN_IDENTIFIER = "BTC.BTC";
  */
 type SwapProps = {
   addAddressBookEntry: (label: string, address: string, chain: ServerChainNameEnum, swapChain?: string) => void;
+  tagSwapAddress: (label: string, address: string) => void;
   sendSwapDeposit: (args: {
     depositAddress: string;
     amountAtomic: number;
@@ -129,7 +130,7 @@ type SwapProps = {
   resumeSwapDeposit: (opReturnTxId?: string) => Promise<string[]>;
 };
 
-const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddressBookEntry }) => {
+const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddressBookEntry, tagSwapAddress }) => {
   const {
     totalBalance,
     currentWallet,
@@ -1417,7 +1418,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
           direction={direction}
           sendSwapDeposit={sendSwapDeposit}
           resumeSwapDeposit={resumeSwapDeposit}
-          addAddressBookEntry={addAddressBookEntry}
+          tagSwapAddress={tagSwapAddress}
           contactLabel={activeContactLabel}
           warnings={reviewed.warnings}
           onHideNearWarning={() => nearWarning.setHidden(true)}

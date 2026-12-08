@@ -1,5 +1,5 @@
 import path from "path";
-import { AddressBookEntryClass, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../appstate";
+import { AddressBookEntryClass, AddressTags, ServerChainNameEnum, WalletType, ZEC_SWAP_CHAIN } from "../appstate";
 import Utils from "../../utils/utils";
 import {
   extractZnsName,
@@ -328,4 +328,33 @@ export default class AddressbookImpl {
       return [] as AddressBookEntryClass[];
     }
   }
+}
+
+/** The tags of the wallet `id`, as the wallet list holds them. */
+export async function readAddressTags(id: number): Promise<AddressTags> {
+  const found: WalletType[] = await ipcRenderer.invoke("wallets:get", id);
+  return found[0]?.addressTags ?? {};
+}
+
+/** Replaces the tags of the wallet `id` and resolves the tags written. */
+export async function writeAddressTags(id: number, tags: AddressTags): Promise<AddressTags> {
+  return ipcRenderer.invoke("wallets:setAddressTags", id, tags);
+}
+
+/**
+ * The book the screens read: the contacts, then the tags of the open wallet
+ * marked own. A contact that holds the same address names it instead.
+ */
+export function bookWithTags(
+  contacts: AddressBookEntryClass[],
+  tags: AddressTags,
+  chain: ServerChainNameEnum,
+): AddressBookEntryClass[] {
+  const named = new Set(contacts.map((c) => c.address));
+  const own = Object.entries(tags)
+    .filter(([address]) => !named.has(address))
+    .map(([address, { label }]) =>
+      Object.assign(new AddressBookEntryClass(label, address, chain, ZEC_SWAP_CHAIN), { own: true }),
+    );
+  return [...contacts, ...own];
 }

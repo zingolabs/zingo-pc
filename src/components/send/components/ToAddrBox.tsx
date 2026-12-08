@@ -158,6 +158,7 @@ const ToAddrBox = ({
         (ab: AddressBookEntryClass) =>
           ab.chain === serverChainName &&
           (ab.swapChain ?? ZEC_SWAP_CHAIN) === ZEC_SWAP_CHAIN &&
+          !ab.own &&
           !swapAddresses.has(ab.address),
       ),
     [addressBook, serverChainName, swapAddresses],
