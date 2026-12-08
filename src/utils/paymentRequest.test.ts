@@ -13,28 +13,33 @@ describe("validatePaymentRequest", () => {
     expect(validatePaymentRequest({ ...valid, amount: "12.5" }).amountError).toBeNull();
   });
 
+  // A request without an amount leaves it to the payer.
+  it("accepts no amount at all", () => {
+    expect(validatePaymentRequest({ ...valid, amount: "" }).amountError).toBeNull();
+    expect(validatePaymentRequest({ ...valid, amount: "  " }).amountError).toBeNull();
+  });
+
   it.each([
-    ["", "Enter an amount"],
-    ["abc", "Use digits and at most 8 decimals"],
-    ["1.123456789", "Use digits and at most 8 decimals"],
-    ["1e3", "Use digits and at most 8 decimals"],
-    ["-1", "Use digits and at most 8 decimals"],
-    ["0", "The amount must be above zero"],
-    ["21000001", "The amount is too large"],
+    ["abc", "amount-format"],
+    ["1.123456789", "amount-format"],
+    ["1e3", "amount-format"],
+    ["-1", "amount-format"],
+    ["0", "amount-zero"],
+    ["21000001", "amount-large"],
   ])("refuses the amount %p", (amount, error) => {
     expect(validatePaymentRequest({ ...valid, amount }).amountError).toBe(error);
   });
 
   // ZIP 321: a memo is only valid for a shielded address.
   it("refuses a memo for a transparent address", () => {
-    expect(validatePaymentRequest({ ...valid, memo: "hi", allowsMemo: false }).memoError).toMatch(/transparent/);
+    expect(validatePaymentRequest({ ...valid, memo: "hi", allowsMemo: false }).memoError).toBe("memo-transparent");
     expect(validatePaymentRequest({ ...valid, memo: "", allowsMemo: false }).memoError).toBeNull();
   });
 
   // Counted in bytes, not characters: an emoji is four.
   it("refuses a memo over 512 bytes", () => {
     expect(validatePaymentRequest({ ...valid, memo: "a".repeat(PAYMENT_REQUEST_MEMO_MAX_BYTES) }).memoError).toBeNull();
-    expect(validatePaymentRequest({ ...valid, memo: "✨".repeat(171) }).memoError).toMatch(/512 bytes/);
+    expect(validatePaymentRequest({ ...valid, memo: "✨".repeat(171) }).memoError).toBe("memo-long");
   });
 });
 
@@ -46,7 +51,7 @@ describe("the title", () => {
     ).toBeNull();
     expect(
       validatePaymentRequest({ ...valid, title: "x".repeat(PAYMENT_REQUEST_TITLE_MAX_CHARS + 1) }).titleError,
-    ).toMatch(/longer than/);
+    ).toBe("title-long");
   });
 
   // ZIP 321's message: text the payer's wallet shows.
@@ -63,6 +68,11 @@ describe("buildPaymentRequestUri", () => {
     expect(buildPaymentRequestUri({ address: "u1abc", amount: "0010.2500" })).toBe("zcash:u1abc?amount=10.25");
     expect(buildPaymentRequestUri({ address: "u1abc", amount: "3.000" })).toBe("zcash:u1abc?amount=3");
     expect(buildPaymentRequestUri({ address: "u1abc", amount: "0.5" })).toBe("zcash:u1abc?amount=0.5");
+  });
+
+  it("leaves out an amount not given, and the question mark with nothing after it", () => {
+    expect(buildPaymentRequestUri({ address: "u1abc", amount: "", memo: "hi" })).toBe("zcash:u1abc?memo=aGk");
+    expect(buildPaymentRequestUri({ address: "u1abc", amount: " " })).toBe("zcash:u1abc");
   });
 
   // base64url without padding: no '+', '/' or '='.

@@ -298,6 +298,14 @@ button.row:hover {
   color: var(--fg-default);
 }
 
+.segmentedFill {
+  display: flex;
+}
+
+.segmentedFill .segment {
+  flex: 1;
+}
+
 .segmentOn {
   background: var(--bg-muted-subtle);
   color: var(--fg-default);
