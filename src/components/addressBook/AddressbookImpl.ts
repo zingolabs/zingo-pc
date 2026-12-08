@@ -56,6 +56,27 @@ export default class AddressbookImpl {
     return updated;
   }
 
+  /** Tags an address a swap made for the open wallet, which the book keeps out of the contacts. */
+  static addOwnEntry(addressBook: AddressBookEntryClass[], label: string, address: string): AddressBookEntryClass[] {
+    const updated = addressBook.concat(
+      new AddressBookEntryClass(label, address, ServerChainNameEnum.mainChainName, ZEC_SWAP_CHAIN, undefined, true),
+    );
+    AddressbookImpl.writeAddressBook(updated);
+    return updated;
+  }
+
+  /** Marks as own the entries of `addresses`, the addresses the open wallet's swaps made. */
+  static markOwn(addressBook: AddressBookEntryClass[], addresses: ReadonlySet<string>): AddressBookEntryClass[] {
+    if (!addressBook.some((entry) => !entry.own && addresses.has(entry.address))) return addressBook;
+    const updated = addressBook.map((entry) =>
+      !entry.own && addresses.has(entry.address)
+        ? new AddressBookEntryClass(entry.label, entry.address, entry.chain, entry.swapChain, entry.znsAlias, true)
+        : entry,
+    );
+    AddressbookImpl.writeAddressBook(updated);
+    return updated;
+  }
+
   /**
    * Every Zcash contact on `chain` saved from `alias`, moved to `address`: the
    * owner pointed the name somewhere else and the user sent there.
@@ -71,7 +92,7 @@ export default class AddressbookImpl {
       if (entry.chain !== chain || !entry.znsAlias || !isSameZnsAlias(entry.znsAlias, alias)) return entry;
       if (entry.address === address) return entry;
       changed = true;
-      return new AddressBookEntryClass(entry.label, address, entry.chain, entry.swapChain, entry.znsAlias);
+      return new AddressBookEntryClass(entry.label, address, entry.chain, entry.swapChain, entry.znsAlias, entry.own);
     });
     if (!changed) return addressBook;
     AddressbookImpl.writeAddressBook(updated);
@@ -91,7 +112,7 @@ export default class AddressbookImpl {
       const alias = znsAliasInLabel(entry.label);
       if (!alias) return entry;
       changed = true;
-      return new AddressBookEntryClass(entry.label, entry.address, entry.chain, entry.swapChain, alias);
+      return new AddressBookEntryClass(entry.label, entry.address, entry.chain, entry.swapChain, alias, entry.own);
     });
     return { migrated, changed };
   }
@@ -140,7 +161,9 @@ export default class AddressbookImpl {
         const renamed = AddressbookImpl.LEGACY_SWAP_CHAINS[entry.swapChain.toUpperCase()];
         if (renamed) {
           changed = true;
-          migrated.push(new AddressBookEntryClass(entry.label, entry.address, entry.chain, renamed, entry.znsAlias));
+          migrated.push(
+            new AddressBookEntryClass(entry.label, entry.address, entry.chain, renamed, entry.znsAlias, entry.own),
+          );
         } else {
           migrated.push(entry);
         }
@@ -255,7 +278,14 @@ export default class AddressbookImpl {
         const aliases = isZnsAlias(entry.address) ? [] : (folded.get(addressKey(entry.chain, entry.address)) ?? []);
         const label = aliases.reduce((acc, alias) => labelWithZnsAlias(acc, alias), entry.label);
         if (label !== entry.label) changed = true;
-        const kept = new AddressBookEntryClass(label, entry.address, entry.chain, entry.swapChain, entry.znsAlias);
+        const kept = new AddressBookEntryClass(
+          label,
+          entry.address,
+          entry.chain,
+          entry.swapChain,
+          entry.znsAlias,
+          entry.own,
+        );
         if (!isZnsAlias(entry.address)) placed.set(addressKey(entry.chain, entry.address), kept);
         migrated.push(kept);
         continue;

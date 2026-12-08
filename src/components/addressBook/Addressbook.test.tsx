@@ -114,6 +114,26 @@ describe("AddressBook", () => {
     mockSwapRecords = [];
   });
 
+  it("Tests that the swap tag of another wallet is not listed as a contact when this wallet has no swap with its address", () => {
+    render(<AddressBook {...baseProps} />, {
+      contextOverrides: {
+        addressBook: [
+          new AddressBookEntryClass("Alice", "u1fakeaddr000000000000000000000", ServerChainNameEnum.mainChainName),
+          new AddressBookEntryClass(
+            "USDT → ZEC · Nov 27, 8:22 PM",
+            "u1otherwallet000000000000000000",
+            ServerChainNameEnum.mainChainName,
+            "ZEC",
+            undefined,
+            true,
+          ),
+        ],
+      },
+    });
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.queryByText("USDT → ZEC · Nov 27, 8:22 PM")).not.toBeInTheDocument();
+  });
+
   it("shows a duplicate label error when label already exists", async () => {
     const entry = new AddressBookEntryClass(
       "Alice",

@@ -21,12 +21,23 @@ export default class AddressBookEntryClass {
   // last resolved to; a send to the contact resolves the name again and says
   // so when the owner has moved it. Set by the app, never typed.
   znsAlias?: string;
+  // An address of one of the wallets that share this book, such as the one a
+  // swap made. The book never lists it as a contact.
+  own?: boolean;
 
-  constructor(label: string, address: string, chain?: ServerChainNameEnum, swapChain?: string, znsAlias?: string) {
+  constructor(
+    label: string,
+    address: string,
+    chain?: ServerChainNameEnum,
+    swapChain?: string,
+    znsAlias?: string,
+    own?: boolean,
+  ) {
     this.label = label;
     this.address = address;
     this.chain = chain;
     this.swapChain = swapChain;
     if (znsAlias) this.znsAlias = znsAlias;
+    if (own) this.own = true;
   }
 }

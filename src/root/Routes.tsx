@@ -47,6 +47,7 @@ import type { SwapRecordType } from "../swap";
 import { ContextAppProvider, defaultAppState } from "../context/ContextAppState";
 import { SwapServiceProvider } from "../context/ContextSwapService";
 import SwapExpiryNotice from "../components/swap/SwapExpiryNotice";
+import OwnSwapTags from "../components/swap/OwnSwapTags";
 
 import { native } from "../electronBridge";
 import { userFacingError } from "../utils/userFacingError";
@@ -596,6 +597,14 @@ const AppRoutes: React.FC = () => {
     [],
   );
 
+  const tagSwapAddress = useCallback((label: string, address: string) => {
+    setAddressBookState((prev) => AddressbookImpl.addOwnEntry(prev, label, address));
+  }, []);
+
+  const markOwnAddresses = useCallback((addresses: ReadonlySet<string>) => {
+    setAddressBookState((prev) => AddressbookImpl.markOwn(prev, addresses));
+  }, []);
+
   const followZnsAlias = useCallback((chain: ServerChainNameEnum, alias: string, address: string) => {
     setAddressBookState((prev) => AddressbookImpl.followZnsAlias(prev, chain, alias, address));
   }, []);
@@ -928,6 +937,7 @@ const AppRoutes: React.FC = () => {
           enabled={!!currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING}
         >
           <SwapExpiryNotice />
+          <OwnSwapTags markOwn={markOwnAddresses} />
           <div style={{ overflow: "hidden" }}>
             {location.pathname !== "/" && !location.pathname.toLowerCase().includes("zingo") && (
               <div className={cstyles.sidebarcontainer}>
@@ -979,6 +989,7 @@ const AppRoutes: React.FC = () => {
                       sendSwapDeposit={runRPCSendSwapDeposit}
                       resumeSwapDeposit={runRPCResumeSwapDeposit}
                       addAddressBookEntry={addAddressBookEntry}
+                      tagSwapAddress={tagSwapAddress}
                     />
                   }
                 />

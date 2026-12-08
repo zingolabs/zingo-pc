@@ -154,7 +154,7 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
   // A swap's own address is reserved for that swap and used once: not a contact.
   const swapAddresses = useSwapAddresses();
   useEffect(() => {
-    const contacts = addressBook.filter((e) => !swapAddresses.has(e.address));
+    const contacts = addressBook.filter((e) => !e.own && !swapAddresses.has(e.address));
     const visible = showAllNetworks
       ? contacts
       : contacts.filter((e) => (e.swapChain ?? ZEC_SWAP_CHAIN) !== ZEC_SWAP_CHAIN || e.chain === currentChain);

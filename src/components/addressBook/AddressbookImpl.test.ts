@@ -246,3 +246,39 @@ describe("AddressbookImpl.removeAddresses", () => {
     write.mockRestore();
   });
 });
+
+describe("AddressbookImpl own swap tags", () => {
+  it("Tests that the tag of a swap address is saved as own when a swap makes the address", () => {
+    const write = jest.spyOn(AddressbookImpl, "writeAddressBook").mockResolvedValue();
+
+    const book = AddressbookImpl.addOwnEntry([contact("Ana", "u1ana")], "USDT → ZEC · Nov 27", "u1bought");
+
+    expect(book.map((entry) => [entry.label, entry.own])).toEqual([
+      ["Ana", undefined],
+      ["USDT → ZEC · Nov 27", true],
+    ]);
+    write.mockRestore();
+  });
+
+  it("Tests that a tag becomes own when its address is one the open wallet's swaps made. Tags saved before the flag existed carry none.", () => {
+    const write = jest.spyOn(AddressbookImpl, "writeAddressBook").mockResolvedValue();
+    const book = [contact("USDT → ZEC · Nov 27", "u1bought"), contact("Ana", "u1ana")];
+
+    const marked = AddressbookImpl.markOwn(book, new Set(["u1bought"]));
+
+    expect(marked.map((entry) => [entry.label, entry.own])).toEqual([
+      ["USDT → ZEC · Nov 27", true],
+      ["Ana", undefined],
+    ]);
+    expect(write).toHaveBeenCalledWith(marked);
+    write.mockRestore();
+  });
+
+  it("Tests that the own flag survives the chain migration when an old entry is stamped", async () => {
+    const entry = new AddressBookEntryClass("Old tag", "u1bought", MAIN, "TRX", undefined, true);
+
+    const { migrated } = await AddressbookImpl.migrateChainIfMissing([entry]);
+
+    expect(migrated[0].own).toBe(true);
+  });
+});
