@@ -289,6 +289,25 @@ and a help line below. The control sits on `bg-canvas` with a
 `Switch` is an on/off setting: `accent` for settings, `nym` for the
 session's Nym switch only.
 
+### Surfaces and status
+
+- `Card` is a panel on `bg-surface` with a `radius-lg` edge; `Inset` is a
+  block inside it on `bg-canvas` (detail rows, a memo, an amount).
+- `ListRow` is one line of a list: leading mark, title and subtitle,
+  trailing column. With an action it is a button that highlights on hover.
+- `Badge` (square corners) says what a thing is: Fully shielded, Contact,
+  ZNS. `StatusPill` (round) says a state that changes: Confirmed, Pending,
+  Failed. Both take a tone: accent, warning, danger, muted, nym, viewOnly
+  or transparent.
+- `AlertBanner` is a notice inside a view. `warning` sits on `bg-warning`,
+  `danger` on `bg-danger-subtle` and is announced as an alert, `info` on
+  `bg-muted-subtle`.
+- `EmptyState` is what a list shows with nothing in it. `Skeleton` holds
+  the place of loading content.
+- `Avatar` is a round mark, 32 or 48: contacts take their category colour
+  and their first letter, transactions a neutral icon, or danger when
+  failed, with an optional corner mark (the other asset of a swap).
+
 ### Inventory
 
 Button, IconButton, TextField, Select, Card, ListRow, Badge / StatusPill,
