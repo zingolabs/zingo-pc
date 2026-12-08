@@ -40,8 +40,7 @@ describe("SidebarMenuItem", () => {
   });
 
   // The name is what the user is looking for and it has to survive the
-  // qualifier: at 20px in a 220px column, a word on the same line would push
-  // the longest labels past the edge.
+  // qualifier: on the same line it would push the longest labels past the edge.
   it("keeps the name and the qualifier apart", () => {
     render(<SidebarMenuItem {...baseProps} name="Swap" qualifier="experimental" />);
     expect(screen.getByText("Swap").textContent).not.toMatch(/experimental/);
@@ -49,6 +48,20 @@ describe("SidebarMenuItem", () => {
 
   it("says nothing extra without one", () => {
     render(<SidebarMenuItem {...baseProps} />);
+    expect(screen.queryByText("experimental")).not.toBeInTheDocument();
+  });
+});
+
+describe("SidebarMenuItem on the rail", () => {
+  it("keeps the name as the link's accessible name and tooltip", () => {
+    render(<SidebarMenuItem {...baseProps} compact />);
+    const link = screen.getByRole("link", { name: "Dashboard" });
+    expect(link).toHaveAttribute("title", "Dashboard");
+  });
+
+  it("drops the visible label and the qualifier", () => {
+    render(<SidebarMenuItem {...baseProps} name="Swap" qualifier="experimental" compact />);
+    expect(screen.queryByText("Swap")).not.toBeInTheDocument();
     expect(screen.queryByText("experimental")).not.toBeInTheDocument();
   });
 });

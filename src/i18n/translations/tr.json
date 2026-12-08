@@ -16,10 +16,32 @@
     "title": "Takas"
   },
   "messages": {
-    "title": "Mesajlar"
+    "title": "Mesajlar",
+    "search-placeholder": "Ara"
   },
   "settings": {
     "title": "Ayarlar",
-    "language-title": "Dil"
+    "language-title": "Dil",
+    "value-chainname-main": "Mainnet",
+    "value-chainname-test": "Testnet",
+    "value-chainname-regtest": "Regtest"
+  },
+  "addressbook": {
+    "title": "Adres Defteri"
+  },
+  "wallets": {
+    "add": "Cüzdan ekle",
+    "title": "Cüzdanlar",
+    "view-only": "Yalnızca görüntüleme",
+    "switch": "Cüzdan değiştir",
+    "no-match": "Eşleşen cüzdan yok"
+  },
+  "dashboard": {
+    "title": "Panel"
+  },
+  "sidebar": {
+    "collapse": "Kenar çubuğunu daralt",
+    "expand": "Kenar çubuğunu genişlet",
+    "main": "Ana menü"
   }
 }

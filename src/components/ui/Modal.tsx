@@ -2,7 +2,7 @@ import React, { useId } from "react";
 import ReactModal from "react-modal";
 import { XIcon } from "lucide-react";
 import IconButton from "./IconButton";
-import { useI18n } from "../../i18n/I18nProvider";
+import { useI18n } from "../../i18n/i18n";
 import styles from "./Overlay.module.css";
 
 /** The modal's exit, in ms: `--duration-base`. */

@@ -10,41 +10,36 @@ type SidebarMenuItemProps = {
   routeName: string;
   currentRoute: string;
   iconname: LucideIcon;
-  /**
-   * A word under the name, smaller than it.
-   *
-   * The sidebar is 220px and its items are set at 20px, so "Financial
-   * Insight" at seventeen characters is already near the edge — a qualifier
-   * on the same line would push the longest labels past it. Underneath, the
-   * item's own 40px of height has room and the name stays the thing being
-   * read.
-   */
+  /** A word under the name, smaller than it, so the longest labels still fit the column. */
   qualifier?: string;
+  /** The collapsed rail: the icon alone, the name moves to the tooltip and the accessible name. */
+  compact?: boolean;
 };
 
-const SidebarMenuItem = ({ name, routeName, currentRoute, iconname, qualifier }: SidebarMenuItemProps) => {
-  let isActive: boolean = false;
+const SidebarMenuItem = ({ name, routeName, currentRoute, iconname, qualifier, compact }: SidebarMenuItemProps) => {
+  const isActive: boolean =
+    (currentRoute.endsWith("app.html") && routeName === routes.HOME) || currentRoute === routeName;
 
-  if ((currentRoute.endsWith("app.html") && routeName === routes.HOME) || currentRoute === routeName) {
-    isActive = true;
-  }
-
-  let activeColorClass: string = "";
-  if (isActive) {
-    activeColorClass = styles.sidebarmenuitemactive;
-  }
+  const classes = [styles.item, isActive ? styles.itemActive : "", compact ? styles.itemCompact : ""]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div className={`${styles.sidebarmenuitem} ${activeColorClass}`}>
-      <Link to={routeName} aria-current={isActive ? "page" : undefined}>
-        <span className={activeColorClass}>
-          <Icon icon={iconname} />
-          &nbsp; &nbsp;
-          {name}
+    <Link
+      to={routeName}
+      className={classes}
+      aria-current={isActive ? "page" : undefined}
+      aria-label={compact ? name : undefined}
+      title={compact ? name : undefined}
+    >
+      <Icon icon={iconname} size="md" className={styles.itemIcon} />
+      {!compact && (
+        <span className={styles.itemLabel}>
+          <span>{name}</span>
+          {!!qualifier && <span className={styles.qualifier}>{qualifier}</span>}
         </span>
-        {!!qualifier && <div className={styles.sidebarmenuqualifier}>{qualifier}</div>}
-      </Link>
-    </div>
+      )}
+    </Link>
   );
 };
 

@@ -1,13 +1,3 @@
-.sidebarcontainer {
-  width: 220px;
-  float: left;
-}
-
-.contentcontainer {
-  width: calc(100% - 220px);
-  float: right;
-}
-
 .well {
   background-color: var(--color-background-dark);
   padding: 16px;

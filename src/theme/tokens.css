@@ -145,6 +145,8 @@
   --control-height: 38px;
   --control-height-sm: 32px;
   --content-max: 1120px;
+  --sidebar-width: 236px;
+  --sidebar-rail-width: 68px;
   --canvas-pad-y: 20px;
   --canvas-pad-x: 24px;
   --icon-sm: 14px;

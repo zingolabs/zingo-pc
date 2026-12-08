@@ -149,7 +149,10 @@ focus shows a ring on every control, and the app follows the system's
   rather than running to the end and waiting to be asked again, so a payment shows up when it lands
 - Looks ten transparent addresses past the last one used, so funds sent to an address you skipped are
   found rather than left behind the first gap
-- Multi-wallet support — manage several wallets in the same install
+- Multi-wallet support — manage several wallets in the same install; the wallet switcher at the top of the
+  sidebar lists them by network, filters them once there are more than six, and adds a new one
+- The sidebar folds to icons from the button in its header or with `Ctrl+Shift+B` (`⌘⇧B` on macOS),
+  for that session only
 - Multi-network — Mainnet, Testnet and Regtest; the network is chosen when the wallet is created and
   fixed from then on, so several wallets can sit on different networks side by side
 - Create from a fresh BIP-39 seed, restore from seed, or import from a Unified Full Viewing Key (read-only mode)
@@ -188,7 +191,7 @@ focus shows a ring on every control, and the app follows the system's
 
 **Servers**
 
-- Three selection modes per wallet, shown at all times in the bar above every screen, beside the wallet selector:
+- Three selection modes per wallet, shown at all times at the bottom of the sidebar, with the server's health:
   - **Auto** — picks a server on every launch and stays automatic: Zingo's recommended Zaino server while
     it answers, then the fastest of the registry's best few, then the built-in list, and the network's
     default when none answers
@@ -410,7 +413,7 @@ background, while you keep using the one in front of you.
 - Takes every wallet except the one open on screen, one after another: Mainnet
   first, then Testnet, then Regtest. Each syncs from its own server — the one
   you chose for it, or for an Auto wallet the fastest of the published ones
-- A thin line under the wallet bar, on every screen, says how many wallets are
+- A thin line above every screen says how many wallets are
   done and which one is being synced; _Details_ opens the list of every wallet
   with its state
 - From that list you can skip the wallet being synced, or cancel the whole run.

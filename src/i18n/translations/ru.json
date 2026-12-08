@@ -16,10 +16,32 @@
     "title": "Обмен"
   },
   "messages": {
-    "title": "Сообщения"
+    "title": "Сообщения",
+    "search-placeholder": "Поиск"
   },
   "settings": {
     "title": "Настройки",
-    "language-title": "Язык"
+    "language-title": "Язык",
+    "value-chainname-main": "Основная сеть",
+    "value-chainname-test": "Тестовая сеть",
+    "value-chainname-regtest": "Регтест"
+  },
+  "addressbook": {
+    "title": "Адресная книга"
+  },
+  "wallets": {
+    "add": "Добавить кошелёк",
+    "title": "Кошельки",
+    "view-only": "Только просмотр",
+    "switch": "Сменить кошелёк",
+    "no-match": "Нет подходящих кошельков"
+  },
+  "dashboard": {
+    "title": "Панель"
+  },
+  "sidebar": {
+    "collapse": "Свернуть боковую панель",
+    "expand": "Развернуть боковую панель",
+    "main": "Главное меню"
   }
 }
