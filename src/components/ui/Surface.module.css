@@ -266,3 +266,108 @@ button.row:hover {
   background: var(--bg-muted-subtle);
   color: var(--fg-default);
 }
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+}
+
+.segment {
+  height: 26px;
+  padding: 0 var(--space-12);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-emphasized),
+    background-color var(--duration-fast) var(--ease-emphasized);
+}
+
+.segment:hover {
+  color: var(--fg-default);
+}
+
+.segmentOn {
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
+}
+
+.detailList {
+  margin: 0;
+  padding: 2px var(--space-12);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+}
+
+.detailRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.detailRow:last-child {
+  border-bottom: none;
+}
+
+.detailStack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.detailLabel {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  white-space: nowrap;
+}
+
+.detailValue {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+
+.detailStack .detailValue {
+  text-align: left;
+}
+
+.detailMono {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-regular);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--canvas-pad-y) var(--canvas-pad-x) var(--canvas-pad-x);
+}
+
+.screenTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-bold);
+}

@@ -7,13 +7,26 @@
     "title": "Gönder"
   },
   "receive": {
-    "title": "Al"
+    "title": "Al",
+    "group-shielded": "Korumalı",
+    "public": "Açık"
   },
   "history": {
-    "title": "Geçmiş"
+    "title": "Geçmiş",
+    "filter-all": "Tümü",
+    "filter-swaps": "Takaslar",
+    "state-failed": "Başarısız",
+    "confirmed": "Doğrulandı",
+    "transaction": "İşlem",
+    "pool": "Havuz",
+    "tx-date": "Tarih",
+    "amount": "Tutar",
+    "tx-memo": "Not",
+    "try-again": "Tekrar dene"
   },
   "swap": {
-    "title": "Takas"
+    "title": "Takas",
+    "detail-status": "Durum"
   },
   "messages": {
     "title": "Mesajlar",
@@ -34,14 +47,116 @@
     "title": "Cüzdanlar",
     "view-only": "Yalnızca görüntüleme",
     "switch": "Cüzdan değiştir",
-    "no-match": "Eşleşen cüzdan yok"
+    "no-match": "Eşleşen cüzdan yok",
+    "settings": "Cüzdan ayarları"
   },
   "dashboard": {
-    "title": "Panel"
+    "title": "Panel",
+    "pending": "Bekliyor",
+    "all-pools": "Tüm havuzlar",
+    "three-confirmations": "3+ onay",
+    "waiting-blocks": "3 blok bekleniyor",
+    "nothing-waiting": "Bekleyen yok",
+    "shielded-confirmed": "Korumalı ve onaylı",
+    "updating-scan": "Tarama sırasında güncellenir",
+    "pool-pending": "Bekleyen: {amount}",
+    "orchard-legacy": "Orchard (eski)",
+    "tag-migrate": "Taşı",
+    "tag-dust": "Toz",
+    "dust-tip": "Toz: bu Orchard bakiyesi taşıma eşiğinin altında, Ironwood'a geçemez (taşımak taşıdığından daha pahalıya mal olur).",
+    "pools-toggle": "Havuzları ve onaylı bakiyeleri göster veya gizle",
+    "change-fiat": "İtibari para birimini değiştir",
+    "view-only": "Yalnızca görüntüleme · harcama kapalı",
+    "not-syncing": "Eşitlenmiyor",
+    "scanning": "Taranıyor %{n}",
+    "headline-synced": "Eşitlendi · %{n}",
+    "headline-scanning": "Taranıyor · %{n}",
+    "headline-stopped": "Eşitlenmiyor · son %{n}",
+    "sync-details": "Eşitleme ayrıntılarını gör",
+    "map-title": "Doğrusal olmayan tarama haritası · #{from} → #{to}",
+    "map-hover": "Bir blok aralığının üzerine gelin",
+    "last-transactions": "Son işlemler",
+    "see-more": "Daha fazla",
+    "filter-received": "Alınan",
+    "filter-sent": "Gönderilen",
+    "filter-memos": "Notlar",
+    "filters": "İşlemleri filtrele",
+    "no-transactions": "Henüz işlem yok",
+    "no-match": "Bu filtreye uyan işlem yok.",
+    "today": "Bugün · {time}",
+    "yesterday": "Dün · {time}",
+    "shield-amount": "{amount} koru",
+    "shield-fee": "Ücret {fee}",
+    "shield-why": "Şeffaf fonlar harcanamaz. Korumak onları başkasına değil, kendi korumalı bakiyenize taşır.",
+    "pending-warning": "Bazı işlemler en az onay sayısını (3) bekliyor. Bakiyeler değişebilir.",
+    "price-mixnet": "ZEC fiyatı yalnızca Nym mixnet üzerinden gelir; mixnet çalışmadığı sürece itibari değerler boş kalır.",
+    "migration-progress": "Taşıma sürüyor",
+    "migration-proving": "İşlemleriniz kanıtlanıyor ve imzalanıyor… {done}/{total}",
+    "migration-broadcasting": "Ironwood'a yayınlanıyor… {done}/{total}",
+    "migration-working": "İşlemleriniz kanıtlanıp Ironwood'a yayınlanıyor.",
+    "keep-open": "Uygulamayı açık tutun.",
+    "migration-complete": "Taşıma tamamlandı",
+    "migration-complete-text": "Tüm fonlarınız artık Ironwood havuzunda — yapacak bir şey kalmadı.",
+    "dismiss": "Kapat",
+    "batches-sent": "{total} partiden {done} gönderildi",
+    "next-batch": "Sonraki parti ~{n} blok sonra açılır",
+    "sending-auto": "Otomatik gönderiliyor — uygulamayı açık tutun",
+    "amount-pending": "{amount} bekliyor",
+    "migrate-ready": "NU6.3'ten sonra Orchard içinde fon taşıyamazsınız. {amount} Ironwood'a taşınabilir.",
+    "migrate-soon": "Ironwood (NU6.3) {block} numaralı blokta etkinleşiyor — {left} blok kaldı. Sonrasında Orchard'daki {amount} Ironwood'a taşınmalı.",
+    "migrate": "Taşı",
+    "simulate": "Simüle et",
+    "no-wallets": "Henüz cüzdan yok.",
+    "open-error-title": "Bu cüzdan açılamadı",
+    "delete-wallet": "Cüzdanı sil",
+    "shield-info": "Korumak ne yapar?"
   },
   "sidebar": {
     "collapse": "Kenar çubuğunu daralt",
     "expand": "Kenar çubuğunu genişlet",
     "main": "Ana menü"
-  }
+  },
+  "header": {
+    "total-balance": "Toplam bakiye",
+    "sync-synced": "Senkronize"
+  },
+  "pools": {
+    "title": "Havuzlar",
+    "ironwood-title": "Ironwood",
+    "orchard-title": "Orchard",
+    "sapling-title": "Sapling",
+    "transparent-title": "Şeffaf",
+    "total": "Toplam",
+    "spendable": "Harcanabilir",
+    "confirmed": "Onaylanmış"
+  },
+  "sync": {
+    "legend-scanned": "Tarandı",
+    "legend-scanned-pending": "Tarandı (harcamalar bekliyor)",
+    "legend-scanning": "Taranıyor",
+    "legend-refetching": "Harcamalar yeniden alınıyor",
+    "legend-high": "Yüksek öncelik",
+    "legend-low": "Düşük öncelik",
+    "rescan": "Yeniden tara",
+    "info-acc": "Yeniden tarama nedir?",
+    "tip-text": "Zingo blok zincirini cüzdanınızın doğum bloğundan itibaren yeniden tarar. Bir şey yanlış ya da eksik görünüyorsa kullanın.",
+    "wallet": "Cüzdan",
+    "behind": "Geride"
+  },
+  "server": {
+    "details": "Ayrıntılar"
+  },
+  "ironwoodbanner": {
+    "hide": "Gizle"
+  },
+  "info": {
+    "title": "Sunucu Bilgisi",
+    "zainod": "Sunucu URL",
+    "network": "Ağ",
+    "serverversion": "Sunucu versiyonu",
+    "zingolib": "Zingolib Sürümü",
+    "zecprice": "ZEC Fiyatı ",
+    "serverblock": "Sunucu Blok Yüksekliği "
+  },
+  "syncing": "Senkronize ediliyor"
 }

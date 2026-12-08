@@ -1,184 +1,710 @@
-.addressbalancecontainer {
-  display: flex;
-  flex-direction: column;
-  margin-left: 16px;
-  margin-right: 16px;
-  margin-top: 11px;
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-bold);
 }
 
-.containermargin {
-  margin: 16px;
-  margin-top: 5px;
-  margin-left: 5px;
-  margin-right: 5px;
-}
+/* ---------- Balance card ---------- */
 
-.horizontalcontainer {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  margin-left: 16px;
-  margin-right: 16px;
-  margin-top: 16px;
-}
-
-/* A percentage margin resolves against the container's width, so this gap
-   grew and shrank with the window's width and had nothing to do with the
-   space above it. */
-.detailcontainer {
-  width: 100%;
-  flex-direction: column;
-  margin-top: 10px;
-  justify-content: flex-start;
-  align-items: center;
-}
-
-.detaillines {
-  border: 1px solid grey;
-  padding: 16px;
-}
-
-/* Ironwood migration entry banner (shown when there is Orchard balance). */
-/* Why the USD column is blank, under the balances it refers to. A line rather
-   than a banner: it explains a setting the user chose, it is not a failure. */
-.pricenotice {
-  margin-top: 8px;
-  /* The shield button can sit right under this, and the two ran together. */
-  margin-bottom: 5px;
-  color: var(--color-warning);
-  font-size: 0.9em;
-  overflow-wrap: break-word;
-}
-
-.migratebanner {
-  margin: 16px;
+.headerRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  border: 1px solid var(--color-warning);
+  gap: var(--space-12);
+  margin-bottom: var(--space-8);
 }
 
-/* Private (scheduled) migration progress banner. */
-/* Compact two-column banner: a progress ring + a stacked info column, capped
-   width so it doesn't stretch across the dashboard with a big empty middle. */
-.migrationprogress {
-  margin: 16px auto;
-  max-width: 50%;
-  border: 1px solid var(--color-primary);
-}
-
-.migrationprogressbody {
+.kicker {
   display: flex;
   align-items: center;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
 }
 
-/* Progress ring: a conic-gradient fill (angle set inline from the %) with a
-   punched-out center that shows the percentage number. */
-.migrationring {
-  flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.migrationringinner {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--color-background);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-primary);
-}
-
-.migrationinfo {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  /* Fill the width left of the ring so the "pending" amount in .migrationnextrow
-     lands at the banner's right edge. */
-  flex: 1;
-}
-
-.migrationtop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-/* Yellow "next batch" note on the left, TAZ/ZEC pending amount on the right. */
-.migrationnextrow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.detailslink {
-  background: none;
-  border: none;
+.pillButton {
   padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.mainRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+}
+
+.amount {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  margin-left: var(--space-4);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+  letter-spacing: 0;
+}
+
+.fiat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding: 2px var(--space-4) 2px 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-emphasized),
+    background-color var(--duration-fast) var(--ease-emphasized);
+}
+
+.fiat:hover {
+  padding-left: var(--space-4);
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.poolsToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-16);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+  color: var(--fg-default);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-emphasized);
+}
+
+.poolsToggle:hover,
+.poolsToggle[aria-expanded="true"] {
+  border-color: var(--border-focus);
+}
+
+.poolsCount {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--fg-muted);
+}
+
+.attentionDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.chevron {
+  color: var(--fg-muted);
+  transition: transform var(--duration-base) var(--ease-emphasized);
+}
+
+[aria-expanded="true"] > .chevron {
+  transform: rotate(180deg);
+  color: var(--fg-default);
+}
+
+.caption {
+  margin-top: var(--space-8);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-warning);
+}
+
+.drawer {
+  margin-top: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.distBar {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  margin-bottom: var(--space-12);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+}
+
+.distSegment {
+  height: 100%;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  transition: opacity var(--duration-fast) var(--ease-emphasized);
+}
+
+.poolStrip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+}
+
+.poolColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-8) var(--space-12);
+  border: none;
+  border-right: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--fg-default);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-emphasized),
+    opacity var(--duration-fast) var(--ease-emphasized);
+}
+
+.poolColumn:last-child {
+  border-right: none;
+}
+
+.dimmed {
+  opacity: 0.35;
+}
+
+.lit {
+  background: var(--bg-muted-subtle);
+}
+
+.poolTop,
+.poolValueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.poolValueRow {
+  align-items: baseline;
+}
+
+.poolName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+}
+
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.poolTag {
+  padding: 1px var(--space-4);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+}
+
+.poolValue {
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.breakdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+
+.breakdownCell {
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+}
+
+.breakdownKey {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+}
+
+.breakdownValue {
+  margin-top: 2px;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.migrate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-top: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-orchard);
+  border-radius: var(--radius-md);
+  background: var(--bg-orchard);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.migrateText {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.priceNotice {
+  margin-top: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-warning);
+  border-radius: var(--radius-sm);
+  background: var(--bg-warning);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+/* ---------- Notices above the cards ---------- */
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--border-orchard);
+  border-radius: var(--radius-md);
+  background: var(--bg-orchard);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.noticeBody {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.noticeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.noticeSub {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+.noticeActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex: none;
+}
+
+/* ---------- Sync card ---------- */
+
+.syncCard {
+  padding: 0;
+}
+
+.syncHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 46px;
+  padding: var(--space-8) var(--space-16);
+}
+
+.syncLeft {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.headline {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.headlineSyncing {
+  color: var(--fg-syncing);
+}
+
+.miniTrack {
+  width: 96px;
+  height: 5px;
+  overflow: hidden;
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+}
+
+.miniFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--fg-accent);
+  transition: width var(--duration-medium) var(--ease-emphasized);
+}
+
+.miniFillSyncing {
+  background: var(--fg-syncing);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta strong {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-default);
+}
+
+.behindZero {
+  color: var(--fg-accent) !important;
+}
+
+.behindSome {
+  color: var(--fg-warning) !important;
+}
+
+.syncRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+}
+
+.syncDrawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16) var(--space-16);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.drawerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+}
+
+.hoverInfo {
+  font-family: var(--font-mono);
+  color: var(--fg-default);
+}
+
+.mapStrip {
+  padding: var(--space-8);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+}
+
+.cellGrid {
+  display: grid;
+  grid-template-columns: repeat(52, 1fr);
+  gap: 2px;
+}
+
+.cell {
+  height: 8px;
+  border-radius: var(--radius-xs);
+  cursor: crosshair;
+  transition:
+    transform var(--duration-instant) var(--ease-emphasized),
+    opacity var(--duration-fast) var(--ease-emphasized);
+}
+
+.cell:hover {
+  transform: scale(1.4);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  font-size: var(--text-2xs);
+  color: var(--fg-muted);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 2px var(--space-8);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
   font: inherit;
   cursor: pointer;
-  color: var(--color-primary);
-  text-decoration: underline;
 }
 
-.migratebannertext {
-  font-size: 13px;
-  line-height: 1.4;
+.legendItem:hover,
+.legendItem[aria-pressed="true"] {
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
 }
 
-/* Recent-activity list. Applied alongside .detaillines so the border/padding
-   are kept. Two variants depending on whether the USD column is shown. */
-.txgrid {
+.legendDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-xs);
+}
+
+/* ---------- Bottom grid ---------- */
+
+.bottomGrid {
   display: grid;
-  column-gap: 12px;
-  row-gap: 8px;
-  align-items: baseline;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.72fr);
+  gap: var(--space-16);
+  align-items: start;
 }
 
-/* With USD (ZEC): type | spacer | ZEC (left) | spacer | USD (right). The two
-   empty 1fr spacers split the slack so the ZEC–USD gap is about half of what a
-   single central 1fr produced. */
-.txgridUsd {
-  grid-template-columns: max-content 1fr max-content 1fr max-content;
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
 }
 
-/* Without USD (TAZ): just type on the left and the amount on the right — no
-   empty USD column leaving the amount floating in the middle. */
-.txgridNoUsd {
-  grid-template-columns: max-content 1fr max-content;
+.cardTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
 }
 
-.txgridNoUsd .txzec {
-  justify-self: end;
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-bold);
 }
 
-.txtype {
-  grid-column: 1;
-  justify-self: start;
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: 0 var(--space-8) var(--space-8);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   text-align: left;
+  white-space: nowrap;
+  color: var(--fg-muted);
 }
 
-.txzec {
-  grid-column: 3;
-  justify-self: start;
+.table td {
+  padding: var(--space-8);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
 }
 
-.txusd {
-  grid-column: 5;
-  justify-self: end;
-  font-size: 0.82em;
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.right {
+  text-align: right !important;
+}
+
+.typeCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.txIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
+}
+
+.txIconDanger {
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
+}
+
+.txName {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.txMemo {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-regular);
+  color: var(--fg-muted);
+}
+
+.txSub {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.poolLabel {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.date {
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.txAmount {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.txIn {
+  color: var(--fg-accent);
+}
+
+.txStruck {
+  color: var(--fg-muted);
+  text-decoration: line-through;
+}
+
+.txUsd {
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.emptyRow {
+  padding: var(--space-16) !important;
+  text-align: center;
+  color: var(--fg-muted);
+}
+
+/* ---------- Wallet that will not open ---------- */
+
+.unavailable {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+}
+
+.dangerTile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
+}
+
+.unavailableBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.unavailableText {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+  word-break: break-word;
+}
+
+.buttonRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8);
 }

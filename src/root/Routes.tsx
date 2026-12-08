@@ -963,7 +963,10 @@ const AppRoutes: React.FC = () => {
                       />
                     }
                   />
-                  <Route path={routes.DASHBOARD} element={<Dashboard navigateToHistory={navigateToHistory} />} />
+                  <Route
+                    path={routes.DASHBOARD}
+                    element={<Dashboard navigateToHistory={navigateToHistory} doRescan={runRPCRescan} />}
+                  />
                   <Route path={routes.INSIGHT} element={<Insight />} />
                   <Route path={routes.HISTORY} element={<History resumeSwapDeposit={runRPCResumeSwapDeposit} />} />
                   <Route

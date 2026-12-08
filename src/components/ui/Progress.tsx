@@ -40,11 +40,13 @@ type ProgressRingProps = {
   label: string;
   /** From 0 to 1; without it the ring spins. */
   value?: number;
-  /** In px: 16, 20 or 32. */
-  size?: 16 | 20 | 32;
+  /** In px: 16, 20, 24 or 32. */
+  size?: 16 | 20 | 24 | 32;
+  /** The fill: accent when done or steady, syncing while the work runs. */
+  tone?: "accent" | "syncing";
 };
 
-export const ProgressRing = ({ label, value, size = 20 }: ProgressRingProps) => {
+export const ProgressRing = ({ label, value, size = 20, tone = "accent" }: ProgressRingProps) => {
   const stroke = 2;
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
@@ -63,7 +65,7 @@ export const ProgressRing = ({ label, value, size = 20 }: ProgressRingProps) => 
     >
       <circle className={styles.ringTrack} cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
       <circle
-        className={`${styles.ringFill} ${value === undefined ? styles.ringSpin : ""}`}
+        className={`${styles.ringFill} ${tone === "syncing" ? styles.ringSyncing : ""} ${value === undefined ? styles.ringSpin : ""}`}
         cx={size / 2}
         cy={size / 2}
         r={r}

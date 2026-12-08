@@ -7,13 +7,26 @@
     "title": "Enviar"
   },
   "receive": {
-    "title": "Receber"
+    "title": "Receber",
+    "group-shielded": "Protegidos",
+    "public": "Público"
   },
   "history": {
-    "title": "Histórico"
+    "title": "Histórico",
+    "filter-all": "Tudo",
+    "filter-swaps": "Swaps",
+    "state-failed": "Falhou",
+    "confirmed": "Confirmada",
+    "transaction": "Transação",
+    "pool": "Pool",
+    "tx-date": "Data",
+    "amount": "Quantia",
+    "tx-memo": "Memo",
+    "try-again": "Tentar de novo"
   },
   "swap": {
-    "title": "Swap"
+    "title": "Swap",
+    "detail-status": "Status"
   },
   "messages": {
     "title": "Mensagens",
@@ -34,14 +47,116 @@
     "title": "Carteiras",
     "view-only": "Somente leitura",
     "switch": "Trocar de carteira",
-    "no-match": "Nenhuma carteira corresponde"
+    "no-match": "Nenhuma carteira corresponde",
+    "settings": "Ajustes da carteira"
   },
   "dashboard": {
-    "title": "Painel"
+    "title": "Painel",
+    "pending": "Pendente",
+    "all-pools": "Todos os pools",
+    "three-confirmations": "3+ confirmações",
+    "waiting-blocks": "Aguardando 3 blocos",
+    "nothing-waiting": "Nada em espera",
+    "shielded-confirmed": "Protegido e confirmado",
+    "updating-scan": "Atualiza durante a varredura",
+    "pool-pending": "Pendente: {amount}",
+    "orchard-legacy": "Orchard (legado)",
+    "tag-migrate": "Migrar",
+    "tag-dust": "Poeira",
+    "dust-tip": "Poeira: este saldo de Orchard está abaixo do limite de migração e não pode ir para o Ironwood (movê-lo custaria mais do que ele vale).",
+    "pools-toggle": "Mostrar ou ocultar os pools e os saldos confirmados",
+    "change-fiat": "Alterar a moeda fiduciária",
+    "view-only": "Somente leitura · gastos desativados",
+    "not-syncing": "Sem sincronizar",
+    "scanning": "Varrendo {n}%",
+    "headline-synced": "Sincronizado · {n}%",
+    "headline-scanning": "Varrendo · {n}%",
+    "headline-stopped": "Sem sincronizar · último {n}%",
+    "sync-details": "Ver os detalhes da sincronização",
+    "map-title": "Mapa de varredura não linear · #{from} → #{to}",
+    "map-hover": "Passe o mouse sobre um intervalo de blocos",
+    "last-transactions": "Últimas transações",
+    "see-more": "Ver mais",
+    "filter-received": "Recebidas",
+    "filter-sent": "Enviadas",
+    "filter-memos": "Memos",
+    "filters": "Filtrar transações",
+    "no-transactions": "Ainda não há transações",
+    "no-match": "Nenhuma transação corresponde a este filtro.",
+    "today": "Hoje · {time}",
+    "yesterday": "Ontem · {time}",
+    "shield-amount": "Proteger {amount}",
+    "shield-fee": "Taxa {fee}",
+    "shield-why": "Fundos transparentes não podem ser gastos. Protegê-los os move para o seu próprio saldo protegido, não para outra pessoa.",
+    "pending-warning": "Algumas transações aguardam o mínimo de confirmações (3). Os saldos podem mudar.",
+    "price-mixnet": "O preço do ZEC só viaja pelo mixnet Nym, então os valores fiduciários ficam em branco enquanto o mixnet não estiver ativo.",
+    "migration-progress": "Migração em andamento",
+    "migration-proving": "Provando e assinando suas transações… {done}/{total}",
+    "migration-broadcasting": "Transmitindo para o Ironwood… {done}/{total}",
+    "migration-working": "Provando e transmitindo suas transações para o Ironwood.",
+    "keep-open": "Mantenha o app aberto.",
+    "migration-complete": "Migração concluída",
+    "migration-complete-text": "Todos os seus fundos já estão no pool Ironwood — nada mais a fazer.",
+    "dismiss": "Dispensar",
+    "batches-sent": "{done} de {total} lotes enviados",
+    "next-batch": "O próximo lote abre em ~{n} blocos",
+    "sending-auto": "Enviando automaticamente — mantenha o app aberto",
+    "amount-pending": "{amount} pendente",
+    "migrate-ready": "Depois do NU6.3 não é mais possível mover fundos dentro do Orchard. {amount} pode ser migrado para o Ironwood.",
+    "migrate-soon": "O Ironwood (NU6.3) é ativado no bloco {block} — faltam {left} blocos. Depois disso, seus {amount} no Orchard precisarão ir para o Ironwood.",
+    "migrate": "Migrar",
+    "simulate": "Simular",
+    "no-wallets": "Ainda não há carteiras.",
+    "open-error-title": "Não foi possível abrir esta carteira",
+    "delete-wallet": "Excluir carteira",
+    "shield-info": "O que faz proteger?"
   },
   "sidebar": {
     "collapse": "Recolher a barra lateral",
     "expand": "Expandir a barra lateral",
     "main": "Menu principal"
-  }
+  },
+  "header": {
+    "total-balance": "Saldo total",
+    "sync-synced": "Sincronizado"
+  },
+  "pools": {
+    "title": "Pools",
+    "ironwood-title": "Ironwood",
+    "orchard-title": "Orchard",
+    "sapling-title": "Sapling",
+    "transparent-title": "Transparente",
+    "total": "Total",
+    "spendable": "Disponível",
+    "confirmed": "Confirmado"
+  },
+  "sync": {
+    "legend-scanned": "Escaneado",
+    "legend-scanned-pending": "Escaneado (gastos pendentes)",
+    "legend-scanning": "Escaneando",
+    "legend-refetching": "Rebuscando gastos",
+    "legend-high": "Prioridade alta",
+    "legend-low": "Prioridade baixa",
+    "rescan": "Reescanear",
+    "info-acc": "O que é um reescaneamento?",
+    "tip-text": "O Zingo percorre a blockchain de novo desde o nascimento da sua carteira. Use se algo parecer errado ou estiver faltando.",
+    "wallet": "Carteira",
+    "behind": "Faltam"
+  },
+  "server": {
+    "details": "Detalhes"
+  },
+  "ironwoodbanner": {
+    "hide": "Ocultar"
+  },
+  "info": {
+    "title": "Informações do Servidor",
+    "zainod": "URL do servidor",
+    "network": "Rede",
+    "serverversion": "Versão do Servidor",
+    "zingolib": "Versão Zingolib",
+    "zecprice": "Preço do ZEC",
+    "serverblock": "Altura do Bloco do Servidor"
+  },
+  "syncing": "Sincronizando"
 }

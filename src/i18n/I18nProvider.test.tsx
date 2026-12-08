@@ -2,6 +2,7 @@ import React from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { ipcRenderer } from "../electronBridge";
 import { I18nProvider, pickLanguage, useI18n } from "./I18nProvider";
+import { makeI18n } from "./i18n";
 
 jest.mock("../electronBridge");
 
@@ -64,5 +65,12 @@ describe("I18nProvider", () => {
     mount("es");
     await waitFor(() => expect(screen.getByTestId("language").textContent).toBe("es"));
     expect(screen.getByTestId("missing").textContent).toBe("fallback");
+  });
+});
+
+describe("placeholders", () => {
+  it("fills {name} as mobile's strings write it", () => {
+    const i18n = makeI18n();
+    expect(i18n.t("dashboard.scanning", { n: "42" })).toBe("Scanning 42%");
   });
 });

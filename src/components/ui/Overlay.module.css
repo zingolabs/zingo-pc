@@ -183,6 +183,10 @@
   transition: stroke-dashoffset var(--duration-medium) var(--ease-emphasized);
 }
 
+.ringSyncing {
+  stroke: var(--fg-syncing);
+}
+
 .ringSpin {
   animation: spin 0.9s linear infinite;
   transform-box: fill-box;

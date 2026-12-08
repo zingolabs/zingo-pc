@@ -7,13 +7,26 @@
     "title": "Send"
   },
   "receive": {
-    "title": "Receive"
+    "title": "Receive",
+    "group-shielded": "Shielded",
+    "public": "Public"
   },
   "history": {
-    "title": "History"
+    "title": "History",
+    "filter-all": "All",
+    "filter-swaps": "Swaps",
+    "state-failed": "Failed",
+    "confirmed": "Confirmed",
+    "transaction": "Transaction",
+    "pool": "Pool",
+    "tx-date": "Date",
+    "amount": "Amount",
+    "tx-memo": "Memo",
+    "try-again": "Try again"
   },
   "swap": {
-    "title": "Swap"
+    "title": "Swap",
+    "detail-status": "Status"
   },
   "messages": {
     "title": "Messages",
@@ -34,14 +47,116 @@
     "title": "Wallets",
     "view-only": "View only",
     "switch": "Switch wallet",
-    "no-match": "No wallet matches"
+    "no-match": "No wallet matches",
+    "settings": "Wallet settings"
   },
   "dashboard": {
-    "title": "Dashboard"
+    "title": "Dashboard",
+    "pending": "Pending",
+    "all-pools": "All pools",
+    "three-confirmations": "3+ confirmations",
+    "waiting-blocks": "Waiting for 3 blocks",
+    "nothing-waiting": "Nothing waiting",
+    "shielded-confirmed": "Shielded and confirmed",
+    "updating-scan": "Updating while scanning",
+    "pool-pending": "Pending: {amount}",
+    "orchard-legacy": "Orchard (legacy)",
+    "tag-migrate": "Migrate",
+    "tag-dust": "Dust",
+    "dust-tip": "Dust: this Orchard balance is below the migration threshold, so it can't move to Ironwood (moving it would cost more than it carries).",
+    "pools-toggle": "Show or hide the pools and confirmed balances",
+    "change-fiat": "Change fiat currency",
+    "view-only": "View-Only · spending disabled",
+    "not-syncing": "Not syncing",
+    "scanning": "Scanning {n}%",
+    "headline-synced": "Synced · {n}%",
+    "headline-scanning": "Scanning · {n}%",
+    "headline-stopped": "Not syncing · last at {n}%",
+    "sync-details": "View sync details",
+    "map-title": "Nonlinear scanning map · #{from} → #{to}",
+    "map-hover": "Hover over a block range",
+    "last-transactions": "Last Transactions",
+    "see-more": "See more",
+    "filter-received": "Received",
+    "filter-sent": "Sent",
+    "filter-memos": "Memos",
+    "filters": "Filter transactions",
+    "no-transactions": "No transactions yet",
+    "no-match": "No transactions match this filter.",
+    "today": "Today · {time}",
+    "yesterday": "Yesterday · {time}",
+    "shield-amount": "Shield {amount}",
+    "shield-fee": "Fee {fee}",
+    "shield-why": "Transparent funds cannot be spent. Shielding moves them into your own shielded balance, not to anyone else.",
+    "pending-warning": "Some transactions are waiting for the minimum confirmations (3). Balances may change.",
+    "price-mixnet": "The ZEC price travels over the Nym mixnet only, so fiat values stay blank while the mixnet is not running.",
+    "migration-progress": "Migration in progress",
+    "migration-proving": "Proving and signing your transactions… {done}/{total}",
+    "migration-broadcasting": "Broadcasting to Ironwood… {done}/{total}",
+    "migration-working": "Proving and broadcasting your transactions to Ironwood.",
+    "keep-open": "Keep the app open.",
+    "migration-complete": "Migration complete",
+    "migration-complete-text": "All your funds are now in the Ironwood pool — nothing left to do.",
+    "dismiss": "Dismiss",
+    "batches-sent": "{done} of {total} batches sent",
+    "next-batch": "Next batch opens in ~{n} blocks",
+    "sending-auto": "Sending automatically — keep the app open",
+    "amount-pending": "{amount} pending",
+    "migrate-ready": "After NU6.3 you can no longer move funds inside Orchard. {amount} can be migrated to Ironwood.",
+    "migrate-soon": "Ironwood (NU6.3) activates at block {block} — {left} blocks to go. After that, your {amount} in Orchard will need to move to Ironwood.",
+    "migrate": "Migrate",
+    "simulate": "Simulate",
+    "no-wallets": "There are no wallets yet.",
+    "open-error-title": "This wallet could not be opened",
+    "delete-wallet": "Delete wallet",
+    "shield-info": "What does shielding do?"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "main": "Main menu"
-  }
+  },
+  "header": {
+    "total-balance": "Total balance",
+    "sync-synced": "Synced"
+  },
+  "pools": {
+    "title": "Pools",
+    "ironwood-title": "Ironwood",
+    "orchard-title": "Orchard",
+    "sapling-title": "Sapling",
+    "transparent-title": "Transparent",
+    "total": "Total",
+    "spendable": "Spendable",
+    "confirmed": "Confirmed"
+  },
+  "sync": {
+    "legend-scanned": "Scanned",
+    "legend-scanned-pending": "Scanned (spends pending)",
+    "legend-scanning": "Scanning",
+    "legend-refetching": "Refetching spends",
+    "legend-high": "High priority",
+    "legend-low": "Low priority",
+    "rescan": "Rescan",
+    "info-acc": "What is a rescan?",
+    "tip-text": "Zingo goes through the blockchain again from your wallet birthday. Use it if something looks wrong or is missing.",
+    "wallet": "Wallet",
+    "behind": "Behind"
+  },
+  "server": {
+    "details": "Details"
+  },
+  "ironwoodbanner": {
+    "hide": "Hide"
+  },
+  "info": {
+    "title": "Server Info",
+    "zainod": "Server URL",
+    "network": "Network",
+    "serverversion": "Server Version",
+    "zingolib": "Zingolib Version",
+    "zecprice": "ZEC Price",
+    "serverblock": "Server Block Height"
+  },
+  "syncing": "Syncing"
 }

@@ -158,7 +158,11 @@ focus shows a ring on every control, and the app follows the system's
 - Create from a fresh BIP-39 seed, restore from seed, or import from a Unified Full Viewing Key (read-only mode)
 - Wallet seed phrase / UFVK backup viewer
 - Per-wallet performance profiles
-- Rescan from the Wallet menu, with a nonlinear scanning map on the dashboard showing sync progress
+- Rescan from the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
+  wallet's ranges, with a legend that highlights one state at a time
+- Dashboard: total balance with its fiat value, a _Pools_ drawer with each pool and the total, confirmed, pending
+  and spendable figures, the last five transactions with filters (received, sent, swaps, memos), and the
+  server card
 - Every other wallet kept close to the tip too: they are synced in the background, one after another, when
   the app starts and every 15 minutes, while the app stays in use — see [Syncing every wallet](#syncing-every-wallet)
 - A birthday below Sapling activation, which never synced, is raised to activation on restore or on opening
