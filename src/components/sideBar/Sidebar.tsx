@@ -20,19 +20,19 @@ import { useCopy } from "../common/useCopy";
 
 import { ipcRenderer } from "../../electronBridge";
 import {
-  faAddressBook,
-  faCheck,
-  faComments,
-  faDownload,
-  faHome,
-  faList,
-  faPaperPlane,
-  faRightLeft,
-  faSync,
-  faTimesCircle,
-} from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+  ArrowRightLeftIcon,
+  BookUserIcon,
+  CheckIcon,
+  CircleXIcon,
+  DownloadIcon,
+  HouseIcon,
+  ListIcon,
+  MessagesSquareIcon,
+  RefreshCwIcon,
+  SendIcon,
+} from "lucide-react";
+import Icon from "../ui/Icon";
+import type { LucideIcon } from "lucide-react";
 
 type SeedUfvkModalContentProps = {
   withSeed: boolean;
@@ -234,28 +234,28 @@ type SidebarProps = {
 // current view. Mirrors the sync-status blocks it sits beside.
 function mixnetIndicator(view: MixnetView): {
   colorClass: string;
-  icon: IconDefinition;
+  icon: LucideIcon;
   label: string;
   hint?: string;
 } {
   switch (view.statusKey) {
     case "mixnet.status.ready":
-      return { colorClass: cstyles.green, icon: faCheck, label: "Mixnet ready" };
+      return { colorClass: cstyles.green, icon: CheckIcon, label: "Mixnet ready" };
     case "mixnet.status.bootstrapping":
-      return { colorClass: cstyles.yellow, icon: faSync, label: "Mixnet connecting" };
+      return { colorClass: cstyles.yellow, icon: RefreshCwIcon, label: "Mixnet connecting" };
     case "mixnet.status.retrying":
-      return { colorClass: cstyles.red, icon: faSync, label: "Mixnet unreachable, retrying" };
+      return { colorClass: cstyles.red, icon: RefreshCwIcon, label: "Mixnet unreachable, retrying" };
     case "mixnet.status.off":
-      return { colorClass: cstyles.yellow, icon: faTimesCircle, label: "Mixnet off (clearnet)" };
+      return { colorClass: cstyles.yellow, icon: CircleXIcon, label: "Mixnet off (clearnet)" };
     case "mixnet.status.died":
       return {
         colorClass: cstyles.red,
-        icon: faTimesCircle,
+        icon: CircleXIcon,
         label: "Mixnet died",
         hint: "Click to restart",
       };
     default:
-      return { colorClass: cstyles.red, icon: faTimesCircle, label: "Mixnet unavailable" };
+      return { colorClass: cstyles.red, icon: CircleXIcon, label: "Mixnet unavailable" };
   }
 }
 
@@ -622,22 +622,17 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
           name="Dashboard"
           routeName={routes.DASHBOARD}
           currentRoute={location.pathname}
-          iconname={faHome}
+          iconname={HouseIcon}
         />
         {!readOnly && currentWallet !== null && !currentWalletOpenError && (
-          <SidebarMenuItem
-            name="Send"
-            routeName={routes.SEND}
-            currentRoute={location.pathname}
-            iconname={faPaperPlane}
-          />
+          <SidebarMenuItem name="Send" routeName={routes.SEND} currentRoute={location.pathname} iconname={SendIcon} />
         )}
         {currentWallet !== null && !currentWalletOpenError && (
           <SidebarMenuItem
             name="Receive"
             routeName={routes.RECEIVE}
             currentRoute={location.pathname}
-            iconname={faDownload}
+            iconname={DownloadIcon}
           />
         )}
         {/* Two reasons the entry can be absent rather than dead. SwapKit routes
@@ -651,7 +646,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
               name="Swap"
               routeName={routes.SWAP}
               currentRoute={location.pathname}
-              iconname={faRightLeft}
+              iconname={ArrowRightLeftIcon}
             />
           )}
         {currentWallet !== null && !currentWalletOpenError && (
@@ -659,7 +654,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
             name="History"
             routeName={routes.HISTORY}
             currentRoute={location.pathname}
-            iconname={faList}
+            iconname={ListIcon}
           />
         )}
         {currentWallet !== null && !currentWalletOpenError && (
@@ -667,14 +662,14 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
             name="Messages"
             routeName={routes.MESSAGES}
             currentRoute={location.pathname}
-            iconname={faComments}
+            iconname={MessagesSquareIcon}
           />
         )}
         <SidebarMenuItem
           name="Address Book"
           routeName={routes.ADDRESSBOOK}
           currentRoute={location.pathname}
-          iconname={faAddressBook}
+          iconname={BookUserIcon}
         />
       </div>
 
@@ -683,9 +678,9 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
           <div className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}>
             <div>
               {info.latestBlock === info.walletHeight ? (
-                <FontAwesomeIcon icon={faCheck} className={cstyles.green} />
+                <Icon icon={CheckIcon} className={cstyles.green} />
               ) : (
-                <FontAwesomeIcon icon={faCheck} className={cstyles.yellow} />
+                <Icon icon={CheckIcon} className={cstyles.yellow} />
               )}
               &nbsp; {info.walletHeight} &nbsp;
             </div>
@@ -701,7 +696,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
         {stateSync === "SYNCING" && (
           <div className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}>
             <div>
-              <FontAwesomeIcon icon={faSync} className={cstyles.yellow} />
+              <Icon icon={RefreshCwIcon} className={cstyles.yellow} />
               &nbsp; Syncing
             </div>
             <div>{`${progress}%`}</div>
@@ -709,13 +704,13 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
         )}
         {stateSync === "DISCONNECTED" && (
           <div className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}>
-            <FontAwesomeIcon icon={faTimesCircle} className={cstyles.yellow} />
+            <Icon icon={CircleXIcon} className={cstyles.yellow} />
             &nbsp; Not Connected
           </div>
         )}
         {stateSync === "CONNECTING" && (
           <div className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}>
-            <FontAwesomeIcon icon={faTimesCircle} className={cstyles.yellow} />
+            <Icon icon={CircleXIcon} className={cstyles.yellow} />
             &nbsp; Connecting...
           </div>
         )}
@@ -737,7 +732,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
             aria-label="Nym mixnet settings"
           >
             <div>
-              <FontAwesomeIcon icon={mixnetInd.icon} className={mixnetInd.colorClass} />
+              <Icon icon={mixnetInd.icon} className={mixnetInd.colorClass} />
               &nbsp; {mixnetInd.label}
             </div>
             {mixnetView.narration ? (

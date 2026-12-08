@@ -2,8 +2,8 @@ import React, { useContext, useEffect, useMemo, useState } from "react";
 import Modal from "react-modal";
 import { useNavigate } from "react-router-dom";
 import dateformat from "dateformat";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowCircleDown, faArrowCircleUp, faExternalLinkAlt } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { CircleArrowDownIcon, CircleArrowUpIcon, ExternalLinkIcon } from "lucide-react";
 
 import styles from "../history/History.module.css";
 import cstyles from "../common/Common.module.css";
@@ -328,8 +328,8 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
             className={`${cstyles.center} ${cstyles.verticalflex}`}
             style={{ alignItems: "center", justifyContent: "center" }}
           >
-            <FontAwesomeIcon
-              icon={isOutbound ? faArrowCircleUp : faArrowCircleDown}
+            <Icon
+              icon={isOutbound ? CircleArrowUpIcon : CircleArrowDownIcon}
               style={{
                 fontSize: "35px",
                 color: isOutbound ? "var(--color-text)" : "var(--color-primary)",
@@ -526,7 +526,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
                         onClick={() => shell.openExternal(refundTracker.url)}
                       >
                         View transaction &nbsp;
-                        <FontAwesomeIcon icon={faExternalLinkAlt} />
+                        <Icon icon={ExternalLinkIcon} />
                       </button>
                     )}
                   </div>
@@ -545,7 +545,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
                     onClick={() => shell.openExternal(deliveryUrl)}
                   >
                     View transaction &nbsp;
-                    <FontAwesomeIcon icon={faExternalLinkAlt} />
+                    <Icon icon={ExternalLinkIcon} />
                   </button>
                 )}
               </div>
@@ -623,7 +623,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
                     onClick={() => shell.openExternal(sourceAddressUrl)}
                   >
                     View address &nbsp;
-                    <FontAwesomeIcon icon={faExternalLinkAlt} />
+                    <Icon icon={ExternalLinkIcon} />
                   </button>
                 )}
               </div>
@@ -644,7 +644,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
                     onClick={() => shell.openExternal(depositAddressUrl)}
                   >
                     View address &nbsp;
-                    <FontAwesomeIcon icon={faExternalLinkAlt} />
+                    <Icon icon={ExternalLinkIcon} />
                   </button>
                 )}
               </div>
@@ -670,7 +670,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
                           onClick={() => shell.openExternal(url)}
                         >
                           View transaction &nbsp;
-                          <FontAwesomeIcon icon={faExternalLinkAlt} />
+                          <Icon icon={ExternalLinkIcon} />
                         </button>
                       )}
                     </div>
@@ -709,7 +709,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
                     onClick={() => shell.openExternal(tracker.url)}
                   >
                     {tracker.label} &nbsp;
-                    <FontAwesomeIcon icon={faExternalLinkAlt} />
+                    <Icon icon={ExternalLinkIcon} />
                   </button>
                 ))}
               </div>

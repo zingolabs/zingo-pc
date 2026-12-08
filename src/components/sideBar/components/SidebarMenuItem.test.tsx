@@ -1,13 +1,13 @@
 import React from "react";
 import { render, screen } from "../../../test-utils";
 import SidebarMenuItem from "./SidebarMenuItem";
-import { faHome } from "@fortawesome/free-solid-svg-icons";
+import { HouseIcon } from "lucide-react";
 
 const baseProps = {
   name: "Dashboard",
   routeName: "/dashboard",
   currentRoute: "/send",
-  iconname: faHome,
+  iconname: HouseIcon,
 };
 
 describe("SidebarMenuItem", () => {

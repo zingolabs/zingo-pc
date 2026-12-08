@@ -14,11 +14,6 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@fortawesome/fontawesome-svg-core": "^7.0.0",
-    "@fortawesome/free-brands-svg-icons": "^7.0.0",
-    "@fortawesome/free-regular-svg-icons": "^7.0.0",
-    "@fortawesome/free-solid-svg-icons": "^7.0.0",
-    "@fortawesome/react-fontawesome": "^0.2.3",
     "@noble/hashes": "^2.2.0",
     "chart.js": "3.9.1",
     "dateformat": "5.0.3",
@@ -29,6 +24,7 @@
     "js-base64": "^3.7.7",
     "jsqr": "^1.4.0",
     "keytar": "^7.9.0",
+    "lucide-react": "^1.89.0",
     "qrcode.react": "^4.2.0",
     "randomcolor": "^0.6.2",
     "react": "18.3.1",

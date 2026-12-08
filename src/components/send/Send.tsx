@@ -29,8 +29,8 @@ import { ContextApp } from "../../context/ContextAppState";
 import { native } from "../../electronBridge";
 import { ShieldBalance } from "../shieldBalance/ShieldBalance";
 import { recipientsToSendManyJSON } from "./components/getSendManyJSON";
-import { faPlus } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { PlusIcon } from "lucide-react";
+import Icon from "../ui/Icon";
 import { scanPending } from "../../utils/scanPending";
 
 const ZATS_PER_ZEC: number = 10 ** 8;
@@ -638,7 +638,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
             }
             onClick={addRecipient}
           >
-            <FontAwesomeIcon icon={faPlus} /> Add recipient
+            <Icon icon={PlusIcon} /> Add recipient
           </button>
         </div>
       </div>
