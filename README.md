@@ -534,6 +534,8 @@ your Zingo wallet files: `~/.zcash/` is also zcashd's folder (`wallet.dat`, `blo
 - **The wallet is gone from the list:** older versions removed a wallet whose file they could not
   find. After copying, add it back with "Restore Wallet from an existent DAT file", using the file
   name. Its alias and server need setting again; nothing in the wallet itself is lost.
+- **The file is gone for good:** "Delete Wallet" on that error takes the wallet out of the list. With
+  no file there is nothing on disk to delete, and its swap records are kept.
 
 ---
 

@@ -258,6 +258,20 @@ describe("AddNewWallet delete", () => {
     expect(native.delete_wallet).not.toHaveBeenCalled();
   });
 
+  // The dashboard's "wallet file not found" error offers Delete Wallet: with no
+  // file there are no keys to read, so the delete only takes the list entry.
+  it("Tests that the entry leaves the list when the wallet file is missing", async () => {
+    (native.wallet_exists as jest.Mock).mockResolvedValue(false);
+    await confirmDelete(CreationTypeEnum.Seed);
+
+    await waitFor(() => expect(ipcRenderer.invoke).toHaveBeenCalledWith("wallets:remove", 1));
+    await waitFor(() => expect(baseProps.setCurrentWallet).toHaveBeenCalledWith(null));
+    expect(native.stop_sync).not.toHaveBeenCalled();
+    expect(readCurrentWalletFingerprint).not.toHaveBeenCalled();
+    expect(SwapStore.clearForWallet).not.toHaveBeenCalled();
+    expect(native.delete_wallet).not.toHaveBeenCalled();
+  });
+
   // The in-flight warning tells the user what they lose. For a file-backed
   // wallet that is the tracking, not the record.
   it("warns that a file-backed wallet keeps its in-flight swap record", async () => {
