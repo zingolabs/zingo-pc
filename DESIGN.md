@@ -130,6 +130,11 @@ sizes:
   iconMd: "16px"
   iconLg: "20px"
   iconStroke: "1.85"
+  modalWidth: "480px"
+  drawerWidth: "400px"
+  tooltipWidth: "280px"
+  progressHeight: "6px"
+  shadowOverlay: "0 24px 64px #000000B3"
 motion:
   durationInstant: "120ms"
   durationFast: "140ms"
@@ -308,12 +313,30 @@ session's Nym switch only.
   and their first letter, transactions a neutral icon, or danger when
   failed, with an optional corner mark (the other asset of a swap).
 
+### Overlays and progress
+
+- `Modal` is a dialog in the middle of the window, `--modal-width` wide;
+  `Drawer` slides in from the right, `--drawer-width` wide. Both sit on
+  `bg-surface` over `bg-scrim`, cast `--shadow-overlay`, are named by
+  their title, close from an X, Escape or the scrim, and take a footer:
+  quiet Cancel first, the main action last. While an action runs they are
+  not `dismissible`: no X, no Escape.
+- `InfoTip` is an info button whose explanation shows while it is hovered
+  or focused, up to `--tooltip-width`. A plain hint on a control uses its
+  `title`.
+- `ProgressBar` (`--progress-height`) shows a share: `syncing` while it
+  scans, `accent` when done. `ProgressRing` is the round one at 16, 20 or
+  32, and spins when the value is unknown.
+- `StepIndicator` lists the steps of a running action, such as the send
+  progress: done, now, to do or failed.
+
 ### Inventory
 
-Button, IconButton, TextField, Select, Card, ListRow, Badge / StatusPill,
-AlertBanner, EmptyState, Skeleton, Checkbox, Radio, ProgressBar,
-ProgressRing, Tooltip, StepIndicator, Avatar, Modal and Drawer. Each one
-lands in `src/components/ui` before a screen uses it.
+Every component lives in `src/components/ui`: Icon, Button, IconButton,
+TextField, TextArea, Select, Checkbox, Radio, Switch, Card, Inset, ListRow,
+Badge, StatusPill, AlertBanner, EmptyState, Skeleton, Avatar, Modal,
+Drawer, InfoTip, ProgressBar, ProgressRing and StepIndicator. A screen uses
+these; a piece the list lacks lands here first.
 
 ## Motion
 
