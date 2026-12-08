@@ -151,6 +151,11 @@
   --icon-md: 16px;
   --icon-lg: 20px;
   --icon-stroke: 1.85;
+  --modal-width: 480px;
+  --drawer-width: 400px;
+  --tooltip-width: 280px;
+  --progress-height: 6px;
+  --shadow-overlay: 0 24px 64px #000000B3;
 
   /* Motion: mobile's durations and curves, plus the desktop-only ones */
   --duration-instant: 120ms;
