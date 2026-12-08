@@ -11,7 +11,9 @@ const CLOSE_MS = 200;
 type OverlayProps = {
   isOpen: boolean;
   onClose: () => void;
-  title: React.ReactNode;
+  /** Absent in a state that heads itself, as the send progress: then `label` names the dialog. */
+  title?: React.ReactNode;
+  label?: string;
   children: React.ReactNode;
   /** The actions: quiet Cancel first, the main action last. */
   footer?: React.ReactNode;
@@ -24,6 +26,7 @@ const Overlay = ({
   isOpen,
   onClose,
   title,
+  label,
   children,
   footer,
   dismissible = true,
@@ -37,7 +40,8 @@ const Overlay = ({
       closeTimeoutMS={CLOSE_MS}
       shouldCloseOnEsc={dismissible}
       shouldCloseOnOverlayClick={dismissible}
-      aria={{ labelledby: titleId }}
+      aria={title ? { labelledby: titleId } : undefined}
+      contentLabel={title ? undefined : label}
       overlayClassName={{
         base: `${styles.scrim} ${side === "center" ? styles.center : styles.right}`,
         afterOpen: styles.scrimOpen,
@@ -49,12 +53,18 @@ const Overlay = ({
         beforeClose: "",
       }}
     >
-      <div className={styles.head}>
-        <h2 id={titleId} className={styles.title}>
-          {title}
-        </h2>
-        {dismissible && <IconButton icon={XIcon} label={t("close")} onClick={onClose} />}
-      </div>
+      {(title || dismissible) && (
+        <div className={styles.head}>
+          {title ? (
+            <h2 id={titleId} className={styles.title}>
+              {title}
+            </h2>
+          ) : (
+            <span />
+          )}
+          {dismissible && <IconButton icon={XIcon} label={t("close")} onClick={onClose} />}
+        </div>
+      )}
       <div className={styles.body}>{children}</div>
       {footer && <div className={styles.foot}>{footer}</div>}
     </ReactModal>

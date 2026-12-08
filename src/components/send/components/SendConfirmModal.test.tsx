@@ -9,7 +9,13 @@ import {
   InfoClass,
   TotalBalanceClass,
   ServerChainNameEnum,
+  ValueTransferClass,
+  ValueTransferKindEnum,
+  ValueTransferStatusEnum,
 } from "../../appstate";
+import { UNKNOWN_MIXNET_VIEW } from "../../../rpc/components/mixnetPresenter";
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const buttonStyles = require("../../ui/Button.module.css");
 
 jest.mock("../../../electronBridge");
 
@@ -98,6 +104,10 @@ const mainnetWallet = {
   chain_name: ServerChainNameEnum.mainChainName,
 } as any;
 
+/** A transaction of this send as History lists it. */
+const row = (txid: string, status: ValueTransferStatusEnum, confirmations: number): ValueTransferClass =>
+  ({ txid, status, confirmations, type: ValueTransferKindEnum.sent, time: Date.now() / 1000 }) as ValueTransferClass;
+
 describe("SendConfirmModal", () => {
   beforeEach(() => {
     (native.parse_address as jest.Mock).mockReset();
@@ -105,37 +115,31 @@ describe("SendConfirmModal", () => {
     installElectronAPI();
   });
 
-  it("renders when open", () => {
+  it("Tests that the review shows when open", () => {
     render(<SendConfirmModal {...makeProps()} />);
     expect(screen.getByText("Confirm Transaction")).toBeInTheDocument();
   });
 
-  it("does not render modal content when closed", () => {
+  it("Tests that nothing shows when closed", () => {
     render(<SendConfirmModal {...makeProps({ modalIsOpen: false })} />);
     expect(screen.queryByText("Confirm Transaction")).not.toBeInTheDocument();
   });
 
-  it("calls closeModal when Cancel is clicked", () => {
+  it("Tests that Cancel closes, and comes before the send", () => {
     const closeModal = jest.fn();
     render(<SendConfirmModal {...makeProps({ closeModal })} />);
-    fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
-    expect(closeModal).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows Cancel button before Send button", () => {
-    render(<SendConfirmModal {...makeProps()} />);
     const buttons = screen.getAllByRole("button");
-    const cancelIdx = buttons.findIndex((b) => /cancel/i.test(b.textContent ?? ""));
-    const sendIdx = buttons.findIndex((b) => /^send$/i.test(b.textContent ?? ""));
+    const cancelIdx = buttons.findIndex((b) => /^cancel$/i.test(b.textContent ?? ""));
+    const sendIdx = buttons.findIndex((b) => /Confirm & send/.test(b.textContent ?? ""));
     expect(cancelIdx).toBeLessThan(sendIdx);
+    fireEvent.click(buttons[cancelIdx]);
+    expect(closeModal).toHaveBeenCalledTimes(1);
   });
 
   describe("getPrivacyLevel", () => {
     it("returns '-' when address has no 'to' value", async () => {
       render(<SendConfirmModal {...makeProps({ toaddr: { to: "", amount: 0 } })} />);
-      // The row is labelled "Privacy" now, beside the fee, in the same field
-      // shape the rest of the app states a fact in.
-      await screen.findByText("Privacy");
+      await screen.findByText("Privacy Level");
     });
 
     it("returns '-' when parse_address returns error", async () => {
@@ -301,89 +305,133 @@ describe("SendConfirmModal", () => {
     });
   });
 
-  describe("sendButton", () => {
+  describe("confirm and send", () => {
+    const send = () => fireEvent.click(screen.getByRole("button", { name: /Confirm & send/ }));
+
     // The main process asks for the lock when the transaction is signed.
     it("Tests that the send goes ahead without asking the renderer for the lock, even when it is required", async () => {
       const invoke = installElectronAPI({ loadSettings: { requireDeviceAuth: true } });
       const sendTransaction = jest.fn().mockResolvedValue("txid-1");
-      const closeModal = jest.fn();
-      const openErrorModal = jest.fn();
-      render(<SendConfirmModal {...makeProps({ sendTransaction, closeModal })} />, {
-        contextOverrides: { openErrorModal },
-      });
-      fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
-      await waitFor(() =>
-        expect(openErrorModal).toHaveBeenCalledWith("Computing Transaction", "Please wait...This could take a while"),
-      );
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
+      send();
+      await waitFor(() => expect(sendTransaction).toHaveBeenCalledTimes(1));
       expect(invoke).not.toHaveBeenCalledWith("auth:verify", expect.anything());
+    });
+
+    it("Tests that the send is told as being created while the wallet works, with no way out", async () => {
+      const sendTransaction = jest.fn(() => new Promise<string>(() => {}));
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
+      send();
+      expect(await screen.findByText("Creating your transaction", { selector: "div" })).toBeInTheDocument();
+      expect(screen.getByText(/Step 1 of 4/)).toBeInTheDocument();
+      expect(screen.getByText(/Keep Zingo PC open/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    });
+
+    it("Tests that a send that went out clears the form and is followed on its way", async () => {
+      const clearToAddrs = jest.fn();
+      const sendTransaction = jest.fn().mockResolvedValue("txid-one");
+      render(<SendConfirmModal {...makeProps({ sendTransaction, clearToAddrs })} />);
+      send();
+      await waitFor(() => expect(clearToAddrs).toHaveBeenCalledTimes(1));
+      expect(screen.getByText("Sending it through NYM", { selector: "div" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "View in History" })).toBeInTheDocument();
+    });
+
+    it("Tests that a send with Nym off for the session says it goes to the server", async () => {
+      const sendTransaction = jest.fn().mockResolvedValue("txid-one");
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />, {
+        contextOverrides: {
+          mixnetView: { ...UNKNOWN_MIXNET_VIEW, statusKey: "mixnet.status.off", sendBlocked: false },
+        },
+      });
+      expect(screen.getByRole("button", { name: /Confirm & send/ })).toHaveClass(buttonStyles.primary);
+      send();
+      expect(await screen.findByText("Sending it to the server", { selector: "div" })).toBeInTheDocument();
+    });
+
+    it("Tests that a send in the mempool lists its transaction", async () => {
+      const sendTransaction = jest.fn().mockResolvedValue("txid-one");
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />, {
+        contextOverrides: { valueTransfers: [row("txid-one", ValueTransferStatusEnum.mempool, 0)] },
+      });
+      send();
+      expect(await screen.findByText("In the mempool", { selector: "div" })).toBeInTheDocument();
+      expect(screen.getByText("TXID")).toBeInTheDocument();
+    });
+
+    it("Tests that a send is told as confirming by its confirmations", async () => {
+      const sendTransaction = jest.fn().mockResolvedValue("txid-one");
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />, {
+        contextOverrides: { valueTransfers: [row("txid-one", ValueTransferStatusEnum.confirmed, 2)] },
+      });
+      send();
+      expect(await screen.findByText("Confirming 2 of 3", { selector: "div" })).toBeInTheDocument();
+    });
+
+    it("Tests that a send is told as sent once confirmed, with every txid", async () => {
+      const sendTransaction = jest.fn().mockResolvedValue("txid-one, txid-two");
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />, {
+        contextOverrides: {
+          valueTransfers: [
+            row("txid-one", ValueTransferStatusEnum.confirmed, 3),
+            row("txid-two", ValueTransferStatusEnum.confirmed, 4),
+          ],
+        },
+      });
+      send();
+      expect(await screen.findByText("2 transactions sent")).toBeInTheDocument();
+      expect(screen.getByText("TXID #1")).toBeInTheDocument();
+      expect(screen.getByText("TXID #2")).toBeInTheDocument();
+      expect(screen.getByText("Confirmed")).toBeInTheDocument();
+    });
+
+    it("Tests that View in History closes and opens History", async () => {
+      const closeModal = jest.fn();
+      const sendTransaction = jest.fn().mockResolvedValue("txid-one");
+      render(<SendConfirmModal {...makeProps({ sendTransaction, closeModal })} />);
+      send();
+      fireEvent.click(await screen.findByRole("button", { name: "View in History" }));
+      expect(closeModal).toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith("/history");
+    });
+
+    it("Tests that a send failed while creating keeps the form and shows the wallet's words", async () => {
+      const clearToAddrs = jest.fn();
+      const closeModal = jest.fn();
+      const sendTransaction = jest.fn().mockRejectedValue(new Error("insufficient"));
+      render(<SendConfirmModal {...makeProps({ sendTransaction, clearToAddrs, closeModal })} />);
+      send();
+      expect(await screen.findByText("Couldn’t create it")).toBeInTheDocument();
+      expect(screen.getByText("insufficient")).toBeInTheDocument();
+      expect(clearToAddrs).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Back to Send" }));
       expect(closeModal).toHaveBeenCalled();
     });
 
-    it("opens an error modal when sendTransaction throws", async () => {
-      installElectronAPI();
-      const sendTransaction = jest.fn().mockRejectedValue(new Error("insufficient"));
-      const openErrorModal = jest.fn();
-      const clearToAddrs = jest.fn();
-      render(<SendConfirmModal {...makeProps({ sendTransaction, clearToAddrs })} />, {
-        contextOverrides: { openErrorModal, currentWallet: mainnetWallet },
-      });
-      fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
-      await waitFor(() => expect(openErrorModal).toHaveBeenCalledWith("Error Sending Transaction", "insufficient"));
-      // On failure the tx isn't broadcast: no success modal, form kept for retry.
-      expect(clearToAddrs).not.toHaveBeenCalled();
+    it("Tests that a send whose transmission failed says it did not get through", async () => {
+      const sendTransaction = jest.fn().mockRejectedValue(new Error("Transmission error. timed out"));
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
+      send();
+      expect(await screen.findByText("Couldn’t send it")).toBeInTheDocument();
     });
 
-    it("opens the success modal with a single TXID", async () => {
-      installElectronAPI();
-      const sendTransaction = jest.fn().mockResolvedValue("txid-one");
-      const openErrorModal = jest.fn();
-      render(<SendConfirmModal {...makeProps({ sendTransaction })} />, {
-        contextOverrides: { openErrorModal, currentWallet: mainnetWallet },
-      });
-      fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
-      await waitFor(() => {
-        const successCall = openErrorModal.mock.calls.find((c) => c[0] === "Successfully Broadcast Transaction");
-        expect(successCall).toBeDefined();
-      });
+    it("Tests that a send the node turned away says it was rejected", async () => {
+      const sendTransaction = jest.fn().mockRejectedValue(new Error("Transmission error. 18: bad-txns-inputs-spent"));
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
+      send();
+      expect(await screen.findByText("Rejected by the network")).toBeInTheDocument();
     });
 
-    it("opens the success modal with multiple TXIDs", async () => {
-      installElectronAPI();
-      const sendTransaction = jest.fn().mockResolvedValue("txid-one, txid-two, txid-three");
-      const openErrorModal = jest.fn();
-      render(<SendConfirmModal {...makeProps({ sendTransaction })} />, {
-        contextOverrides: { openErrorModal, currentWallet: mainnetWallet },
-      });
-      fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
-      await waitFor(() => {
-        const successCall = openErrorModal.mock.calls.find((c) => c[0] === "Successfully Broadcast Transaction");
-        expect(successCall).toBeDefined();
-      });
-    });
-
-    it("surfaces the thrown Error's message in the error modal", async () => {
-      installElectronAPI();
-      const sendTransaction = jest.fn().mockRejectedValue(new Error("network is down"));
-      const openErrorModal = jest.fn();
-      render(<SendConfirmModal {...makeProps({ sendTransaction })} />, { contextOverrides: { openErrorModal } });
-      fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
-      await waitFor(() => expect(openErrorModal).toHaveBeenCalledWith("Error Sending Transaction", "network is down"));
-    });
-
-    it("handles non-Error thrown values from sendTransaction", async () => {
-      installElectronAPI();
+    it("Tests that a thrown value that is not an Error is shown as it is", async () => {
       const sendTransaction = jest.fn().mockRejectedValue("plain string error");
-      const openErrorModal = jest.fn();
-      render(<SendConfirmModal {...makeProps({ sendTransaction })} />, { contextOverrides: { openErrorModal } });
-      fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
-      await waitFor(() =>
-        expect(openErrorModal).toHaveBeenCalledWith("Error Sending Transaction", "plain string error"),
-      );
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
+      send();
+      expect(await screen.findByText("plain string error")).toBeInTheDocument();
     });
 
     // Every recipient goes into the one send, in the order they were written.
-    it("sends every recipient of a batch together", async () => {
-      installElectronAPI();
+    it("Tests that every recipient of a batch is sent together", async () => {
       const sendTransaction = jest.fn().mockResolvedValue("txid-one");
       render(
         <SendConfirmModal
@@ -395,40 +443,37 @@ describe("SendConfirmModal", () => {
             ],
           })}
         />,
-        { contextOverrides: { currentWallet: mainnetWallet } },
       );
-      fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
+      send();
       await waitFor(() => expect(sendTransaction).toHaveBeenCalled());
       expect(sendTransaction.mock.calls[0][0].map((output: any) => output.address)).toEqual(["u1one", "u1two"]);
     });
   });
 });
 
-describe("SendConfirmModal layout", () => {
-  // The same header the transfer detail carries, because this is the same
-  // transaction one screen earlier.
-  it("heads with the direction and what is happening", () => {
-    render(<SendConfirmModal {...makeProps()} />);
-    expect(screen.getByText("Sending")).toBeInTheDocument();
+describe("SendConfirmModal review", () => {
+  beforeEach(() => installElectronAPI());
+
+  it("Tests that the review heads with the total and who it goes to", () => {
+    render(<SendConfirmModal {...makeProps({ toaddr: { amount: 1.5 } })} />);
+    expect(screen.getByText("to 1 recipient")).toBeInTheDocument();
+    // In the head, and on the recipient's row.
+    expect(screen.getAllByText("1.5")).toHaveLength(2);
   });
 
-  // Abbreviated in the middle, expanded and copied by the same press — the
-  // gesture the transfer detail and the address book already use.
-  it("abbreviates the address until it is pressed", () => {
+  // Abbreviated in the middle, expanded and copied by the same press.
+  it("Tests that the address is abbreviated until it is pressed", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { clipboard } = require("../../../electronBridge");
     const to = "u1fakeaddress0000000000000000000000000000000000000000";
     render(<SendConfirmModal {...makeProps({ toaddr: { to } })} />);
-
     expect(screen.queryByText(to)).not.toBeInTheDocument();
-
     fireEvent.click(screen.getByRole("button", { name: /copy address/i }));
-
     expect(clipboard.writeText).toHaveBeenCalledWith(to);
     expect(screen.getByText(to)).toBeInTheDocument();
   });
 
-  it("shows a payment request's name and message with the recipient", () => {
+  it("Tests that a payment request's name and message go with the recipient", () => {
     render(
       <SendConfirmModal {...makeProps({ toaddr: { to: "u1shop", label: "Coffee Shop", message: "Invoice 34" } })} />,
     );
@@ -438,34 +483,30 @@ describe("SendConfirmModal layout", () => {
   describe("a recipient reached through a ZNS alias", () => {
     const to = "u1resolvedaddress000000000000000000000000000000000000";
 
-    it("shows the alias over the address it resolved to", () => {
+    it("Tests that the alias names the recipient", () => {
       render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />);
-
-      expect(screen.getByText("ZNS: pepe.zec")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: /copy address/i }));
-      expect(screen.getByText(to)).toBeInTheDocument();
+      expect(screen.getByText("pepe.zec")).toBeInTheDocument();
+      expect(screen.getByText(/ZNS re-check/)).toBeInTheDocument();
     });
 
-    it("shows only the contact name when the address is a contact", () => {
+    it("Tests that only the contact name shows when the address is a contact", () => {
       const contact = new AddressBookEntryClass("Pepe (pepe.zec)", to, ServerChainNameEnum.mainChainName, "ZEC");
       render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />, {
         contextOverrides: { addressBook: [contact] },
       });
-
       expect(screen.getByText("Pepe (pepe.zec)")).toBeInTheDocument();
-      expect(screen.queryByText("ZNS: pepe.zec")).not.toBeInTheDocument();
+      expect(screen.queryByText("pepe.zec")).not.toBeInTheDocument();
     });
 
-    it("recognises a contact that still holds the alias", () => {
+    it("Tests that a contact that still holds the alias is recognised", () => {
       const contact = new AddressBookEntryClass("Pepe", "pepe.zcash", ServerChainNameEnum.mainChainName, "ZEC");
       render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />, {
         contextOverrides: { addressBook: [contact] },
       });
-
       expect(screen.getByText("Pepe")).toBeInTheDocument();
     });
 
-    it("names the contact the name was saved as once the payment follows it to a new address", () => {
+    it("Tests that a name pointing somewhere new shows both addresses and sends to the new one", () => {
       const contact = new AddressBookEntryClass("Pepe", "u1old", ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
       const props = makeProps({ toaddr: { to, znsAlias: "pepe.zec" } });
       const id = props.sendPageState.toaddrs[0].id;
@@ -476,58 +517,57 @@ describe("SendConfirmModal layout", () => {
         />,
         { contextOverrides: { addressBook: [contact] } },
       );
-
-      expect(screen.getByText("Pepe")).toBeInTheDocument();
-      expect(screen.getByText(/pepe\.zec now points to a different address/)).toBeInTheDocument();
+      expect(screen.getByText("pepe.zec points to a new address")).toBeInTheDocument();
+      expect(screen.getByText("Saved in contacts")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Send to the new address" })).toBeInTheDocument();
     });
 
-    it("says when the name could not be checked, and keeps the plain Send", () => {
+    it("Tests that a name that could not be checked says so and keeps the plain send", () => {
       const props = makeProps({ toaddr: { to } });
       const id = props.sendPageState.toaddrs[0].id;
       render(<SendConfirmModal {...props} znsChecks={{ [id]: { kind: "unchecked", alias: "pepe.zec" } }} />);
-
       expect(screen.getByText(/Could not check pepe\.zec right now/)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /^send$/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeInTheDocument();
+    });
+
+    it("Tests that a name nobody holds any more offers no send", () => {
+      render(<SendConfirmModal {...makeProps()} goneNames={["gone.zec"]} />);
+      expect(screen.getByText("ZNS name no longer registered")).toBeInTheDocument();
+      expect(screen.getByText(/gone\.zec no longer points to any address/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Confirm & send/ })).not.toBeInTheDocument();
     });
   });
 
-  it("states the amount, the fee and the privacy as labelled fields", async () => {
-    render(<SendConfirmModal {...makeProps()} />);
-
-    expect(screen.getByText("Amount")).toBeInTheDocument();
-    expect(screen.getByText("Transaction Fee")).toBeInTheDocument();
-    expect(await screen.findByText("Privacy")).toBeInTheDocument();
+  it("Tests that the fee, the privacy, the route and the total are stated once", () => {
+    render(<SendConfirmModal {...makeProps({ recipients: [{ to: "u1one" }, { to: "u1two" }] })} />);
+    expect(screen.getAllByText("Network fee")).toHaveLength(1);
+    expect(screen.getAllByText("Privacy Level")).toHaveLength(1);
+    expect(screen.getByText("Route")).toBeInTheDocument();
+    expect(screen.getByText("Total")).toBeInTheDocument();
   });
 
-  // The amount and the fee each state their fiat value underneath, which is
-  // what the detail does — and the rate is the live one, because the send has
-  // not happened yet.
-  it("puts a fiat value under both figures, from the current price", () => {
+  // The rate is the live one, because the send has not happened yet.
+  it("Tests that the amount and the fee carry their fiat value from the current price", () => {
     const props = makeProps({ toaddr: { amount: 2 }, sendFee: 0.0001 });
-    // The fiat lines are gated on the wallet actually being on ZEC.
     props.info.currencyName = "ZEC";
     render(<SendConfirmModal {...props} />, { contextOverrides: { fiat: { currency: "USD", price: 50 } } });
-
     expect(screen.getByText("USD 100.00")).toBeInTheDocument();
     expect(screen.getByText("USD < 0.01")).toBeInTheDocument();
   });
 
-  // No row at all rather than an empty one: most sends carry no memo, and a
-  // labelled blank is a question the reader has to answer.
-  it("shows the memo only when there is one", () => {
+  it("Tests that the memo shows only when there is one", () => {
     const { unmount } = render(<SendConfirmModal {...makeProps()} />);
-    expect(screen.queryByText("Memo")).not.toBeInTheDocument();
+    expect(screen.queryByText("for the coffee")).not.toBeInTheDocument();
     unmount();
-
     render(<SendConfirmModal {...makeProps({ toaddr: { memo: "for the coffee" } })} />);
-    expect(screen.getByText("Memo")).toBeInTheDocument();
     expect(screen.getByText("for the coffee")).toBeInTheDocument();
   });
 
-  it("numbers nothing when there is one recipient", () => {
-    render(<SendConfirmModal {...makeProps()} />);
-    expect(screen.queryByText(/Recipient 1 of/)).not.toBeInTheDocument();
+  it("Tests that a batch numbers recipients with no name", () => {
+    render(<SendConfirmModal {...makeProps({ recipients: [{ to: "u1one" }, { to: "u1two" }] })} />);
+    expect(screen.getByText("Recipient 1")).toBeInTheDocument();
+    expect(screen.getByText("Recipient 2")).toBeInTheDocument();
+    expect(screen.getByText("to 2 recipients")).toBeInTheDocument();
   });
 });
 
@@ -535,28 +575,6 @@ describe("SendConfirmModal with several recipients", () => {
   beforeEach(() => {
     (native.parse_address as jest.Mock).mockReset();
     installElectronAPI();
-  });
-
-  it("lists every recipient, numbered", () => {
-    render(<SendConfirmModal {...makeProps({ recipients: [{ to: "u1one" }, { to: "u1two" }] })} />);
-    expect(screen.getByText("Recipient 1 of 2")).toBeInTheDocument();
-    expect(screen.getByText("Recipient 2 of 2")).toBeInTheDocument();
-  });
-
-  // One transaction, one fee: stated once under the recipients rather than
-  // beside each amount.
-  it("states the fee once, under all of them", () => {
-    render(<SendConfirmModal {...makeProps({ recipients: [{ to: "u1one" }, { to: "u1two" }] })} />);
-    expect(screen.getAllByText("Amount")).toHaveLength(2);
-    expect(screen.getAllByText("Transaction Fee")).toHaveLength(1);
-  });
-
-  // The verdict on the batch is not one more recipient verdict, and it says
-  // so, beside the fee it shares the row with.
-  it("labels the batch verdict apart from the recipients", () => {
-    render(<SendConfirmModal {...makeProps({ recipients: [{ to: "u1one" }, { to: "u1two" }] })} />);
-    expect(screen.getAllByText("Privacy")).toHaveLength(2);
-    expect(screen.getAllByText("Transaction Privacy")).toHaveLength(1);
   });
 
   // Each amount fits in Orchard on its own; together they need Sapling too,

@@ -148,7 +148,6 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     currentWallet,
     addressBook,
     openConfirmModal,
-    openErrorModal,
     fiat,
     mixnetView,
   } = context;
@@ -161,6 +160,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   // confirmation, and what that lookup found.
   const [checkingNames, setCheckingNames] = useState<boolean>(false);
   const [znsChecks, setZnsChecks] = useState<{ [id: number]: ZnsCheckType }>({});
+  const [goneNames, setGoneNames] = useState<string[]>([]);
   const [sendFee, setSendFee] = useState<number>(0);
   const [sendFeeError, setSendFeeError] = useState<string>("");
   const [spendableError, setSpendableError] = useState<string>("");
@@ -536,11 +536,10 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     setCheckingNames(true);
     const { checks, moved, gone } = await recheckZnsContacts(sendPageState.toaddrs, addressBook, serverChainName);
     setCheckingNames(false);
+    // The confirmation says so in place of the review, and offers no send.
+    setGoneNames(gone);
     if (gone.length > 0) {
-      openErrorModal(
-        "Name no longer registered",
-        `${gone.join(", ")} no longer points to any address, so nothing was sent. Ask the owner for their address.`,
-      );
+      setModalIsOpen(true);
       return;
     }
     if (moved.length > 0) {
@@ -609,6 +608,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
         sendTransaction={sendAndFollowNames}
         closeModal={closeModal}
         znsChecks={znsChecks}
+        goneNames={goneNames}
         modalIsOpen={modalIsOpen}
         clearToAddrs={clearToAddrs}
         sendFee={sendFee}

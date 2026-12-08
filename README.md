@@ -179,6 +179,9 @@ focus shows a ring on every control, and the app follows the system's
 - Multi-send — up to 10 recipients in one transaction. The one being edited stays open and the others fold to
   a line. Beside them, a summary shows the spendable shielded balance, each figure of the send (recipients,
   network fee, privacy, total) and the route it will take
+- A send is followed after it is confirmed: Creating, through Nym (or to the server with Nym off), in the
+  mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves. A failure says where it
+  stopped (creating, sending, rejected by the network, or expired later) and is never retried
 - Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen under Settings →
   Select Currency or from the fiat value on the Dashboard, with the currencies of the system's regions
   first. A first install starts in the currency of the system's region. Past transactions keep their USD
