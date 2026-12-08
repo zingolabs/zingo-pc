@@ -117,55 +117,54 @@ describe("ToAddrBox", () => {
     expect(await screen.findByText(/Memos only for Unified or Sapling addresses/i)).toBeInTheDocument();
   });
 
-  it("displays 'Resolving ZNS…' while a *.zcash alias is being resolved", async () => {
+  const typeName = (text: string) =>
+    fireEvent.change(screen.getByRole("textbox", { name: /recipient address/i }), { target: { value: text } });
+
+  it("Tests that a name typed without a suffix is looked up as a .zec name", async () => {
+    const asked: string[] = [];
+    mockResolveImpl = async (alias) => {
+      asked.push(alias);
+      return { ok: true, address: "u1resolved" };
+    };
+    render(<ToAddrBox {...makeProps()} />);
+    typeName("alice");
+    expect(await screen.findByRole("button", { name: /Pay alice.zec/ }, { timeout: 2000 })).toBeInTheDocument();
+    expect(asked).toEqual(["alice.zec"]);
+  });
+
+  it("Tests that the field says it is looking a name up while the lookup runs", async () => {
     let releaseResolve: (v: any) => void = () => {};
     mockResolveImpl = () => new Promise((res) => (releaseResolve = res));
-    const toaddr = Object.assign(new ToAddrClass(), { to: "" });
-    render(<ToAddrBox {...makeProps({ toaddr })} />);
-    const addressInput = screen.getByRole("textbox", { name: /recipient address/i });
-    fireEvent.change(addressInput, { target: { value: "alice.zcash" } });
-    await waitFor(() => {
-      expect(screen.getByText(/Resolving ZNS/i)).toBeInTheDocument();
-    });
+    render(<ToAddrBox {...makeProps()} />);
+    typeName("alice.zcash");
+    expect(await screen.findByText(/Looking it up/i)).toBeInTheDocument();
     releaseResolve({ ok: false, reason: "not-found" });
   });
 
-  it("shows the 'ZNS name not found' error", async () => {
+  it("Tests that a name nobody holds says so instead of an invalid address", async () => {
     mockResolveImpl = async () => ({ ok: false, reason: "not-found" });
-    const toaddr = Object.assign(new ToAddrClass(), { to: "" });
-    render(<ToAddrBox {...makeProps({ toaddr })} />);
-    const addressInput = screen.getByRole("textbox", { name: /recipient address/i });
-    fireEvent.change(addressInput, { target: { value: "ghost.zcash" } });
-    await new Promise((r) => setTimeout(r, 600));
-    await waitFor(() => {
-      expect(screen.getByText(/ZNS name not found/i)).toBeInTheDocument();
-    });
+    render(<ToAddrBox {...makeProps()} />);
+    typeName("ghost.zcash");
+    expect(await screen.findByText(/No one has this name yet/i, {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(screen.queryByText(/Invalid Address/)).not.toBeInTheDocument();
   });
 
-  it("shows the 'ZNS lookup failed' network error", async () => {
+  it("Tests that a lookup the resolver did not answer says it failed", async () => {
     mockResolveImpl = async () => ({ ok: false, reason: "network" });
-    const toaddr = Object.assign(new ToAddrClass(), { to: "" });
-    render(<ToAddrBox {...makeProps({ toaddr })} />);
-    const addressInput = screen.getByRole("textbox", { name: /recipient address/i });
-    fireEvent.change(addressInput, { target: { value: "down.zcash" } });
-    await new Promise((r) => setTimeout(r, 600));
-    await waitFor(() => {
-      expect(screen.getByText(/ZNS lookup failed/i)).toBeInTheDocument();
-    });
+    render(<ToAddrBox {...makeProps()} />);
+    typeName("down.zcash");
+    expect(await screen.findByText(/Could not look the name up/i, {}, { timeout: 2000 })).toBeInTheDocument();
   });
 
-  it("renders the ZNS badge after a successful resolve", async () => {
+  it("Tests that a found name goes into the field only when the user picks it", async () => {
     mockResolveImpl = async () => ({ ok: true, address: "u1resolved" });
     const updateToField = jest.fn();
     const updateZnsAlias = jest.fn();
-    const toaddr = Object.assign(new ToAddrClass(), { to: "" });
-    render(<ToAddrBox {...makeProps({ toaddr, updateToField, updateZnsAlias })} />);
-    const addressInput = screen.getByRole("textbox", { name: /recipient address/i });
-    fireEvent.change(addressInput, { target: { value: "alice.zcash" } });
-    await new Promise((r) => setTimeout(r, 600));
-    await waitFor(() => {
-      expect(screen.getByText(/ZNS: alice\.zcash/)).toBeInTheDocument();
-    });
+    render(<ToAddrBox {...makeProps({ updateToField, updateZnsAlias })} />);
+    typeName("alice.zcash");
+    const pick = await screen.findByRole("button", { name: /Pay alice.zcash/ }, { timeout: 2000 });
+    expect(updateToField).not.toHaveBeenCalledWith("u1resolved", null, null);
+    fireEvent.click(pick);
     expect(updateToField).toHaveBeenCalledWith("u1resolved", null, null);
     expect(updateZnsAlias).toHaveBeenCalledWith("alice.zcash");
   });
@@ -393,7 +392,7 @@ describe("ToAddrBox", () => {
 
   it("shows 'Invalid Address' when parse_address returns nothing for a non-alias", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue("");
-    const toaddr = Object.assign(new ToAddrClass(), { to: "garbage" });
+    const toaddr = Object.assign(new ToAddrClass(), { to: "garbage!" });
     render(<ToAddrBox {...makeProps({ toaddr })} />);
     await waitFor(() => {
       expect(screen.getByText(/Invalid Address/)).toBeInTheDocument();

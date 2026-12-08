@@ -1032,6 +1032,7 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
 //      the natural place to consume it.
 // The SDK auto-handles endpoint selection and the ZIP-321 protocol details.
 // Clients are cached per chain so we don't reconstruct on every keystroke.
+const ZNS_RESOLVE_TIMEOUT_MS = 5000;
 const znsClients = new Map();
 function getZnsClient(chain) {
   if (znsClients.has(chain)) return znsClients.get(chain);
@@ -1049,12 +1050,21 @@ ipcMain.handle("zns:resolve", async (_e, name, chain) => {
   }
   const client = getZnsClient(chain);
   if (!client) return { ok: false, reason: "unsupported-chain" };
+  // The SDK's fetch takes no abort signal: the deadline stops the wait, not the request.
+  let timer;
   try {
-    const reg = await client.resolveName(name);
+    const reg = await Promise.race([
+      client.resolveName(name),
+      new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error("ZNS resolve timed out")), ZNS_RESOLVE_TIMEOUT_MS);
+      }),
+    ]);
     if (!reg || typeof reg.address !== "string") return { ok: false, reason: "not-found" };
     return { ok: true, address: reg.address };
   } catch {
     return { ok: false, reason: "network" };
+  } finally {
+    clearTimeout(timer);
   }
 });
 

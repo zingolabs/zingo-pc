@@ -16,6 +16,7 @@ import { parseZcashURITargets } from "../../../utils/uris";
 import SaveContact from "../../common/SaveContact";
 import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
+import NameResult, { NameLookup, NAME_LOOKUP_MS, nameQueryOf } from "./NameResult";
 import {
   faAddressBook,
   faQrcode,
@@ -123,7 +124,7 @@ const ToAddrBox = ({
   // ZNS resolution state. `znsAlias` is persisted via `toaddr.znsAlias` so the
   // badge survives Send ↔ AddressBook navigation. `znsStatus` is purely transient.
   const [znsAlias, setZnsAliasLocal] = useState<string>(toaddr.znsAlias);
-  const [znsStatus, setZnsStatus] = useState<"idle" | "resolving" | "not-found" | "network">("idle");
+  const [lookup, setLookup] = useState<NameLookup>({ kind: "none" });
   const [contactsOpen, setContactsOpen] = useState<boolean>(false);
   const [saveContactOpen, setSaveContactOpen] = useState<boolean>(false);
   const [scanOpen, setScanOpen] = useState<boolean>(false);
@@ -173,43 +174,44 @@ const ToAddrBox = ({
     setZnsAliasLocal(toaddr.znsAlias);
   }, [toaddr.to, toaddr.amount, toaddr.memo, toaddr.znsAlias]);
 
-  // Debounced ZNS resolver — kicks in 500ms after the user stops typing
-  // a "*.zcash" alias, swaps the input to the resolved UA on success.
+  // A name typed in To ("maria" or "maria.zec") is looked up after a pause
+  // and shown under the field. It goes into the field only when the user picks
+  // it, so nothing replaces what they are still typing.
+  const nameQuery = znsAlias ? "" : nameQueryOf(toLocal);
   useEffect(() => {
-    if (!isZnsAlias(toLocal)) {
-      // Either an explicit UA was entered, or a previous resolution finished
-      // and put the UA in the input. Either way, no resolution to do here;
-      // clear any leftover status so the badge disappears.
-      if (znsStatus !== "idle") setZnsStatus("idle");
+    if (!nameQuery) {
+      setLookup({ kind: "none" });
       return;
     }
-    setZnsStatus("resolving");
+    setLookup({ kind: "loading", name: nameQuery });
+    let cancelled = false;
     const id = setTimeout(async () => {
-      const result = await resolveZnsAlias(toLocal, serverChainName);
-      if (result.ok) {
-        setZnsAlias(toLocal);
-        setZnsStatus("idle");
-        setToLocal(result.address);
-        updateToField(result.address, null, null);
-      } else if (result.reason === "not-found") {
-        setZnsStatus("not-found");
-      } else if (result.reason === "network") {
-        setZnsStatus("network");
-      } else {
-        // unsupported-chain or invalid-name — silently drop, treated as plain text
-        setZnsStatus("idle");
-      }
-    }, 500);
-    return () => clearTimeout(id);
-    // updateToField is stable enough that adding it as a dep just causes spurious reruns
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toLocal, serverChainName]);
+      const result = await resolveZnsAlias(nameQuery, serverChainName);
+      if (cancelled) return;
+      setLookup(
+        result.ok
+          ? { kind: "found", name: nameQuery, address: result.address }
+          : result.reason === "network"
+            ? { kind: "failed", name: nameQuery }
+            : { kind: "missing", name: nameQuery },
+      );
+    }, NAME_LOOKUP_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
+  }, [nameQuery, serverChainName]);
+
+  const pickName = (name: string, address: string) => {
+    setZnsAlias(name);
+    setToLocal(address);
+    updateToField(address, null, null);
+  };
 
   // Generic "clear the recipient field" — handles both the ZNS-resolved case
   // (where znsAlias is set) and the contact-match case (where it isn't).
   const clearToAddress = () => {
     setZnsAlias("");
-    setZnsStatus("idle");
     setToLocal("");
     updateToField("", null, null);
   };
@@ -428,13 +430,8 @@ const ToAddrBox = ({
                   Same address as recipient {duplicateOfIndex + 1}
                 </span>
               )}
-              {znsStatus === "resolving" && <span className={cstyles.sublight}>Resolving ZNS…</span>}
-              {znsStatus === "not-found" && <span className={cstyles.red}>ZNS name not found</span>}
-              {znsStatus === "network" && <span className={cstyles.red}>ZNS lookup failed</span>}
-              {znsStatus === "idle" && addressIsValid === 1 && (
-                <FontAwesomeIcon icon={faCheck} className={cstyles.green} />
-              )}
-              {znsStatus === "idle" && addressIsValid === -1 && <span className={cstyles.red}>Invalid Address</span>}
+              {!nameQuery && addressIsValid === 1 && <FontAwesomeIcon icon={faCheck} className={cstyles.green} />}
+              {!nameQuery && addressIsValid === -1 && <span className={cstyles.red}>Invalid Address</span>}
             </div>
             {removeButton}
           </div>
@@ -453,7 +450,7 @@ const ToAddrBox = ({
           <input
             type="text"
             aria-label="Recipient address"
-            placeholder="Unified | Sapling | Transparent | TEX address | name.zcash/.zec"
+            placeholder="Unified | Sapling | Transparent | TEX address | name"
             className={cstyles.fieldinput}
             value={toLocal}
             readOnly={!!znsAlias}
@@ -522,6 +519,18 @@ const ToAddrBox = ({
             </button>
           )}
         </div>
+
+        {lookup.kind !== "none" && (
+          <NameResult
+            lookup={lookup}
+            contact={
+              lookup.kind === "found"
+                ? zcashContacts.find((ab: AddressBookEntryClass) => ab.address === lookup.address)?.label
+                : undefined
+            }
+            onPick={pickName}
+          />
+        )}
 
         {scanOpen && (
           <ScanQrModal
