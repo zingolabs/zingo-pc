@@ -334,7 +334,8 @@ session's Nym switch only.
 - `Modal` is a dialog in the middle of the window, `--modal-width` wide;
   `Drawer` slides in from the right, `--drawer-width` wide. Both sit on
   `bg-surface` over `bg-scrim`, cast `--shadow-overlay`, are named by
-  their title, close from an X, Escape or the scrim, and take a footer:
+  their title (a state that heads itself, as the send progress, goes
+  without one and names the dialog by `label`), close from an X, Escape or the scrim, and take a footer:
   quiet Cancel first, the main action last. While an action runs they are
   not `dismissible`: no X, no Escape.
 - `InfoTip` is an info button whose explanation shows while it is hovered
@@ -401,9 +402,8 @@ None yet.
 
 ## Known gaps
 
-The app frame, the Dashboard and the Send form are done. Send's summary sits
-in a column `--summary-width` wide beside the recipients. Its confirmation
-and progress are restyled next. Strings shared with screens not
+The app frame, the Dashboard and Send are done. Send's summary sits
+in a column `--summary-width` wide beside the recipients. Strings shared with screens not
 yet redesigned stay in English until those land: the transfer titles
 (`Utils.VTTypeWithConfirmations`, `swapRowLabel`), the shield reason and
 the send route (`describeSendRoute`). Every screen keeps its current styles (`Global.css`

@@ -844,11 +844,12 @@ describe("Send to a contact saved from a ZNS name", () => {
   });
 
   it("sends nothing when nobody holds the name any more", async () => {
-    const { openErrorModal } = await readyToSend({ ok: false, reason: "not-found" });
+    await readyToSend({ ok: false, reason: "not-found" });
 
     fireEvent.click(screen.getByRole("button", { name: /Review & send/ }));
 
-    await waitFor(() => expect(openErrorModal).toHaveBeenCalledWith("Name no longer registered", expect.any(String)));
-    expect(lastSendConfirmModalProps().modalIsOpen).toBe(false);
+    // The confirmation opens on the name that is gone, and offers no send.
+    await waitFor(() => expect(lastSendConfirmModalProps().goneNames).toHaveLength(1));
+    expect(lastSendConfirmModalProps().modalIsOpen).toBe(true);
   });
 });

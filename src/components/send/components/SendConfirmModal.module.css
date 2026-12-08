@@ -1,0 +1,312 @@
+/* ---------- Review ---------- */
+
+.hero {
+  padding: var(--space-4) 0 var(--space-16);
+  text-align: center;
+}
+
+.heroAmount {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroAmount small {
+  margin-left: var(--space-4);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+  letter-spacing: 0;
+}
+
+.heroSub {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+/* Four recipients show, then the list scrolls. */
+.recipients {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-height: 178px;
+  margin: 0 calc(var(--space-4) * -1) var(--space-8);
+  padding: 0 var(--space-4);
+  overflow-y: auto;
+}
+
+.recipient {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: 10px var(--space-12);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+}
+
+.numberMark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted-subtle);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.recipientMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.recipientName {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.recipientLine {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+.address {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  text-align: left;
+  word-break: break-all;
+  cursor: pointer;
+}
+
+.address:hover {
+  color: var(--fg-default);
+}
+
+.copied {
+  margin-left: var(--space-8);
+  font-family: var(--font-sans);
+  color: var(--fg-accent);
+}
+
+.memo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: 3px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+.memo span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recipientAmount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.amount {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.valueSub {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--fg-muted);
+}
+
+.routeNym {
+  color: var(--fg-nym);
+}
+
+.totalLabel {
+  color: var(--fg-default);
+  font-weight: var(--weight-semibold);
+}
+
+.infoNote {
+  margin-top: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--bg-accent-subtle);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-default);
+}
+
+.znsDiff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  padding: 10px var(--space-12);
+  border: 1px solid var(--border-warning);
+  border-radius: var(--radius-md);
+  background: var(--bg-warning);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.znsDiffTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-weight: var(--weight-bold);
+  color: var(--fg-warning);
+}
+
+.znsDiffRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--fg-muted);
+}
+
+.znsOld {
+  text-decoration: line-through;
+}
+
+.znsNew {
+  font-weight: var(--weight-bold);
+  color: var(--fg-default);
+}
+
+.znsDiffNote {
+  color: var(--fg-muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* ---------- Sending, sent, failed ---------- */
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-12) var(--space-4) var(--space-4);
+  text-align: center;
+}
+
+.stateIcon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: var(--space-12);
+  border-radius: var(--radius-pill);
+}
+
+.stateSyncing {
+  width: 44px;
+  height: 44px;
+  background: var(--bg-warning-subtle);
+}
+
+.stateAccent {
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.stateDanger {
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
+}
+
+.stateTitle {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-bold);
+}
+
+.stateSub {
+  margin-top: var(--space-4);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+.stateText {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.steps {
+  align-self: stretch;
+  margin: var(--space-12) 0 var(--space-8);
+  text-align: left;
+}
+
+.dangerNote {
+  align-self: stretch;
+  margin-top: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-danger);
+  border-radius: var(--radius-md);
+  background: var(--bg-danger-subtle);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  text-align: left;
+  word-break: break-word;
+}
+
+.txids {
+  align-self: stretch;
+  margin-top: var(--space-12);
+  text-align: left;
+}
+
+.txidValue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.copyInline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: -2px calc(var(--space-4) * -1);
+  padding: 2px var(--space-4);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.copyInline:hover {
+  background: var(--bg-muted-subtle);
+}
