@@ -155,6 +155,31 @@ describe("Sidebar", () => {
     });
   });
 
+  describe("rail", () => {
+    it("collapses to icons from its header button and keeps the names for assistive tech", () => {
+      renderSidebar();
+      expect(screen.getByText("Dashboard")).toBeInTheDocument();
+      act(() => {
+        screen.getByRole("button", { name: /Collapse sidebar/ }).click();
+      });
+      expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Expand sidebar/ })).toBeInTheDocument();
+    });
+
+    it("toggles with Ctrl+Shift+B but leaves Ctrl+B alone", () => {
+      renderSidebar();
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "b", ctrlKey: true }));
+      });
+      expect(screen.getByText("Dashboard")).toBeInTheDocument();
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "B", ctrlKey: true, shiftKey: true }));
+      });
+      expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
+    });
+  });
+
   describe("IPC menu handlers", () => {
     it("'about' opens the about modal", () => {
       const openErrorModal = jest.fn();

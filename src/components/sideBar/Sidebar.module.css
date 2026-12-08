@@ -1,53 +1,253 @@
 .sidebar {
-  background-color: var(--color-background-dark);
-  /* The strip of dark above the wallet selector.
-     It has to be padding here rather than a margin on the selector: this is a
-     block container with nothing at its top edge to stop a margin, so the
-     selector's own would collapse straight out of the panel and leave the
-     selector against the top of it. Padding cannot collapse, so the dark
-     shows. Matches the 10px the selector keeps at its sides, which never
-     collapsed because horizontal margins do not. */
-  padding-top: 10px;
-  /* Hug the menu content and carry a black bottom strip roughly matching the
-     black gap under the wallet selector at the top (SelectWallet's 20px
-     marginBottom). Only roughly: a menu item's box is taller than its text
-     (see .sidebarmenuitem), so the last one already trails its own empty
-     space, and a full 20px here read as about twice the gap above. The status
-     blocks below sit on the app background, separated by a thin line. */
-  padding-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: var(--sidebar-width);
+  height: 100%;
+  padding: var(--space-12);
+  background: var(--bg-surface);
+  border-right: 1px solid var(--bottom-sheet-border);
+  overflow-y: auto;
+  user-select: none;
+  transition: width var(--duration-base) var(--ease-emphasized);
 }
 
-.sidebarmenuitem {
-  height: 40px;
-  padding: 5px;
-  margin-left: 16px;
-  font-size: 20px;
+.rail {
+  width: var(--sidebar-rail-width);
 }
 
-.sidebarmenuitemactive {
-  color: var(--color-primary);
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: 0 var(--space-4);
+  margin-bottom: var(--space-12);
 }
 
-.sidebarlogobg {
-  background: var(--color-background);
-  margin-bottom: 8px;
-  padding: 8px;
+.rail .header {
+  flex-direction: column;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.brandMark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brandWord {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.brandVersion {
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  color: var(--fg-muted);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--space-12);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 36px;
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-emphasized),
+    color var(--duration-fast) var(--ease-emphasized);
+}
+
+.item:hover {
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
+}
+
+.itemActive {
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
+  font-weight: var(--weight-semibold);
+}
+
+.itemActive::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--space-8);
+  bottom: var(--space-8);
+  width: 3px;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background: var(--bg-accent);
+}
+
+.itemActive .itemIcon {
+  color: var(--fg-accent);
+}
+
+.itemIcon {
+  flex: none;
+}
+
+.itemCompact {
+  justify-content: center;
+  padding: var(--space-4) 0;
+}
+
+.itemLabel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Under the item's name: it says the entry is different, the screen makes the argument. */
+.qualifier {
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  font-weight: var(--weight-regular);
+  color: var(--fg-warning);
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: auto;
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
+  font-family: var(--font-sans);
+  text-align: left;
+}
+
+.rail .status {
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+}
+
+.statusButton {
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-emphasized);
+}
+
+.statusButton:hover {
+  border-color: var(--border-muted);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg-muted);
+}
+
+.statusText {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.statusTitle,
+.statusSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.statusTitle {
+  font-weight: var(--weight-semibold);
+}
+
+.statusSub {
+  color: var(--fg-muted);
+}
+
+.ok .dot {
+  background: var(--fg-accent);
+}
+
+.ok .nymDot {
+  background: var(--fg-nym);
+}
+
+.nymButton.ok {
+  border-color: var(--bg-nym-subtle);
+  background: var(--bg-nym-subtle);
+}
+
+.warn {
+  border-color: var(--border-warning);
+  background: var(--bg-warning-subtle);
+}
+
+.warn .dot {
+  background: var(--fg-warning);
+}
+
+.warn .nymDot {
+  background: var(--fg-syncing);
+}
+
+.warn .statusSub {
+  color: var(--fg-warning);
+}
+
+.err {
+  border-color: var(--border-danger);
+  background: var(--bg-danger-subtle);
+}
+
+.err .dot {
+  background: var(--fg-danger);
+}
+
+.err .statusSub {
+  color: var(--fg-danger);
 }
 
 .exportedPrivKeys {
   width: 100%;
   max-height: calc(100vh - 400px);
-}
-
-/* Under the item's name, indented to clear the icon so it reads as belonging
-   to the label rather than starting a row of its own. Small and unemphatic:
-   the menu's job is to say this entry is different, not to make the argument,
-   which the screen and the review step do. */
-.sidebarmenuqualifier {
-  font-size: 11px;
-  line-height: 1;
-  margin-left: 34px;
-  margin-top: -6px;
-  color: var(--color-warning);
-  opacity: 0.8;
 }

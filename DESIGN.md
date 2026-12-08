@@ -124,6 +124,8 @@ sizes:
   controlHeight: "38px"
   controlHeightSm: "32px"
   contentMax: "1120px"
+  sidebarWidth: "236px"
+  sidebarRailWidth: "68px"
   canvasPadY: "20px"
   canvasPadX: "24px"
   iconSm: "14px"
@@ -235,6 +237,19 @@ Weights are 400, 600 and 700 only.
   buttons and icon buttons are `--control-height-sm`.
 - Buttons and fields take their natural width; they never stretch to fill
   a row.
+
+### App frame
+
+The sidebar (`--sidebar-width`, `--bg-surface`) holds, top to bottom: the
+brand and the fold button, the wallet switcher, the screen links, and the
+status block (sync, server, Nym). Folded it is `--sidebar-rail-width` and
+shows icons only; every name moves to the tooltip and the accessible name.
+The main column holds the background-sync strip over the screen, and only
+the screen scrolls.
+
+- The active link carries an accent bar at its left edge and an accent icon.
+- A status button is neutral, `warn` (amber) or `err` (red); the dot carries
+  the colour and the button's frame repeats it.
 
 ## Shapes
 
@@ -361,12 +376,16 @@ drops to a cut.
 Every control shows `--focus-ring` when it has keyboard focus
 (`:focus-visible`). Mouse clicks show no ring.
 
+`Ctrl+Shift+B` (`⌘⇧B`) folds and unfolds the sidebar, for the session only.
+`Ctrl+B` stays Background Sync.
+
 ## Language
 
 The UI ships in English (default), Spanish, Portuguese, Russian and
 Turkish through i18n-js, as zingo-mobile does. `src/i18n/I18nProvider.tsx`
 picks the saved language, else the first system language the app speaks,
-else English; `useI18n()` gives `t`, `language` and `setLanguage`.
+else English; `useI18n()` from `src/i18n/i18n.tsx` gives `t`, `language` and
+`setLanguage`. Tests render with `StaticI18n` (English, nothing saved).
 
 - Strings live in `src/i18n/translations/<lang>.json` under mobile's keys. A
   string mobile already has keeps its key and takes mobile's text in all
@@ -380,9 +399,9 @@ None yet.
 
 ## Known gaps
 
-Every screen keeps its current styles (`Global.css` variables, Roboto,
-English-only text, icons at relative sizes `base`, `lg`, `2x`, `3x`) until
-its redesign lands. Each redesign pull request moves its screen onto the
+The app frame is done. Every screen keeps its current styles (`Global.css`
+variables, now pointing at the tokens; English-only text; icons at relative
+sizes `base`, `lg`, `2x`, `3x`; no canvas padding) until its redesign lands. Each redesign pull request moves its screen onto the
 tokens and removes it from this list. The native menu stays in English for
 now.
 

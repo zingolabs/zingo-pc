@@ -11,7 +11,11 @@ import SidebarMenuItem from "./components/SidebarMenuItem";
 import { ContextApp } from "../../context/ContextAppState";
 import { MixnetView } from "../../rpc/components/mixnetPresenter";
 import MixnetModal from "./components/MixnetModal";
-import { Logo } from "../logo";
+import logo from "../../assets/img/logobig.png";
+import { WalletSwitcher } from "../walletBar";
+import { ServerHealthLine } from "../serverHealthLine";
+import IconButton from "../ui/IconButton";
+import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
 import BlockExplorerModal from "./components/BlockExplorerModal";
@@ -28,10 +32,11 @@ import {
   HouseIcon,
   ListIcon,
   MessagesSquareIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
   RefreshCwIcon,
   SendIcon,
 } from "lucide-react";
-import Icon from "../ui/Icon";
 import type { LucideIcon } from "lucide-react";
 
 type SeedUfvkModalContentProps = {
@@ -140,7 +145,7 @@ const SeedUfvkDetails: React.FC<SeedUfvkDetailsProps> = ({ seedStr, ufvkStr, bir
               ...dataBoxStyle,
               textAlign: "center",
               wordBreak: "break-word",
-              fontFamily: "monospace, Roboto",
+              fontFamily: "var(--font-mono)",
               fontWeight: "bolder",
             }}
           >
@@ -181,7 +186,7 @@ const SeedUfvkDetails: React.FC<SeedUfvkDetailsProps> = ({ seedStr, ufvkStr, bir
               cursor: "pointer",
               textAlign: "center",
               wordBreak: "break-word",
-              fontFamily: "monospace, Roboto",
+              fontFamily: "var(--font-mono)",
               fontWeight: "bolder",
             }}
             onClick={() => copyUfvk(ufvkStr)}
@@ -215,7 +220,7 @@ const SeedUfvkDetails: React.FC<SeedUfvkDetailsProps> = ({ seedStr, ufvkStr, bir
           minWidth: 120,
           cursor: "pointer",
           textAlign: "center",
-          fontFamily: "monospace, Roboto",
+          fontFamily: "var(--font-mono)",
           fontWeight: "bolder",
         }}
         onClick={() => copyBirthday(birthdayStr)}
@@ -228,38 +233,56 @@ const SeedUfvkDetails: React.FC<SeedUfvkDetailsProps> = ({ seedStr, ufvkStr, bir
 
 type SidebarProps = {
   doRescan: () => void;
+  navigateToLoadingScreenChangingWallet: () => void;
 };
+
+type StatusTone = "ok" | "warn" | "err";
+
+const toneClass: Record<StatusTone, string> = { ok: styles.ok, warn: styles.warn, err: styles.err };
 
 // The Sidebar's compact Mixnet Mode line: colour, icon, and label for the
 // current view. Mirrors the sync-status blocks it sits beside.
 function mixnetIndicator(view: MixnetView): {
-  colorClass: string;
+  tone: StatusTone;
   icon: LucideIcon;
   label: string;
   hint?: string;
 } {
   switch (view.statusKey) {
     case "mixnet.status.ready":
-      return { colorClass: cstyles.green, icon: CheckIcon, label: "Mixnet ready" };
+      return { tone: "ok", icon: CheckIcon, label: "Mixnet ready" };
     case "mixnet.status.bootstrapping":
-      return { colorClass: cstyles.yellow, icon: RefreshCwIcon, label: "Mixnet connecting" };
+      return { tone: "warn", icon: RefreshCwIcon, label: "Mixnet connecting" };
     case "mixnet.status.retrying":
-      return { colorClass: cstyles.red, icon: RefreshCwIcon, label: "Mixnet unreachable, retrying" };
+      return { tone: "err", icon: RefreshCwIcon, label: "Mixnet unreachable, retrying" };
     case "mixnet.status.off":
-      return { colorClass: cstyles.yellow, icon: CircleXIcon, label: "Mixnet off (clearnet)" };
+      return { tone: "warn", icon: CircleXIcon, label: "Mixnet off (clearnet)" };
     case "mixnet.status.died":
       return {
-        colorClass: cstyles.red,
+        tone: "err",
         icon: CircleXIcon,
         label: "Mixnet died",
         hint: "Click to restart",
       };
     default:
-      return { colorClass: cstyles.red, icon: CircleXIcon, label: "Mixnet unavailable" };
+      return { tone: "err", icon: CircleXIcon, label: "Mixnet unavailable" };
   }
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
+const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChangingWallet }) => {
+  const { t } = useI18n();
+  /** Collapsed to icons; for this session only. */
+  const [rail, setRail] = useState<boolean>(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setRail((r) => !r);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const navigate = useNavigate();
   const location = useLocation();
   const context = useContext(ContextApp);
@@ -591,8 +614,30 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
   // Keep the ref pointing at the latest closure so the IPC handler never goes stale.
   payURIRef.current = payURI;
 
+  const syncLine: { tone: StatusTone; title: React.ReactNode; detail?: React.ReactNode } | undefined =
+    stateSync === "CONNECTED"
+      ? {
+          tone: info.latestBlock === info.walletHeight ? "ok" : "warn",
+          title: info.walletHeight,
+          detail:
+            info.latestBlock > info.walletHeight
+              ? `(${info.latestBlock - info.walletHeight} blocks behind)`
+              : undefined,
+        }
+      : stateSync === "STOPPED"
+        ? { tone: "warn", title: "Not syncing", detail: info.walletHeight }
+        : stateSync === "SYNCING"
+          ? { tone: "warn", title: "Syncing", detail: `${progress}%` }
+          : stateSync === "DISCONNECTED"
+            ? { tone: "err", title: "Not Connected" }
+            : stateSync === "CONNECTING"
+              ? { tone: "warn", title: "Connecting..." }
+              : undefined;
+
+  const walletReady = currentWallet !== null && !currentWalletOpenError;
+
   return (
-    <div>
+    <aside className={`${styles.sidebar} ${rail ? styles.rail : ""}`} aria-label={t("sidebar.main")}>
       <PayURIModal
         modalInput={payURIModalInputValue}
         setModalInput={setPayURIInputValue}
@@ -613,138 +658,133 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan }) => {
 
       <MixnetModal modalIsOpen={mixnetModalIsOpen} closeModal={() => setMixnetModalIsOpen(false)} />
 
-      <div className={`${cstyles.center} ${styles.sidebarlogobg}`}>
-        <Logo readOnly={readOnly} onlyVersion={false} />
+      <div className={styles.header}>
+        <div className={styles.brand}>
+          <img src={logo} alt="" className={styles.brandMark} />
+          {!rail && (
+            <span className={styles.brandText}>
+              <span className={styles.brandWord}>Zingo PC</span>
+              <span className={styles.brandVersion}>v{APP_VERSION}</span>
+            </span>
+          )}
+        </div>
+        <IconButton
+          icon={rail ? PanelLeftOpenIcon : PanelLeftCloseIcon}
+          label={`${rail ? t("sidebar.expand") : t("sidebar.collapse")} (${railShortcut})`}
+          onClick={() => setRail((r) => !r)}
+        />
       </div>
 
-      <div className={styles.sidebar}>
+      <WalletSwitcher compact={rail} navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet} />
+
+      <nav className={styles.nav}>
         <SidebarMenuItem
-          name="Dashboard"
+          name={t("dashboard.title")}
           routeName={routes.DASHBOARD}
           currentRoute={location.pathname}
           iconname={HouseIcon}
+          compact={rail}
         />
-        {!readOnly && currentWallet !== null && !currentWalletOpenError && (
-          <SidebarMenuItem name="Send" routeName={routes.SEND} currentRoute={location.pathname} iconname={SendIcon} />
-        )}
-        {currentWallet !== null && !currentWalletOpenError && (
+        {!readOnly && walletReady && (
           <SidebarMenuItem
-            name="Receive"
+            name={t("send.title")}
+            routeName={routes.SEND}
+            currentRoute={location.pathname}
+            iconname={SendIcon}
+            compact={rail}
+          />
+        )}
+        {walletReady && (
+          <SidebarMenuItem
+            name={t("receive.title")}
             routeName={routes.RECEIVE}
             currentRoute={location.pathname}
             iconname={DownloadIcon}
+            compact={rail}
           />
         )}
         {/* Two reasons the entry can be absent rather than dead. SwapKit routes
             none of our providers off mainnet, and a swap's deposit is a spend,
             which a viewing-key wallet cannot make. */}
-        {currentWallet !== null &&
-          !currentWalletOpenError &&
-          !readOnly &&
-          currentWallet.chain_name === ServerChainNameEnum.mainChainName && (
-            <SidebarMenuItem
-              name="Swap"
-              routeName={routes.SWAP}
-              currentRoute={location.pathname}
-              iconname={ArrowRightLeftIcon}
-            />
-          )}
-        {currentWallet !== null && !currentWalletOpenError && (
+        {walletReady && !readOnly && currentWallet.chain_name === ServerChainNameEnum.mainChainName && (
           <SidebarMenuItem
-            name="History"
+            name={t("swap.title")}
+            routeName={routes.SWAP}
+            currentRoute={location.pathname}
+            iconname={ArrowRightLeftIcon}
+            compact={rail}
+          />
+        )}
+        {walletReady && (
+          <SidebarMenuItem
+            name={t("history.title")}
             routeName={routes.HISTORY}
             currentRoute={location.pathname}
             iconname={ListIcon}
+            compact={rail}
           />
         )}
-        {currentWallet !== null && !currentWalletOpenError && (
+        {walletReady && (
           <SidebarMenuItem
-            name="Messages"
+            name={t("messages.title")}
             routeName={routes.MESSAGES}
             currentRoute={location.pathname}
             iconname={MessagesSquareIcon}
+            compact={rail}
           />
         )}
         <SidebarMenuItem
-          name="Address Book"
+          name={t("addressbook.title")}
           routeName={routes.ADDRESSBOOK}
           currentRoute={location.pathname}
           iconname={BookUserIcon}
+          compact={rail}
         />
-      </div>
+      </nav>
 
-      <div className={cstyles.center} style={{ marginTop: 6 }}>
-        {stateSync === "CONNECTED" && (
-          <div className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}>
-            <div>
-              {info.latestBlock === info.walletHeight ? (
-                <Icon icon={CheckIcon} className={cstyles.green} />
-              ) : (
-                <Icon icon={CheckIcon} className={cstyles.yellow} />
-              )}
-              &nbsp; {info.walletHeight} &nbsp;
-            </div>
-            {info.latestBlock > info.walletHeight && `(${info.latestBlock - info.walletHeight} blocks behind)`}
+      <div className={styles.bottom}>
+        {syncLine && (
+          <div
+            className={`${styles.status} ${toneClass[syncLine.tone]}`}
+            title={rail ? String(syncLine.title) : undefined}
+          >
+            <span className={styles.dot} aria-hidden="true" />
+            {!rail && (
+              <span className={styles.statusText}>
+                <span className={styles.statusTitle}>{syncLine.title}</span>
+                {syncLine.detail !== undefined && <span className={styles.statusSub}>{syncLine.detail}</span>}
+              </span>
+            )}
           </div>
         )}
-        {stateSync === "STOPPED" && (
-          <div className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}>
-            <div className={cstyles.yellow}>Not syncing</div>
-            <div>{info.walletHeight}</div>
-          </div>
-        )}
-        {stateSync === "SYNCING" && (
-          <div className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}>
-            <div>
-              <Icon icon={RefreshCwIcon} className={cstyles.yellow} />
-              &nbsp; Syncing
-            </div>
-            <div>{`${progress}%`}</div>
-          </div>
-        )}
-        {stateSync === "DISCONNECTED" && (
-          <div className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}>
-            <Icon icon={CircleXIcon} className={cstyles.yellow} />
-            &nbsp; Not Connected
-          </div>
-        )}
-        {stateSync === "CONNECTING" && (
-          <div className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}>
-            <Icon icon={CircleXIcon} className={cstyles.yellow} />
-            &nbsp; Connecting...
-          </div>
-        )}
+        {/* The health of a server this wallet never reached is not a fact worth asserting. */}
+        {!!currentWallet?.id && !currentWalletOpenError && <ServerHealthLine compact={rail} />}
         {currentWallet && (
           <button
             type="button"
-            className={`${cstyles.padsmallall} ${cstyles.margintopsmall} ${cstyles.blackbg}`}
+            className={`${styles.status} ${styles.statusButton} ${styles.nymButton} ${toneClass[mixnetInd.tone]}`}
             onClick={() => setMixnetModalIsOpen(true)}
-            style={{
-              cursor: "pointer",
-              // No background: `.blackbg` on the class list is the background,
-              // and no text-align: the tiles above inherit theirs.
-              border: "none",
-              font: "inherit",
-              color: "inherit",
-              width: "100%",
-            }}
             title="Nym mixnet settings"
             aria-label="Nym mixnet settings"
           >
-            <div>
-              <Icon icon={mixnetInd.icon} className={mixnetInd.colorClass} />
-              &nbsp; {mixnetInd.label}
-            </div>
-            {mixnetView.narration ? (
-              <div className={cstyles.small}>{mixnetView.narration}</div>
-            ) : (
-              !!mixnetInd.hint && <div className={cstyles.small}>{mixnetInd.hint}</div>
+            <span className={`${styles.dot} ${styles.nymDot}`} aria-hidden="true" />
+            {!rail && (
+              <span className={styles.statusText}>
+                <span className={styles.statusTitle}>{mixnetInd.label}</span>
+                {mixnetView.narration ? (
+                  <span className={styles.statusSub}>{mixnetView.narration}</span>
+                ) : (
+                  !!mixnetInd.hint && <span className={styles.statusSub}>{mixnetInd.hint}</span>
+                )}
+              </span>
             )}
           </button>
         )}
       </div>
-    </div>
+    </aside>
   );
 };
+
+const railShortcut = navigator.platform.toLowerCase().includes("mac") ? "\u2318\u21e7B" : "Ctrl+Shift+B";
 
 export default Sidebar;

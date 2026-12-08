@@ -1,1 +1,1 @@
-export { default as WalletBar } from "./WalletBar";
+export { default as WalletSwitcher } from "./WalletSwitcher";

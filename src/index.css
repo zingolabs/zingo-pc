@@ -1,9 +1,3 @@
-/*
- * @NOTE: Prepend a `~` to css file paths that are in your node_modules
- *        See https://github.com/webpack-contrib/sass-loader#imports
- */
-@import "~typeface-roboto/index.css";
-
 html {
   overflow: hidden;
 }
@@ -13,12 +7,9 @@ body {
   color: var(--color-text);
   height: 100vh;
   background-color: var(--color-background);
-  font-family:
-    Roboto,
-    Arial,
-    Helvetica,
-    Helvetica Neue,
-    serif;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
 }
 
 ::-webkit-scrollbar {

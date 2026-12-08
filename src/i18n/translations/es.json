@@ -16,10 +16,32 @@
     "title": "Swap"
   },
   "messages": {
-    "title": "Mensajes"
+    "title": "Mensajes",
+    "search-placeholder": "Buscar"
   },
   "settings": {
     "title": "Parámetros",
-    "language-title": "Idioma"
+    "language-title": "Idioma",
+    "value-chainname-main": "Mainnet",
+    "value-chainname-test": "Testnet",
+    "value-chainname-regtest": "Regtest"
+  },
+  "addressbook": {
+    "title": "Libreta de Direcciones"
+  },
+  "wallets": {
+    "add": "Añadir billetera",
+    "title": "Billeteras",
+    "view-only": "Solo lectura",
+    "switch": "Cambiar de billetera",
+    "no-match": "Ninguna billetera coincide"
+  },
+  "dashboard": {
+    "title": "Panel"
+  },
+  "sidebar": {
+    "collapse": "Contraer la barra lateral",
+    "expand": "Expandir la barra lateral",
+    "main": "Menú principal"
   }
 }

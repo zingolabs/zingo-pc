@@ -16,10 +16,32 @@
     "title": "Swap"
   },
   "messages": {
-    "title": "Messages"
+    "title": "Messages",
+    "search-placeholder": "Search"
   },
   "settings": {
     "title": "Settings",
-    "language-title": "Language"
+    "language-title": "Language",
+    "value-chainname-main": "Mainnet",
+    "value-chainname-test": "Testnet",
+    "value-chainname-regtest": "Regtest"
+  },
+  "addressbook": {
+    "title": "Address Book"
+  },
+  "wallets": {
+    "add": "Add wallet",
+    "title": "Wallets",
+    "view-only": "View only",
+    "switch": "Switch wallet",
+    "no-match": "No wallet matches"
+  },
+  "dashboard": {
+    "title": "Dashboard"
+  },
+  "sidebar": {
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "main": "Main menu"
   }
 }

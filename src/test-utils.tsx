@@ -3,6 +3,7 @@ import { render, RenderOptions } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ContextApp, defaultAppState } from "./context/ContextAppState";
 import { AppState } from "./components/appstate";
+import { StaticI18n } from "./i18n/i18n";
 
 type CustomRenderOptions = RenderOptions & {
   contextOverrides?: Partial<AppState>;
@@ -14,9 +15,11 @@ const customRender = (ui: ReactElement, options: CustomRenderOptions = {}) => {
   const value: AppState = { ...defaultAppState, ...contextOverrides };
 
   const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <MemoryRouter initialEntries={[initialRoute]}>
-      <ContextApp.Provider value={value}>{children}</ContextApp.Provider>
-    </MemoryRouter>
+    <StaticI18n>
+      <MemoryRouter initialEntries={[initialRoute]}>
+        <ContextApp.Provider value={value}>{children}</ContextApp.Provider>
+      </MemoryRouter>
+    </StaticI18n>
   );
 
   return render(ui, { wrapper: Wrapper, ...renderOptions });

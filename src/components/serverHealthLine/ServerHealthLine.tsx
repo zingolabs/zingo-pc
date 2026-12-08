@@ -1,6 +1,6 @@
 import React, { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import styles from "./ServerHealthLine.module.css";
+import statusStyles from "../sideBar/Sidebar.module.css";
 import ServerPickerModal from "./ServerPickerModal";
 import { ContextApp } from "../../context/ContextAppState";
 import routes from "../../constants/routes.json";
@@ -9,20 +9,18 @@ import Utils from "../../utils/utils";
 import { ServerHealthLevel, deriveServerHealth } from "../../rpc/components/serverHealth";
 import { rotationCandidates } from "../../utils/pickRotationTarget";
 
-// Colour lives on the dot alone. The URI and the mode badge stay in body text,
-// so the one coloured thing on the line is the one thing that means something.
-const DOT_COLOUR: Record<ServerHealthLevel, string> = {
-  unknown: "var(--color-primary-disable)",
-  ok: "var(--color-primary)",
-  // Amber with unstable: both are "answering, but not to be relied on", and a
-  // colour of its own would claim a distinction the user cannot act on
-  // differently. The tooltip is where they part.
-  slow: "var(--color-warning)",
-  unstable: "var(--color-warning)",
-  down: "var(--color-error)",
-  // Red with down: both mean this server is no use to you now, and the one
-  // thing to do about either is the same. The tooltip says which it is.
-  unusable: "var(--color-error)",
+// Colour lives on the dot and the frame. The URI, network and mode stay in
+// plain text, so the coloured thing on the button is the one thing that means
+// something. Amber for slow and unstable: both are "answering, but not to be
+// relied on". Red for down and unusable: either way this server is no use now.
+// The tooltip is where they part.
+const TONE: Record<ServerHealthLevel, string> = {
+  unknown: "",
+  ok: statusStyles.ok,
+  slow: statusStyles.warn,
+  unstable: statusStyles.warn,
+  down: statusStyles.err,
+  unusable: statusStyles.err,
 };
 
 // What the colour is telling you. Amber and red are the ones that need saying:
@@ -36,9 +34,13 @@ const DOT_TOOLTIP: Record<ServerHealthLevel, string> = {
   unusable: "This server answers, but cannot serve this wallet. Switch to another server.",
 };
 
+type ServerHealthLineProps = {
+  /** The collapsed rail: the dot alone, the URI moves to the tooltip. */
+  compact?: boolean;
+};
+
 /**
- * The active server, its network, its selection mode and a health dot, right-aligned above
- * the balances so a long URI grows leftwards and never moves anything.
+ * The active server, its network and its selection mode, with a health dot.
  *
  * Clicking follows the mode, not the colour. The mode says who owns the choice
  * of server, and that is what decides who gets to change it:
@@ -47,7 +49,7 @@ const DOT_TOOLTIP: Record<ServerHealthLevel, string> = {
  *  - `list`   the user picks from ours, so show that list right here
  *  - `custom` the server is theirs, so hand them the settings screen
  */
-const ServerHealthLine: React.FC = () => {
+const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
   const navigate = useNavigate();
   const { currentWallet, info, serverHealth, openConfirmModal, openErrorModal, rotateServer, avoidedServers } =
     useContext(ContextApp);
@@ -100,25 +102,35 @@ const ServerHealthLine: React.FC = () => {
 
   return (
     <>
-      <button type="button" className={styles.line} onClick={onClick} aria-label="Active server health">
-        <span className={styles.uri}>{uri}</span>
-        {/* Network before selection mode: which chain you are on outranks who
-            chose the server on it. Both wear the same badge — they are two
-            facts about the same connection, and giving one its own colour
-            would make it a warning, which is a different claim. */}
-        {!!network && <span className={styles.badge}>{network}</span>}
-        {mode && <span className={styles.badge}>{mode}</span>}
+      <button
+        type="button"
+        className={`${statusStyles.status} ${statusStyles.statusButton} ${TONE[level]}`}
+        onClick={onClick}
+        aria-label="Active server health"
+        title={compact ? `${uri} — ${DOT_TOOLTIP[level]}` : undefined}
+      >
         {/* The dot carries the tooltip itself, so it is the thing you hover and
             the thing that explains itself. */}
         <span
-          className={styles.dot}
-          style={{ color: DOT_COLOUR[level] }}
+          className={statusStyles.dot}
           title={DOT_TOOLTIP[level]}
           data-health={level}
           data-testid="server-health-dot"
           role="img"
           aria-label={DOT_TOOLTIP[level]}
         />
+        {!compact && (
+          <span className={statusStyles.statusText}>
+            <span className={statusStyles.statusTitle}>{uri}</span>
+            {/* Network before selection mode: which chain you are on outranks
+                who chose the server on it. */}
+            <span className={statusStyles.statusSub}>
+              {!!network && <span>{network}</span>}
+              {!!network && !!mode && " · "}
+              {mode && <span>{mode}</span>}
+            </span>
+          </span>
+        )}
       </button>
       <ServerPickerModal
         modalIsOpen={pickerOpen}

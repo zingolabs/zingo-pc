@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import ReactModal from "react-modal";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import { ErrorModal } from "../components/errorModal";
-import cstyles from "../components/common/Common.module.css";
+import styles from "./Routes.module.css";
 import routes from "../constants/routes.json";
 import { NO_WALLET_KEY, nextSwapProviderKey } from "./swapProviderKey";
 import { Dashboard } from "../components/dashboard";
@@ -37,7 +37,6 @@ import selectFastestServer from "../utils/selectFastestServer";
 import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
 import { Sidebar } from "../components/sideBar";
-import { WalletBar } from "../components/walletBar";
 import { SyncAllBanner, SyncAllSettingsModal, SyncAllWallets } from "../components/syncAllWallets";
 import { SyncAllContext, SyncAllRun, useAutoSyncAll, useSyncAllRun } from "../syncAll";
 import { History } from "../components/history";
@@ -928,96 +927,95 @@ const AppRoutes: React.FC = () => {
           enabled={!!currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING}
         >
           <SwapExpiryNotice />
-          <div style={{ overflow: "hidden" }}>
+          <div className={styles.frame}>
             {location.pathname !== "/" && !location.pathname.toLowerCase().includes("zingo") && (
-              <div className={cstyles.sidebarcontainer}>
-                <Sidebar doRescan={runRPCRescan} />
-              </div>
+              <Sidebar
+                doRescan={runRPCRescan}
+                navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
+              />
             )}
 
-            <div className={cstyles.contentcontainer}>
-              {/* Above the routes rather than inside any of them: the wallet you
-                are in and the server it talks to are true of every screen, and
-                the server line had already been pasted into five of them
-                separately. It hides itself when there is no wallet. */}
-              {location.pathname !== routes.LOADING && !location.pathname.toLowerCase().includes("zingo") && (
-                <WalletBar navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet} />
-              )}
-              {/* Under the wallet bar on every screen, so a run in the background is
-                  in sight wherever the user is. Not on its own detail screen, which
-                  says all of it and more. */}
+            <div className={styles.mainColumn}>
+              {/* Over every screen, so a run in the background is in sight wherever
+                  the user is. Not on its own detail screen, which says all of it
+                  and more. */}
               {location.pathname !== routes.LOADING && location.pathname !== routes.SYNCALL && <SyncAllBanner />}
-              <Routes>
-                <Route
-                  path={routes.SEND}
-                  element={
-                    <Send
-                      sendTransaction={runRPCSendTransaction}
-                      setSendPageState={setSendPageState}
-                      addAddressBookEntry={addAddressBookEntry}
-                      followZnsAlias={followZnsAlias}
-                    />
-                  }
-                />
-                <Route path={routes.RECEIVE} element={<Receive />} />
-                <Route
-                  path={routes.ADDRESSBOOK}
-                  element={
-                    <AddressBook
-                      addAddressBookEntry={addAddressBookEntry}
-                      removeAddressBookEntry={removeAddressBookEntry}
-                    />
-                  }
-                />
-                <Route path={routes.DASHBOARD} element={<Dashboard navigateToHistory={navigateToHistory} />} />
-                <Route path={routes.INSIGHT} element={<Insight />} />
-                <Route path={routes.HISTORY} element={<History resumeSwapDeposit={runRPCResumeSwapDeposit} />} />
-                <Route
-                  path={routes.SWAP}
-                  element={
-                    <Swap
-                      sendSwapDeposit={runRPCSendSwapDeposit}
-                      resumeSwapDeposit={runRPCResumeSwapDeposit}
-                      addAddressBookEntry={addAddressBookEntry}
-                    />
-                  }
-                />
-                <Route path={routes.MESSAGES} element={<Messages />} />
-                <Route path={routes.MIGRATION} element={<OrchardMigration drainToIronwood={runRPCDrainToIronwood} />} />
-                <Route
-                  path={routes.ADDNEWWALLET}
-                  element={
-                    <AddNewWallet
-                      closeModal={navigateToDashboard}
-                      setWallets={setWallets}
-                      removeAddresses={removeAddresses}
-                      setCurrentWallet={setCurrentWallet}
-                      navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
-                      doSaveWallet={() => RPC.doSave()}
-                      clearTimers={() => rpcRef.current?.clearTimers() ?? Promise.resolve()}
-                    />
-                  }
-                />
-                <Route path={routes.SYNCALL} element={<SyncAllWallets onClose={navigateToDashboard} />} />
-                <Route
-                  path={routes.LOADING}
-                  element={
-                    <LoadingScreen
-                      runRPCConfigure={() => rpcRef.current?.configure()}
-                      setInfo={setInfo}
-                      setReadOnly={setReadOnly}
-                      navigateToDashboard={navigateToDashboard}
-                      setBirthday={setBirthday}
-                      setPools={setPools}
-                      setWallets={setWallets}
-                      setCurrentWallet={setCurrentWallet}
-                      setCurrentWalletOpenError={setCurrentWalletOpenError}
-                      setFetchError={setFetchError}
-                      releaseForScreen={syncAll.releaseForScreen}
-                    />
-                  }
-                />
-              </Routes>
+              <main className={styles.main}>
+                <Routes>
+                  <Route
+                    path={routes.SEND}
+                    element={
+                      <Send
+                        sendTransaction={runRPCSendTransaction}
+                        setSendPageState={setSendPageState}
+                        addAddressBookEntry={addAddressBookEntry}
+                        followZnsAlias={followZnsAlias}
+                      />
+                    }
+                  />
+                  <Route path={routes.RECEIVE} element={<Receive />} />
+                  <Route
+                    path={routes.ADDRESSBOOK}
+                    element={
+                      <AddressBook
+                        addAddressBookEntry={addAddressBookEntry}
+                        removeAddressBookEntry={removeAddressBookEntry}
+                      />
+                    }
+                  />
+                  <Route path={routes.DASHBOARD} element={<Dashboard navigateToHistory={navigateToHistory} />} />
+                  <Route path={routes.INSIGHT} element={<Insight />} />
+                  <Route path={routes.HISTORY} element={<History resumeSwapDeposit={runRPCResumeSwapDeposit} />} />
+                  <Route
+                    path={routes.SWAP}
+                    element={
+                      <Swap
+                        sendSwapDeposit={runRPCSendSwapDeposit}
+                        resumeSwapDeposit={runRPCResumeSwapDeposit}
+                        addAddressBookEntry={addAddressBookEntry}
+                      />
+                    }
+                  />
+                  <Route path={routes.MESSAGES} element={<Messages />} />
+                  <Route
+                    path={routes.MIGRATION}
+                    element={<OrchardMigration drainToIronwood={runRPCDrainToIronwood} />}
+                  />
+                  <Route
+                    path={routes.ADDNEWWALLET}
+                    element={
+                      <AddNewWallet
+                        closeModal={navigateToDashboard}
+                        setWallets={setWallets}
+                        removeAddresses={removeAddresses}
+                        setCurrentWallet={setCurrentWallet}
+                        navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
+                        doSaveWallet={() => RPC.doSave()}
+                        clearTimers={() => rpcRef.current?.clearTimers() ?? Promise.resolve()}
+                      />
+                    }
+                  />
+                  <Route path={routes.SYNCALL} element={<SyncAllWallets onClose={navigateToDashboard} />} />
+                  <Route
+                    path={routes.LOADING}
+                    element={
+                      <LoadingScreen
+                        runRPCConfigure={() => rpcRef.current?.configure()}
+                        setInfo={setInfo}
+                        setReadOnly={setReadOnly}
+                        navigateToDashboard={navigateToDashboard}
+                        setBirthday={setBirthday}
+                        setPools={setPools}
+                        setWallets={setWallets}
+                        setCurrentWallet={setCurrentWallet}
+                        setCurrentWalletOpenError={setCurrentWalletOpenError}
+                        setFetchError={setFetchError}
+                        releaseForScreen={syncAll.releaseForScreen}
+                      />
+                    }
+                  />
+                </Routes>
+              </main>
             </div>
           </div>
         </SwapServiceProvider>
