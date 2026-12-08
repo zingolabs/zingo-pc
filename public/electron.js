@@ -1004,9 +1004,9 @@ ipcMain.handle("camera:request-access", async () => {
   return false;
 });
 
-ipcMain.handle("clipboard:writeText", (_e, text) => {
+ipcMain.handle("clipboard:writeText", async (_e, text) => {
   if (typeof text === "string") {
-    clipboard.writeText(text);
+    await clipboard.writeText(text);
   }
 });
 
@@ -1241,8 +1241,8 @@ function swapStoragePath(key) {
   return path.join(app.getPath("userData"), "swap-storage", fileName);
 }
 
-function assertSwapEncryption() {
-  if (!safeStorage.isEncryptionAvailable()) {
+async function assertSwapEncryption() {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
     // Writing plaintext instead would be a silent downgrade of the guarantee
     // the mobile wallet makes, so the store fails loudly and its callers
     // surface the failure.
@@ -1286,8 +1286,8 @@ ipcMain.handle("swapStorage:get", async (_e, key) => {
 
   // Written before the records were tied to the wallet. Readable only here,
   // by this installation, which is the problem this format replaces.
-  assertSwapEncryption();
-  const plaintext = safeStorage.decryptString(stored);
+  await assertSwapEncryption();
+  const { result: plaintext } = await safeStorage.decryptStringAsync(stored);
 
   // Converted the moment its wallet is open, which is the only moment its key
   // can be derived. Best effort: failing to rewrite loses nothing that the
@@ -1316,8 +1316,8 @@ ipcMain.handle("swapStorage:set", async (_e, key, value) => {
   // Not the open wallet's bucket — the delete flow clears one by name, or a
   // write lands across a wallet switch. What it writes is an empty array, so the
   // installation-bound format costs nothing there.
-  assertSwapEncryption();
-  await fs.promises.writeFile(file, safeStorage.encryptString(String(value)));
+  await assertSwapEncryption();
+  await fs.promises.writeFile(file, await safeStorage.encryptStringAsync(String(value)));
 });
 
 // Token logos, fetched here and handed back as data URIs.
@@ -2242,8 +2242,7 @@ ipcMain.handle("mixnet:get-status", async () => {
   if (snapshot.mode === "ready" || snapshot.mode === "switched_off") {
     cancelMixnetReconnect();
     mixnetRedrawsSpent = 0;
-  }
-  else if (snapshot.mode === "died") scheduleMixnetReconnect("the wallet gave up on the transport");
+  } else if (snapshot.mode === "died") scheduleMixnetReconnect("the wallet gave up on the transport");
   return snapshot;
 });
 ipcMain.handle("mixnet:enable", async () => {
@@ -3415,10 +3414,11 @@ async function importSwapStorage(sourceDir, mode) {
   let kept = 0;
   let unreadable = 0;
 
-  const readLegacy = (buffer) => {
+  const readLegacy = async (buffer) => {
     try {
-      if (!safeStorage.isEncryptionAvailable()) return null;
-      return JSON.parse(safeStorage.decryptString(buffer));
+      if (!(await safeStorage.isAsyncEncryptionAvailable())) return null;
+      const { result } = await safeStorage.decryptStringAsync(buffer);
+      return JSON.parse(result);
     } catch (_) {
       return null;
     }
@@ -3435,7 +3435,7 @@ async function importSwapStorage(sourceDir, mode) {
     }
 
     const portable = isV2(incoming);
-    const incomingRecords = portable ? null : readLegacy(incoming);
+    const incomingRecords = portable ? null : await readLegacy(incoming);
 
     if (!portable && incomingRecords === null) {
       // Encrypted by an installation whose key this one cannot reach.
@@ -3446,7 +3446,9 @@ async function importSwapStorage(sourceDir, mode) {
     const haveOne = fs.existsSync(destFile);
 
     if (haveOne && mode === "merge") {
-      const ours = portable ? null : readLegacy(await fs.promises.readFile(destFile).catch(() => Buffer.alloc(0)));
+      const ours = portable
+        ? null
+        : await readLegacy(await fs.promises.readFile(destFile).catch(() => Buffer.alloc(0)));
       if (ours === null || incomingRecords === null) {
         // One of the two is sealed until its wallet is open. Ours stays.
         kept += 1;
@@ -3455,7 +3457,7 @@ async function importSwapStorage(sourceDir, mode) {
       const merged = mergeSwapRecords(ours, incomingRecords);
       try {
         await fs.promises.mkdir(destDir, { recursive: true });
-        await fs.promises.writeFile(destFile, safeStorage.encryptString(JSON.stringify(merged.records)));
+        await fs.promises.writeFile(destFile, await safeStorage.encryptStringAsync(JSON.stringify(merged.records)));
         wallets += 1;
       } catch (_) {
         unreadable += 1;

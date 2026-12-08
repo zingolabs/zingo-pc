@@ -31,20 +31,6 @@
         "crypto": true
       }
     },
-    "react-router-dom>@remix-run/router": {
-      "globals": {
-        "AbortController": true,
-        "DOMException": true,
-        "FormData": true,
-        "Headers": true,
-        "Request": true,
-        "Response": true,
-        "URL": true,
-        "URLSearchParams": true,
-        "console": true,
-        "document.defaultView": true
-      }
-    },
     "chart.js": {
       "globals": {
         "Intl.NumberFormat": true,
@@ -186,45 +172,52 @@
         "react-modal>warning": true
       }
     },
-    "react-router-dom": {
+    "react-router-dom>react-router": {
       "globals": {
+        "AbortController": true,
+        "DOMException": true,
         "FormData": true,
+        "HTMLElement": true,
+        "Headers": true,
+        "IntersectionObserver": true,
+        "MutationObserver": true,
+        "ReadableStream": true,
+        "Request": true,
+        "Response": true,
+        "TextDecoder": true,
+        "TextEncoder": true,
+        "TransformStream": true,
         "URL": true,
         "URLSearchParams": true,
+        "__reactRouterContext": true,
+        "__reactRouterDataRouter.navigate": true,
+        "__reactRouterHdrActive": true,
         "__reactRouterVersion": "write",
+        "__staticRouterHydrationData": true,
         "addEventListener": true,
+        "clearTimeout": true,
         "confirm": true,
+        "console": true,
         "document": true,
+        "fetch": true,
+        "history.replaceState": true,
         "history.scrollRestoration": true,
+        "history.state": true,
         "location.href": true,
-        "process.env.NODE_ENV": true,
+        "location.origin": true,
+        "location.reload": true,
+        "matchMedia": true,
+        "navigator.connection.saveData": true,
+        "origin": true,
         "removeEventListener": true,
         "scrollTo": true,
         "scrollY": true,
         "sessionStorage.getItem": true,
+        "sessionStorage.removeItem": true,
         "sessionStorage.setItem": true,
         "setTimeout": true
       },
-      "meta": {
-        "webpack-optimization": [
-          "Dependency 'react-router-dom>react-router' reexports from 'react-router-dom>@remix-run/router' and webpack collapsed that to a direct import."
-        ]
-      },
       "packages": {
-        "react-router-dom>@remix-run/router": true,
-        "react": true,
-        "react-dom": true,
-        "react-router-dom>react-router": true
-      }
-    },
-    "react-router-dom>react-router": {
-      "globals": {
-        "console.error": true,
-        "console.warn": true,
-        "process.env.NODE_ENV": true
-      },
-      "packages": {
-        "react-router-dom>@remix-run/router": true,
         "react": true
       }
     },
