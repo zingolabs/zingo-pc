@@ -707,35 +707,39 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
               console.log("Delete Wallet: no fingerprint, leaving the swap bucket alone");
             }
           }
-          await RPC.deinitialize();
+        } else {
+          // No file means no keys and no fingerprint, so its swap records stay
+          // where they are; the entry still has to go from the list.
+          console.log("Delete Wallet: the wallet file is missing, removing the entry only");
+        }
+        await RPC.deinitialize();
 
-          // remove the actual wallet
-          await ipcRenderer.invoke("wallets:remove", currentWallet.id);
-          await ipcRenderer.invoke("saveSettings", { key: "currentwalletid", value: null });
+        // remove the actual wallet
+        await ipcRenderer.invoke("wallets:remove", currentWallet.id);
+        await ipcRenderer.invoke("saveSettings", { key: "currentwalletid", value: null });
 
-          // re-fetching wallets
-          const newWallets: WalletType[] = await ipcRenderer.invoke("wallets:all");
-          setWallets(newWallets);
+        // re-fetching wallets
+        const newWallets: WalletType[] = await ipcRenderer.invoke("wallets:all");
+        setWallets(newWallets);
 
-          // if the wallet was created by a file, don't delete the file.
-          if (currentWallet.creationType !== CreationTypeEnum.File) {
-            const resultDelete: string = await native.delete_wallet(
-              currentWallet.uri,
-              currentWallet.chain_name,
-              currentWallet.performanceLevel,
-              3,
-              currentWallet.fileName ? currentWallet.fileName : "zingo-wallet.dat",
-            );
-            console.log("deleting ...", resultDelete);
-          }
-          setCurrentWallet(null);
-          await delay(1000);
-          if (!!newWallets && newWallets.length > 0) {
-            navigateToLoadingScreenChangingWallet();
-          } else {
-            closeModal();
-            closeErrorModal();
-          }
+        // if the wallet was created by a file, don't delete the file.
+        if (walletExistsResult && currentWallet.creationType !== CreationTypeEnum.File) {
+          const resultDelete: string = await native.delete_wallet(
+            currentWallet.uri,
+            currentWallet.chain_name,
+            currentWallet.performanceLevel,
+            3,
+            currentWallet.fileName ? currentWallet.fileName : "zingo-wallet.dat",
+          );
+          console.log("deleting ...", resultDelete);
+        }
+        setCurrentWallet(null);
+        await delay(1000);
+        if (!!newWallets && newWallets.length > 0) {
+          navigateToLoadingScreenChangingWallet();
+        } else {
+          closeModal();
+          closeErrorModal();
         }
       } catch (error) {
         console.error(`Critical Error delete wallet ${error}`);
