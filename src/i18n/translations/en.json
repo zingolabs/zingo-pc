@@ -1,0 +1,25 @@
+{
+  "cancel": "Cancel",
+  "close": "Close",
+  "save": "Save",
+  "confirm": "Confirm",
+  "send": {
+    "title": "Send"
+  },
+  "receive": {
+    "title": "Receive"
+  },
+  "history": {
+    "title": "History"
+  },
+  "swap": {
+    "title": "Swap"
+  },
+  "messages": {
+    "title": "Messages"
+  },
+  "settings": {
+    "title": "Settings",
+    "language-title": "Language"
+  }
+}

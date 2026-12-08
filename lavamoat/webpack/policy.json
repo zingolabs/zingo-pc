@@ -31,6 +31,11 @@
         "crypto": true
       }
     },
+    "i18n-js>bignumber.js": {
+      "globals": {
+        "crypto": true
+      }
+    },
     "chart.js": {
       "globals": {
         "Intl.NumberFormat": true,
@@ -59,6 +64,13 @@
         "define": true,
         "document": true,
         "screen": true
+      }
+    },
+    "i18n-js": {
+      "packages": {
+        "i18n-js>bignumber.js": true,
+        "i18n-js>lodash": true,
+        "i18n-js>make-plural": true
       }
     },
     "js-base64": {
