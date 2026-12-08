@@ -1,0 +1,25 @@
+{
+  "cancel": "İptal et",
+  "close": "Kapat",
+  "save": "Kaydet",
+  "confirm": "Onayla",
+  "send": {
+    "title": "Gönder"
+  },
+  "receive": {
+    "title": "Al"
+  },
+  "history": {
+    "title": "Geçmiş"
+  },
+  "swap": {
+    "title": "Takas"
+  },
+  "messages": {
+    "title": "Mesajlar"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "language-title": "Dil"
+  }
+}

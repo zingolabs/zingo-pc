@@ -1,0 +1,25 @@
+{
+  "cancel": "Отмена",
+  "close": "Закрыть",
+  "save": "Сохранить",
+  "confirm": "Подтвердить",
+  "send": {
+    "title": "Отправить"
+  },
+  "receive": {
+    "title": "Получить"
+  },
+  "history": {
+    "title": "Журнал"
+  },
+  "swap": {
+    "title": "Обмен"
+  },
+  "messages": {
+    "title": "Сообщения"
+  },
+  "settings": {
+    "title": "Настройки",
+    "language-title": "Язык"
+  }
+}

@@ -291,7 +291,15 @@ Every control shows `--focus-ring` when it has keyboard focus
 ## Language
 
 The UI ships in English (default), Spanish, Portuguese, Russian and
-Turkish, through i18n-js as in zingo-mobile, reusing its translations.
+Turkish through i18n-js, as zingo-mobile does. `src/i18n/I18nProvider.tsx`
+picks the saved language, else the first system language the app speaks,
+else English; `useI18n()` gives `t`, `language` and `setLanguage`.
+
+- Strings live in `src/i18n/translations/<lang>.json` under mobile's keys. A
+  string mobile already has keeps its key and takes mobile's text in all
+  five languages; only strings mobile lacks are written here.
+- A key missing in a language shows the English text.
+- Each screen pull request moves its strings into these files.
 
 ## Exceptions
 
@@ -300,8 +308,9 @@ None yet.
 ## Known gaps
 
 Every screen keeps its current styles (`Global.css` variables, Roboto, Font
-Awesome) until its redesign lands. Each redesign pull request moves its
-screen onto the tokens and removes it from this list.
+Awesome, English-only text) until its redesign lands. Each redesign pull
+request moves its screen onto the tokens and removes it from this list. The
+native menu stays in English for now.
 
 ## Changing the system
 
