@@ -146,7 +146,7 @@ describe("ToAddrBox", () => {
     render(<ToAddrBox {...makeProps()} />);
     typeName("ghost.zcash");
     expect(await screen.findByText(/No one has this name yet/i, {}, { timeout: 2000 })).toBeInTheDocument();
-    expect(screen.queryByText(/Invalid Address/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/isn’t a Zcash address/)).not.toBeInTheDocument();
   });
 
   it("Tests that a lookup the resolver did not answer says it failed", async () => {
@@ -202,7 +202,7 @@ describe("ToAddrBox", () => {
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1resolved", znsAlias: "alice.zcash" });
     render(<ToAddrBox {...makeProps({ toaddr, addAddressBookEntry })} />);
 
-    fireEvent.click(screen.getByLabelText(/Save as contact/i));
+    fireEvent.click(screen.getByRole("button", { name: /save contact/i }));
     expect(await screen.findByRole("textbox", { name: /name/i })).toHaveValue("alice.zcash");
     expect(screen.getByRole("dialog")).toHaveTextContent("u1resolved");
     fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
@@ -221,7 +221,7 @@ describe("ToAddrBox", () => {
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1resolved", znsAlias: "alice.zcash" });
     render(<ToAddrBox {...makeProps({ toaddr, addAddressBookEntry })} />);
 
-    fireEvent.click(screen.getByLabelText(/Save as contact/i));
+    fireEvent.click(screen.getByRole("button", { name: /save contact/i }));
     fireEvent.change(await screen.findByRole("textbox", { name: /name/i }), { target: { value: "Alice" } });
     fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
 
@@ -240,10 +240,10 @@ describe("ToAddrBox", () => {
     const ab = new AddressBookEntryClass("Alice", "u1resolved");
     ab.chain = ServerChainNameEnum.mainChainName;
     render(<ToAddrBox {...makeProps({ toaddr })} />, { contextOverrides: { addressBook: [ab] } });
-    expect(screen.getByText("Contact: Alice")).toBeInTheDocument();
+    expect(screen.getByText("Contact · Alice")).toBeInTheDocument();
     expect(screen.queryByText(/alice\.zcash/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /zcashnames/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /save as contact/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save contact/i })).not.toBeInTheDocument();
   });
 
   it("shows only the contact when an older contact still holds the alias", async () => {
@@ -251,13 +251,13 @@ describe("ToAddrBox", () => {
     const ab = new AddressBookEntryClass("Alice ZNS", "alice.zec");
     ab.chain = ServerChainNameEnum.mainChainName;
     render(<ToAddrBox {...makeProps({ toaddr })} />, { contextOverrides: { addressBook: [ab] } });
-    expect(screen.getByText("Contact: Alice ZNS")).toBeInTheDocument();
+    expect(screen.getByText("Contact · Alice ZNS")).toBeInTheDocument();
   });
 
   it("shows the alias when the address it resolved to is not a contact", async () => {
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1resolved", znsAlias: "alice.zcash" });
     render(<ToAddrBox {...makeProps({ toaddr })} />);
-    expect(screen.getByText("ZNS: alice.zcash")).toBeInTheDocument();
+    expect(screen.getByText("ZNS · alice.zcash")).toBeInTheDocument();
   });
 
   // From a payment request: who it names and what it is for, on one line.
@@ -273,7 +273,7 @@ describe("ToAddrBox", () => {
     const ab = new AddressBookEntryClass("Juan's café", "u1shop");
     ab.chain = ServerChainNameEnum.mainChainName;
     render(<ToAddrBox {...makeProps({ toaddr })} />, { contextOverrides: { addressBook: [ab] } });
-    expect(screen.getByText("Contact: Juan's café")).toBeInTheDocument();
+    expect(screen.getByText("Contact · Juan's café")).toBeInTheDocument();
     expect(screen.getByText("Coffee Shop")).toBeInTheDocument();
   });
 
@@ -316,7 +316,7 @@ describe("ToAddrBox", () => {
     expect(screen.getByLabelText("Image with a QR code")).toBeInTheDocument();
   });
 
-  it("shows 'Contact: <label>' when address matches an address-book entry", async () => {
+  it("shows 'Contact · <label>' when address matches an address-book entry", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
     );
@@ -325,7 +325,7 @@ describe("ToAddrBox", () => {
     ab.chain = ServerChainNameEnum.mainChainName;
     render(<ToAddrBox {...makeProps({ toaddr })} />, { contextOverrides: { addressBook: [ab] } });
     await waitFor(() => {
-      expect(screen.getByText("Contact: Bob")).toBeInTheDocument();
+      expect(screen.getByText("Contact · Bob")).toBeInTheDocument();
     });
   });
 
@@ -337,7 +337,7 @@ describe("ToAddrBox", () => {
     const ab = new AddressBookEntryClass("BobOnTest", "u1someaddr");
     ab.chain = ServerChainNameEnum.testChainName;
     render(<ToAddrBox {...makeProps({ toaddr })} />, { contextOverrides: { addressBook: [ab] } });
-    expect(screen.queryByText("Contact: BobOnTest")).not.toBeInTheDocument();
+    expect(screen.queryByText("Contact · BobOnTest")).not.toBeInTheDocument();
   });
 
   it("clears the 'Contact' badge when the X button is clicked", async () => {
@@ -390,12 +390,12 @@ describe("ToAddrBox", () => {
     });
   });
 
-  it("shows 'Invalid Address' when parse_address returns nothing for a non-alias", async () => {
+  it("shows 'not a Zcash address' when parse_address returns nothing for a non-alias", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue("");
     const toaddr = Object.assign(new ToAddrClass(), { to: "garbage!" });
     render(<ToAddrBox {...makeProps({ toaddr })} />);
     await waitFor(() => {
-      expect(screen.getByText(/Invalid Address/)).toBeInTheDocument();
+      expect(screen.getByText(/isn’t a Zcash address/)).toBeInTheDocument();
     });
   });
 
@@ -406,7 +406,7 @@ describe("ToAddrBox", () => {
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1neverseen" });
     render(<ToAddrBox {...makeProps({ toaddr })} />);
     await waitFor(() => {
-      expect(screen.getByLabelText(/Save as contact/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /save contact/i })).toBeInTheDocument();
     });
   });
 });
@@ -444,8 +444,8 @@ describe("ToAddrBox recipient actions", () => {
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1saved" });
     render(<ToAddrBox {...makeProps({ toaddr })} />, { contextOverrides: { addressBook: [entry] } });
 
-    expect(await screen.findByText(/Contact: Alice/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /save as contact/i })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Contact · Alice/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save contact/i })).not.toBeInTheDocument();
   });
 });
 
@@ -485,7 +485,7 @@ describe("ToAddrBox in a batch", () => {
 
   it("says so when a folded row has no address yet", () => {
     render(<ToAddrBox {...makeProps({ index: 1, total: 2, collapsed: true })} />);
-    expect(screen.getByText("No address yet")).toBeInTheDocument();
+    expect(screen.getByText("Empty recipient")).toBeInTheDocument();
   });
 
   it("offers a remove action numbered after the row", () => {
@@ -509,7 +509,7 @@ describe("ToAddrBox in a batch", () => {
   // in yellow beside the amount; folded, it is red like any row stopping the batch.
   describe("a transparent recipient at zero", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const cstyles = require("../../common/Common.module.css");
+    const styles = require("../Send.module.css");
     const parsesAs = (addressKind: string) =>
       (native.parse_address as jest.Mock).mockResolvedValue(
         JSON.stringify({ status: "success", address_kind: addressKind, chain_name: "main" }),
@@ -519,7 +519,7 @@ describe("ToAddrBox in a batch", () => {
       parsesAs("transparent");
       const toaddr = Object.assign(new ToAddrClass(), { to: "t1abc", amount: 0 });
       render(<ToAddrBox {...makeProps({ toaddr })} />);
-      expect(await screen.findByText("Transparent addresses need an amount")).toHaveClass(cstyles.yellow);
+      expect(await screen.findByText("Transparent addresses need an amount")).toHaveClass(styles.helpWarn);
     });
 
     it("stops asking once there is an amount", async () => {
@@ -543,14 +543,14 @@ describe("ToAddrBox in a batch", () => {
       parsesAs("transparent");
       const toaddr = Object.assign(new ToAddrClass(), { to: "t1abc", amount: 0 });
       render(<ToAddrBox {...makeProps({ toaddr, index: 1, total: 2, collapsed: true })} />);
-      await waitFor(() => expect(screen.getByText(/^ZEC /)).toHaveClass(cstyles.red));
+      await waitFor(() => expect(screen.getByText(/ ZEC$/)).toHaveClass(styles.collapsedAmountBad));
     });
   });
 
   // Nothing to deliver: Send stays disabled, and the row says why.
   describe("a shielded recipient with no amount and no memo", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const cstyles = require("../../common/Common.module.css");
+    const styles = require("../Send.module.css");
     const parsesAs = (addressKind: string) =>
       (native.parse_address as jest.Mock).mockResolvedValue(
         JSON.stringify({ status: "success", address_kind: addressKind, chain_name: "main" }),
@@ -560,7 +560,7 @@ describe("ToAddrBox in a batch", () => {
       parsesAs("unified");
       const toaddr = Object.assign(new ToAddrClass(), { to: "u1abc", amount: 0 });
       render(<ToAddrBox {...makeProps({ toaddr })} />);
-      expect(await screen.findByText("Add an amount or a memo")).toHaveClass(cstyles.yellow);
+      expect(await screen.findByText("Add an amount or a memo")).toHaveClass(styles.helpWarn);
     });
 
     it("stops asking once there is a memo", async () => {
@@ -583,7 +583,7 @@ describe("ToAddrBox in a batch", () => {
       parsesAs("unified");
       const toaddr = Object.assign(new ToAddrClass(), { to: "u1abc", amount: 0 });
       render(<ToAddrBox {...makeProps({ toaddr, index: 1, total: 2, collapsed: true })} />);
-      await waitFor(() => expect(screen.getByText(/^ZEC /)).toHaveClass(cstyles.red));
+      await waitFor(() => expect(screen.getByText(/ ZEC$/)).toHaveClass(styles.collapsedAmountBad));
     });
   });
 });

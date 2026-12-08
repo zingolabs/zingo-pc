@@ -56,6 +56,9 @@ const ToAddrBoxMock = require("./components/ToAddrBox").default as jest.Mock;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const SendConfirmModalMock = require("./components/SendConfirmModal").default as jest.Mock;
 
+/** The network fee the summary shows: a figure once quoted, a dash or a placeholder before. */
+const feeText = (): string => screen.queryByTestId("send-fee")?.textContent ?? "";
+
 // The props the row at `index` last rendered with.
 const rowProps = (index: number = 0): any => {
   const calls = ToAddrBoxMock.mock.calls.filter((c: any[]) => c[0].index === index);
@@ -129,13 +132,14 @@ describe("Send", () => {
     render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
       contextOverrides: { readOnly: true },
     });
-    expect(screen.getByText(/only-watch wallet/i)).toBeInTheDocument();
+    expect(screen.getByText(/watch-only wallet/i)).toBeInTheDocument();
   });
 
   it("renders the full Send page when not read-only", () => {
     render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />);
-    expect(screen.getByRole("button", { name: /^Send$/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Clear/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Review & send/ })).toBeInTheDocument();
+    // Nothing to clear yet.
+    expect(screen.queryByRole("button", { name: /^Clear$/ })).not.toBeInTheDocument();
     expect(rowProps()).toBeDefined();
   });
 
@@ -146,7 +150,7 @@ describe("Send", () => {
         totalBalance: makeBalance({ confirmedTransparentBalance: 1, totalSpendableBalance: 1 }),
       },
     });
-    expect(screen.getByText(/Some transactions are pending/)).toBeInTheDocument();
+    expect(screen.getByText(/Some transactions are waiting/)).toBeInTheDocument();
   });
 
   it("shows the Shield Transparent button when conditions are met", async () => {
@@ -159,15 +163,17 @@ describe("Send", () => {
     });
     await waitFor(() => expect(calculateShieldFee).toHaveBeenCalled());
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Shield Transparent Balance/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Shield it/ })).toBeInTheDocument();
     });
   });
 
   it("passes modalIsOpen=false to SendConfirmModal by default", () => {
-    render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />);
+    render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
+      contextOverrides: { sendPageState: stateWith({ to: "u1abc", amount: 0 }) },
+    });
     expect(lastSendConfirmModalProps()?.modalIsOpen).toBe(false);
-    // Clicking Clear should not crash even without a recipient.
-    const clearBtn = screen.getByRole("button", { name: /Clear/i });
+    // Clicking Clear on a single recipient clears it without asking.
+    const clearBtn = screen.getByRole("button", { name: /^Clear$/ });
     fireEvent.click(clearBtn);
   });
 
@@ -199,9 +205,10 @@ describe("Send", () => {
     render(<Send sendTransaction={jest.fn()} setSendPageState={setSendPageState} />, {
       contextOverrides: {
         totalBalance: makeBalance({ totalSpendableBalance: 2 }),
+        sendPageState: stateWith({ to: "u1abc", amount: 0.5 }),
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Clear/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Clear$/ }));
     expect(setSendPageState).toHaveBeenCalledWith(expect.any(SendPageStateClass));
   });
 
@@ -495,7 +502,7 @@ describe("Send", () => {
         contextOverrides: { sendPageState: stateWith({ to: "u1a", amount: 0.3 }, { to: "u1b", amount: 0.2 }) },
       });
       expect(screen.getByText(/2 recipients/)).toBeInTheDocument();
-      expect(screen.getByText(/^Total/).textContent).toMatch(/0\.5/);
+      expect(screen.getByText(/^0\.5\b/)).toBeInTheDocument();
     });
 
     it("warns that transparent recipients in one transaction are linked to each other", () => {
@@ -530,16 +537,16 @@ describe("Send", () => {
       (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
       render(<StatefulSend initial={stateWith({ to: "u1abc", amount: 0.5 })} />);
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
-      expect(await screen.findByText(/^Fee /)).toBeInTheDocument();
+      await waitFor(() => expect(feeText()).toMatch(/\d/));
       const quotes = (native.send as jest.Mock).mock.calls.length;
 
       act(() => {
         rowProps(0).updateToField(null, null, "hello");
       });
-      expect(screen.getByText(/^Fee /)).toBeInTheDocument();
+      expect(feeText()).toMatch(/\d/);
       await wait(600);
 
-      expect(screen.getByText(/^Fee /)).toBeInTheDocument();
+      expect(feeText()).toMatch(/\d/);
       expect((native.send as jest.Mock).mock.calls.length).toBe(quotes);
     });
 
@@ -548,7 +555,7 @@ describe("Send", () => {
       (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
       render(<StatefulSend initial={stateWith({ to: "u1abc", amount: 0.5 })} />);
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
-      await screen.findByText(/^Fee /);
+      await waitFor(() => expect(feeText()).toMatch(/\d/));
       const quotes = (native.send as jest.Mock).mock.calls.length;
 
       act(() => {
@@ -564,7 +571,7 @@ describe("Send", () => {
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: { sendPageState: stateWith({ to: "u1abc", amount: 0.5 }) },
       });
-      expect(screen.queryByText(/^Fee /)).not.toBeInTheDocument();
+      expect(feeText()).not.toMatch(/\d/);
     });
 
     it("quotes one fee for the whole batch", async () => {
@@ -578,7 +585,7 @@ describe("Send", () => {
       await waitFor(() => expect(native.send).toHaveBeenCalled());
       const outputs = JSON.parse((native.send as jest.Mock).mock.calls.at(-1)[0]);
       expect(outputs.map((o: any) => o.address)).toEqual(["u1a", "u1b"]);
-      expect(await screen.findByText(/Fee .*0\.00015/)).toBeInTheDocument();
+      await waitFor(() => expect(feeText()).toMatch(/0\.00015/));
     });
 
     // zip321 refuses a zero-valued output to a transparent recipient, and the
@@ -623,14 +630,14 @@ describe("Send", () => {
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       await waitFor(() => expect(native.send).toHaveBeenCalled());
       await wait(50);
-      expect(screen.getByRole("button", { name: /^Send$/ })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Review & send/ })).toBeDisabled();
       unmount();
 
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: { mixnetView, sendPageState: stateWith({ to: "u1abc", amount: 0, memo: "hello" }) },
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
-      await waitFor(() => expect(screen.getByRole("button", { name: /^Send$/ })).toBeEnabled());
+      await waitFor(() => expect(screen.getByRole("button", { name: /Review & send/ })).toBeEnabled());
     });
 
     // The open row says it beside its amount; the footer repeating it was one
@@ -728,7 +735,7 @@ describe("Send", () => {
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       await wait(450);
-      expect(document.body.textContent).toContain("Spendable Funds 2.0000");
+      expect(screen.getByTestId("send-spendable").textContent).toMatch(/^2 /);
     });
 
     it("refuses the amount when zingolib reads 0 with nothing left to scan", async () => {
@@ -746,7 +753,7 @@ describe("Send", () => {
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       await wait(450);
-      expect(document.body.textContent).toContain("Spendable Funds 0");
+      expect(screen.getByTestId("send-spendable").textContent).toMatch(/^0 /);
       expect(native.send).not.toHaveBeenCalled();
     });
 
@@ -814,14 +821,14 @@ describe("Send to a contact saved from a ZNS name", () => {
       },
     });
     reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
-    await screen.findByText(/^Fee /);
+    await waitFor(() => expect(feeText()).toMatch(/\d/));
     return { sendTransaction, followZnsAlias, openErrorModal };
   };
 
   it("pays where the name points now, says so, and moves the contact once it is sent", async () => {
     const { followZnsAlias } = await readyToSend({ ok: true, address: "u1new" });
 
-    fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Review & send/ }));
 
     await waitFor(() => expect(lastSendConfirmModalProps().modalIsOpen).toBe(true));
     const props = lastSendConfirmModalProps();
@@ -839,7 +846,7 @@ describe("Send to a contact saved from a ZNS name", () => {
   it("sends nothing when nobody holds the name any more", async () => {
     const { openErrorModal } = await readyToSend({ ok: false, reason: "not-found" });
 
-    fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Review & send/ }));
 
     await waitFor(() => expect(openErrorModal).toHaveBeenCalledWith("Name no longer registered", expect.any(String)));
     expect(lastSendConfirmModalProps().modalIsOpen).toBe(false);

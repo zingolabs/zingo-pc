@@ -134,6 +134,7 @@ sizes:
   iconStroke: "1.85"
   modalWidth: "480px"
   drawerWidth: "400px"
+  summaryWidth: "306px"
   tooltipWidth: "280px"
   progressHeight: "6px"
   shadowOverlay: "0 24px 64px #000000B3"
@@ -317,8 +318,8 @@ session's Nym switch only.
   trailing column. With an action it is a button that highlights on hover.
 - `Badge` (square corners) says what a thing is: Fully shielded, Contact,
   ZNS. `StatusPill` (round) says a state that changes: Confirmed, Pending,
-  Failed. Both take a tone: accent, warning, danger, muted, nym, viewOnly
-  or transparent.
+  Failed. Both take a tone: accent, warning, danger, muted, nym, viewOnly,
+  transparent, contact (category 2) or zns (category 5).
 - `AlertBanner` is a notice inside a view. `warning` sits on `bg-warning`,
   `danger` on `bg-danger-subtle` and is announced as an alert, `info` on
   `bg-muted-subtle`.
@@ -400,9 +401,12 @@ None yet.
 
 ## Known gaps
 
-The app frame and the Dashboard are done. Strings shared with screens not
+The app frame, the Dashboard and the Send form are done. Send's summary sits
+in a column `--summary-width` wide beside the recipients. Its confirmation
+and progress are restyled next. Strings shared with screens not
 yet redesigned stay in English until those land: the transfer titles
-(`Utils.VTTypeWithConfirmations`, `swapRowLabel`) and the shield reason. Every screen keeps its current styles (`Global.css`
+(`Utils.VTTypeWithConfirmations`, `swapRowLabel`), the shield reason and
+the send route (`describeSendRoute`). Every screen keeps its current styles (`Global.css`
 variables, now pointing at the tokens; English-only text; icons at relative
 sizes `base`, `lg`, `2x`, `3x`; no canvas padding) until its redesign lands. Each redesign pull request moves its screen onto the
 tokens and removes it from this list. The native menu stays in English for

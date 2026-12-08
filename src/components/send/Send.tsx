@@ -1,6 +1,5 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import styles from "./Send.module.css";
-import cstyles from "../common/Common.module.css";
 import {
   AddressKindEnum,
   ToAddrClass,
@@ -14,9 +13,6 @@ import { MAX_RECIPIENTS } from "../appstate/classes/SendPageStateClass";
 import Utils from "../../utils/utils";
 import { isSameZnsAlias } from "../../utils/zns";
 import { userFacingError } from "../../utils/userFacingError";
-import ScrollPaneTop from "../scrollPane/ScrollPane";
-import { usePaneOffset } from "../scrollPane/usePaneOffset";
-import { BalanceBlockHighlight } from "../balanceBlock";
 import { describeSendRoute } from "../../rpc/components/mixnetPresenter";
 import { parseZcashURITargets, ZcashURITarget } from "../../utils/uris";
 import SendManyJsonType from "./components/SendManyJSONType";
@@ -27,10 +23,18 @@ import RecipientStatusType from "./components/RecipientStatusType";
 import { ContextApp } from "../../context/ContextAppState";
 
 import { native } from "../../electronBridge";
-import { ShieldBalance } from "../shieldBalance/ShieldBalance";
+import { useShieldState } from "../shieldBalance/ShieldBalance";
 import { recipientsToSendManyJSON } from "./components/getSendManyJSON";
-import { PlusIcon } from "lucide-react";
+import { ArrowRightIcon, PlusIcon, RouteIcon } from "lucide-react";
 import Icon from "../ui/Icon";
+import Screen from "../ui/Screen";
+import { Card } from "../ui/Card";
+import Button from "../ui/Button";
+import { Badge } from "../ui/Badge";
+import Avatar from "../ui/Avatar";
+import InfoTip from "../ui/InfoTip";
+import AlertBanner from "../ui/AlertBanner";
+import { useI18n } from "../../i18n/i18n";
 import { scanPending } from "../../utils/scanPending";
 
 const ZATS_PER_ZEC: number = 10 ** 8;
@@ -149,10 +153,8 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     mixnetView,
   } = context;
 
-  // Both the route line and the button row sit under the pane, and the route
-  // line wraps or does not depending on which of four sentences it is showing.
-  // A constant could only be right for one of them.
-  const { paneRef, footerRef, paneOffset } = usePaneOffset(308);
+  const { t } = useI18n();
+  const shield = useShieldState();
 
   const [modalIsOpen, setModalIsOpen] = useState<boolean>(false);
   // The ZNS names of the recipients, looked up again on the way to the
@@ -372,11 +374,12 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
       clearToAddrs();
       return;
     }
-    openConfirmModal("Clear Recipients", `Remove all ${filled} recipients from this send?`, clearToAddrs);
+    openConfirmModal(t("sendscreen.clear-title"), t("sendscreen.clear-body", { n: filled }), clearToAddrs);
   };
 
-  // Set when a recipient is added, so the list scrolls down to it once drawn.
+  // Set when a recipient is added, so the screen scrolls down to it once drawn.
   const scrollToNewRow = useRef<boolean>(false);
+  const listEndRef = useRef<HTMLButtonElement>(null);
   const addRecipient = () => {
     scrollToNewRow.current = true;
     replaceRows([...sendPageState.toaddrs, new ToAddrClass()]);
@@ -384,10 +387,8 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   useEffect(() => {
     if (!scrollToNewRow.current) return;
     scrollToNewRow.current = false;
-    // The pane's scroll container is the one element inside paneRef.
-    const pane = paneRef.current?.firstElementChild as HTMLElement | null | undefined;
-    if (pane) pane.scrollTop = pane.scrollHeight;
-  }, [rows.length, paneRef]);
+    listEndRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [rows.length]);
 
   const removeRecipient = (id: number) => {
     replaceRows(sendPageState.toaddrs.filter((t: ToAddrClass) => t.id !== id));
@@ -408,7 +409,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
         (ab.address === toaddr.to || (!!toaddr.znsAlias && isSameZnsAlias(ab.address, toaddr.znsAlias))),
     );
     const who: string = toaddr.to ? ` (${contact?.label || toaddr.znsAlias || Utils.trimToSmall(toaddr.to, 5)})` : "";
-    openConfirmModal("Remove Recipient", `Remove recipient ${index + 1}${who} from this send?`, () =>
+    openConfirmModal(t("sendscreen.remove-title"), t("sendscreen.remove-body", { n: index + 1, who }), () =>
       removeRecipient(toaddr.id),
     );
   };
@@ -499,11 +500,11 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   // the row; this is for the ones no single row is to blame for.
   let batchError: string = "";
   if (overCap) {
-    batchError = `A send can carry up to ${MAX_RECIPIENTS} recipients. Remove ${rows.length - MAX_RECIPIENTS}.`;
+    batchError = t("sendscreen.over-cap", { max: MAX_RECIPIENTS, n: rows.length - MAX_RECIPIENTS });
   } else if (spendableError) {
     batchError = spendableError;
   } else if (rows.length > 1 && allRowsValid && batchOverSpendable) {
-    batchError = "Total exceeds spendable funds";
+    batchError = t("sendscreen.over-spendable");
   } else if (sendFeeError) {
     batchError = sendFeeError;
   }
@@ -521,10 +522,10 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   let emptyRecipientsHint: string = "";
   if (quotable && rows.length > 1 && emptyRecipients.length > 0) {
     if (emptyRecipients.length === 1) {
-      emptyRecipientsHint = `Recipient ${emptyRecipients[0]} has no amount or memo.`;
+      emptyRecipientsHint = t("sendscreen.empty-one", { n: emptyRecipients[0] });
     } else {
       const last = emptyRecipients[emptyRecipients.length - 1];
-      emptyRecipientsHint = `Recipients ${emptyRecipients.slice(0, -1).join(", ")} and ${last} have no amount or memo.`;
+      emptyRecipientsHint = t("sendscreen.empty-many", { list: emptyRecipients.slice(0, -1).join(", "), last });
     }
   }
 
@@ -572,14 +573,35 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
 
   if (readOnly) {
     return (
-      <div className={cstyles.well} style={{ textAlign: "center" }}>
-        This is a only-watch wallet, it is imposible to spend/send the balance.
-      </div>
+      <Screen title={t("send.title")}>
+        <Card>{t("sendscreen.watch-only")}</Card>
+      </Screen>
     );
   }
 
+  const zec = (amount: number): string => `${Utils.maxPrecisionTrimmed(amount)} ${info.currencyName}`;
+  const fiatOf = (amount: number): string | null =>
+    info.currencyName === "ZEC" && fiat.price > 0 && amount > 0 ? `≈ ${Utils.getZecToFiatString(fiat, amount)}` : null;
+
+  // Any recipient whose address is known decides how private the send is.
+  const anyKnownAddress: boolean = rows.some((r: ToAddrClass) => rowStatuses[r.id]?.addressKind !== undefined);
+  const priced: boolean = sendFee > 0 && !sendFeeError;
+  const pricing: boolean = quotable && !priced && !sendFeeError;
+  const totalWithFee: number = (totalZats + toZats(sendFee)) / ZATS_PER_ZEC;
+  const showClear: boolean = rows.length > 1 || rows.some(ToAddrClass.hasContent);
+
+  // Over Nym, direct for this session, or waiting for the mixnet.
+  const routeClass: string =
+    mixnetView.statusKey === "mixnet.status.ready"
+      ? styles.routeNym
+      : mixnetView.statusKey === "mixnet.status.off"
+        ? styles.routeDirect
+        : styles.routeWait;
+  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
+  const fromFiat: string | null = fiatOf(totalAmountAvailable);
+
   return (
-    <div>
+    <Screen title={t("send.title")}>
       <SendConfirmModal
         sendPageState={sendPageState}
         totalBalance={totalBalance}
@@ -593,159 +615,185 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
         currencyName={info.currencyName}
       />
 
-      <div className={`${cstyles.well} ${styles.containermargin}`}>
-        <div className={cstyles.balancebox}>
-          <BalanceBlockHighlight
-            topLabel="All Funds"
-            zecValue={TotalBalanceClass.total(totalBalance)}
-            usdValue={Utils.getZecToFiatString(fiat, TotalBalanceClass.total(totalBalance))}
-            currencyName={info.currencyName}
-          />
-          <BalanceBlockHighlight
-            topLabel="Spendable Funds"
-            zecValue={totalAmountAvailable}
-            usdValue={Utils.getZecToFiatString(fiat, totalAmountAvailable)}
-            currencyName={info.currencyName}
-            tooltip={tooltip}
-          />
-        </div>
-        <ShieldBalance />
-        {!!fetchError && !!fetchError.error && (
-          <>
-            <hr />
-            <div className={`${cstyles.balancebox} ${cstyles.fetcherrorbox}`} style={{ color: "var(--color-error)" }}>
-              {fetchError.command + ": " + fetchError.error}
-            </div>
-          </>
-        )}
-      </div>
+      {!!fetchError && !!fetchError.error && (
+        <AlertBanner tone="danger">{fetchError.command + ": " + fetchError.error}</AlertBanner>
+      )}
 
-      {/* The button belongs with the list it grows, not with the two that end
-          the send: beside the title, where History keeps its own list control. */}
-      <div style={{ position: "relative" }}>
-        <div className={`${cstyles.xlarge} ${cstyles.screentitle} ${cstyles.center}`}>Send</div>
-        <div style={{ position: "absolute", right: 16, marginRight: 20, top: "50%", transform: "translateY(-50%)" }}>
+      <div className={styles.layout}>
+        <div className={styles.recipients}>
+          {rows.map((toaddr: ToAddrClass, index: number) => (
+            <ToAddrBox
+              key={toaddr.id}
+              toaddr={toaddr}
+              index={index}
+              total={rows.length}
+              collapsed={rows.length > 1 && toaddr.id !== activeRowId}
+              onExpand={() => setActiveId(toaddr.id)}
+              onRemove={rows.length > 1 ? () => requestRemove(toaddr, index) : undefined}
+              duplicateOfIndex={duplicateOfIndex(index)}
+              fiat={fiat}
+              // An amount typed in USD follows the price only until the send is being confirmed.
+              amountFrozen={modalIsOpen}
+              updateToField={(address, amount, memo) => updateToField(toaddr.id, address, amount, memo)}
+              updateZnsAlias={(znsAlias) => updateZnsAlias(toaddr.id, znsAlias)}
+              fromAmount={totalAmountAvailable}
+              maxAmount={maxForRow(toaddr.id)}
+              setMaxAmount={(total) => setMaxAmount(toaddr.id, total)}
+              fee={priced ? sendFee : 0}
+              onStatusChange={(status) => setRowStatus(toaddr.id, status)}
+              serverChainName={serverChainName}
+              block={info.latestBlock >= info.walletHeight ? info.latestBlock : info.walletHeight}
+              currencyName={info.currencyName}
+              addAddressBookEntry={addAddressBookEntry}
+            />
+          ))}
+
           <button
+            ref={listEndRef}
             type="button"
-            className={cstyles.primarybutton}
+            className={styles.addRecipient}
             disabled={rows.length >= MAX_RECIPIENTS || !everyRowAddressed}
             title={
               rows.length >= MAX_RECIPIENTS
-                ? `Up to ${MAX_RECIPIENTS} recipients per send`
+                ? t("sendscreen.up-to", { max: MAX_RECIPIENTS })
                 : everyRowAddressed
                   ? undefined
-                  : "Give this recipient an address first"
+                  : t("sendscreen.add-first")
             }
             onClick={addRecipient}
           >
-            <Icon icon={PlusIcon} /> Add recipient
+            <Icon icon={PlusIcon} size="md" />
+            {t("sendscreen.add-recipient")}
+            <span className={styles.addCount}>
+              {rows.length}/{MAX_RECIPIENTS}
+            </span>
           </button>
         </div>
-      </div>
 
-      <div className={styles.horizontalcontainer}>
-        <div className={cstyles.containermarginleft} ref={paneRef}>
-          <ScrollPaneTop offsetHeight={paneOffset}>
-            {rows.map((toaddr: ToAddrClass, index: number) => (
-              <ToAddrBox
-                key={toaddr.id}
-                toaddr={toaddr}
-                index={index}
-                total={rows.length}
-                collapsed={rows.length > 1 && toaddr.id !== activeRowId}
-                onExpand={() => setActiveId(toaddr.id)}
-                onRemove={rows.length > 1 ? () => requestRemove(toaddr, index) : undefined}
-                duplicateOfIndex={duplicateOfIndex(index)}
-                fiat={fiat}
-                // An amount typed in USD follows the price only until the send is being confirmed.
-                amountFrozen={modalIsOpen}
-                updateToField={(address, amount, memo) => updateToField(toaddr.id, address, amount, memo)}
-                updateZnsAlias={(znsAlias) => updateZnsAlias(toaddr.id, znsAlias)}
-                fromAmount={totalAmountAvailable}
-                maxAmount={maxForRow(toaddr.id)}
-                setMaxAmount={(total) => setMaxAmount(toaddr.id, total)}
-                onStatusChange={(status) => setRowStatus(toaddr.id, status)}
-                serverChainName={serverChainName}
-                block={info.latestBlock >= info.walletHeight ? info.latestBlock : info.walletHeight}
-                currencyName={info.currencyName}
-                addAddressBookEntry={addAddressBookEntry}
-              />
-            ))}
-          </ScrollPaneTop>
-        </div>
+        <Card as="div" className={styles.summary}>
+          <div className={styles.summaryHead}>
+            <div className={styles.summaryTitle}>{t("sendscreen.available-to-send")}</div>
+            {showClear && (
+              <Button variant="quiet" size="small" onClick={requestClear}>
+                {t("sendscreen.clear")}
+              </Button>
+            )}
+          </div>
 
-        {/* Everything below the pane, measured as one: the pane may have the
-            window less its own top and less all of this. */}
-        <div ref={footerRef} style={{ paddingBottom: 10 }}>
-          {/* Only there when something is wrong, so they cost no height the
-              rest of the time. Full width, because a reason is a sentence. */}
-          {!!batchError && (
-            <div className={`${cstyles.red} ${cstyles.small} ${cstyles.center} ${cstyles.padtopsmall}`}>
-              {batchError}
+          <div className={styles.from}>
+            <div className={styles.fromWallet}>
+              <Avatar tone={2} name={currentWallet?.alias} />
+              <span className={styles.fromName}>{currentWallet?.alias}</span>
             </div>
-          )}
-
-          {!!emptyRecipientsHint && (
-            <div className={`${cstyles.yellow} ${cstyles.small} ${cstyles.center} ${cstyles.padtopsmall}`}>
-              {emptyRecipientsHint}
+            <div className={styles.fromAmount}>
+              <span data-testid="send-spendable">
+                {Utils.maxPrecisionTrimmed(totalAmountAvailable)}{" "}
+                <span className={styles.fromUnit}>{info.currencyName}</span>
+              </span>
+              {!!tooltip && <InfoTip label={t("dashboard.pending")}>{tooltip}</InfoTip>}
             </div>
-          )}
-
-          {transparentRecipients >= 2 && (
-            <div className={`${cstyles.yellow} ${cstyles.small} ${cstyles.center} ${cstyles.padtopsmall}`}>
-              {transparentRecipients} transparent recipients in one transaction are publicly linked to each other.
-            </div>
-          )}
-
-          {/* One row: what the send costs, the buttons, and the route it will
-              take. Three columns with equal sides, so the buttons stay centred
-              however long either text runs; each side wraps inside its own. */}
-          <div className={styles.sendfooter}>
-            <div className={styles.sendfootersummary}>
-              <div>
-                {rows.length > 1 && <span>{rows.length} recipients · </span>}
-                <span>
-                  Total {info.currencyName} {Utils.maxPrecisionTrimmed(totalAmount)}
-                </span>
-                {info.currencyName === "ZEC" && (
-                  <span className={cstyles.sublight}> ({Utils.getZecToFiatString(fiat, totalAmount)})</span>
-                )}
-              </div>
-              {/* Only once there is one. A dash in its place reads as a fee of
-                  nothing rather than as a quote still to come. */}
-              {sendFee > 0 && (
-                <div>
-                  Fee {info.currencyName} {Utils.maxPrecisionTrimmed(sendFee)}
-                </div>
-              )}
-            </div>
-
-            <div className={styles.sendfooterbuttons}>
-              <button
-                type="button"
-                disabled={!canSend || mixnetView.sendBlocked || checkingNames}
-                className={cstyles.primarybutton}
-                onClick={openModal}
-              >
-                {checkingNames ? "Checking names…" : "Send"}
-              </button>
-              <button type="button" className={cstyles.primarybutton} onClick={requestClear}>
-                Clear
-              </button>
-            </div>
-
-            {/* Always shown, and never in red — only two of the four states are
-                a problem, and the other two are just the route the send will
-                take. */}
-            <div
-              className={`${mixnetView.sendBlocked ? cstyles.yellow : cstyles.sublight} ${cstyles.small} ${styles.sendfooterroute}`}
-            >
-              {describeSendRoute(mixnetView)}
+            <div className={styles.fromSub}>
+              {fromFiat ? `${fromFiat} · ${t("sendscreen.spendable-shielded")}` : t("sendscreen.spendable-shielded")}
             </div>
           </div>
-        </div>
+
+          {/* Transparent funds cannot be paid out from here: they are shielded
+              into this same wallet first. */}
+          {shield.worthQuoting && (
+            <div className={styles.noteWarn}>
+              {t("sendscreen.transparent-note", { amount: zec(shield.confirmedTransparent) })}{" "}
+              <button
+                type="button"
+                className={styles.noteAction}
+                disabled={!shield.canShield}
+                title={shield.priced ? t("dashboard.shield-fee", { fee: zec(shield.shieldFee) }) : undefined}
+                onClick={shield.handleShieldButton}
+              >
+                {t("sendscreen.shield-it")}
+              </button>
+              {!shield.canShield && <div>{shield.heldBack}</div>}
+            </div>
+          )}
+
+          <div className={styles.rows}>
+            <div className={styles.row}>
+              <span className={styles.rowKey}>
+                {rows.length === 1
+                  ? t("sendscreen.recipients-one")
+                  : t("sendscreen.recipients-many", { n: rows.length })}
+              </span>
+              <span className={styles.rowValue}>
+                {zec(totalAmount)}
+                {!!fiatOf(totalAmount) && <span className={styles.rowSub}>{fiatOf(totalAmount)}</span>}
+              </span>
+            </div>
+            <div className={styles.row}>
+              <span className={styles.rowKey}>{t("send.network-fee")}</span>
+              <span className={styles.rowValue} data-testid="send-fee">
+                {priced ? (
+                  zec(sendFee)
+                ) : pricing ? (
+                  <span className={styles.feeSkeleton} aria-label={t("sendscreen.calculating-fee")} />
+                ) : (
+                  "—"
+                )}
+              </span>
+            </div>
+            {anyKnownAddress && (
+              <div className={styles.row}>
+                <span className={styles.rowKey}>{t("sendscreen.privacy")}</span>
+                <span className={styles.rowValue}>
+                  {transparentRecipients > 0 ? (
+                    <Badge tone="transparent">{t("sendscreen.public-recipient")}</Badge>
+                  ) : (
+                    <Badge tone="accent">{t("sendscreen.fully-shielded")}</Badge>
+                  )}
+                </span>
+              </div>
+            )}
+            <div className={`${styles.row} ${styles.rowTotal}`}>
+              <span className={styles.rowKey}>{t("send.total")}</span>
+              <span className={styles.rowValue}>
+                {priced ? zec(totalWithFee) : `— ${info.currencyName}`}
+                {priced && !!fiatOf(totalWithFee) && <span className={styles.rowSub}>{fiatOf(totalWithFee)}</span>}
+              </span>
+            </div>
+          </div>
+
+          {/* Always shown: only two of its four states are a problem, and the
+              other two are just the route the send will take. */}
+          <div className={`${styles.route} ${routeClass}`}>
+            <Icon icon={RouteIcon} size="sm" />
+            <span>{describeSendRoute(mixnetView)}</span>
+          </div>
+
+          <Button
+            variant={nymOn ? "nym" : "primary"}
+            className={styles.reviewButton}
+            disabled={!canSend || mixnetView.sendBlocked}
+            busy={checkingNames}
+            onClick={openModal}
+          >
+            {checkingNames ? t("sendscreen.checking-names") : t("sendscreen.review-send")}
+            {!checkingNames && <Icon icon={ArrowRightIcon} size="md" />}
+          </Button>
+
+          {/* What stops the batch as a whole, and what the batch says about
+              itself. A row's own problem stays on the row. */}
+          {(!!batchError || !!emptyRecipientsHint || transparentRecipients >= 2 || pricing || shield.anyPending) && (
+            <div className={styles.reasons}>
+              {!!batchError && <div className={styles.reasonErr}>{batchError}</div>}
+              {!!emptyRecipientsHint && <div className={styles.reasonWarn}>{emptyRecipientsHint}</div>}
+              {transparentRecipients >= 2 && (
+                <div className={styles.reasonWarn}>{t("sendscreen.linked", { n: transparentRecipients })}</div>
+              )}
+              {pricing && !batchError && <div>{t("sendscreen.calculating-fee")}</div>}
+              {shield.anyPending && <div>{t("dashboard.pending-warning")}</div>}
+            </div>
+          )}
+        </Card>
       </div>
-    </div>
+    </Screen>
   );
 };
 

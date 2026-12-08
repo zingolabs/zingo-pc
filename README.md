@@ -176,7 +176,9 @@ focus shows a ring on every control, and the app follows the system's
 - Shielded transactions by default (Ironwood / Sapling)
 - Encrypted memos
 - One-click shielding of the transparent balance
-- Multi-send — several recipients in one transaction
+- Multi-send — up to 10 recipients in one transaction. The one being edited stays open and the others fold to
+  a line. Beside them, a summary shows the spendable shielded balance, each figure of the send (recipients,
+  network fee, privacy, total) and the route it will take
 - Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen under Settings →
   Select Currency or from the fiat value on the Dashboard, with the currencies of the system's regions
   first. A first install starts in the currency of the system's region. Past transactions keep their USD
