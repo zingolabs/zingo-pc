@@ -143,6 +143,7 @@
 
   /* Desktop sizes */
   --control-height: 38px;
+  --control-height-sm: 32px;
   --content-max: 1120px;
   --canvas-pad-y: 20px;
   --canvas-pad-x: 24px;

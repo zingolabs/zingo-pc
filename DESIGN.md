@@ -122,6 +122,7 @@ rounded:
   pill: "999px"
 sizes:
   controlHeight: "38px"
+  controlHeightSm: "32px"
   contentMax: "1120px"
   canvasPadY: "20px"
   canvasPadX: "24px"
@@ -225,7 +226,8 @@ Weights are 400, 600 and 700 only.
   nearest one.
 - The canvas has `--canvas-pad-y` × `--canvas-pad-x` around its content,
   and content stops at `--content-max`.
-- Controls (buttons, fields, selects) are `--control-height` tall.
+- Controls (buttons, fields, selects) are `--control-height` tall; small
+  buttons and icon buttons are `--control-height-sm`.
 - Buttons and fields take their natural width; they never stretch to fill
   a row.
 
@@ -254,12 +256,18 @@ decorative.
 - `secondary`: a real alternative, one per group, never stacked.
 - `quiet`: Back, Cancel, Close, Not now, Skip.
 - `text`: an inline link that moves forward. Never Back or Cancel.
-- `danger` / `danger-text`: destructive actions only.
+- `danger` / `dangerText`: destructive actions only.
 - `nym`: only on an action that travels over Nym, and only while Nym is on
   for the session: Send, Shield, the Orchard migration and the swap deposit
   when selling ZEC. With Nym off the same action is `primary`. While Nym
   connects or retries it stays `nym`, disabled, with the route under it.
   Turning Nym on, swap quotes and buying ZEC are never `nym`.
+
+`src/components/ui/Button.tsx` draws them all, at `regular` or `small`
+(banners, rows, toolbars), with an optional leading icon and a `busy`
+state that shows a spinner and waits. A filled button that is disabled
+turns `bg-accent-disabled`. `IconButton` is the round, borderless button
+with one icon; its `label` is required and shows as its tooltip.
 
 ### Inventory
 
