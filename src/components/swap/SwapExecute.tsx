@@ -5,7 +5,6 @@ import cstyles from "../common/Common.module.css";
 import styles from "../history/History.module.css";
 import swapStyles from "./Swap.module.css";
 import DepositSlip from "./DepositSlip";
-import { ServerChainNameEnum } from "../appstate";
 import { useShieldedRoutes } from "./useShieldedRoutes";
 import { Field, FieldRow } from "../common/DetailField";
 import { native } from "../../electronBridge";
@@ -97,8 +96,8 @@ type SwapExecuteProps = {
   /** The address book's name for the address the user gave: the destination
    *  of a sale, the refund address of a purchase. */
   contactLabel?: string;
-  /** Tags the new shielded address a swap makes, as any tag. */
-  addAddressBookEntry?: (label: string, address: string, chain: ServerChainNameEnum, swapChain?: string) => void;
+  /** Tags the new shielded address a swap makes in the open wallet. */
+  tagSwapAddress?: (label: string, address: string) => void;
 };
 
 type PostCommit = {
@@ -129,7 +128,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   onCancel,
   onRouteRefused,
   contactLabel,
-  addAddressBookEntry,
+  tagSwapAddress,
 }) => {
   const shieldedRoute = useShieldedRoutes({
     direction,
@@ -321,8 +320,8 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     }
 
     const madeAddress = swapAddressOf(committed.record);
-    if (madeAddress && addAddressBookEntry) {
-      addAddressBookEntry(swapAddressTag(committed.record), madeAddress, ServerChainNameEnum.mainChainName, "ZEC");
+    if (madeAddress && tagSwapAddress) {
+      tagSwapAddress(swapAddressTag(committed.record), madeAddress);
     }
 
     if (!isOutbound) {
@@ -342,7 +341,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     isOutbound,
     broadcast,
     onRouteRefused,
-    addAddressBookEntry,
+    tagSwapAddress,
   ]);
 
   if (postCommit) {

@@ -576,9 +576,20 @@ async function addWallet(wallet) {
 
 async function updateWallet(wallet) {
   const wallets = await getWallets();
+  const stored = wallets.find((w) => w.id === wallet.id);
   const temp = wallets.filter((w) => w.id !== wallet.id);
-  temp.push(wallet);
+  temp.push({ ...wallet, addressTags: stored?.addressTags });
   await saveWallets(temp);
+}
+
+// The tags of a wallet, written apart from the rest of its record: the screens
+// update a wallet from the copy they hold, which may predate its tags.
+async function setAddressTags(id, tags) {
+  const wallets = await getWallets();
+  const stored = wallets.find((w) => w.id === id);
+  if (!stored) throw new Error(`no wallet ${id}`);
+  await saveWallets(wallets.map((w) => (w.id === id ? { ...w, addressTags: tags } : w)));
+  return tags;
 }
 
 async function removeWallet(id) {
@@ -1124,6 +1135,7 @@ ipcMain.handle("wallets:all", async () => getWallets());
 ipcMain.handle("wallets:get", async (_e, id) => getWallet(id));
 ipcMain.handle("wallets:add", async (_e, wallet) => addWallet(wallet));
 ipcMain.handle("wallets:update", async (_e, wallet) => updateWallet(wallet));
+ipcMain.handle("wallets:setAddressTags", async (_e, id, tags) => setAddressTags(id, tags));
 ipcMain.handle("wallets:remove", async (_e, id) => removeWallet(id));
 ipcMain.handle("wallets:clear", async () => clearWallets());
 ipcMain.handle("get-app-data-path", () => app.getPath("appData"));

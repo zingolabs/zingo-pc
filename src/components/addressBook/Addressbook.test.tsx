@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { render } from "../../test-utils";
 import AddressBook from "./Addressbook";
 import { AddressBookEntryClass, ServerChainNameEnum } from "../appstate";
+import UnifiedAddressClass from "../appstate/classes/UnifiedAddressClass";
 
 import { SwapDirectionEnum } from "../../swap/enums/SwapDirectionEnum";
 
@@ -112,6 +113,37 @@ describe("AddressBook", () => {
     expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(screen.queryByText("ETH → ZEC · Nov 7, 9:05 AM")).not.toBeInTheDocument();
     mockSwapRecords = [];
+  });
+
+  it("Tests that a tag of the open wallet is not listed as a contact", () => {
+    render(<AddressBook {...baseProps} />, {
+      contextOverrides: {
+        addressBook: [
+          new AddressBookEntryClass("Alice", "u1fakeaddr000000000000000000000", ServerChainNameEnum.mainChainName),
+          Object.assign(
+            new AddressBookEntryClass(
+              "USDT → ZEC · Nov 27",
+              "u1tagged0000000000000000000000",
+              ServerChainNameEnum.mainChainName,
+            ),
+            { own: true },
+          ),
+        ],
+      },
+    });
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.queryByText("USDT → ZEC · Nov 27")).not.toBeInTheDocument();
+  });
+
+  it("Tests that a contact is marked This wallet when its address belongs to the open wallet", () => {
+    const address = "u1mine000000000000000000000000000";
+    render(<AddressBook {...baseProps} />, {
+      contextOverrides: {
+        addressBook: [new AddressBookEntryClass("Savings", address, ServerChainNameEnum.mainChainName)],
+        addressesUnified: [new UnifiedAddressClass(0, 0, address, true, true, false)],
+      },
+    });
+    expect(screen.getByText("This wallet")).toBeInTheDocument();
   });
 
   it("shows a duplicate label error when label already exists", async () => {
