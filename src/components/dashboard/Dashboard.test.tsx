@@ -11,7 +11,7 @@ import {
   SyncStatusScanRangePriorityEnum,
 } from "../appstate";
 import routes from "../../constants/routes.json";
-import { deriveMixnetView, MixnetView, UNKNOWN_MIXNET_VIEW } from "../../rpc/components/mixnetPresenter";
+import { deriveMixnetView, UNKNOWN_MIXNET_VIEW } from "../../rpc/components/mixnetPresenter";
 
 jest.mock("../../electronBridge");
 
@@ -72,342 +72,332 @@ beforeEach(() => {
 // context is the fail-closed view.
 const READY_MIXNET = deriveMixnetView({ mode: "ready", socks5_addr: "127.0.0.1:1080" });
 
-describe("Dashboard", () => {
-  it("renders the 'no wallet' state when currentWallet is null", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: { currentWallet: null },
-    });
-    expect(screen.getByText("There is no wallets added.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Add New Wallet/i })).toBeInTheDocument();
+const renderDash = (overrides: Record<string, unknown> = {}, props: Record<string, unknown> = {}) =>
+  render(<Dashboard navigateToHistory={jest.fn()} doRescan={jest.fn()} {...props} />, {
+    contextOverrides: { currentWallet: makeWallet(), info: makeInfo(), ...overrides },
   });
 
-  it("navigates to AddNewWallet when 'Add New Wallet' is clicked", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: { currentWallet: null },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Add New Wallet/i }));
+const openPools = () => fireEvent.click(screen.getByRole("button", { name: /^Pools/ }));
+const openMap = () => fireEvent.click(screen.getByRole("button", { name: /^Details/ }));
+
+const mapRanges = [{ start_block: 100, end_block: 110, priority: SyncStatusScanRangePriorityEnum.Scanning }] as any;
+
+describe("Dashboard", () => {
+  it("offers to add a wallet when there is none", () => {
+    renderDash({ currentWallet: null });
+    expect(screen.getByText("There are no wallets yet.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Add wallet/i }));
     expect(mockNavigate).toHaveBeenCalledWith(routes.ADDNEWWALLET, { state: { mode: "addnew" } });
   });
 
   it("retries opening the active wallet from the error state", () => {
     const reopenWallet = jest.fn();
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: { currentWalletOpenError: "Bad password", currentWallet: makeWallet(), reopenWallet },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Try Again/i }));
+    renderDash({ currentWalletOpenError: "Bad password", reopenWallet });
+    fireEvent.click(screen.getByRole("button", { name: /Try again/i }));
     expect(reopenWallet).toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("shows wallet open error state with Settings and Delete buttons", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: { currentWalletOpenError: "Bad password", currentWallet: makeWallet() },
-    });
-    expect(screen.getByText(/Error Opening the current Wallet: Bad password/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Wallet Settings/i }));
+  it("shows why the wallet will not open, with its settings and delete", () => {
+    renderDash({ currentWalletOpenError: "Bad password" });
+    expect(screen.getByText("This wallet could not be opened")).toBeInTheDocument();
+    expect(screen.getByText("Bad password")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Wallet settings/i }));
     expect(mockNavigate).toHaveBeenCalledWith(routes.ADDNEWWALLET, { state: { mode: "settings" } });
-    fireEvent.click(screen.getByRole("button", { name: /Delete Wallet/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Delete wallet/i }));
     expect(mockNavigate).toHaveBeenCalledWith(routes.ADDNEWWALLET, { state: { mode: "delete" } });
   });
 
-  it("renders the 'no transactions' placeholder", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: { currentWallet: makeWallet(), valueTransfers: [], info: makeInfo() },
-    });
-    expect(screen.getByText("No Transactions Yet")).toBeInTheDocument();
+  it("shows the total balance and opens the fiat currency picker from it", () => {
+    renderDash({ totalBalance: makeBalance({ totalIronwoodBalance: 2, totalSaplingBalance: 0.5 }) });
+    expect(screen.getByTestId("total-balance")).toHaveTextContent("2.5ZEC");
+    expect(screen.getByTitle("Change fiat currency")).toBeInTheDocument();
   });
 
-  it("renders up to 5 detail lines and a 'See more' button when there are value transfers", () => {
-    const navigateToHistory = jest.fn();
-    const vts = [makeVT(5, 1), makeVT(5, 2), makeVT(5, 3), makeVT(5, 4), makeVT(5, 5), makeVT(5, 6)];
-    render(<Dashboard navigateToHistory={navigateToHistory} />, {
-      contextOverrides: { currentWallet: makeWallet(), valueTransfers: vts, info: makeInfo() },
+  describe("last transactions", () => {
+    it("says when there are none", () => {
+      renderDash({ valueTransfers: [] });
+      expect(screen.getByText("No transactions yet")).toBeInTheDocument();
     });
-    expect(screen.getByText("Last transactions")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /See more.../ }));
-    expect(navigateToHistory).toHaveBeenCalled();
+
+    it("lists five and leads to History for the rest", () => {
+      const navigateToHistory = jest.fn();
+      const vts = [1, 2, 3, 4, 5, 6].map((n) => makeVT(5, n));
+      renderDash({ valueTransfers: vts }, { navigateToHistory });
+      expect(screen.getByText("Last Transactions")).toBeInTheDocument();
+      expect(screen.getAllByRole("row")).toHaveLength(1 + 5);
+      fireEvent.click(screen.getByRole("button", { name: /See more/ }));
+      expect(navigateToHistory).toHaveBeenCalled();
+    });
+
+    it("filters by kind and says when nothing matches", () => {
+      const received = Object.assign(makeVT(5, 9), { type: ValueTransferKindEnum.received });
+      renderDash({ valueTransfers: [makeVT(5, 1), received] });
+      fireEvent.click(screen.getByRole("button", { name: "Received" }));
+      expect(screen.getAllByRole("row")).toHaveLength(1 + 1);
+      expect(screen.getByText(/^9 ZEC/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Memos" }));
+      expect(screen.getByText("No transactions match this filter.")).toBeInTheDocument();
+    });
+
+    // The pill says it failed; the figure is struck, never red.
+    it("never shows a transfer amount in red, not even a failed one", () => {
+      const failed = Object.assign(makeVT(0, 7), { status: ValueTransferStatusEnum.failed });
+      renderDash({ valueTransfers: [failed] });
+      expect(screen.getByText("● Failed")).toBeInTheDocument();
+      const figure = screen.getByText(/^7 ZEC/);
+      expect(figure).toHaveClass("txStruck");
+      expect(figure).not.toHaveClass("txIn");
+    });
+
+    it("marks a transfer still under its confirmations as pending", () => {
+      const pending = Object.assign(makeVT(1, 3), { status: ValueTransferStatusEnum.mempool });
+      renderDash({ valueTransfers: [pending] });
+      expect(screen.getByText("● Pending")).toBeInTheDocument();
+    });
   });
 
-  // The dashboard is a glance: a red figure there alarms more than it informs.
-  // A failed transfer stays red in History, where it can be opened and read.
-  it("never shows a transfer amount in red, not even a failed one", () => {
-    const failed = Object.assign(makeVT(0, 7), { status: ValueTransferStatusEnum.failed });
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: { currentWallet: makeWallet(), valueTransfers: [failed], info: makeInfo() },
-    });
-
-    for (const figure of [screen.getByText(/^ZEC 7/), ...screen.getAllByText(/^USD /)]) {
-      expect(figure).not.toHaveAttribute("style", expect.stringContaining("color-error"));
-    }
-  });
-
-  // The line renders off currentWallet.uri, so a wallet without one hides it —
-  // which is why the rest of these fixtures never noticed it.
-
-  it("shows the server info block", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        info: makeInfo({ serverUri: "https://lightd.example", chainName: ServerChainNameEnum.mainChainName }),
-      },
-    });
-    expect(screen.getByText("Server info")).toBeInTheDocument();
-    // Twice now: the health line above the balances shows it too.
-    expect(screen.getAllByText("https://lightd.example").length).toBeGreaterThan(0);
+  it("shows the server info card", () => {
+    renderDash();
+    expect(screen.getByText("Server Info")).toBeInTheDocument();
+    expect(screen.getByText("https://lightd.example")).toBeInTheDocument();
     expect(screen.getByText("Mainnet")).toBeInTheDocument();
+    expect(screen.getByText("ZEC Price")).toBeInTheDocument();
   });
 
   it("hides ZEC Price when currency is not ZEC", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        info: makeInfo({ currencyName: "" }),
-      },
-    });
-    expect(screen.queryByText(/ZEC Price/)).not.toBeInTheDocument();
+    renderDash({ info: makeInfo({ currencyName: "" }) });
+    expect(screen.queryByText("ZEC Price")).not.toBeInTheDocument();
   });
 
-  it("shows the Shield Transparent button when conditions are met", async () => {
+  it("shields the transparent balance from the balance card", async () => {
     const calculateShieldFee = jest.fn().mockResolvedValue(0.0001);
     const handleShieldButton = jest.fn();
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        info: makeInfo(),
-        totalBalance: makeBalance({ confirmedTransparentBalance: 1, totalTransparentBalance: 1 }),
-        calculateShieldFee,
-        handleShieldButton,
-        mixnetView: READY_MIXNET,
-      },
+    renderDash({
+      totalBalance: makeBalance({ confirmedTransparentBalance: 1, totalTransparentBalance: 1 }),
+      calculateShieldFee,
+      handleShieldButton,
+      mixnetView: READY_MIXNET,
     });
     await waitFor(() => expect(calculateShieldFee).toHaveBeenCalled());
-    const btn = await screen.findByRole("button", { name: /Shield Transparent Balance/ });
+    const btn = await screen.findByRole("button", { name: "Shield 1 ZEC" });
+    await waitFor(() => expect(btn).toBeEnabled());
     fireEvent.click(btn);
     expect(handleShieldButton).toHaveBeenCalled();
   });
 
   it("does NOT compute shield fee when readOnly is true", () => {
     const calculateShieldFee = jest.fn().mockResolvedValue(0.0001);
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        info: makeInfo(),
-        totalBalance: makeBalance({ confirmedTransparentBalance: 1 }),
-        calculateShieldFee,
-        readOnly: true,
-      },
-    });
+    renderDash({ totalBalance: makeBalance({ confirmedTransparentBalance: 1 }), calculateShieldFee, readOnly: true });
     expect(calculateShieldFee).not.toHaveBeenCalled();
+    expect(screen.getByText("View-Only · spending disabled")).toBeInTheDocument();
   });
 
   it("shows pending warning when any value transfer has 0..3 confirmations", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        valueTransfers: [makeVT(1, 1)],
-        info: makeInfo(),
-      },
-    });
-    expect(screen.getByText(/Some transactions are pending/)).toBeInTheDocument();
+    renderDash({ valueTransfers: [makeVT(1, 1)] });
+    expect(screen.getByText(/Some transactions are waiting/)).toBeInTheDocument();
   });
 
   it("shows fetch error banner", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        info: makeInfo(),
-        fetchError: { command: "info", error: "down" } as any,
-      },
-    });
+    renderDash({ fetchError: { command: "info", error: "down" } as any });
     expect(screen.getByText("info: down")).toBeInTheDocument();
   });
 
-  it("hides Orchard/Sapling/Transparent blocks when the corresponding pool flag is false", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        info: makeInfo(),
-        orchardPool: false,
-        saplingPool: false,
-        transparentPool: false,
-      },
+  describe("pools drawer", () => {
+    it("is closed until asked for", () => {
+      renderDash({ totalBalance: makeBalance({ totalIronwoodBalance: 1 }) });
+      expect(screen.queryByText("Spendable")).not.toBeInTheDocument();
+      openPools();
+      expect(screen.getByText("Spendable")).toBeInTheDocument();
     });
-    expect(screen.queryByText("Orchard")).not.toBeInTheDocument();
-    expect(screen.queryByText("Sapling")).not.toBeInTheDocument();
-    expect(screen.queryByText("Transparent")).not.toBeInTheDocument();
+
+    it("gives the four balance figures", () => {
+      renderDash({
+        totalBalance: makeBalance({
+          totalIronwoodBalance: 3,
+          confirmedIronwoodBalance: 2,
+          totalSpendableBalance: 1.5,
+        }),
+      });
+      openPools();
+      expect(screen.getByText("Total")).toBeInTheDocument();
+      expect(screen.getByText("Confirmed")).toBeInTheDocument();
+      expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
+      expect(screen.getByText("1.5 ZEC")).toBeInTheDocument();
+      expect(screen.getByText("Pending: 1 ZEC")).toBeInTheDocument();
+    });
+
+    it("leaves out pools whose flag is off", () => {
+      renderDash({ orchardPool: false, saplingPool: false, transparentPool: false });
+      openPools();
+      expect(screen.queryByText("Ironwood")).not.toBeInTheDocument();
+      expect(screen.queryByText("Sapling")).not.toBeInTheDocument();
+      expect(screen.queryByText("Transparent")).not.toBeInTheDocument();
+    });
+
+    it("flags legacy Orchard on the Pools button and offers the migration inside", () => {
+      renderDash({
+        totalBalance: makeBalance({ totalOrchardBalance: 2 }),
+        info: makeInfo({ nu63ActivationHeight: 100, walletHeight: 200, orchardMigratable: 2 }),
+      });
+      expect(screen.getByTestId("pools-attention")).toBeInTheDocument();
+      openPools();
+      expect(screen.getByText("Orchard (legacy)")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Migrate" }));
+      expect(mockNavigate).toHaveBeenCalledWith(routes.MIGRATION, { replace: true, state: {} });
+    });
+
+    it("offers a simulation before Ironwood activates", () => {
+      renderDash({
+        totalBalance: makeBalance({ totalOrchardBalance: 2 }),
+        info: makeInfo({ nu63ActivationHeight: 500, walletHeight: 200, orchardMigratable: 2 }),
+      });
+      openPools();
+      expect(screen.getByText(/300 blocks to go/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Simulate" }));
+      expect(mockNavigate).toHaveBeenCalledWith(routes.MIGRATION, { replace: true, state: { simulation: true } });
+    });
   });
 
-  it("renders sync scan range bars with all priority colors", () => {
-    const ranges = [
-      SyncStatusScanRangePriorityEnum.Scanning,
-      SyncStatusScanRangePriorityEnum.RefetchingNullifiers,
-      SyncStatusScanRangePriorityEnum.Scanned,
-      SyncStatusScanRangePriorityEnum.ScannedWithoutMapping,
-      SyncStatusScanRangePriorityEnum.Historic,
-      SyncStatusScanRangePriorityEnum.OpenAdjacent,
-      SyncStatusScanRangePriorityEnum.FoundNote,
-      SyncStatusScanRangePriorityEnum.ChainTip,
-      SyncStatusScanRangePriorityEnum.Verify,
-    ].map((priority, idx) => ({
-      start_block: 100 + idx * 10,
-      end_block: 110 + idx * 10,
-      priority,
-    }));
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        info: makeInfo(),
+  describe("sync card", () => {
+    const showSync = (verificationProgress: number | null, stopped = false, ranges = mapRanges) =>
+      renderDash({
         birthday: 100,
-        syncingStatus: { scan_ranges: ranges } as any,
-      },
-    });
-    expect(screen.getByText("Nonlinear Scanning Map")).toBeInTheDocument();
-    expect(screen.getByText("Scanned")).toBeInTheDocument();
-    expect(screen.getByText("Scanned (spends pending)")).toBeInTheDocument();
-    expect(screen.getByText("Scanning")).toBeInTheDocument();
-    expect(screen.getByText("Refetching spends")).toBeInTheDocument();
-    expect(screen.getByText("Low priority")).toBeInTheDocument();
-    expect(screen.getByText("High priority")).toBeInTheDocument();
-  });
-
-  it("renders sync scan range bar with unknown priority (falls into red branch)", () => {
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        info: makeInfo(),
-        birthday: 100,
-        syncingStatus: {
-          scan_ranges: [{ start_block: 100, end_block: 110, priority: "bogus-priority" as any }] as any,
-        } as any,
-      },
-    });
-    expect(screen.getByText("Nonlinear Scanning Map")).toBeInTheDocument();
-  });
-
-  // The figure sits at the end of the map's legend and carries the same signal
-  // the map does: still working, or done.
-  describe("scan percentage beside the map", () => {
-    const showMap = (verificationProgress: number | null, stopped = false) =>
-      render(<Dashboard navigateToHistory={jest.fn()} />, {
-        contextOverrides: {
-          currentWallet: makeWallet(),
-          info: makeInfo(),
-          birthday: 100,
-          syncingStatus: {
-            scan_ranges: [
-              { start_block: 100, end_block: 110, priority: SyncStatusScanRangePriorityEnum.Scanning },
-            ] as any,
-            stopped,
-          } as any,
-          verificationProgress,
-        },
+        syncingStatus: { scan_ranges: ranges, stopped } as any,
+        verificationProgress,
       });
 
-    it("is yellow while the scan is unfinished", () => {
-      showMap(42.7);
-      expect(screen.getByText("42.70% synced")).toHaveClass("yellow");
+    it("draws every priority on the map, with its legend", () => {
+      const ranges = [
+        SyncStatusScanRangePriorityEnum.Scanning,
+        SyncStatusScanRangePriorityEnum.RefetchingNullifiers,
+        SyncStatusScanRangePriorityEnum.Scanned,
+        SyncStatusScanRangePriorityEnum.ScannedWithoutMapping,
+        SyncStatusScanRangePriorityEnum.Historic,
+        SyncStatusScanRangePriorityEnum.ChainTip,
+      ].map((priority, idx) => ({ start_block: 100 + idx * 10, end_block: 110 + idx * 10, priority }));
+      showSync(50, false, ranges as any);
+      openMap();
+      const states = new Set(Array.from(screen.getAllByTitle(/^#/)).map((c) => c.getAttribute("data-state")));
+      expect(states).toEqual(new Set(["scanning", "refetching", "scanned", "pending", "low", "high"]));
+      for (const label of [
+        "Scanned",
+        "Scanned (spends pending)",
+        "Scanning",
+        "Refetching spends",
+        "High priority",
+        "Low priority",
+      ]) {
+        expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+      }
     });
 
-    // A bare 100 rather than "100.00", which is what the sidebar shows for the
-    // same figure a few pixels away.
-    it("is green once the scan is complete", () => {
-      showMap(100);
-      expect(screen.getByText("100% synced")).toHaveClass("green");
+    it("draws a priority it does not know as still to scan", () => {
+      showSync(50, false, [{ start_block: 100, end_block: 110, priority: "bogus" }] as any);
+      openMap();
+      expect(screen.getAllByTitle(/^#/)[0]).toHaveAttribute("data-state", "low");
     });
 
-    // The trap this guards: rounding would show a finished figure in the
-    // finished colour on a wallet that is still scanning.
+    it("rescans from the card", () => {
+      const doRescan = jest.fn();
+      renderDash({}, { doRescan });
+      fireEvent.click(screen.getByRole("button", { name: "Rescan" }));
+      expect(doRescan).toHaveBeenCalled();
+    });
+
+    it("opens the map from the sync pill too", () => {
+      showSync(42.7);
+      fireEvent.click(screen.getByRole("button", { name: /View sync details/ }));
+      expect(screen.getByTestId("scan-map")).toBeInTheDocument();
+    });
+
+    it("reads as scanning while unfinished", () => {
+      showSync(42.7);
+      expect(screen.getByTestId("sync-headline")).toHaveTextContent("Scanning · 42.70%");
+      expect(screen.getByTestId("sync-headline")).toHaveClass("headlineSyncing");
+    });
+
+    // A bare 100, as the sidebar shows the same figure.
+    it("reads as synced once complete", () => {
+      showSync(100);
+      expect(screen.getByTestId("sync-headline")).toHaveTextContent("Synced · 100%");
+      expect(screen.getByTestId("sync-headline")).not.toHaveClass("headlineSyncing");
+    });
+
+    // Rounding would show a finished figure on a wallet still scanning.
     it("never reports a hundred the wallet has not reached", () => {
-      showMap(99.996);
-      expect(screen.getByText("99.99% synced")).toHaveClass("yellow");
-      expect(screen.queryByText(/100/)).not.toBeInTheDocument();
+      showSync(99.996);
+      expect(screen.getByTestId("sync-headline")).toHaveTextContent("Scanning · 99.99%");
     });
 
-    // The figures a stopped session left behind do not get older, and the
-    // chain does. A wallet that has stopped following it read "100% synced" in
-    // green while it fell a block further behind every seventy-five seconds.
+    // The figures a stopped session left behind do not get older, and the chain does.
     it("does not call a stopped wallet synced", () => {
-      showMap(100, true);
-
-      expect(screen.getByText("not syncing — last at 100%")).toHaveClass("yellow");
-      expect(screen.queryByText("100% synced")).not.toBeInTheDocument();
+      showSync(100, true);
+      expect(screen.getByTestId("sync-headline")).toHaveTextContent("Not syncing · last at 100%");
+      expect(screen.getByText("● Not syncing")).toBeInTheDocument();
     });
 
-    it("keeps the two decimals the sidebar shows", () => {
-      showMap(63.05);
-      expect(screen.getByText("63.05% synced")).toBeInTheDocument();
+    it("says only that it is syncing before the figure has been fetched", () => {
+      showSync(null);
+      expect(screen.getByTestId("sync-headline")).toHaveTextContent("Syncing");
+      expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     });
 
-    it("says nothing before the figure has been fetched", () => {
-      showMap(null);
-      expect(screen.getByText("Nonlinear Scanning Map")).toBeInTheDocument();
-      expect(screen.queryByText(/% synced/)).not.toBeInTheDocument();
+    it("counts the blocks the wallet is behind", () => {
+      renderDash({ info: makeInfo({ latestBlock: 1_000, walletHeight: 990 }) });
+      expect(screen.getByText("10")).toHaveClass("behindSome");
     });
   });
 
   // The ZEC price is a mixnet-only fetch: with Mixnet Mode off there is no
-  // price and never will be, so the blank USD column gets a reason. The states
-  // on the way to an answer get nothing — the answer may be seconds away, and
-  // a warning that retracts itself reads worse than a pause.
+  // price and never will be, so the blank fiat gets a reason. The states on
+  // the way to an answer get nothing.
   describe("the mixnet-only price notice", () => {
     const NOTICE = /ZEC price travels over the Nym mixnet only/;
-
-    const showWith = (view: MixnetView) =>
-      render(<Dashboard navigateToHistory={jest.fn()} />, {
-        contextOverrides: { currentWallet: makeWallet(), info: makeInfo(), mixnetView: view },
-      });
 
     it.each(["switched_off", "unattached", "died"] as const)(
       "explains the blank price once the mixnet has settled on %s",
       (mode) => {
-        showWith(deriveMixnetView({ mode }));
+        renderDash({ mixnetView: deriveMixnetView({ mode }) });
         expect(screen.getByText(NOTICE)).toBeInTheDocument();
       },
     );
 
     it("says nothing while the tunnel is still coming up", () => {
-      showWith(deriveMixnetView({ mode: "bootstrapping" }));
+      renderDash({ mixnetView: deriveMixnetView({ mode: "bootstrapping" }) });
       expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
     });
 
-    // Every launch passes through this before the first status read answers.
     it("says nothing before the first status read", () => {
-      showWith(UNKNOWN_MIXNET_VIEW);
+      renderDash({ mixnetView: UNKNOWN_MIXNET_VIEW });
       expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
     });
 
     it("says nothing when the mixnet is ready and a price can be fetched", () => {
-      showWith(deriveMixnetView({ mode: "ready" }));
+      renderDash({ mixnetView: deriveMixnetView({ mode: "ready" }) });
       expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
     });
   });
 });
 
-// The map was scaled by the server's tip, which is 0 with no connection: every
-// width came out negative and the map disappeared, while its legend and its
-// percentage — both read from the wallet, not the server — stayed on screen
-// describing a map that was not there.
+// The map used to scale by the server's tip, which is 0 with no connection,
+// and vanished while its legend and percentage stayed.
 describe("Dashboard scanning map without a connection", () => {
-  const ranges = [
-    { start_block: 100, end_block: 200, priority: SyncStatusScanRangePriorityEnum.Scanned },
-    { start_block: 200, end_block: 300, priority: SyncStatusScanRangePriorityEnum.Scanning },
-  ];
-
-  const renderOffline = () =>
-    render(<Dashboard navigateToHistory={jest.fn()} />, {
-      contextOverrides: {
-        currentWallet: makeWallet(),
-        info: makeInfo({ latestBlock: 0 }),
-        birthday: 100,
-        syncingStatus: { scan_ranges: ranges } as any,
-        verificationProgress: 100,
-      },
+  it("keeps the map, the legend and the percentage", () => {
+    renderDash({
+      info: makeInfo({ latestBlock: 0 }),
+      birthday: 100,
+      syncingStatus: {
+        scan_ranges: [
+          { start_block: 100, end_block: 200, priority: SyncStatusScanRangePriorityEnum.Scanned },
+          { start_block: 200, end_block: 300, priority: SyncStatusScanRangePriorityEnum.Scanning },
+        ],
+      } as any,
+      verificationProgress: 100,
     });
-
-  it("keeps the legend and the percentage it belongs to", () => {
-    renderOffline();
-
-    expect(screen.getByText("Nonlinear Scanning Map")).toBeInTheDocument();
-    expect(screen.getByText("100% synced")).toBeInTheDocument();
+    openMap();
+    expect(screen.getAllByTitle(/^#/)).toHaveLength(104);
+    expect(screen.getByRole("button", { name: "Scanned" })).toBeInTheDocument();
+    expect(screen.getByTestId("sync-headline")).toHaveTextContent("Synced · 100%");
   });
 });

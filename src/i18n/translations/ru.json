@@ -7,13 +7,26 @@
     "title": "Отправить"
   },
   "receive": {
-    "title": "Получить"
+    "title": "Получить",
+    "group-shielded": "Защищённые",
+    "public": "Публичный"
   },
   "history": {
-    "title": "Журнал"
+    "title": "Журнал",
+    "filter-all": "Все",
+    "filter-swaps": "Обмены",
+    "state-failed": "Ошибка",
+    "confirmed": "Подтверждено",
+    "transaction": "Транзакция",
+    "pool": "Пул",
+    "tx-date": "Дата",
+    "amount": "Сумма",
+    "tx-memo": "Мемо",
+    "try-again": "Попробовать снова"
   },
   "swap": {
-    "title": "Обмен"
+    "title": "Обмен",
+    "detail-status": "Статус"
   },
   "messages": {
     "title": "Сообщения",
@@ -34,14 +47,116 @@
     "title": "Кошельки",
     "view-only": "Только просмотр",
     "switch": "Сменить кошелёк",
-    "no-match": "Нет подходящих кошельков"
+    "no-match": "Нет подходящих кошельков",
+    "settings": "Настройки кошелька"
   },
   "dashboard": {
-    "title": "Панель"
+    "title": "Панель",
+    "pending": "В ожидании",
+    "all-pools": "Все пулы",
+    "three-confirmations": "3+ подтверждения",
+    "waiting-blocks": "Ожидание 3 блоков",
+    "nothing-waiting": "Ничего не ожидается",
+    "shielded-confirmed": "Защищено и подтверждено",
+    "updating-scan": "Обновляется во время сканирования",
+    "pool-pending": "В ожидании: {amount}",
+    "orchard-legacy": "Orchard (устаревший)",
+    "tag-migrate": "Перенести",
+    "tag-dust": "Пыль",
+    "dust-tip": "Пыль: этот баланс Orchard ниже порога миграции и не может перейти в Ironwood (перевод стоил бы больше, чем сама сумма).",
+    "pools-toggle": "Показать или скрыть пулы и подтверждённые балансы",
+    "change-fiat": "Сменить фиатную валюту",
+    "view-only": "Только просмотр · траты отключены",
+    "not-syncing": "Не синхронизируется",
+    "scanning": "Сканирование {n}%",
+    "headline-synced": "Синхронизировано · {n}%",
+    "headline-scanning": "Сканирование · {n}%",
+    "headline-stopped": "Не синхронизируется · последнее {n}%",
+    "sync-details": "Подробности синхронизации",
+    "map-title": "Нелинейная карта сканирования · #{from} → #{to}",
+    "map-hover": "Наведите на диапазон блоков",
+    "last-transactions": "Последние транзакции",
+    "see-more": "Ещё",
+    "filter-received": "Полученные",
+    "filter-sent": "Отправленные",
+    "filter-memos": "Мемо",
+    "filters": "Фильтр транзакций",
+    "no-transactions": "Транзакций пока нет",
+    "no-match": "Нет транзакций, подходящих под фильтр.",
+    "today": "Сегодня · {time}",
+    "yesterday": "Вчера · {time}",
+    "shield-amount": "Защитить {amount}",
+    "shield-fee": "Комиссия {fee}",
+    "shield-why": "Прозрачные средства нельзя потратить. Защита переводит их на ваш собственный защищённый баланс, а не кому-то другому.",
+    "pending-warning": "Некоторые транзакции ждут минимума подтверждений (3). Балансы могут измениться.",
+    "price-mixnet": "Цена ZEC передаётся только через миксет Nym, поэтому фиатные значения пусты, пока миксет не работает.",
+    "migration-progress": "Идёт миграция",
+    "migration-proving": "Доказательство и подпись транзакций… {done}/{total}",
+    "migration-broadcasting": "Отправка в Ironwood… {done}/{total}",
+    "migration-working": "Доказательство и отправка ваших транзакций в Ironwood.",
+    "keep-open": "Не закрывайте приложение.",
+    "migration-complete": "Миграция завершена",
+    "migration-complete-text": "Все ваши средства уже в пуле Ironwood — больше ничего делать не нужно.",
+    "dismiss": "Скрыть",
+    "batches-sent": "Отправлено партий: {done} из {total}",
+    "next-batch": "Следующая партия через ~{n} блоков",
+    "sending-auto": "Отправка идёт автоматически — не закрывайте приложение",
+    "amount-pending": "{amount} в ожидании",
+    "migrate-ready": "После NU6.3 средства внутри Orchard перемещать нельзя. {amount} можно перенести в Ironwood.",
+    "migrate-soon": "Ironwood (NU6.3) активируется на блоке {block} — осталось {left} блоков. После этого ваши {amount} в Orchard нужно будет перенести в Ironwood.",
+    "migrate": "Перенести",
+    "simulate": "Симуляция",
+    "no-wallets": "Кошельков пока нет.",
+    "open-error-title": "Не удалось открыть этот кошелёк",
+    "delete-wallet": "Удалить кошелёк",
+    "shield-info": "Что делает защита?"
   },
   "sidebar": {
     "collapse": "Свернуть боковую панель",
     "expand": "Развернуть боковую панель",
     "main": "Главное меню"
-  }
+  },
+  "header": {
+    "total-balance": "Общий баланс",
+    "sync-synced": "Синхронизировано"
+  },
+  "pools": {
+    "title": "Пулы",
+    "ironwood-title": "Ironwood",
+    "orchard-title": "Orchard",
+    "sapling-title": "Sapling",
+    "transparent-title": "Прозрачный",
+    "total": "Всего",
+    "spendable": "Доступно",
+    "confirmed": "Подтверждено"
+  },
+  "sync": {
+    "legend-scanned": "Просканировано",
+    "legend-scanned-pending": "Просканировано (траты в ожидании)",
+    "legend-scanning": "Сканируется",
+    "legend-refetching": "Повторная загрузка трат",
+    "legend-high": "Высокий приоритет",
+    "legend-low": "Низкий приоритет",
+    "rescan": "Пересканировать",
+    "info-acc": "Что такое повторное сканирование?",
+    "tip-text": "Zingo заново проходит блокчейн с даты рождения кошелька. Используйте, если что-то выглядит неверно или пропало.",
+    "wallet": "Кошелёк",
+    "behind": "Отставание"
+  },
+  "server": {
+    "details": "Подробности"
+  },
+  "ironwoodbanner": {
+    "hide": "Скрыть"
+  },
+  "info": {
+    "title": "Данные сервера",
+    "zainod": "URL-адрес сервера",
+    "network": "Сеть",
+    "serverversion": "Версия сервера",
+    "zingolib": "Версия Zingolib",
+    "zecprice": "Цена ZEC",
+    "serverblock": "Высота блока сервера"
+  },
+  "syncing": "Синхронизация"
 }

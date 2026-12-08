@@ -31,6 +31,8 @@ export const makeI18n = (): I18n => {
   /** A key missing in a language shows the English text, never `[missing … translation]`. */
   i18n.enableFallback = true;
   i18n.defaultLocale = "en";
+  /** Mobile's strings write their values as {name}; i18n-js only reads %{name} and {{name}}. */
+  i18n.placeholder = /(?:\{\{|%\{|\{)(.*?)(?:\}\}?)/gm;
   return i18n;
 };
 

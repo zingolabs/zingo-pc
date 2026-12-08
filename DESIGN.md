@@ -349,7 +349,8 @@ session's Nym switch only.
 
 Every component lives in `src/components/ui`: Icon, Button, IconButton,
 TextField, TextArea, Select, Checkbox, Radio, Switch, Card, Inset, ListRow,
-Badge, StatusPill, AlertBanner, EmptyState, Skeleton, Avatar, Modal,
+Badge, StatusPill, AlertBanner, EmptyState, Skeleton, Avatar, Screen, Segmented,
+DetailList, DetailRow, Modal,
 Drawer, InfoTip, ProgressBar, ProgressRing and StepIndicator. A screen uses
 these; a piece the list lacks lands here first.
 
@@ -399,7 +400,9 @@ None yet.
 
 ## Known gaps
 
-The app frame is done. Every screen keeps its current styles (`Global.css`
+The app frame and the Dashboard are done. Strings shared with screens not
+yet redesigned stay in English until those land: the transfer titles
+(`Utils.VTTypeWithConfirmations`, `swapRowLabel`) and the shield reason. Every screen keeps its current styles (`Global.css`
 variables, now pointing at the tokens; English-only text; icons at relative
 sizes `base`, `lg`, `2x`, `3x`; no canvas padding) until its redesign lands. Each redesign pull request moves its screen onto the
 tokens and removes it from this list. The native menu stays in English for
