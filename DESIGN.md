@@ -1,0 +1,310 @@
+---
+version: alpha
+name: Zingo PC
+description: >-
+  The design system of Zingo PC, the Zcash desktop wallet. It shares
+  zingo-mobile's colours and roles and adds what a desktop window needs:
+  a denser type scale, wider spacing steps, keyboard focus and hover.
+# Values mirror src/theme/tokens.css; src/theme/tokens.test.ts fails when
+# the two disagree. Colours come from zingo-mobile's app/theme/tokens.ts:
+# change them there first, then here and in tokens.css in the same commit.
+colors:
+  # Surfaces
+  bgCanvas: "#060B12"
+  bgSurface: "#031124"
+  bgChrome: "#031124"
+  bottomSheetBorder: "#05234C"
+  borderFocus: "#0B3A75"
+  borderSubtle: "#FFFFFF0F"
+  bgScrim: "#02060C9E"
+  # Text and neutrals
+  fgDefault: "#D3E2F8"
+  fgMuted: "#8DA0B8"
+  fgOptionIcon: "#B1BBC5"
+  borderMuted: "#4A6487"
+  bgMuted: "#8DA0B8"
+  bgMutedSubtle: "#8DA0B81F"
+  # Accent (the one green)
+  fgAccent: "#149D05"
+  borderAccent: "#149D05"
+  bgAccent: "#149D05"
+  bgAccentSubtle: "#149D051F"
+  fgOnAccent: "#060B12"
+  fgAccentDisabled: "#16700B"
+  borderAccentDisabled: "#0D540C"
+  bgAccentDisabled: "#0D540C"
+  # Status
+  fgSyncing: "#EBFF5A"
+  borderSyncing: "#EBFF5A"
+  fgScanPending: "#5DBB4C"
+  fgWarning: "#F99D00"
+  borderWarning: "#65491C"
+  bgWarning: "#1E1A10"
+  bgWarningSubtle: "#F99D001F"
+  fgDanger: "#E5484D"
+  borderDanger: "#E5484D"
+  bgDanger: "#E5484D"
+  bgDangerSubtle: "#E5484D1F"
+  # Special roles
+  fgViewOnly: "#8FB4E6"
+  bgViewOnlySubtle: "#8FB4E61F"
+  bgNym: "#07FF94"
+  fgNym: "#07FF94"
+  bgNymSubtle: "#07FF941F"
+  bgSwitchNym: "#14E76F"
+  bgSwitchNymDeep: "#049959"
+  # Switch
+  bgSwitchOff: "#7E7E7E"
+  bgSwitchOnDeep: "#0A4004"
+  fgSwitchThumb: "#FFFFFF"
+  # Price moves
+  fgPriceUp: "#3CC52A"
+  fgPriceDown: "#F2878A"
+  # Pools
+  fgOrchard: "#4E8E96"
+  borderOrchard: "#2E5E66"
+  bgOrchard: "#0B1D26"
+  fgSapling: "#8DBF7A"
+  borderSapling: "#314533"
+  bgSapling: "#141D1C"
+  fgIronwood: "#E4C28F"
+  borderIronwood: "#5A4630"
+  bgIronwood: "#241A12"
+  fgTransparent: "#E6C46A"
+  bgTransparent: "#E6C46A1F"
+  # Brand and fixed colours
+  bgSproutPot: "#5A3A1E"
+  fgSwapKitMark: "#FFFFFF"
+  fgQrInk: "#060B12"
+  bgQrPaper: "#FFFFFF"
+  # Categories (contact avatars, chart series)
+  fgCategory1: "#149D05"
+  bgCategory1: "#149D051F"
+  fgCategory2: "#8FB4E6"
+  bgCategory2: "#8FB4E61F"
+  fgCategory3: "#E6C46A"
+  bgCategory3: "#E6C46A1F"
+  fgCategory4: "#F07A86"
+  bgCategory4: "#F07A861F"
+  fgCategory5: "#B79CF2"
+  bgCategory5: "#B79CF21F"
+fonts:
+  sans: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, system-ui, sans-serif"
+  mono: "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace"
+typography:
+  2xs: { fontSize: "11px", lineHeight: "16px" }
+  xs: { fontSize: "12px", lineHeight: "16px" }
+  sm: { fontSize: "13px", lineHeight: "18px" }
+  body: { fontSize: "14px", lineHeight: "20px" }
+  md: { fontSize: "16px", lineHeight: "22px" }
+  lg: { fontSize: "18px", lineHeight: "24px" }
+  xl: { fontSize: "22px", lineHeight: "28px" }
+  2xl: { fontSize: "28px", lineHeight: "34px" }
+  hero: { fontSize: "36px", lineHeight: "40px" }
+weights:
+  regular: "400"
+  semibold: "600"
+  bold: "700"
+spacing:
+  4: "4px"
+  8: "8px"
+  12: "12px"
+  16: "16px"
+  20: "20px"
+  24: "24px"
+  32: "32px"
+  48: "48px"
+rounded:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  pill: "999px"
+sizes:
+  controlHeight: "38px"
+  contentMax: "1120px"
+  canvasPadY: "20px"
+  canvasPadX: "24px"
+  iconSm: "14px"
+  iconMd: "16px"
+  iconLg: "20px"
+  iconStroke: "1.85"
+motion:
+  durationInstant: "120ms"
+  durationFast: "140ms"
+  durationBase: "200ms"
+  durationDrawer: "220ms"
+  durationExpand: "240ms"
+  durationMedium: "260ms"
+  easeEmphasized: "cubic-bezier(0.2, 0, 0, 1)"
+  easeStandard: "cubic-bezier(0.4, 0, 0.2, 1)"
+  easeOut: "cubic-bezier(0.22, 1, 0.36, 1)"
+  easeIn: "cubic-bezier(0.4, 0, 1, 1)"
+  easeLinear: "linear"
+focus:
+  ring: "#8FB4E6"
+  ringWidth: "2px"
+  ringOffset: "2px"
+---
+
+## Overview
+
+Zingo PC is dark and calm: deep blue surfaces, one green accent, and colour
+used for meaning, never for decoration. It is the same system as
+zingo-mobile, sized for a desktop window (default 1350 × 700, minimum
+1150 × 600) and driven by mouse and keyboard.
+
+The redesign changes how the app looks, not what it does. Every feature of
+a screen stays when the screen is redesigned.
+
+## How the system governs the UI
+
+`src/theme/tokens.css`, the shared components and this file govern every UI
+change, as zingo-adrs record 0023 sets for zingo-mobile.
+
+1. A prototype gives the layout, the content and the flow. Each of its
+   values maps to the nearest token, type size or component.
+2. A token keeps its value unless the designer changes it. Colours change
+   in zingo-mobile first, since both apps share them.
+3. A value or a variant the system lacks goes into `tokens.css`, or into the
+   shared component as a variant, before a screen uses it. This file changes
+   in the same commit.
+4. Departures from the system are listed under Exceptions, each one approved
+   by the designer.
+
+## Colors
+
+Names are mobile's roles in kebab case: `bgCanvas` is `--bg-canvas`.
+
+- **Surfaces.** `bg-canvas` is the window; `bg-surface` holds cards, panels
+  and modals; `bottom-sheet-border` is the edge of a card or field at rest;
+  `border-subtle` is the hairline between rows inside a card; `bg-scrim`
+  dims the window behind a modal.
+- **Text.** `fg-default` for text people read, `fg-muted` for labels,
+  captions and secondary text. `fg-muted` passes WCAG AA (4.5:1) on every
+  dark background.
+- **Accent.** The one green: the main action, success, selection. Text on a
+  filled accent, danger or Nym button is `fg-on-accent`.
+- **Status.** `fg-syncing` while scanning, `fg-warning` for pending and
+  attention, `fg-danger` for errors and destructive actions only.
+- **Nym.** `bg-nym` / `fg-nym` say that something travels over the Nym
+  mixnet, and nothing else. See the `nym` button below.
+- **Pools.** Orchard, Sapling, Ironwood and Transparent each keep their own
+  `fg-`, `border-` and `bg-` set wherever a pool is named.
+- **Categories.** `fg-category-1` to `5` colour contact avatars and chart
+  series. A contact keeps its category for life.
+- **Fixed colours.** A QR code is `fg-qr-ink` on `bg-qr-paper`, whatever the
+  theme.
+
+## Typography
+
+The system's own faces: `--font-sans` for text and `--font-mono` for
+addresses, transaction ids and keys. Every figure uses
+`font-variant-numeric: tabular-nums`.
+
+Nine sizes, each with its line height (`--text-*`, `--leading-*`):
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `hero` | 36 | The total balance |
+| `2xl` | 28 | The amount in a modal's hero |
+| `xl` | 22 | A view's title |
+| `lg` | 18 | A section heading, the lock screen |
+| `md` | 16 | A card's title, a progress title |
+| `body` | 14 | Body text and buttons: the default |
+| `sm` | 13 | Row titles and inputs |
+| `xs` | 12 | Captions, metadata, tables |
+| `2xs` | 11 | Tags, badges, monospace ids |
+
+Weights are 400, 600 and 700 only.
+
+## Layout
+
+- Spacing uses `--space-4` to `--space-32`, mobile's scale, plus
+  `--space-48` between desktop sections. A value between steps maps to the
+  nearest one.
+- The canvas has `--canvas-pad-y` × `--canvas-pad-x` around its content,
+  and content stops at `--content-max`.
+- Controls (buttons, fields, selects) are `--control-height` tall.
+- Buttons and fields take their natural width; they never stretch to fill
+  a row.
+
+## Shapes
+
+- `--radius-xs` (4): checkboxes.
+- `--radius-sm` (8): tags, icon tiles, small fields, menu items.
+- `--radius-md` (12): fields, rows, banners, inner cards.
+- `--radius-lg` (16): cards and modals. Desktop only; mobile's sheets use
+  their own 28.
+- `--radius-pill`: buttons, chips, avatars, toggles.
+
+## Icons
+
+Lucide, through `lucide-react`, at `--icon-sm` (14), `--icon-md` (16) and
+`--icon-lg` (20), with a stroke of `--icon-stroke` (1.85) at every size.
+
+## Components
+
+### Button hierarchy
+
+- `primary`: the main action. One per view or modal footer.
+- `secondary`: a real alternative, one per group, never stacked.
+- `quiet`: Back, Cancel, Close, Not now, Skip.
+- `text`: an inline link that moves forward. Never Back or Cancel.
+- `danger` / `danger-text`: destructive actions only.
+- `nym`: only on an action that travels over Nym, and only while Nym is on
+  for the session: Send, Shield, the Orchard migration and the swap deposit
+  when selling ZEC. With Nym off the same action is `primary`. While Nym
+  connects or retries it stays `nym`, disabled, with the route under it.
+  Turning Nym on, swap quotes and buying ZEC are never `nym`.
+
+### Inventory
+
+Button, IconButton, TextField, Select, Card, ListRow, Badge / StatusPill,
+AlertBanner, EmptyState, Skeleton, Checkbox, Radio, ProgressBar,
+ProgressRing, Tooltip, StepIndicator, Avatar, Modal and Drawer. Each one
+lands in `src/components/ui` before a screen uses it.
+
+## Motion
+
+Durations and curves are mobile's `motion.ts`, plus three desktop-only
+durations:
+
+- `--duration-instant` (120): hover, focus and icon state.
+- `--duration-fast` (140): tooltips, toasts, switches.
+- `--duration-base` (200): modals in and out.
+- `--duration-drawer` (220): side drawers.
+- `--duration-expand` (240): expanding sections.
+- `--duration-medium` (260): larger moves inside a view.
+- Curves: `--ease-emphasized` for state and layout, `--ease-out` for
+  surfaces coming in, `--ease-in` for surfaces leaving, `--ease-standard`
+  for small moves, `--ease-linear` for spinners and countdowns.
+
+Every transition uses these tokens. With `prefers-reduced-motion`, motion
+drops to a cut.
+
+## Keyboard
+
+Every control shows `--focus-ring` when it has keyboard focus
+(`:focus-visible`). Mouse clicks show no ring.
+
+## Language
+
+The UI ships in English (default), Spanish, Portuguese, Russian and
+Turkish, through i18n-js as in zingo-mobile, reusing its translations.
+
+## Exceptions
+
+None yet.
+
+## Known gaps
+
+Every screen keeps its current styles (`Global.css` variables, Roboto, Font
+Awesome) until its redesign lands. Each redesign pull request moves its
+screen onto the tokens and removes it from this list.
+
+## Changing the system
+
+Change the token in `src/theme/tokens.css` and the front matter of this
+file in the same commit; a colour changes in zingo-mobile first. The test
+`src/theme/tokens.test.ts` compares both.

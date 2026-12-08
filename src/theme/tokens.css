@@ -1,0 +1,187 @@
+/*
+ * The design tokens of Zingo PC. DESIGN.md at the repository root explains
+ * when to use each one, and its front matter mirrors this file
+ * (src/theme/tokens.test.ts fails when the two disagree).
+ *
+ * The colours mirror zingo-mobile's app/theme/tokens.ts, the shared
+ * source: change them there first. Mobile-only roles (tab bar, sheet
+ * handle, tour, release gradient) are left out.
+ */
+:root {
+  /* Surfaces */
+  --bg-canvas: #060B12;
+  --bg-surface: #031124;
+  --bg-chrome: #031124;
+  --bottom-sheet-border: #05234C;
+  --border-focus: #0B3A75;
+  --border-subtle: #FFFFFF0F;
+  --bg-scrim: #02060C9E;
+
+  /* Text and neutrals */
+  --fg-default: #D3E2F8;
+  --fg-muted: #8DA0B8;
+  --fg-option-icon: #B1BBC5;
+  --border-muted: #4A6487;
+  --bg-muted: #8DA0B8;
+  --bg-muted-subtle: #8DA0B81F;
+
+  /* Accent (the one green) */
+  --fg-accent: #149D05;
+  --border-accent: #149D05;
+  --bg-accent: #149D05;
+  --bg-accent-subtle: #149D051F;
+  --fg-on-accent: #060B12;
+  --fg-accent-disabled: #16700B;
+  --border-accent-disabled: #0D540C;
+  --bg-accent-disabled: #0D540C;
+
+  /* Status */
+  --fg-syncing: #EBFF5A;
+  --border-syncing: #EBFF5A;
+  --fg-scan-pending: #5DBB4C;
+  --fg-warning: #F99D00;
+  --border-warning: #65491C;
+  --bg-warning: #1E1A10;
+  --bg-warning-subtle: #F99D001F;
+  --fg-danger: #E5484D;
+  --border-danger: #E5484D;
+  --bg-danger: #E5484D;
+  --bg-danger-subtle: #E5484D1F;
+
+  /* Special roles */
+  --fg-view-only: #8FB4E6;
+  --bg-view-only-subtle: #8FB4E61F;
+  --bg-nym: #07FF94;
+  --fg-nym: #07FF94;
+  --bg-nym-subtle: #07FF941F;
+  --bg-switch-nym: #14E76F;
+  --bg-switch-nym-deep: #049959;
+
+  /* Switch */
+  --bg-switch-off: #7E7E7E;
+  --bg-switch-on-deep: #0A4004;
+  --fg-switch-thumb: #FFFFFF;
+
+  /* Price moves */
+  --fg-price-up: #3CC52A;
+  --fg-price-down: #F2878A;
+
+  /* Pools */
+  --fg-orchard: #4E8E96;
+  --border-orchard: #2E5E66;
+  --bg-orchard: #0B1D26;
+  --fg-sapling: #8DBF7A;
+  --border-sapling: #314533;
+  --bg-sapling: #141D1C;
+  --fg-ironwood: #E4C28F;
+  --border-ironwood: #5A4630;
+  --bg-ironwood: #241A12;
+  --fg-transparent: #E6C46A;
+  --bg-transparent: #E6C46A1F;
+
+  /* Brand and fixed colours */
+  --bg-sprout-pot: #5A3A1E;
+  --fg-swap-kit-mark: #FFFFFF;
+  --fg-qr-ink: #060B12;
+  --bg-qr-paper: #FFFFFF;
+
+  /* Categories (contact avatars, chart series) */
+  --fg-category-1: #149D05;
+  --bg-category-1: #149D051F;
+  --fg-category-2: #8FB4E6;
+  --bg-category-2: #8FB4E61F;
+  --fg-category-3: #E6C46A;
+  --bg-category-3: #E6C46A1F;
+  --fg-category-4: #F07A86;
+  --bg-category-4: #F07A861F;
+  --fg-category-5: #B79CF2;
+  --bg-category-5: #B79CF21F;
+
+  /* Fonts: the system's own UI and monospace faces */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* Type scale: nine sizes, each with its line height */
+  --text-2xs: 11px;
+  --leading-2xs: 16px;
+  --text-xs: 12px;
+  --leading-xs: 16px;
+  --text-sm: 13px;
+  --leading-sm: 18px;
+  --text-body: 14px;
+  --leading-body: 20px;
+  --text-md: 16px;
+  --leading-md: 22px;
+  --text-lg: 18px;
+  --leading-lg: 24px;
+  --text-xl: 22px;
+  --leading-xl: 28px;
+  --text-2xl: 28px;
+  --leading-2xl: 34px;
+  --text-hero: 36px;
+  --leading-hero: 40px;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Spacing: mobile's scale plus 48 for desktop sections */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+
+  /* Radii: mobile's scale plus lg for desktop cards and modals */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Desktop sizes */
+  --control-height: 38px;
+  --content-max: 1120px;
+  --canvas-pad-y: 20px;
+  --canvas-pad-x: 24px;
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --icon-stroke: 1.85;
+
+  /* Motion: mobile's durations and curves, plus the desktop-only ones */
+  --duration-instant: 120ms;
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-drawer: 220ms;
+  --duration-expand: 240ms;
+  --duration-medium: 260ms;
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-linear: linear;
+
+  /* Keyboard focus */
+  --focus-ring: #8FB4E6;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+}
+
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

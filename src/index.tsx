@@ -14,6 +14,7 @@ import { config as faConfig } from "@fortawesome/fontawesome-svg-core";
 // Invisible in development, where the policy does allow inline styles, which is
 // how the icon migration that introduced it passed every check we ran.
 import "@fortawesome/fontawesome-svg-core/styles.css";
+import "./theme/tokens.css";
 import "./index.css";
 import Root from "./root/Root";
 
