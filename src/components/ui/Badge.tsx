@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import Icon from "./Icon";
 import styles from "./Surface.module.css";
 
-export type Tone = "accent" | "warning" | "danger" | "muted" | "nym" | "viewOnly" | "transparent";
+export type Tone = "accent" | "warning" | "danger" | "muted" | "nym" | "viewOnly" | "transparent" | "contact" | "zns";
 
 const toneClass: Record<Tone, string> = {
   accent: styles.toneAccent,
@@ -13,6 +13,8 @@ const toneClass: Record<Tone, string> = {
   nym: styles.toneNym,
   viewOnly: styles.toneViewOnly,
   transparent: styles.toneTransparent,
+  contact: styles.category2,
+  zns: styles.category5,
 };
 
 type BadgeProps = {

@@ -1,16 +1,12 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
-import TextareaAutosize from "react-textarea-autosize";
 import styles from "../Send.module.css";
-import cstyles from "../../common/Common.module.css";
 import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ToAddrClass } from "../../appstate";
 import Utils from "../../../utils/utils";
-import ArrowUpLight from "../../../assets/img/arrow_up_dark.png";
 import { ContextApp } from "../../../context/ContextAppState";
 import { isSameZnsAlias, isZnsAlias, extractZnsName, resolveZnsAlias } from "../../../utils/zns";
 import { shell } from "../../../electronBridge";
 import ContactPicker from "../../common/ContactPicker";
 import ScanQrModal from "../../common/ScanQrModal";
-import AmountCurrencyToggle from "../../common/AmountCurrencyToggle";
 import { useUsdAmount } from "../../common/useUsdAmount";
 import { parseZcashURITargets } from "../../../utils/uris";
 import SaveContact from "../../common/SaveContact";
@@ -18,21 +14,33 @@ import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
 import NameResult, { NameLookup, NAME_LOOKUP_MS, nameQueryOf } from "./NameResult";
 import {
+  ArrowUpDownIcon,
   BookUserIcon,
   CheckIcon,
-  CircleXIcon,
+  ChevronDownIcon,
   MailIcon,
-  QrCodeIcon,
+  ScanLineIcon,
   SquareArrowOutUpRightIcon,
   Trash2Icon,
+  TriangleAlertIcon,
   UserPlusIcon,
+  XIcon,
 } from "lucide-react";
 import Icon from "../../ui/Icon";
+import IconButton from "../../ui/IconButton";
+import Button from "../../ui/Button";
+import { Badge } from "../../ui/Badge";
+import { Card } from "../../ui/Card";
+import TextField, { FieldTone, TextArea } from "../../ui/TextField";
+import { useI18n } from "../../../i18n/i18n";
 import { useSwapAddresses } from "../../swap/useSwapAddresses";
 import type { FiatValue } from "../../../price/fiatCurrencies";
 
-const Spacer = () => {
-  return <div style={{ marginTop: "14px" }} />;
+const ADDRESS_KIND_LABEL: Record<AddressKindEnum, string> = {
+  [AddressKindEnum.unified]: "Unified",
+  [AddressKindEnum.sapling]: "Sapling",
+  [AddressKindEnum.transparent]: "Transparent",
+  [AddressKindEnum.tex]: "TEX",
 };
 
 type ToAddrBoxProps = {
@@ -58,6 +66,8 @@ type ToAddrBoxProps = {
   // the fee, are paid for.
   maxAmount: number;
   setMaxAmount: (total: number) => void;
+  /** The batch's quoted fee, 0 until there is one. */
+  fee?: number;
   onStatusChange: (status: RecipientStatusType) => void;
   serverChainName: "" | ServerChainNameEnum;
   block: number;
@@ -86,6 +96,7 @@ const ToAddrBox = ({
   fromAmount,
   maxAmount,
   setMaxAmount,
+  fee = 0,
   onStatusChange,
   serverChainName,
   block,
@@ -94,6 +105,7 @@ const ToAddrBox = ({
 }: ToAddrBoxProps) => {
   const context = useContext(ContextApp);
   const { addressBook } = context;
+  const { t } = useI18n();
 
   const [toLocal, setToLocal] = useState<string>(toaddr.to);
   const [amountLocal, setAmountLocal] = useState<number>(toaddr.amount);
@@ -243,29 +255,29 @@ const ToAddrBox = ({
       let _amountError: string | null = null;
       if (amountLocal) {
         if (amountLocal < 0) {
-          _amountError = "Amount cannot be negative";
+          _amountError = "sendscreen.amount-negative";
         }
         if (amountLocal > fromAmount) {
-          _amountError = "Amount Exceeds Balance";
+          _amountError = "sendscreen.amount-over";
         }
         if (amountLocal < 10 ** -8) {
-          _amountError = "Amount is too small";
+          _amountError = "sendscreen.amount-small";
         }
         const s = amountLocal.toString().split(".");
         if (s && s.length > 1 && s[1].length > 8) {
-          _amountError = "Too Many Decimals";
+          _amountError = "sendscreen.amount-decimals";
         }
       }
 
       if (isNaN(amountLocal)) {
         // Amount is empty
-        _amountError = "Amount cannot be empty";
+        _amountError = "sendscreen.amount-empty";
       }
       setAmountError(_amountError);
 
       let _memoError: string | null = null;
       if ((memoLocal + toaddr.memoReplyTo).length > 511) {
-        _memoError = "Memo is too long";
+        _memoError = "sendscreen.memo-too-long";
       }
       setMemoError(_memoError);
 
@@ -340,346 +352,335 @@ const ToAddrBox = ({
     !toaddr.memoReplyTo;
 
   const requestLine: string = [toaddr.label, toaddr.message].filter(Boolean).join(" / ");
-
-  const numbered: boolean = total > 1;
-
-  const removeButton = !!onRemove && (
-    <button
-      type="button"
-      className={cstyles.fieldaction}
-      aria-label={`Remove recipient ${index + 1}`}
-      title="Remove recipient"
-      onClick={onRemove}
-    >
-      <Icon icon={Trash2Icon} size="lg" />
-    </button>
-  );
+  const shielded: boolean = addressKind === AddressKindEnum.sapling || addressKind === AddressKindEnum.unified;
+  const amountShown: string = isNaN(amountLocal) ? "0" : Utils.maxPrecisionTrimmed(amountLocal);
+  const memoLength: number = (memoLocal + toaddr.memoReplyTo).length;
 
   if (collapsed) {
     // One line: who, how much, whether a memo rides along. The whole line is
     // the button that unfolds it, and the remove action sits outside it so a
-    // press meant for one cannot trigger the other. Red when the row would stop
-    // the batch, so a problem is not hidden by being folded away.
-    const rowHasProblem: boolean =
-      addressIsValid !== 1 || !!amountError || !!memoError || needsAmount || needsAmountOrMemo;
-    const name: string = (showZns ? znsAlias : shownContactLabel) || toaddr.label || "";
+    // press meant for one cannot trigger the other. Marked when the row would
+    // stop the batch, so a problem is not hidden by being folded away.
+    const amountProblem: boolean = !!amountError || needsAmount || needsAmountOrMemo;
+    const rowHasProblem: boolean = addressIsValid !== 1 || amountProblem || !!memoError;
+    const name: string =
+      (showZns ? znsAlias : shownContactLabel) ||
+      toaddr.label ||
+      (toLocal ? t("sendscreen.recipient") : t("sendscreen.empty-recipient"));
     return (
-      <div className={`${cstyles.well} ${styles.recipientcompact}`}>
+      <div className={`${styles.collapsed} ${toLocal && rowHasProblem ? styles.collapsedBad : ""}`}>
         <button
           type="button"
-          className={styles.recipientcompactbutton}
-          aria-label={`Edit recipient ${index + 1}`}
+          className={styles.collapsedButton}
+          aria-label={t("sendscreen.edit-recipient", { n: index + 1 })}
           onClick={onExpand}
         >
-          <span className={cstyles.sublight}>{index + 1}</span>
-          <span className={`${styles.recipientcompactaddress} ${rowHasProblem ? cstyles.red : ""}`}>
-            {toLocal ? (
-              <>
-                {!!name && <span className={cstyles.highlight}>{name} · </span>}
-                {Utils.trimToSmall(toLocal, 5)}
-              </>
-            ) : (
-              "No address yet"
-            )}
+          <span className={styles.numBadge}>{index + 1}</span>
+          <span className={styles.collapsedMain}>
+            <span className={styles.collapsedName}>{name}</span>
+            <span className={styles.collapsedAddress}>{toLocal ? Utils.trimToSmall(toLocal, 8) : "—"}</span>
           </span>
-          <span className={amountError || needsAmount || needsAmountOrMemo ? cstyles.red : undefined}>
-            {currencyName} {isNaN(amountLocal) ? 0 : Utils.maxPrecisionTrimmed(amountLocal)}
+          {!!memoLocal && <Icon icon={MailIcon} size="sm" title={t("sendscreen.carries-memo")} />}
+          <span className={`${styles.collapsedAmount} ${amountProblem ? styles.collapsedAmountBad : ""}`}>
+            {amountShown} {currencyName}
           </span>
-          {!!memoLocal && <Icon icon={MailIcon} title="Carries a memo" />}
+          <Icon icon={ChevronDownIcon} size="sm" />
         </button>
-        {removeButton}
+        {!!onRemove && (
+          <IconButton icon={Trash2Icon} label={t("sendscreen.remove-recipient", { n: index + 1 })} onClick={onRemove} />
+        )}
       </div>
     );
   }
 
+  // The label's tag says who or what the address is; the help line under the
+  // field says what paying it means.
+  const tag: React.ReactNode = showZns ? (
+    <Badge tone="zns">ZNS · {znsAlias}</Badge>
+  ) : shownContactLabel ? (
+    <Badge tone="contact">{t("sendscreen.contact-tag", { name: shownContactLabel })}</Badge>
+  ) : addressKind !== undefined ? (
+    <Badge tone={shielded ? "accent" : "transparent"}>{ADDRESS_KIND_LABEL[addressKind]}</Badge>
+  ) : null;
+
+  const saveLink: React.ReactNode = canSave && (
+    <button type="button" className={styles.saveLink} onClick={() => setSaveContactOpen(true)}>
+      <Icon icon={UserPlusIcon} size="sm" />
+      {t("sendscreen.save-contact")}
+    </button>
+  );
+
+  // While a typed name is being looked up, NameResult under the field speaks
+  // for it instead.
+  let said: React.ReactNode = null;
+  let addressTone: FieldTone = "neutral";
+  if (!nameQuery && addressIsValid === -1) {
+    said = <span>{t("send.to-invalid")}</span>;
+    addressTone = "invalid";
+  } else if (duplicateOfIndex !== undefined) {
+    said = <span>{t("sendscreen.same-address", { n: duplicateOfIndex + 1 })}</span>;
+    addressTone = "warning";
+  } else if (!nameQuery && addressIsValid === 1) {
+    addressTone = shielded ? "valid" : "warning";
+    said = znsAlias ? (
+      <>
+        <Icon icon={CheckIcon} size="sm" />
+        <span>
+          {t("sendscreen.resolves-to")} <span className={styles.mono}>{Utils.trimToSmall(toLocal, 8)}</span>
+        </span>
+      </>
+    ) : shielded ? (
+      <>
+        <Icon icon={CheckIcon} size="sm" />
+        <span>{t("sendscreen.shielded-address")}</span>
+      </>
+    ) : (
+      <>
+        <Icon icon={TriangleAlertIcon} size="sm" />
+        <span>{t("sendscreen.public-address")}</span>
+      </>
+    );
+  }
+  const addressHelp: React.ReactNode = (!!said || canSave) && (
+    <span className={styles.helpLine}>
+      {said}
+      {saveLink}
+    </span>
+  );
+
+  let amountHelp: React.ReactNode = null;
+  let amountTone: FieldTone = "neutral";
+  if (amountError) {
+    amountHelp = t(amountError);
+    amountTone = "invalid";
+  } else if (needsAmount) {
+    amountHelp = t("sendscreen.needs-amount");
+    amountTone = "warning";
+  } else if (needsAmountOrMemo) {
+    amountHelp = t("sendscreen.needs-amount-or-memo");
+    amountTone = "warning";
+  }
+  const amountHelpClass: string = { neutral: "", valid: "", invalid: styles.helpErr, warning: styles.helpWarn }[
+    amountTone
+  ];
+
+  const fiatAvailable: boolean = currencyName === "ZEC";
+  const unitTitle: string = !usdAmount.canUseUsd
+    ? t("sendscreen.type-in-needs-price", { currency: fiat.currency })
+    : t("sendscreen.type-in", { currency: usdAmount.usdMode ? currencyName : fiat.currency });
+
   return (
-    <div style={numbered ? { marginBottom: 8 } : undefined}>
-      <div className={`${cstyles.well} ${cstyles.verticalflex}`}>
-        <div style={{ marginBottom: 5 }} className={cstyles.flexspacebetween}>
-          <div className={cstyles.horizontalflex}>
-            {numbered && (
-              <div className={cstyles.sublight} style={{ marginRight: 10 }}>
-                {index + 1}
-              </div>
-            )}
-            <div className={cstyles.sublight}>To </div>
-            {/* What the recipient is stays here beside the label. What can be
-                done about it moved into the field below, which is where the
-                swap screen keeps the same three actions. */}
-            <div style={{ fontWeight: 900, marginLeft: 20 }} className={cstyles.green}>
-              {showZns ? `ZNS: ${znsAlias}` : shownContactLabel ? `Contact: ${shownContactLabel}` : ""}
-            </div>
-          </div>
-          <div className={`${cstyles.sublight} ${cstyles.green}`}>
-            {addressKind !== undefined && addressKind === AddressKindEnum.tex && "TEX"}
-            {addressKind !== undefined && addressKind === AddressKindEnum.transparent && "Transparent"}
-            {addressKind !== undefined && addressKind === AddressKindEnum.sapling && "Sapling"}
-            {addressKind !== undefined && addressKind === AddressKindEnum.unified && "Unified"}
-          </div>
-          {/* The verdict travels with the remove action at the end of the row.
-              Loose among the other items it was spread out with them and came to
-              rest mid-row, reading as though it belonged to nothing. */}
-          {/* 8px, plus the 8px the remove button carries as its own padding:
-              16px between the two glyphs, which is what the address field below
-              puts between the icons inside it. */}
-          <div className={cstyles.horizontalflex} style={{ alignItems: "center", gap: 8 }}>
-            <div className={cstyles.validationerror}>
-              {/* With the row's other verdicts, rather than on a line of its own. */}
-              {duplicateOfIndex !== undefined && (
-                <span className={cstyles.yellow} style={{ marginRight: 8 }}>
-                  Same address as recipient {duplicateOfIndex + 1}
-                </span>
-              )}
-              {!nameQuery && addressIsValid === 1 && <Icon icon={CheckIcon} className={cstyles.green} />}
-              {!nameQuery && addressIsValid === -1 && <span className={cstyles.red}>Invalid Address</span>}
-            </div>
-            {removeButton}
-          </div>
-        </div>
-        {/* What a payment request names and says the payment is for, on a line
-            of their own so a contact's name above never hides them. */}
-        {!!requestLine && (
-          <div className={cstyles.highlight} style={{ marginBottom: 5 }}>
-            {requestLine}
-          </div>
-        )}
-        {/* Field and its actions share a border, so they read as one control
-            rather than a box with loose buttons above it. Same glyphs, same
-            order and same colour as the swap screen's address field. */}
-        <div className={cstyles.fieldrow}>
-          <input
-            type="text"
-            aria-label="Recipient address"
-            placeholder="Unified | Sapling | Transparent | TEX address | name"
-            className={cstyles.fieldinput}
-            value={toLocal}
-            readOnly={!!znsAlias}
-            onChange={(e) => {
-              setToLocal(e.target.value);
-              updateToField(e.target.value, null, null);
-            }}
-          />
-          {showZns && (
-            <button
-              type="button"
-              className={cstyles.fieldaction}
-              aria-label="View on zcashnames.com"
-              title="View on zcashnames.com"
-              onClick={() => {
-                const name = encodeURIComponent(extractZnsName(znsAlias) ?? "");
-                const env = serverChainName === ServerChainNameEnum.testChainName ? "&env=testnet" : "";
-                shell.openExternal(`https://www.zcashnames.com/explorer?name=${name}${env}`);
-              }}
+    <Card className={styles.recCard}>
+      {total > 1 && (
+        <div className={styles.recHead}>
+          <span className={styles.recNum}>
+            <span className={styles.numBadge}>{index + 1}</span>
+            {t("sendscreen.recipient-n", { n: index + 1 })}
+          </span>
+          {!!onRemove && (
+            <Button
+              variant="quiet"
+              size="small"
+              icon={Trash2Icon}
+              aria-label={t("sendscreen.remove-recipient", { n: index + 1 })}
+              onClick={onRemove}
             >
-              <Icon icon={SquareArrowOutUpRightIcon} size="lg" />
-            </button>
-          )}
-          {toLocal.length > 0 && (
-            <button
-              type="button"
-              className={cstyles.fieldaction}
-              aria-label="Clear recipient"
-              title="Clear recipient"
-              onClick={clearToAddress}
-            >
-              <Icon icon={CircleXIcon} size="lg" />
-            </button>
-          )}
-          <button
-            type="button"
-            className={cstyles.fieldaction}
-            aria-label="Scan a QR code"
-            title="Scan a QR code"
-            onClick={() => setScanOpen(true)}
-          >
-            <Icon icon={QrCodeIcon} size="lg" />
-          </button>
-          {zcashContacts.length > 0 && (
-            <button
-              type="button"
-              className={cstyles.fieldaction}
-              aria-label="Choose from contacts"
-              title="Choose from contacts"
-              onClick={() => setContactsOpen(true)}
-            >
-              {/* The icon the sidebar gives the Address Book, so the button
-                  reads as the place it opens rather than as a list. */}
-              <Icon icon={BookUserIcon} size="lg" />
-            </button>
-          )}
-          {canSave && (
-            <button
-              type="button"
-              className={cstyles.fieldaction}
-              aria-label="Save as contact"
-              title="Save as contact"
-              onClick={() => setSaveContactOpen(true)}
-            >
-              <Icon icon={UserPlusIcon} size="lg" />
-            </button>
+              {t("sendscreen.remove")}
+            </Button>
           )}
         </div>
+      )}
 
-        {lookup.kind !== "none" && (
-          <NameResult
-            lookup={lookup}
-            contact={
-              lookup.kind === "found"
-                ? zcashContacts.find((ab: AddressBookEntryClass) => ab.address === lookup.address)?.label
-                : undefined
-            }
-            onPick={pickName}
-          />
-        )}
+      {/* What a payment request names and says the payment is for, on a line
+          of their own so a contact's name above never hides them. */}
+      {!!requestLine && <div className={styles.requestLine}>{requestLine}</div>}
 
-        {scanOpen && (
-          <ScanQrModal
-            modalIsOpen={scanOpen}
-            closeModal={() => setScanOpen(false)}
-            // The same door a typed or pasted address goes through, so a code
-            // carrying a request with several recipients fills them all.
-            onScanned={(text) => updateToField(text, null, null)}
-            // Judged before it lands in the field: a code from another wallet's
-            // world would otherwise sit there as an invalid address.
-            validate={async (text) => {
-              const parsed = await parseZcashURITargets(text, serverChainName);
-              return typeof parsed === "string" && parsed.toLowerCase().startsWith("error")
-                ? "That QR code does not carry a Zcash address or payment request."
-                : null;
-            }}
-          />
-        )}
-
-        {saveContactOpen && (
-          <SaveContact
-            address={znsAlias ? toLocal : saveTarget}
-            initialLabel={znsAlias || undefined}
-            chainLabel={zcashChainLabel}
-            modalIsOpen={saveContactOpen}
-            closeModal={() => setSaveContactOpen(false)}
-            // ZEC, and the network this wallet is on — the same pair the
-            // Address Book screen files a Zcash contact under.
-            onSave={(label) =>
-              addAddressBookEntry(
-                label,
-                znsAlias ? toLocal : saveTarget,
-                serverChainName || ServerChainNameEnum.mainChainName,
-                ZEC_SWAP_CHAIN,
-                znsAlias || undefined,
-              )
-            }
-          />
-        )}
-
-        {contactsOpen && (
-          <ContactPicker
-            contacts={zcashContacts}
-            chainLabel={zcashChainLabel}
-            modalIsOpen={contactsOpen}
-            closeModal={() => setContactsOpen(false)}
-            onSelect={(address) => {
-              // Straight into the field, so the same validation, ZNS check and
-              // contact badge run as if it had been typed.
-              setToLocal(address);
-              updateToField(address, null, null);
-            }}
-          />
-        )}
-
-        <Spacer />
-
-        {/* The fee used to sit beside the amount. It is the transaction's, not
-            this recipient's, so it moved under the recipients with the total. */}
-        <div className={cstyles.verticalflex}>
-          <div style={{ marginBottom: 5 }} className={cstyles.flexspacebetween}>
-            <div className={cstyles.sublight}>Amount</div>
-            <div className={cstyles.validationerror}>
-              {amountError ? (
-                <span className={cstyles.red}>{amountError}</span>
-              ) : needsAmount ? (
-                <span className={cstyles.yellow}>Transparent addresses need an amount</span>
-              ) : needsAmountOrMemo ? (
-                <span className={cstyles.yellow}>Add an amount or a memo</span>
-              ) : usdAmount.usdMode ? (
-                // Typed in dollars: the line that showed the dollars shows the
-                // ZEC they come to, which is what is sent.
-                <span>
-                  ≈ {currencyName} {isNaN(amountLocal) ? 0 : Utils.maxPrecisionTrimmed(amountLocal)}
-                </span>
-              ) : currencyName === "ZEC" ? (
-                <span>{usdValue}</span>
-              ) : null}
-            </div>
-          </div>
-          <div className={cstyles.fieldrow}>
-            <input
-              type="number"
-              aria-label="Amount"
-              step="any"
-              className={cstyles.fieldamount}
-              value={usdAmount.inputValue}
-              onChange={(e) => usdAmount.onInputChange(e.target.value)}
-            />
-            {currencyName === "ZEC" && (
-              <AmountCurrencyToggle amount={usdAmount} currencyName={currencyName} fiatCurrency={fiat.currency} />
-            )}
-            <button
-              type="button"
-              aria-label="Set maximum amount"
-              style={{ background: "none", border: "none", padding: "0 10px 0 0", cursor: "pointer" }}
-              onClick={() => setMaxAmount(maxAmount)}
-            >
-              <img className={styles.toaddrbutton} src={ArrowUpLight} alt="" />
-            </button>
-          </div>
-        </div>
-
-        <Spacer />
-
-        {isMemoDisabled && <div className={cstyles.sublight}>Memos only for Unified or Sapling addresses</div>}
-
-        {!isMemoDisabled && (
-          <div className={cstyles.verticalflex}>
-            <div style={{ marginBottom: 5 }} className={cstyles.flexspacebetween}>
-              <div className={cstyles.sublight}>Memo</div>
-              <div className={cstyles.validationerror}>
-                {memoError ? (
-                  <span className={cstyles.red}>{memoError + ". " + (memoLocal + toaddr.memoReplyTo).length}</span>
-                ) : (
-                  <span>{(memoLocal + toaddr.memoReplyTo).length}</span>
-                )}
-              </div>
-            </div>
-            <div className={cstyles.fieldrowmulti}>
-              <TextareaAutosize
-                aria-label="Memo"
-                className={cstyles.fieldtextarea}
-                value={memoLocal}
-                disabled={isMemoDisabled}
-                onChange={(e) => {
-                  setMemoLocal(e.target.value);
-                  updateToField(null, null, e.target.value);
+      <TextField
+        label={t("send.to")}
+        labelAside={tag}
+        help={addressHelp}
+        tone={addressTone}
+        mono
+        className={styles.toInput}
+        aria-label="Recipient address"
+        placeholder="Unified | Sapling | Transparent | TEX address | name.zec"
+        spellCheck={false}
+        autoComplete="off"
+        value={toLocal}
+        readOnly={!!znsAlias}
+        onChange={(e) => {
+          setToLocal(e.target.value);
+          updateToField(e.target.value, null, null);
+        }}
+        trailing={
+          <>
+            {showZns && (
+              <IconButton
+                icon={SquareArrowOutUpRightIcon}
+                label="View on zcashnames.com"
+                onClick={() => {
+                  const name = encodeURIComponent(extractZnsName(znsAlias) ?? "");
+                  const env = serverChainName === ServerChainNameEnum.testChainName ? "&env=testnet" : "";
+                  shell.openExternal(`https://www.zcashnames.com/explorer?name=${name}${env}`);
                 }}
-                minRows={2}
-                maxRows={5}
               />
-            </div>
-            {toaddr.memoReplyTo && (
-              <div className={`${cstyles.fieldrowmulti} ${cstyles.margintopsmall}`}>
-                <TextareaAutosize
-                  aria-label="Reply-to address"
-                  className={cstyles.fieldtextarea}
-                  value={toaddr.memoReplyTo}
-                  disabled={true}
-                  minRows={2}
-                  maxRows={5}
-                />
-              </div>
             )}
+            {toLocal.length > 0 && (
+              <IconButton icon={XIcon} label={t("sendscreen.clear-recipient")} onClick={clearToAddress} />
+            )}
+            <IconButton icon={ScanLineIcon} label={t("sendscreen.scan")} onClick={() => setScanOpen(true)} />
+            {zcashContacts.length > 0 && (
+              <IconButton icon={BookUserIcon} label={t("sendscreen.contacts")} onClick={() => setContactsOpen(true)} />
+            )}
+          </>
+        }
+      />
+
+      {lookup.kind !== "none" && (
+        <NameResult
+          lookup={lookup}
+          contact={
+            lookup.kind === "found"
+              ? zcashContacts.find((ab: AddressBookEntryClass) => ab.address === lookup.address)?.label
+              : undefined
+          }
+          onPick={pickName}
+        />
+      )}
+
+      {scanOpen && (
+        <ScanQrModal
+          modalIsOpen={scanOpen}
+          closeModal={() => setScanOpen(false)}
+          // The same door a typed or pasted address goes through, so a code
+          // carrying a request with several recipients fills them all.
+          onScanned={(text) => updateToField(text, null, null)}
+          // Judged before it lands in the field: a code from another wallet's
+          // world would otherwise sit there as an invalid address.
+          validate={async (text) => {
+            const parsed = await parseZcashURITargets(text, serverChainName);
+            return typeof parsed === "string" && parsed.toLowerCase().startsWith("error")
+              ? "That QR code does not carry a Zcash address or payment request."
+              : null;
+          }}
+        />
+      )}
+
+      {saveContactOpen && (
+        <SaveContact
+          address={znsAlias ? toLocal : saveTarget}
+          initialLabel={znsAlias || undefined}
+          chainLabel={zcashChainLabel}
+          modalIsOpen={saveContactOpen}
+          closeModal={() => setSaveContactOpen(false)}
+          // ZEC, and the network this wallet is on — the same pair the
+          // Address Book screen files a Zcash contact under.
+          onSave={(label) =>
+            addAddressBookEntry(
+              label,
+              znsAlias ? toLocal : saveTarget,
+              serverChainName || ServerChainNameEnum.mainChainName,
+              ZEC_SWAP_CHAIN,
+              znsAlias || undefined,
+            )
+          }
+        />
+      )}
+
+      {contactsOpen && (
+        <ContactPicker
+          contacts={zcashContacts}
+          chainLabel={zcashChainLabel}
+          modalIsOpen={contactsOpen}
+          closeModal={() => setContactsOpen(false)}
+          onSelect={(address) => {
+            // Straight into the field, so the same validation, ZNS check and
+            // contact badge run as if it had been typed.
+            setToLocal(address);
+            updateToField(address, null, null);
+          }}
+        />
+      )}
+
+      <div className={styles.recSplit}>
+        <div>
+          <div className={styles.fieldLabel}>{t("send.amount")}</div>
+          <div className={`${styles.amountCard} ${amountTone === "invalid" ? styles.amountCardInvalid : ""}`}>
+            <label className={styles.amountRow}>
+              <input
+                type="number"
+                aria-label="Amount"
+                step="any"
+                placeholder="0"
+                className={styles.amountInput}
+                value={usdAmount.inputValue}
+                onChange={(e) => usdAmount.onInputChange(e.target.value)}
+              />
+              <span className={styles.ticker}>{usdAmount.usdMode ? fiat.currency : currencyName}</span>
+            </label>
+            {/* The other currency the amount comes to, and the switch to type
+                in it. Disabled without a price. */}
+            {fiatAvailable && (
+              <button
+                type="button"
+                className={styles.unitSwitch}
+                aria-label={unitTitle}
+                title={unitTitle}
+                disabled={!usdAmount.canUseUsd && !usdAmount.usdMode}
+                onClick={usdAmount.toggle}
+              >
+                <span>≈ {usdAmount.usdMode ? `${amountShown} ${currencyName}` : usdValue}</span>
+                {usdAmount.canUseUsd && <Icon icon={ArrowUpDownIcon} size="sm" />}
+              </button>
+            )}
+            <div className={styles.amountFoot}>
+              {/* What is left for this row: what the button fills in. */}
+              <button
+                type="button"
+                className={styles.maxButton}
+                aria-label="Set maximum amount"
+                title={t("sendscreen.max-title")}
+                onClick={() => setMaxAmount(maxAmount)}
+              >
+                {t("send.available")}{" "}
+                <b>
+                  {Utils.maxPrecisionTrimmed(maxAmount)} {currencyName}
+                </b>
+              </button>
+              {/* The transaction's fee, once quoted: the summary has it too. */}
+              {fee > 0 && (
+                <span>{t("send.fee-line", { fee: `~${Utils.maxPrecisionTrimmed(fee)} ${currencyName}` })}</span>
+              )}
+            </div>
           </div>
-        )}
+          {!!amountHelp && <div className={`${styles.help} ${amountHelpClass}`}>{amountHelp}</div>}
+        </div>
+
+        <div className={styles.memoColumn}>
+          <TextArea
+            label={t("send.memo")}
+            labelAside={
+              !isMemoDisabled && <span className={memoError ? styles.countErr : undefined}>{memoLength}/511</span>
+            }
+            help={isMemoDisabled ? t("sendscreen.memo-off") : memoError && t(memoError)}
+            tone={isMemoDisabled ? (addressIsValid === 1 ? "warning" : "neutral") : memoError ? "invalid" : "neutral"}
+            aria-label="Memo"
+            placeholder={t("send.memo-placeholder")}
+            rows={4}
+            className={styles.memoInput}
+            value={isMemoDisabled ? "" : memoLocal}
+            disabled={isMemoDisabled}
+            onChange={(e) => {
+              setMemoLocal(e.target.value);
+              updateToField(null, null, e.target.value);
+            }}
+          />
+          {!isMemoDisabled && !!toaddr.memoReplyTo && (
+            <TextArea aria-label={t("sendscreen.reply-to")} mono rows={2} value={toaddr.memoReplyTo} disabled />
+          )}
+        </div>
       </div>
-    </div>
+    </Card>
   );
 };
 
