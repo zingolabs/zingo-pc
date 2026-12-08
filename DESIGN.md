@@ -269,6 +269,26 @@ state that shows a spinner and waits. A filled button that is disabled
 turns `bg-accent-disabled`. `IconButton` is the round, borderless button
 with one icon; its `label` is required and shows as its tooltip.
 
+### Fields
+
+`TextField`, `TextArea` and `Select` share one frame: a label above (with
+an optional aside on its right, such as a link or a count), the control,
+and a help line below. The control sits on `bg-canvas` with a
+`radius-md` edge, `--control-height` tall.
+
+- The edge is `bottom-sheet-border` at rest and `border-focus` in focus,
+  `border-accent` when the content is valid and `border-danger` when it is
+  not. The help line takes the same tone, and `warning` colours only the
+  help line.
+- `mono` sets addresses, keys and ids in `--font-mono`.
+- `trailing` puts up to three `IconButton`s inside the field, on its right
+  (paste, scan, contacts).
+- `Select` is the system's own select, drawn as a field.
+
+`Checkbox` and `Radio` carry their label, and the whole line toggles them.
+`Switch` is an on/off setting: `accent` for settings, `nym` for the
+session's Nym switch only.
+
 ### Inventory
 
 Button, IconButton, TextField, Select, Card, ListRow, Badge / StatusPill,
