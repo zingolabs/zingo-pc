@@ -379,3 +379,35 @@ button.row:hover {
   line-height: var(--leading-lg);
   font-weight: var(--weight-bold);
 }
+
+/* ---------- A value that copies itself ---------- */
+
+.copyInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: -2px -4px;
+  padding: 2px var(--space-4);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.copyInline:hover {
+  background: var(--bg-muted-subtle);
+}
+
+.copyInline svg {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+}
+
+.copyInlineText {
+  min-width: 0;
+  word-break: break-all;
+}

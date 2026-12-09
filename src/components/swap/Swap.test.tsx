@@ -457,27 +457,23 @@ describe("Swap to a NEAR name that could be something else", () => {
   };
 
   it("asks before reviewing a swap to an ambiguous name", async () => {
-    const openConfirmModal = jest.fn();
-    await review("aurora", openConfirmModal);
+    await review("aurora", jest.fn());
 
-    expect(openConfirmModal).toHaveBeenCalledWith("Review swap", expect.anything(), expect.any(Function));
-    render(openConfirmModal.mock.calls[0][1]);
-    expect(screen.getByText(/Confirm this is a NEAR account/)).toHaveTextContent("aurora");
+    expect(screen.getByRole("heading", { name: "NEAR account" })).toBeInTheDocument();
+    expect(screen.getByText(/Confirm this is a NEAR account/)).toBeInTheDocument();
+    expect(screen.getByText("aurora")).toBeInTheDocument();
   });
 
   it("Tests that NEAR's no-refunds warning comes before the review when the purchase is under $300. Its checkbox hides it from then on.", async () => {
-    const openConfirmModal = jest.fn();
-    await review("alice.tg", openConfirmModal, 2);
+    await review("alice.tg", jest.fn(), 2);
 
-    expect(openConfirmModal).toHaveBeenCalledWith("No refunds under $300", expect.anything(), expect.any(Function));
-    render(openConfirmModal.mock.calls[0][1]);
+    expect(screen.getByRole("heading", { name: "No refunds under $300" })).toBeInTheDocument();
     expect(screen.getByText(/NEAR doesn’t refund mistakes/)).toBeInTheDocument();
     expect(screen.queryByText(/Confirm this is a NEAR account/)).toBeNull();
 
     fireEvent.click(screen.getByTestId("swap.near-small.dont-show"));
-    await act(async () => {
-      openConfirmModal.mock.calls[0][2]();
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to review" }));
+    expect(await screen.findByRole("heading", { name: "Review swap" })).toBeInTheDocument();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { ipcRenderer } = require("../../electronBridge");
     expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", {
@@ -487,17 +483,17 @@ describe("Swap to a NEAR name that could be something else", () => {
   });
 
   it("Tests that NEAR's no-refunds warning stays away when the purchase is worth $300 or more", async () => {
-    const openConfirmModal = jest.fn();
-    await review("alice.tg", openConfirmModal, 300);
+    await review("alice.tg", jest.fn(), 300);
 
-    expect(openConfirmModal).not.toHaveBeenCalled();
+    expect(screen.queryByText("No refunds under $300")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Review swap" })).toBeInTheDocument();
   });
 
   it("does not ask for a name that can only be NEAR", async () => {
-    const openConfirmModal = jest.fn();
-    await review("alice.tg", openConfirmModal);
+    await review("alice.tg", jest.fn());
 
-    expect(openConfirmModal).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Confirm this is a NEAR account/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Review swap" })).toBeInTheDocument();
   });
 });
 

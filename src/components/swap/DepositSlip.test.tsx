@@ -52,7 +52,7 @@ describe("DepositSlip", () => {
     renderSlip();
     // Folded to its two ends, as every code in a detail view is, and opened by
     // pressing it.
-    expect(screen.getByText("0x1111111111...111111111111")).toBeInTheDocument();
+    expect(screen.getByText("0x11111111...1111111111")).toBeInTheDocument();
     expect(screen.getByText("0.001 ETH")).toBeInTheDocument();
   });
 

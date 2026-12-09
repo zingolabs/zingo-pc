@@ -1,10 +1,9 @@
 import React from "react";
-import Modal from "react-modal";
-import Icon from "../ui/Icon";
-import { WalletIcon } from "lucide-react";
 
-import swapStyles from "./Swap.module.css";
-import cstyles from "../common/Common.module.css";
+import styles from "./SwapExecute.module.css";
+import { Modal } from "../ui/Modal";
+import Button from "../ui/Button";
+import { useI18n } from "../../i18n/i18n";
 
 /**
  * Down to the zatoshi, dropping anything finer. `toFixed` would round up and
@@ -46,54 +45,45 @@ const InsufficientFunds: React.FC<InsufficientFundsProps> = ({
   modalIsOpen,
   closeModal,
   onReduce,
-}) => (
-  <Modal
-    isOpen={modalIsOpen}
-    onRequestClose={closeModal}
-    className={swapStyles.messagemodal}
-    overlayClassName={cstyles.modalOverlay}
-  >
-    <div className={cstyles.verticalflex} style={{ height: "100%" }}>
-      <div className={`${cstyles.center} ${cstyles.padtopsmall}`} style={{ color: "var(--color-warning)" }}>
-        <Icon icon={WalletIcon} size="3x" />
-      </div>
-
-      <div className={`${cstyles.center} ${cstyles.xlarge} ${cstyles.padtopsmall}`}>Insufficient funds</div>
-
-      <div className={`${cstyles.center} ${cstyles.padtopsmall}`}>
-        Your spendable ZEC does not cover this amount plus the network fee.
-      </div>
-      <div className={cstyles.center}>Lower the amount, or add more ZEC to the wallet, and try again.</div>
-
-      {maxSpendableForSwap > 0 && (
-        <div className={`${cstyles.center} ${cstyles.padtopsmall}`}>
-          <button
-            type="button"
-            className={cstyles.primarybutton}
-            onClick={() => {
-              onReduce(truncateToZatoshis(maxSpendableForSwap));
-              closeModal();
-            }}
-          >
-            Reduce to {truncateToZatoshis(maxSpendableForSwap)} ZEC
-          </button>
-          <div className={`${cstyles.sublight} ${cstyles.small} ${cstyles.padtopsmall}`}>
-            {maxSpendableForSwap < spendable
-              ? "That is the spendable balance less this route's fees and the deposit's network fee."
-              : "That is the whole spendable balance. Fees come out of it, so the swap may still need a little less."}
-          </div>
+}) => {
+  const { t } = useI18n();
+  const reduced: string = truncateToZatoshis(maxSpendableForSwap);
+  return (
+    <Modal
+      isOpen={modalIsOpen}
+      onClose={closeModal}
+      title={t("swap.insufficient-title")}
+      footer={
+        <>
+          <Button variant="quiet" onClick={closeModal}>
+            {t("swap.cancel")}
+          </Button>
+          {maxSpendableForSwap > 0 && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                onReduce(reduced);
+                closeModal();
+              }}
+            >
+              {t("swap.reduce-to-amount", { amount: reduced })}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className={styles.stack}>
+        <div className={styles.text}>
+          {t("swap.insufficient-body")} {t("swap.insufficient-hint")}
         </div>
-      )}
-
-      <div style={{ flexGrow: 1 }} />
-
-      <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>
-        <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-          Cancel
-        </button>
+        {maxSpendableForSwap > 0 && (
+          <div className={styles.note}>
+            {maxSpendableForSwap < spendable ? t("swap.reduce-note-fees") : t("swap.reduce-note-all")}
+          </div>
+        )}
       </div>
-    </div>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 export default InsufficientFunds;

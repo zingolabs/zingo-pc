@@ -1,0 +1,254 @@
+/* ---------- The review, the deposit and what follows ---------- */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.text {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.note {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+  text-align: center;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+.warnText {
+  color: var(--fg-warning);
+}
+
+.provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shieldNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-md);
+  background: var(--bg-accent-subtle);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.shieldNote svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--fg-accent);
+}
+
+/* ---------- The pair ---------- */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-4) 0 var(--space-4);
+  text-align: center;
+}
+
+.heroTitle {
+  margin-bottom: var(--space-12);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+
+.heroRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.heroLeg {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.heroLabel {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+}
+
+.heroAmount {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.heroAmount small {
+  margin-left: 3px;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+}
+
+.heroPos {
+  color: var(--fg-accent);
+}
+
+.heroStruck {
+  color: var(--fg-muted);
+  text-decoration: line-through;
+}
+
+.heroFiat {
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.heroChevron {
+  flex-shrink: 0;
+  margin-top: 32px;
+  color: var(--fg-muted);
+}
+
+.heroBadge {
+  margin-top: 10px;
+}
+
+/* ---------- States: working, done ---------- */
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-4) var(--space-4);
+  text-align: center;
+}
+
+.stateIcon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: var(--space-8);
+  border-radius: var(--radius-pill);
+}
+
+.stateSyncing {
+  width: 44px;
+  height: 44px;
+  background: var(--bg-warning-subtle);
+}
+
+.stateAccent {
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.stateTitle {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-bold);
+}
+
+.stateText {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.stateList {
+  align-self: stretch;
+  margin-top: var(--space-12);
+  text-align: left;
+}
+
+/* ---------- Deposit slip ---------- */
+
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.slipTop {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+/* Light plate: a scanner needs dark on light, which the dark surface cannot give. */
+.qrFrame {
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  line-height: 0;
+}
+
+.slipSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.slipSummary {
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.slipHint {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+.slipActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.slipError {
+  font-size: var(--text-xs);
+  color: var(--fg-danger);
+}
+
+.slipLink {
+  font-size: var(--text-2xs);
+  color: var(--fg-muted);
+  word-break: break-all;
+}
+
+.slipLink summary {
+  cursor: pointer;
+}
+
+.deadline {
+  display: block;
+  color: var(--fg-warning);
+}
+
+.deadlineNote {
+  display: block;
+  margin-top: 2px;
+  font-weight: var(--weight-regular);
+  color: var(--fg-muted);
+}

@@ -1,13 +1,13 @@
 import React, { useCallback, useContext, useState } from "react";
-import Modal from "react-modal";
+import { useNavigate } from "react-router-dom";
+import { CheckIcon, ShieldCheckIcon } from "lucide-react";
 
-import cstyles from "../common/Common.module.css";
-import styles from "../history/History.module.css";
+import styles from "./SwapExecute.module.css";
 import swapStyles from "./Swap.module.css";
 import DepositSlip from "./DepositSlip";
+import PairHero from "./PairHero";
 import { ServerChainNameEnum } from "../appstate";
 import { useShieldedRoutes } from "./useShieldedRoutes";
-import { Field, FieldRow } from "../common/DetailField";
 import { native } from "../../electronBridge";
 import {
   describeCommitFailure,
@@ -33,6 +33,21 @@ import {
 import { ContextApp } from "../../context/ContextAppState";
 import { formatFromUsd, usdRate } from "../../price/fiatQuote";
 import { chainDisplayName } from "./chainDisplayName";
+import { assetLogoEntry } from "./swapAssets";
+import { costVsMarketText, custodyText } from "./SwapRoutes";
+import { formatSlippagePercent } from "./SlippageControl";
+import { Modal } from "../ui/Modal";
+import Button from "../ui/Button";
+import Icon from "../ui/Icon";
+import AlertBanner from "../ui/AlertBanner";
+import CopyInline from "../ui/CopyInline";
+import { Badge } from "../ui/Badge";
+import { Checkbox } from "../ui/Choice";
+import { DetailList, DetailRow } from "../ui/DetailList";
+import { ProgressRing } from "../ui/Progress";
+import Utils from "../../utils/utils";
+import routes from "../../constants/routes.json";
+import { useI18n } from "../../i18n/i18n";
 import type {
   DepositInstructionsType,
   FiatValueBasisType,
@@ -40,6 +55,7 @@ import type {
   RouteOptionType,
   SwapRecordType,
   SwapService,
+  TokenEntryType,
 } from "../../swap";
 
 /**
@@ -99,6 +115,12 @@ type SwapExecuteProps = {
   contactLabel?: string;
   /** Tags the new shielded address a swap makes, as any tag. */
   addAddressBookEntry?: (label: string, address: string, chain: ServerChainNameEnum, swapChain?: string) => void;
+  /** What to ask before the review, if anything. */
+  warnings?: { nearAccount?: string; smallPurchase: boolean };
+  /** The user asked not to see NEAR's no-refunds line again. */
+  onHideNearWarning?: () => void;
+  /** The catalog entry of the asset on the other chain, for its logo. */
+  token?: TokenEntryType | null;
 };
 
 type PostCommit = {
@@ -130,13 +152,22 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   onRouteRefused,
   contactLabel,
   addAddressBookEntry,
+  warnings,
+  onHideNearWarning,
+  token,
 }) => {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [warningsOpen, setWarningsOpen] = useState<boolean>(
+    !!warnings && (warnings.smallPurchase || !!warnings.nearAccount),
+  );
+  const [dontShowNear, setDontShowNear] = useState<boolean>(false);
   const shieldedRoute = useShieldedRoutes({
     direction,
     sellChain: quoteInput.sellAsset.chain,
     providers: [route.provider],
   }).isShielded(route.provider);
-  const { valueTransfers, fiat, zecPrice } = useContext(ContextApp);
+  const { valueTransfers, fiat, zecPrice, mixnetView } = useContext(ContextApp);
   const rate = usdRate(fiat, zecPrice);
   const [committing, setCommitting] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
@@ -181,13 +212,6 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     : Number.isFinite(feesInReceive)
       ? `${formatAmountForDisplay(route.totalFeesInReceiveAsset)} ${receiveSymbol} (${formatFromUsd(fiatValueBasis.receiveUsdUnitPrice * feesInReceive, rate)})`
       : "";
-  // What the deposit itself costs on Zcash: a figure set to err high, since
-  // the real one is known only once the deposit is proposed.
-  const zcashFeeText = isOutbound
-    ? `about ${formatAmountForDisplay(String(zecNetworkFeeReserve(route.provider)))} ZEC, ${
-        depositCarriesMemo(route.provider) ? "2 transactions" : "1 transaction"
-      }`
-    : "";
 
   const broadcast = useCallback(
     async (
@@ -221,9 +245,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
           e.kind === "pending" &&
           e.deshieldTxId !== recordDeshieldTxId(record)
         ) {
-          setError(
-            "Another swap's deposit is waiting to finish, and the wallet sends nothing else until it does. Finish it with “Finish the deposit” on that swap in History, then try this one again. Nothing was sent for this swap.",
-          );
+          setError(t("swap.other-deposit-held"));
           setPostCommit({ record, instructions });
           return;
         }
@@ -234,20 +256,18 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
             opReturnTxId: e.opReturnTxId,
           });
           setAfterDeshield({ deshieldTxId: e.deshieldTxId, opReturnTxId: e.opReturnTxId });
-          setError(
-            "The deposit's first transaction went out, but the second did not. Try again to finish it: nothing more is taken from your shielded balance.",
-          );
+          setError(t("swap.after-deshield"));
           setPostCommit({ record: deshielded, instructions });
           return;
         }
         // Falling back to the instructions rather than an error alone: the swap
         // is reserved and payable by hand, so the address and amount are the
         // useful thing to show.
-        setError(`The deposit did not broadcast: ${e}`);
+        setError(t("swap.not-broadcast", { error: String(e) }));
         setPostCommit({ record, instructions });
       }
     },
-    [swapService, sendSwapDeposit, resumeSwapDeposit],
+    [swapService, sendSwapDeposit, resumeSwapDeposit, t],
   );
 
   const retry = useCallback(async () => {
@@ -345,248 +365,376 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     addAddressBookEntry,
   ]);
 
-  if (postCommit) {
-    const { record, instructions, txId } = postCommit;
-    return (
-      <Modal
-        isOpen
-        // No dismissal once the swap is reserved. The provider is holding a
-        // quote against this deposit address, and closing on a stray click or
-        // an Escape would take the address and the exact amount off screen
-        // with nothing yet paid.
-        shouldCloseOnOverlayClick={false}
-        shouldCloseOnEsc={false}
-        className={styles.txmodal}
-        overlayClassName={cstyles.modalOverlay}
-      >
-        <div className={cstyles.verticalflex} style={{ height: "100%" }}>
-          <div className={`${cstyles.center} ${cstyles.xlarge} ${cstyles.padtopsmall}`}>
-            {txId ? "Deposit sent" : "Pay this deposit"}
-          </div>
-          {!!swapAddressOf(record) && (
-            <div className={`${cstyles.center} ${cstyles.small}`} style={{ color: "var(--color-primary)" }}>
-              Shielded address created
-            </div>
-          )}
-          {!!error && (
-            <div className={`${cstyles.center} ${cstyles.margintoplarge}`} style={{ color: "var(--color-error)" }}>
-              {error}
-            </div>
-          )}
+  const providerName: string = providerLongLabel(route.provider);
+  const custody = custodyText(route.provider, t);
+  const counterpartyChain: string = chainDisplayName(counterparty.chain) || counterparty.chain;
+  const sellEntry = assetLogoEntry(quoteInput.sellAsset, token);
+  const receiveEntry = assetLogoEntry(quoteInput.receiveAsset, token);
+  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
+  const mainVariant = isOutbound && nymOn ? "nym" : "primary";
+  const etaText: string = route.estimatedTimeText ?? "";
+  const toHistory = () => {
+    onDone();
+    navigate(routes.HISTORY);
+  };
 
-          <div style={{ overflowY: "auto", overflowX: "hidden", flexGrow: 1 }}>
-            {/* The slip renders the QR only while the deposit is still unpaid.
-                An outbound broadcast that succeeded has nothing left to scan;
-                one that failed does, because the deposit is still payable by
-                hand and the address is the useful thing on screen. Not on a
-                Maya or THORChain sale, followed by the hash of the payment,
-                which only this wallet's own send gives the app. */}
-            {!(isOutbound && !txId && isThorchainFamily(instructions.provider)) && (
-              <DepositSlip
-                provider={instructions.provider}
-                direction={direction}
-                sellAsset={record.sellAsset}
-                depositAddress={instructions.depositAddress}
-                amountHumanDecimal={instructions.amountHumanDecimal}
-                memoText={instructions.memoText}
-                shieldedMemo={!!instructions.shieldedMemoAddress}
-                expiresAtMs={instructions.expiresAtMs ?? route.expiresAtMs}
-                paid={!!txId}
-                leadingFields={<Field label="Provider" value={providerLongLabel(instructions.provider)} />}
-              />
-            )}
+  let title: string | undefined;
+  let body: React.ReactNode;
+  let footer: React.ReactNode;
+  // Dismissable only before the commit: nothing is reserved yet, so backing
+  // out costs nothing. After it the provider holds a quote against the deposit
+  // address, and a stray click must not take the address off screen.
+  let dismissible: boolean = !committing && !postCommit;
+  let onClose: () => void = onCancel;
 
-            {!!txId && <Field label="Deposit transaction" value={txId} />}
-
-            {/* Outbound with no txid means the broadcast did not happen. The
-                swap is reserved either way, so the way out is to send it again. */}
-            {/* Not for a deposit stopped after its deshield: the ZEC is already on
-                its way, and paying from another wallet would pay twice. */}
-            {isOutbound && !txId && !afterDeshield && (
-              <div className={swapStyles.warningbanner}>
-                The swap is reserved but nothing has been sent. Try the deposit again once whatever stopped it is
-                cleared.
-              </div>
-            )}
-          </div>
-
-          <div className={`${cstyles.horizontalflex} ${cstyles.margintoplarge}`} style={{ justifyContent: "center" }}>
-            {/* Only outbound gets this: an inbound deposit is paid from the
-                user's other wallet, so there is nothing here to send again. */}
-            {isOutbound && !txId && (
-              <button type="button" className={cstyles.primarybutton} disabled={committing} onClick={retry}>
-                {committing ? "Working..." : "Try the deposit again"}
-              </button>
-            )}
-            {/* A purchase is paid from the user's other wallet, which this one
-                cannot see. Saying it was sent makes the swap look for it, and
-                warn when nothing turns up. Confirmed first, with what had to
-                be sent. */}
-            {!isOutbound && !confirmingSent && (
-              <button type="button" className={cstyles.primarybutton} onClick={() => setConfirmingSent(true)}>
-                I sent it
-              </button>
-            )}
-            {!isOutbound && confirmingSent && (
-              <button type="button" className={cstyles.primarybutton} onClick={() => depositSent(record)}>
-                Yes, I sent it
-              </button>
-            )}
-            <button
-              type="button"
-              className={cstyles.secondarybutton}
-              disabled={committing}
-              onClick={confirmingSent ? () => setConfirmingSent(false) : onDone}
-            >
-              {confirmingSent ? "Not yet" : "Done"}
-            </button>
-          </div>
-          {!isOutbound && confirmingSent && (
-            <div className={`${cstyles.center} ${cstyles.small} ${cstyles.padtopsmall}`}>
-              Confirm you sent exactly {instructions.amountHumanDecimal}{" "}
-              {record.sellAsset.ticker ?? record.sellAsset.symbol} to {instructions.depositAddress} from your other
-              wallet. Zingo then starts looking for it.
-            </div>
-          )}
+  if (postCommit && isOutbound && postCommit.txId) {
+    const { record, txId } = postCommit;
+    onClose = onDone;
+    dismissible = true;
+    body = (
+      <div className={styles.state}>
+        <span className={`${styles.stateIcon} ${styles.stateAccent}`}>
+          <Icon icon={CheckIcon} size="lg" />
+        </span>
+        <div className={styles.stateTitle}>{t("swap.tracking-title")}</div>
+        <div className={styles.stateText}>
+          {t("swap.tracking-text", {
+            what: etaText ? `${providerName} · ${t("swap.est-eta", { eta: etaText })}` : providerName,
+          })}
         </div>
-      </Modal>
+        {!!swapAddressOf(record) && <Badge tone="accent">{t("swap.shielded-created")}</Badge>}
+        <div className={styles.stateList}>
+          <DetailList>
+            <DetailRow
+              label={t("swap.deposit-tx")}
+              value={
+                <CopyInline mono value={txId} display={Utils.trimToSmall(txId, 8)} label={t("history.copy-txid")} />
+              }
+            />
+          </DetailList>
+        </div>
+      </div>
+    );
+    footer = (
+      <>
+        <Button variant="quiet" onClick={onDone}>
+          {t("swap.close")}
+        </Button>
+        <Button variant="primary" onClick={toHistory}>
+          {t("sendscreen.view-in-history")}
+        </Button>
+      </>
+    );
+  } else if (postCommit && isOutbound) {
+    const { record, instructions } = postCommit;
+    title = t("swap.deposit-unsent-title");
+    body = (
+      <div className={styles.stack}>
+        {!!swapAddressOf(record) && <Badge tone="accent">{t("swap.shielded-created")}</Badge>}
+        {!!error && <AlertBanner tone="danger">{error}</AlertBanner>}
+        {/* Not for a deposit stopped after its deshield: the ZEC is already on
+            its way, and paying from another wallet would pay twice. */}
+        {!afterDeshield && <AlertBanner tone="warning">{t("swap.deposit-unsent")}</AlertBanner>}
+        {/* The deposit is still payable by hand, so the slip stays, without a
+            QR to pay twice with. Not on a Maya or THORChain sale, followed by
+            the hash of the payment, which only this wallet's own send gives. */}
+        {!isThorchainFamily(instructions.provider) && (
+          <DepositSlip
+            provider={instructions.provider}
+            direction={direction}
+            sellAsset={record.sellAsset}
+            depositAddress={instructions.depositAddress}
+            amountHumanDecimal={instructions.amountHumanDecimal}
+            memoText={instructions.memoText}
+            shieldedMemo={!!instructions.shieldedMemoAddress}
+            expiresAtMs={instructions.expiresAtMs ?? route.expiresAtMs}
+            leadingRows={<DetailRow label={t("swap.provider")} value={providerName} />}
+          />
+        )}
+      </div>
+    );
+    footer = (
+      <>
+        <Button variant="quiet" disabled={committing} onClick={onDone}>
+          {t("swap.close")}
+        </Button>
+        <Button variant={mainVariant} busy={committing} onClick={retry}>
+          {t("swap.deposit-retry")}
+        </Button>
+      </>
+    );
+  } else if (postCommit) {
+    const { record, instructions } = postCommit;
+    title = t("swap.slip-title", { provider: providerName });
+    body = (
+      <div className={styles.stack}>
+        {!!swapAddressOf(record) && <Badge tone="accent">{t("swap.shielded-created")}</Badge>}
+        {!!error && <AlertBanner tone="danger">{error}</AlertBanner>}
+        <DepositSlip
+          provider={instructions.provider}
+          direction={direction}
+          sellAsset={record.sellAsset}
+          depositAddress={instructions.depositAddress}
+          amountHumanDecimal={instructions.amountHumanDecimal}
+          memoText={instructions.memoText}
+          shieldedMemo={!!instructions.shieldedMemoAddress}
+          expiresAtMs={instructions.expiresAtMs ?? route.expiresAtMs}
+          summary={t("swap.slip-summary", {
+            amount: `${instructions.amountHumanDecimal} ${sellSymbol}`,
+            chain: counterpartyChain,
+            receive: `${formatAmountForDisplay(route.expectedReceiveAmount)} ${receiveSymbol}`,
+          })}
+        />
+        {/* A purchase is paid from the user's other wallet, which this one
+            cannot see. Saying it was sent makes the swap look for it, and warn
+            when nothing turns up. Confirmed first, with what had to be sent. */}
+        {confirmingSent && (
+          <AlertBanner tone="info">
+            {t("swap.sent-confirm-body", {
+              amount: instructions.amountHumanDecimal,
+              coin: record.sellAsset.ticker ?? record.sellAsset.symbol,
+              address: instructions.depositAddress,
+            })}
+          </AlertBanner>
+        )}
+      </div>
+    );
+    footer = confirmingSent ? (
+      <>
+        <Button variant="quiet" onClick={() => setConfirmingSent(false)}>
+          {t("swap.sent-confirm-no")}
+        </Button>
+        <Button variant="primary" onClick={() => depositSent(record)}>
+          {t("swap.sent-confirm-yes")}
+        </Button>
+      </>
+    ) : (
+      <>
+        <Button variant="quiet" onClick={onDone}>
+          {t("swap.close")}
+        </Button>
+        <Button variant="primary" onClick={() => setConfirmingSent(true)}>
+          {t("swap.i-sent-deposit")}
+        </Button>
+      </>
+    );
+  } else if (committing) {
+    body = (
+      <div className={styles.state}>
+        <span className={`${styles.stateIcon} ${styles.stateSyncing}`}>
+          <ProgressRing label={isOutbound ? t("swap.submitting") : t("swap.creating")} size={24} tone="syncing" />
+        </span>
+        <div className={styles.stateTitle}>{isOutbound ? t("swap.submitting") : t("swap.creating")}</div>
+        <div className={styles.stateText}>
+          {isOutbound
+            ? t("swap.submitting-text", { provider: providerName })
+            : t("swap.creating-text", { provider: providerName })}
+        </div>
+      </div>
+    );
+  } else if (warningsOpen && warnings) {
+    // Asked before the review, in one place: NEAR's no-refunds line for a
+    // small purchase, and whether a name that could be another chain's
+    // address really is a NEAR account.
+    title = warnings.smallPurchase ? t("swap.near-small-title") : t("swap.near-confirm-title");
+    body = (
+      <div className={styles.stack}>
+        {warnings.smallPurchase && <AlertBanner tone="warning">{t("swap.near-small-body")}</AlertBanner>}
+        {!!warnings.nearAccount && (
+          <div className={styles.text}>
+            {t("swap.near-confirm-body")} <span className={styles.mono}>{warnings.nearAccount}</span>
+          </div>
+        )}
+        {warnings.smallPurchase && (
+          <Checkbox
+            data-testid="swap.near-small.dont-show"
+            label={t("swap.dont-show-again")}
+            checked={dontShowNear}
+            onChange={(e) => setDontShowNear(e.target.checked)}
+          />
+        )}
+      </div>
+    );
+    footer = (
+      <>
+        <Button variant="quiet" onClick={onCancel}>
+          {t("swap.cancel")}
+        </Button>
+        <Button
+          variant="primary"
+          onClick={() => {
+            if (dontShowNear) onHideNearWarning?.();
+            setWarningsOpen(false);
+          }}
+        >
+          {t("swap.continue-review")}
+        </Button>
+      </>
+    );
+  } else {
+    title = t("swap.review-swap-title");
+    const sellAmount = parseFloat(quoteInput.sellAmountHumanDecimal);
+    const expected = parseFloat(route.expectedReceiveAmount);
+    const minimum = parseFloat(route.minReceiveAmount);
+    const yourAddress: string = isOutbound ? quoteInput.destinationAddress : quoteInput.sourceAddress;
+    const cost: string = costVsMarketText(route.costVsMarketBps, t);
+    const slippage: string = quoteInput.slippageBps === undefined ? "" : formatSlippagePercent(quoteInput.slippageBps);
+    body = (
+      <div className={styles.stack}>
+        <PairHero
+          title={t("swap.pair-title", { from: sellSymbol, to: receiveSymbol })}
+          sent={{
+            token: sellEntry,
+            label: t("swap.hero-send"),
+            amount: formatAmountForDisplay(quoteInput.sellAmountHumanDecimal),
+            symbol: sellSymbol,
+            fiat: formatFromUsd(fiatValueBasis.sellUsdUnitPrice * sellAmount, rate),
+          }}
+          received={{
+            token: receiveEntry,
+            label: t("swap.hero-receive"),
+            amount: formatAmountForDisplay(route.expectedReceiveAmount),
+            symbol: receiveSymbol,
+            fiat: formatFromUsd(fiatValueBasis.receiveUsdUnitPrice * expected, rate),
+            tone: "pos",
+          }}
+        />
+
+        <DetailList>
+          <DetailRow
+            label={t("swap.provider")}
+            value={
+              <span className={styles.provider}>
+                {providerName}
+                {!!custody && (
+                  <span className={swapStyles.custody} title={custody.title}>
+                    {custody.label}
+                  </span>
+                )}
+              </span>
+            }
+          />
+          <DetailRow
+            label={t("swap.guaranteed-min")}
+            value={`${t("swap.at-least", {
+              amount: `${formatAmountForDisplay(route.minReceiveAmount)} ${receiveSymbol}`,
+            })} (${formatFromUsd(fiatValueBasis.receiveUsdUnitPrice * minimum, rate)})`}
+          />
+          {!!feeText && <DetailRow label={t("swap.provider-fees")} value={feeText} />}
+          {isOutbound && (
+            <DetailRow
+              label={t("swap.review-zcash-fee")}
+              value={t(depositCarriesMemo(route.provider) ? "swap.zcash-fee-two" : "swap.zcash-fee-one", {
+                fee: formatAmountForDisplay(String(zecNetworkFeeReserve(route.provider))),
+              })}
+            />
+          )}
+          {!!cost && <DetailRow label={t("swap.cost-vs-market")} value={cost} />}
+          {!!counterpartyNetwork && (
+            <DetailRow
+              label={isOutbound ? t("swap.review-dest-network") : t("swap.review-source-network")}
+              value={counterpartyNetwork}
+            />
+          )}
+          {!isOutbound && (
+            <DetailRow
+              label={t("swap.review-how-you-pay")}
+              value={
+                paysWithMemo ? (
+                  <span className={styles.warnText}>{t("swap.pay-address-memo")}</span>
+                ) : (
+                  t("swap.pay-address-only")
+                )
+              }
+            />
+          )}
+          {/* The address the user typed or picked: where a sale pays, or where
+              a purchase is refunded. Named as the address book names it. */}
+          <DetailRow
+            label={
+              isOutbound
+                ? t("swap.destination-on", { chain: counterpartyChain })
+                : t("swap.refund-on", { chain: counterpartyChain })
+            }
+            value={
+              <span title={yourAddress}>
+                {contactLabel ? `${contactLabel} · ` : ""}
+                <span className={styles.mono}>{Utils.trimToSmall(yourAddress, 8)}</span>
+              </span>
+            }
+          />
+          {isOutbound && shieldedRoute && (
+            <DetailRow label={t("swap.if-refunded")} value={t("swap.review-refund-new-shielded")} />
+          )}
+          {!!slippage && (
+            <DetailRow
+              label={t("swap.slippage-group")}
+              value={
+                etaText
+                  ? t("swap.slippage-eta", { pct: slippage, eta: etaText })
+                  : t("swap.slippage-pct", { pct: slippage })
+              }
+            />
+          )}
+        </DetailList>
+
+        {/* The swap's ZEC side lands shielded: a purchase paid to a new
+            unified address, or a sale refunded to one. */}
+        {shieldedRoute && (
+          <div className={styles.shieldNote}>
+            <Icon icon={ShieldCheckIcon} size="sm" />
+            <span>
+              <b>{isOutbound ? t("swap.shielded-refund") : t("swap.receive-shielded")}</b>{" "}
+              {isOutbound
+                ? t("swap.shielded-refund-note")
+                : t("swap.receive-shielded-note", { pool: shieldedPool(route.provider) })}
+            </span>
+          </div>
+        )}
+
+        {/* The minimum is the figure the swap guarantees; what the route
+            expects to pay explains the gap rather than competing with it. */}
+        <div className={styles.note}>
+          {t("swap.expected-note", {
+            amount: `${formatAmountForDisplay(route.expectedReceiveAmount)} ${receiveSymbol}`,
+          })}
+        </div>
+
+        {paysWithMemo && (
+          <AlertBanner tone="info">
+            {t("swap.memo-required-note", { provider: providerName, coin: sellSymbol })}
+          </AlertBanner>
+        )}
+        {memoAckNeeded && (
+          <Checkbox
+            label={t("swap.review-memo-ack", { provider: providerShortLabel(route.provider) })}
+            checked={memoAcknowledged}
+            disabled={committing}
+            onChange={(e) => setMemoAcknowledged(e.target.checked)}
+          />
+        )}
+        {!!error && <AlertBanner tone="danger">{error}</AlertBanner>}
+        {/* Beside the press that spends the money. */}
+        <AlertBanner tone="warning">{t("swap.no-call-back")}</AlertBanner>
+      </div>
+    );
+    footer = (
+      <>
+        <Button variant="quiet" onClick={onCancel}>
+          {refused ? t("swap.back-to-routes") : t("swap.back")}
+        </Button>
+        {!refused && (
+          <Button variant={mainVariant} disabled={memoAckNeeded && !memoAcknowledged} onClick={commit}>
+            {isOutbound ? t("swap.confirm-send-deposit") : t("swap.create-slip")}
+          </Button>
+        )}
+      </>
     );
   }
 
   return (
-    <Modal
-      isOpen
-      // Dismissable here, unlike after the commit: nothing has been reserved
-      // yet, so backing out costs the user nothing.
-      onRequestClose={committing ? undefined : onCancel}
-      shouldCloseOnOverlayClick={!committing}
-      shouldCloseOnEsc={!committing}
-      className={styles.txmodal}
-      overlayClassName={cstyles.modalOverlay}
-    >
-      <div className={cstyles.verticalflex} style={{ height: "100%" }}>
-        <div className={`${cstyles.center} ${cstyles.xlarge} ${cstyles.padtopsmall}`}>Review</div>
-
-        <div style={{ overflowY: "auto", overflowX: "hidden", flexGrow: 1 }}>
-          <FieldRow>
-            <Field
-              label="You send"
-              value={`${quoteInput.sellAmountHumanDecimal} ${quoteInput.sellAsset.ticker ?? quoteInput.sellAsset.symbol}`}
-            />
-            <Field
-              label="You receive, at least"
-              value={`${formatAmountForDisplay(route.minReceiveAmount)} ${receiveSymbol} (${formatFromUsd(fiatValueBasis.receiveUsdUnitPrice * parseFloat(route.minReceiveAmount), rate)})`}
-            />
-          </FieldRow>
-
-          <FieldRow>
-            {!!feeText && <Field label="Provider fees" value={feeText} />}
-            {!!zcashFeeText && <Field label="Zcash network fee" value={zcashFeeText} />}
-          </FieldRow>
-
-          <FieldRow>
-            <Field label="Route" value={providerLongLabel(route.provider)} />
-            {!!counterpartyNetwork && (
-              <Field label={isOutbound ? "Destination network" : "Source network"} value={counterpartyNetwork} />
-            )}
-            {!isOutbound && (
-              <Field
-                label="How you pay"
-                value={
-                  paysWithMemo ? <span style={{ color: "var(--color-warning)" }}>Address + memo</span> : "Address only"
-                }
-              />
-            )}
-          </FieldRow>
-
-          {/* The address the user typed or picked: where a sale pays, or where a
-              purchase is refunded. Named as the address book names it. */}
-          <FieldRow>
-            {isOutbound ? (
-              <Field
-                label="Destination"
-                value={
-                  contactLabel ? `${contactLabel} (${quoteInput.destinationAddress})` : quoteInput.destinationAddress
-                }
-              />
-            ) : (
-              <Field
-                label="If refunded, to"
-                value={contactLabel ? `${contactLabel} (${quoteInput.sourceAddress})` : quoteInput.sourceAddress}
-              />
-            )}
-            {isOutbound && shieldedRoute && <Field label="If refunded, to" value="A new shielded address" />}
-          </FieldRow>
-
-          {/* The swap's ZEC side lands shielded: a purchase paid to a new
-              unified address, or a sale refunded to one. */}
-          {shieldedRoute && (
-            <div
-              className={cstyles.padtopsmall}
-              style={{ border: "1px solid var(--color-primary)", borderRadius: 4, padding: 10, marginTop: 12 }}
-            >
-              <div style={{ fontWeight: "bold" }}>{isOutbound ? "Shielded refund" : "Receive shielded"}</div>
-              <div className={`${cstyles.sublight} ${cstyles.small}`}>
-                {isOutbound
-                  ? "New address. Refunds come back shielded."
-                  : `New address. Arrives in ${shieldedPool(route.provider)}.`}
-              </div>
-            </div>
-          )}
-
-          {/* The minimum is the number above because it is the one the swap
-              guarantees; what the route actually expects to pay belongs here,
-              as the note explaining the gap rather than a figure competing
-              with it. */}
-          <div className={`${cstyles.center} ${cstyles.sublight} ${cstyles.small} ${cstyles.margintoplarge}`}>
-            Expected {formatAmountForDisplay(route.expectedReceiveAmount)} {receiveSymbol}. The minimum is what the
-            slippage tolerance guarantees.
-          </div>
-
-          {!!error && (
-            <div className={`${cstyles.center} ${cstyles.margintoplarge}`} style={{ color: "var(--color-error)" }}>
-              {error}
-            </div>
-          )}
-        </div>
-
-        {memoAckNeeded && (
-          <label
-            className={`${cstyles.horizontalflex} ${cstyles.margintoplarge}`}
-            style={{ justifyContent: "center", alignItems: "center", gap: 8, cursor: "pointer" }}
-          >
-            <input
-              type="checkbox"
-              checked={memoAcknowledged}
-              disabled={committing}
-              onChange={(e) => setMemoAcknowledged(e.target.checked)}
-              style={{ width: 18, height: 18, accentColor: "var(--color-primary)" }}
-            />
-            My wallet can add {providerShortLabel(route.provider)}’s memo.
-          </label>
-        )}
-
-        {/* Beside the press that spends the money. */}
-        <div className={`${swapStyles.warningbanner} ${swapStyles.warningbannercentred}`} style={{ marginTop: 12 }}>
-          Once this deposit is sent it cannot be called back.
-        </div>
-
-        <div className={`${cstyles.horizontalflex} ${cstyles.margintoplarge}`} style={{ justifyContent: "center" }}>
-          {!refused && (
-            <button
-              type="button"
-              className={cstyles.primarybutton}
-              disabled={committing || (memoAckNeeded && !memoAcknowledged)}
-              onClick={commit}
-            >
-              {committing ? "Working..." : isOutbound ? "Swap and send deposit" : "Start the swap"}
-            </button>
-          )}
-          <button type="button" className={cstyles.secondarybutton} disabled={committing} onClick={onCancel}>
-            {refused ? "Back to the routes" : "Cancel"}
-          </button>
-        </div>
-      </div>
+    <Modal isOpen onClose={onClose} title={title} label={t("swap.title")} footer={footer} dismissible={dismissible}>
+      {body}
     </Modal>
   );
 };
