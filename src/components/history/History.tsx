@@ -1,396 +1,300 @@
-import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import cstyles from "../common/Common.module.css";
+import React, { useCallback, useContext, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { HistoryIcon, SearchXIcon } from "lucide-react";
 import styles from "./History.module.css";
-import { ValueTransferClass, AddressBookEntryClass, TotalBalanceClass } from "../appstate";
-import ScrollPaneTop from "../scrollPane/ScrollPane";
-import { usePaneOffset } from "../scrollPane/usePaneOffset";
-import VtItemBlock from "./components/VtItemBlock";
-import VtModal from "./components/VtModal";
-import { BalanceBlock, BalanceBlockHighlight } from "../balanceBlock";
-import Utils from "../../utils/utils";
+import tableStyles from "./components/TransferTable.module.css";
+import { ValueTransferClass, ValueTransferKindEnum } from "../appstate";
+import TransferRow, { TransferTableHead, type TransferItem } from "./components/TransferRow";
+import TransferDrawer from "./components/TransferDrawer";
 import { matchesAllWords } from "../../utils/textSearch";
+import { formatMonth } from "../../utils/dates";
 import { swapRecordSearchText, valueTransferSearchText } from "./historySearchText";
 import { ContextApp } from "../../context/ContextAppState";
 import { useSwapRecords, useValueTransfersWithSwaps } from "../../context/ContextSwapService";
-import { groupHistoryBySwap, sliceKeepingGroups, swapGroupOf, swapTxidIndex } from "../../swap";
-import { ValueTransferKindEnum } from "../appstate";
+import { swapGroupOf, swapTxidIndex } from "../../swap";
 import SwapDetailModal from "../swap/SwapDetailModal";
 import type { SwapRecordType } from "../../swap";
-import { ShieldBalance } from "../shieldBalance/ShieldBalance";
+import routes from "../../constants/routes.json";
+import { useI18n } from "../../i18n/i18n";
+import Screen from "../ui/Screen";
+import { Card } from "../ui/Card";
+import Segmented from "../ui/Segmented";
+import SearchField from "../ui/SearchField";
+import { Switch } from "../ui/Choice";
+import Button from "../ui/Button";
+import AlertBanner from "../ui/AlertBanner";
+import { EmptyState } from "../ui/EmptyState";
+
+/** How many rows a page of history holds; Load more adds another. */
+const PAGE = 100;
+
+type Filter = "all" | "received" | "sent" | "swap" | "shield" | "memo";
 
 type HistoryProps = {
   /** Finishes a sale's deposit that stopped after its deshield. */
   resumeSwapDeposit?: (opReturnTxId?: string) => Promise<string[]>;
 };
 
-const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
-  const context = useContext(ContextApp);
-  const {
-    valueTransfers,
-    info,
-    addressBook,
-    totalBalance,
-    fetchError,
-    orchardPool,
-    saplingPool,
-    transparentPool,
-    fiat,
-    removeSwapRecord,
-  } = context;
+/**
+ * One item per line. zingolib reports a send to several recipients as one
+ * transfer per recipient of the same transaction; they read as one send, with
+ * its recipients in the detail. Keyed by what a line is, not where it sits, so
+ * an arriving transfer does not remount every row below it.
+ */
+function toItems(vts: ValueTransferClass[]): TransferItem[] {
+  const items: TransferItem[] = [];
+  const sendOf = new Map<string, TransferItem>();
+  const seen = new Map<string, number>();
+  for (const vt of vts) {
+    if (vt.type === ValueTransferKindEnum.sent && vt.txid) {
+      const send = sendOf.get(vt.txid);
+      if (send) {
+        send.recipients = [...(send.recipients ?? [send.vt]), vt];
+        continue;
+      }
+    }
+    const base = `${vt.type}-${vt.txid}-${vt.address ?? ""}-${vt.swapRecordId ?? ""}`;
+    const repeat = seen.get(base) ?? 0;
+    seen.set(base, repeat + 1);
+    const item: TransferItem = { key: repeat === 0 ? base : `${base}-${repeat}`, vt };
+    if (vt.type === ValueTransferKindEnum.sent && vt.txid) sendOf.set(vt.txid, item);
+    items.push(item);
+  }
+  return items;
+}
 
-  const [valueTransferDetail, setValueTransferDetail] = useState<ValueTransferClass | undefined>(undefined);
-  const [valueTransferDetailIndex, setValueTransferDetailIndex] = useState<number>(-1);
-  const [modalIsOpen, setModalIsOpen] = useState<boolean>(false);
-  const [numVtnsToShow, setNumVtnsToShow] = useState<number>(100);
-  // Grouped by default: a swap's deposit, hop, refund or delivery read as one
-  // story under it rather than scattered by time. Only offered while the
-  // wallet has swaps, since without one there is nothing to group.
-  const [groupBySwap, setGroupBySwap] = useState<boolean>(true);
-  const [addressBookMap, setAddressBookMap] = useState<Map<string, string>>(new Map());
-  // The longest list in the wallet, and the last one without a way to narrow it.
+const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
+  const { t, language } = useI18n();
+  const navigate = useNavigate();
+  const { valueTransfers, info, addressBook, fetchError, removeSwapRecord } = useContext(ContextApp);
+
   const [query, setQuery] = useState<string>("");
+  const [filter, setFilter] = useState<Filter>("all");
+  // Grouped by default: a swap reads as one line, its deposit, hop, refund or
+  // delivery inside its detail. Only offered while the wallet has swaps.
+  const [groupBySwap, setGroupBySwap] = useState<boolean>(true);
+  const [shownCount, setShownCount] = useState<number>(PAGE);
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
   const swapRecords = useSwapRecords();
-
-  // The block above the list has no fixed height. The balance row gains and
-  // loses a block with the wallet's pools, the shield button comes and goes
-  // with a transparent balance, and the pending notice and the fetch error each
-  // add a line of their own, so a constant offset was right for one wallet and
-  // wrong for the next.
-  const { paneRef, paneOffset } = usePaneOffset(203);
-
   const mergedValueTransfers = useValueTransfersWithSwaps(valueTransfers);
+  const contactOf = useMemo(
+    () => new Map(addressBook.map((entry) => [entry.address, entry.label] as const)),
+    [addressBook],
+  );
 
-  // Derived rather than copied into state by an effect: the list is the same
-  // either way, and an effect paid a second render for every change.
   const hasSwaps = swapRecords.length > 0;
   const grouping = hasSwaps && groupBySwap;
   const swapIndex = useMemo(() => swapTxidIndex(swapRecords), [swapRecords]);
-  // Filtered before grouping and before the page is cut, so a search reaches
-  // the whole history rather than the rows already loaded, and a swap still
-  // gathers the transactions of it that match.
-  const searching: boolean = query.trim() !== "";
+
   // Built once per list rather than once per keystroke: the text a row can be
-  // matched on does not change while the user types, and rebuilding it for
-  // every character of a query, over every transfer a long-lived wallet holds,
-  // is the one place this screen could be made to stutter.
+  // matched on does not change while the user types.
   const searchTexts = useMemo(() => {
     const swapsById = new Map(swapRecords.map((record) => [record.recordId, record]));
     return mergedValueTransfers.map((vt: ValueTransferClass) => {
       const record = vt.swapRecordId ? swapsById.get(vt.swapRecordId) : undefined;
-      const own = valueTransferSearchText(vt, vt.address ? addressBookMap.get(vt.address) : undefined);
+      const own = valueTransferSearchText(vt, vt.address ? contactOf.get(vt.address) : undefined);
       return record ? `${own} ${swapRecordSearchText(record)}` : own;
     });
-  }, [mergedValueTransfers, addressBookMap, swapRecords]);
-  const matchedValueTransfers = useMemo(
-    () =>
-      searching
-        ? mergedValueTransfers.filter((_vt: ValueTransferClass, index: number) =>
-            matchesAllWords(searchTexts[index], query),
-          )
-        : mergedValueTransfers,
-    [searching, mergedValueTransfers, searchTexts, query],
-  );
-  const orderedValueTransfers = useMemo(
-    () => (grouping ? groupHistoryBySwap(matchedValueTransfers, swapIndex) : matchedValueTransfers),
-    [grouping, matchedValueTransfers, swapIndex],
-  );
-  const groupOf = useCallback(
-    (vt: ValueTransferClass) => (grouping ? swapGroupOf(vt, swapIndex) : undefined),
-    [grouping, swapIndex],
-  );
-  const valueTransfersSorted = useMemo(
-    () => sliceKeepingGroups(orderedValueTransfers, numVtnsToShow, groupOf),
-    [orderedValueTransfers, numVtnsToShow, groupOf],
-  );
-  const isLoadMoreEnabled = valueTransfersSorted.length < orderedValueTransfers.length;
+  }, [mergedValueTransfers, contactOf, swapRecords]);
 
-  // Keyed by what a row is, not where it sits. The index in the key made every
-  // row below a new transaction a different element, so one arrival remounted
-  // the whole page and the memoised row component never got to skip a render.
-  // Rows alike in every part of the key are numbered in order.
-  const rowKeys = useMemo(() => {
-    const seen = new Map<string, number>();
-    return valueTransfersSorted.map((vt) => {
-      const base = `${vt.type}-${vt.txid}-${vt.address ?? ""}-${vt.swapRecordId ?? ""}`;
-      const repeat = seen.get(base) ?? 0;
-      seen.set(base, repeat + 1);
-      return repeat === 0 ? base : `${base}-${repeat}`;
+  // Searched and filtered before the page is cut, so both reach the whole
+  // history rather than the rows already loaded.
+  const items: TransferItem[] = useMemo(() => {
+    const searching = query.trim() !== "";
+    const kept = mergedValueTransfers.filter((vt: ValueTransferClass, index: number) => {
+      const isSwap = vt.type === ValueTransferKindEnum.swap;
+      const swapLeg = !isSwap && !!swapGroupOf(vt, swapIndex);
+      if (grouping && swapLeg) return false;
+      if (searching && !matchesAllWords(searchTexts[index], query)) return false;
+      switch (filter) {
+        case "received":
+          return vt.type === ValueTransferKindEnum.received;
+        case "sent":
+          return vt.type === ValueTransferKindEnum.sent;
+        case "swap":
+          return isSwap || swapLeg;
+        case "shield":
+          return vt.type === ValueTransferKindEnum.shield;
+        case "memo":
+          return !!vt.memos?.some((m) => !!m);
+        default:
+          return true;
+      }
     });
-  }, [valueTransfersSorted]);
+    return toItems(kept);
+  }, [mergedValueTransfers, searchTexts, query, filter, grouping, swapIndex]);
 
-  useEffect(() => {
-    setAddressBookMap(
-      addressBook.reduce((m: Map<string, string>, obj: AddressBookEntryClass) => {
-        m.set(obj.address, obj.label);
-        return m;
-      }, new Map()),
-    );
-  }, [addressBook]);
+  const shown: TransferItem[] = useMemo(() => items.slice(0, shownCount), [items, shownCount]);
+  const remaining: number = items.length - shown.length;
 
-  const totalFunds = useMemo(() => TotalBalanceClass.total(totalBalance), [totalBalance]);
+  const openIndex: number = openKey === null ? -1 : shown.findIndex((i) => i.key === openKey);
+  const openItem: TransferItem | undefined = openIndex >= 0 ? shown[openIndex] : undefined;
+  // A swap row opens its own detail: its fields are the record's, not zingolib's.
+  // Read from `swapRecords` on every render so a poller tick reaches it.
+  const openSwap: SwapRecordType | undefined =
+    openItem?.vt.type === ValueTransferKindEnum.swap
+      ? swapRecords.find((r) => r.recordId === openItem.vt.swapRecordId)
+      : undefined;
 
-  const confirmedFunds = useMemo(() => TotalBalanceClass.confirmedTotal(totalBalance), [totalBalance]);
+  const close = useCallback(() => setOpenKey(null), []);
 
-  const handleSetValueTransferDetail = useCallback((ttt: ValueTransferClass) => setValueTransferDetail(ttt), []);
-  const handleSetValueTransferDetailIndex = useCallback((iii: number) => setValueTransferDetailIndex(iii), []);
-  const handleSetModalIsOpen = useCallback((bbb: boolean) => setModalIsOpen(bbb), []);
-
-  const closeModal = () => {
-    setValueTransferDetail(undefined);
-    setValueTransferDetailIndex(-1);
-    setModalIsOpen(false);
-  };
-
-  // A swap row opens its own detail rather than the transfer modal: its fields
-  // are the record's, not zingolib's, and the transfer modal's txid actions
-  // would be reading a deposit address. Read from `swapRecords` on every render
-  // so a poller tick reaches an open detail without reopening it.
-  const swapDetailRecord = useMemo(() => {
-    if (valueTransferDetail?.type !== ValueTransferKindEnum.swap) return undefined;
-    return swapRecords.find((r) => r.recordId === valueTransferDetail.swapRecordId);
-  }, [valueTransferDetail, swapRecords]);
+  /** Steps the open detail to its neighbour in the list on screen, swap or transfer. */
+  const move = useCallback(
+    (delta: number) => {
+      const next = openIndex + delta;
+      if (openIndex < 0 || next < 0 || next >= shown.length) return;
+      setOpenKey(shown[next].key);
+    },
+    [openIndex, shown],
+  );
 
   const removeSwap = useCallback(
     async (record: SwapRecordType) => {
-      closeModal();
+      close();
       try {
         await removeSwapRecord(record);
       } catch (error) {
         console.error(`History: removing the swap record failed ${error}`);
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [removeSwapRecord],
+    [close, removeSwapRecord],
   );
 
-  /**
-   * Step the open detail to its neighbour in the list on screen.
-   *
-   * Lives here because this is where the list is and where the choice of
-   * detail view is made: setting the row is enough for a swap to open the swap
-   * detail and a transfer the transfer one, so the stepper crosses between them
-   * without either modal knowing the other exists. It used to live inside
-   * `VtModal`, which resolved each step against zingolib's transfers alone and
-   * closed itself on reaching a swap.
-   */
-  const moveDetail = useCallback(
-    (delta: number) => {
-      setValueTransferDetailIndex((current) => {
-        const next = current + delta;
-        if (next < 0 || next >= valueTransfersSorted.length) return current;
-        setValueTransferDetail(valueTransfersSorted[next]);
-        return next;
-      });
-    },
-    [valueTransfersSorted],
-  );
-
-  const show100MoreVtns = () => {
-    setNumVtnsToShow(numVtnsToShow + 100);
+  const clearSearch = () => {
+    setQuery("");
+    setFilter("all");
   };
 
-  return (
-    <div>
-      <div className={`${cstyles.well} ${styles.containermargin}`}>
-        <div className={cstyles.balancebox}>
-          <BalanceBlockHighlight
-            topLabel="All Funds"
-            zecValue={totalFunds}
-            usdValue={Utils.getZecToFiatString(fiat, totalFunds)}
-            currencyName={info.currencyName}
-            zecValueConfirmed={confirmedFunds}
-            usdValueConfirmed={Utils.getZecToFiatString(fiat, confirmedFunds)}
-          />
-          {orchardPool && (
-            <BalanceBlock
-              topLabel="Ironwood"
-              zecValue={totalBalance.totalIronwoodBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalIronwoodBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedIronwoodBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedIronwoodBalance)}
-            />
-          )}
-          {orchardPool && totalBalance.totalOrchardBalance > 0 && (
-            <BalanceBlock
-              topLabel="Orchard (legacy)"
-              zecValue={totalBalance.totalOrchardBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalOrchardBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedOrchardBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedOrchardBalance)}
-            />
-          )}
-          {saplingPool && (
-            <BalanceBlock
-              topLabel="Sapling"
-              zecValue={totalBalance.totalSaplingBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalSaplingBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedSaplingBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedSaplingBalance)}
-            />
-          )}
-          {transparentPool && (
-            <BalanceBlock
-              topLabel="Transparent"
-              zecValue={totalBalance.totalTransparentBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalTransparentBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedTransparentBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedTransparentBalance)}
-            />
-          )}
-        </div>
-        <ShieldBalance />
-        {!!fetchError && !!fetchError.error && (
-          <>
-            <hr />
-            <div className={`${cstyles.balancebox} ${cstyles.fetcherrorbox}`} style={{ color: "var(--color-error)" }}>
-              {fetchError.command + ": " + fetchError.error}
-            </div>
-          </>
-        )}
-      </div>
+  const rows: React.ReactNode[] = [];
+  let lastMonth = "";
+  for (const item of shown) {
+    const month = item.vt.time ? formatMonth(item.vt.time, language) : "";
+    if (month !== lastMonth) {
+      rows.push(
+        <tr key={`month-${month}-${item.key}`} className={tableStyles.month}>
+          <td colSpan={5}>{month}</td>
+        </tr>,
+      );
+      lastMonth = month;
+    }
+    rows.push(
+      <TransferRow
+        key={item.key}
+        item={item}
+        contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}
+        active={item.key === openKey}
+        onOpen={() => setOpenKey(item.key)}
+      />,
+    );
+  }
 
-      {/* The toggle sits at the right edge of the title line without pushing
-          the title off centre. */}
-      <div style={{ position: "relative" }}>
-        <div className={`${cstyles.xlarge} ${cstyles.screentitle} ${cstyles.center}`}>History</div>
-        {/* Left of the title; the grouping toggle keeps the right. */}
-        <div
-          className={cstyles.fieldrow}
-          style={{
-            position: "absolute",
-            left: 16,
-            marginLeft: 20,
-            top: "50%",
-            transform: "translateY(-50%)",
-            // Wide enough for the whole placeholder: it names what can be
-            // searched, and cut off at 240px it named half of it.
-            width: 300,
+  return (
+    <Screen title={t("history.title")}>
+      {!!fetchError?.error && <AlertBanner tone="danger">{`${fetchError.command}: ${fetchError.error}`}</AlertBanner>}
+      <div className={styles.toolbar}>
+        <SearchField
+          className={styles.search}
+          label={t("history.search")}
+          placeholder={t("history.search-placeholder")}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setShownCount(PAGE);
           }}
-        >
-          <input
-            type="search"
-            aria-label="Search history"
-            className={cstyles.fieldinput}
-            style={{ fontSize: 14 }}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by address, amount, memo or id"
-          />
-        </div>
+        />
+        <Segmented<Filter>
+          label={t("dashboard.filters")}
+          value={filter}
+          onChange={(next) => {
+            setFilter(next);
+            setShownCount(PAGE);
+          }}
+          options={[
+            { value: "all", label: t("history.filter-all") },
+            { value: "received", label: t("dashboard.filter-received") },
+            { value: "sent", label: t("dashboard.filter-sent") },
+            { value: "swap", label: t("history.filter-swaps") },
+            { value: "shield", label: t("history.filter-shield") },
+            { value: "memo", label: t("dashboard.filter-memos") },
+          ]}
+        />
         {hasSwaps && (
-          <label
-            style={{
-              position: "absolute",
-              right: 16,
-              marginRight: 20,
-              top: "50%",
-              transform: "translateY(-50%)",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              cursor: "pointer",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={groupBySwap}
-              onChange={(e) => setGroupBySwap(e.target.checked)}
-              style={{ width: 18, height: 18, cursor: "pointer", accentColor: "var(--color-primary)" }}
-            />
-            <span className={cstyles.normal}>Group by swap</span>
+          <label className={styles.groupSwitch} title={t("history.group-hint")}>
+            <span>{t("history.group-swaps")}</span>
+            <Switch checked={groupBySwap} onChange={setGroupBySwap} label={t("history.group-swaps")} />
           </label>
         )}
       </div>
 
-      <div ref={paneRef}>
-        <ScrollPaneTop offsetHeight={paneOffset}>
-          {!valueTransfersSorted && <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>Loading...</div>}
-
-          {valueTransfersSorted && valueTransfersSorted.length === 0 && (
-            <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>
-              {searching ? "No transactions match that." : "No Transactions Yet"}
+      <Card className={styles.listCard}>
+        {mergedValueTransfers.length === 0 ? (
+          <EmptyState
+            icon={HistoryIcon}
+            title={t("history.empty-title")}
+            action={
+              <Button variant="secondary" size="small" onClick={() => navigate(routes.RECEIVE)}>
+                {t("history.empty-receive", { currency: info.currencyName })}
+              </Button>
+            }
+          >
+            {t("history.empty-text", { currency: info.currencyName })}
+          </EmptyState>
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon={SearchXIcon}
+            title={t("history.no-match-title")}
+            action={
+              <Button variant="secondary" size="small" onClick={clearSearch}>
+                {t("history.clear-search")}
+              </Button>
+            }
+          >
+            {t("history.no-match-text")}
+          </EmptyState>
+        ) : (
+          <>
+            <div className={tableStyles.tableWrap}>
+              <table className={tableStyles.table}>
+                <TransferTableHead />
+                <tbody>{rows}</tbody>
+              </table>
             </div>
-          )}
+            {remaining > 0 && (
+              <div className={styles.loadMore}>
+                <Button variant="secondary" size="small" onClick={() => setShownCount((n) => n + PAGE)}>
+                  {t("history.load-more", { n: remaining })}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
 
-          {valueTransfersSorted &&
-            valueTransfersSorted.length > 0 &&
-            valueTransfersSorted.map((vt: ValueTransferClass, index: number) => {
-              return (
-                <VtItemBlock
-                  index={index}
-                  key={rowKeys[index]}
-                  vt={vt}
-                  setValueTransferDetail={handleSetValueTransferDetail}
-                  setValueTransferDetailIndex={handleSetValueTransferDetailIndex}
-                  setModalIsOpen={handleSetModalIsOpen}
-                  currencyName={info.currencyName}
-                  addressBookMap={addressBookMap}
-                  // Joined to the row above when both are one transaction, which is
-                  // all the time order ever joins, or, while grouping, when both
-                  // belong to the same swap. A swap row is not a transaction: it
-                  // borrows its deposit's txid as a key, and matching on that
-                  // joined a one-send swap to its deposit even in time order.
-                  joinedWithPrevious={
-                    index > 0 &&
-                    ((vt.type !== ValueTransferKindEnum.swap &&
-                      valueTransfersSorted[index - 1].type !== ValueTransferKindEnum.swap &&
-                      valueTransfersSorted[index - 1].txid === vt.txid) ||
-                      (!!groupOf(vt) && groupOf(vt) === groupOf(valueTransfersSorted[index - 1])))
-                  }
-                />
-              );
-            })}
-
-          {isLoadMoreEnabled && (
-            <button
-              type="button"
-              style={{ marginLeft: "45%", width: "100px", marginTop: 15 }}
-              className={cstyles.primarybutton}
-              onClick={show100MoreVtns}
-            >
-              Load more
-            </button>
-          )}
-        </ScrollPaneTop>
-      </div>
-
-      {modalIsOpen && swapDetailRecord && (
+      {!!openItem && !!openSwap && (
         <SwapDetailModal
-          record={swapDetailRecord}
-          index={valueTransferDetailIndex}
-          length={valueTransfersSorted.length}
-          moveDetail={moveDetail}
-          modalIsOpen={modalIsOpen}
-          closeModal={closeModal}
+          record={openSwap}
+          index={openIndex}
+          length={shown.length}
+          moveDetail={move}
+          modalIsOpen
+          closeModal={close}
           onRemove={removeSwap}
           resumeSwapDeposit={resumeSwapDeposit}
         />
       )}
 
-      {modalIsOpen && !swapDetailRecord && (
-        <VtModal
-          // Remounted per row: the stepper now lives in History, and a fresh
-          // mount is what re-seeds the modal internals from the row it landed
-          // on rather than the one it opened with.
-          key={valueTransferDetailIndex}
-          index={valueTransferDetailIndex}
-          moveDetail={moveDetail}
-          length={valueTransfersSorted.length}
-          totalLength={orderedValueTransfers.length}
-          vt={valueTransferDetail}
-          modalIsOpen={modalIsOpen}
-          closeModal={closeModal}
-          currencyName={info.currencyName}
-          addressBookMap={addressBookMap}
-          valueTransfersSliced={valueTransfersSorted}
+      {!!openItem && openItem.vt.type !== ValueTransferKindEnum.swap && (
+        <TransferDrawer
+          item={openItem}
+          index={openIndex}
+          length={shown.length}
+          move={move}
+          onClose={close}
+          contactOf={contactOf}
         />
       )}
-    </div>
+    </Screen>
   );
 };
 

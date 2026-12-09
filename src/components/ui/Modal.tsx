@@ -14,6 +14,8 @@ type OverlayProps = {
   /** Absent in a state that heads itself, as the send progress: then `label` names the dialog. */
   title?: React.ReactNode;
   label?: string;
+  /** In the head, where a title would sit, when there is none: a detail's stepper. */
+  headStart?: React.ReactNode;
   children: React.ReactNode;
   /** The actions: quiet Cancel first, the main action last. */
   footer?: React.ReactNode;
@@ -27,6 +29,7 @@ const Overlay = ({
   onClose,
   title,
   label,
+  headStart,
   children,
   footer,
   dismissible = true,
@@ -53,14 +56,14 @@ const Overlay = ({
         beforeClose: "",
       }}
     >
-      {(title || dismissible) && (
+      {(title || headStart || dismissible) && (
         <div className={styles.head}>
           {title ? (
             <h2 id={titleId} className={styles.title}>
               {title}
             </h2>
           ) : (
-            <span />
+            (headStart ?? <span />)
           )}
           {dismissible && <IconButton icon={XIcon} label={t("close")} onClick={onClose} />}
         </div>

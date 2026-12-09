@@ -8,7 +8,7 @@ import MessagesItemBlock from "./components/MessagesItemBlock";
 import { BalanceBlock, BalanceBlockHighlight } from "../balanceBlock";
 import Utils from "../../utils/utils";
 import { ContextApp } from "../../context/ContextAppState";
-import VtModal from "../history/components/VtModal";
+import TransferDrawer from "../history/components/TransferDrawer";
 import { ShieldBalance } from "../shieldBalance/ShieldBalance";
 import { messageMatches } from "../../utils/messageSearch";
 
@@ -214,19 +214,14 @@ const Messages: React.FC<MessagesProps> = () => {
         </ScrollPaneBottom>
       </div>
 
-      {modalIsOpen && (
-        <VtModal
-          key={valueTransferDetailIndex}
+      {modalIsOpen && !!valueTransferDetail && (
+        <TransferDrawer
+          item={{ key: `${valueTransferDetail.type}-${valueTransferDetail.txid}`, vt: valueTransferDetail }}
           index={valueTransferDetailIndex}
-          moveDetail={moveDetail}
           length={messagesSorted.length}
-          totalLength={messages.length}
-          vt={valueTransferDetail}
-          modalIsOpen={modalIsOpen}
-          closeModal={closeModal}
-          currencyName={info.currencyName}
-          addressBookMap={addressBookMap}
-          valueTransfersSliced={messagesSorted}
+          move={moveDetail}
+          onClose={closeModal}
+          contactOf={addressBookMap}
         />
       )}
     </div>

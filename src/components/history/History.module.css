@@ -1,73 +1,226 @@
-.txbox {
-  margin-left: 16px;
-  margin-right: 16px;
-  margin-top: 0px;
-  margin-bottom: 0px;
+/* ---------- The toolbar over the list ---------- */
+
+.toolbar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.search {
+  flex: 1;
+  min-width: 230px;
+  max-width: 360px;
+}
+
+.groupSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-left: auto;
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* ---------- The list ---------- */
+
+.listCard {
+  padding: var(--space-4) var(--space-16) var(--space-12);
+}
+
+.loadMore {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-12);
+}
+
+/* ---------- A transfer's detail ---------- */
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.navCount {
+  margin-left: var(--space-4);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero {
+  padding: var(--space-4) 0 var(--space-16);
+  text-align: center;
+}
+
+.heroIcon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto var(--space-8);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+}
+
+.heroKind {
+  margin-bottom: var(--space-4);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.heroAmount {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-2xl);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroAmount small {
+  margin-left: var(--space-4);
+  color: var(--fg-muted);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+}
+
+.heroNoFunds {
+  color: var(--fg-muted);
+  font-size: var(--text-lg);
+}
+
+.positive {
+  color: var(--fg-accent);
+}
+
+.struck {
+  color: var(--fg-muted);
+  text-decoration: line-through;
+}
+
+.heroFiat {
+  margin-top: 2px;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.heroPill {
+  margin-top: var(--space-8);
+}
+
+.timeline {
+  margin: var(--space-4) 0 var(--space-12);
+}
+
+.noteWarn,
+.noteDanger {
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  color: var(--fg-default);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.noteWarn {
+  border: 1px solid var(--border-warning);
+  background: var(--bg-warning);
+}
+
+.noteDanger {
+  border: 1px solid var(--border-danger);
+  background: var(--bg-danger-subtle);
+}
+
+.section {
+  margin-top: var(--space-16);
+}
+
+.sectionTitle {
+  margin-bottom: 6px;
+  color: var(--fg-muted);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.inlineActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.copyInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px -4px;
+  padding: 2px var(--space-4);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
 
-.txdate {
-  margin-left: 16px;
-  margin-top: 16px;
-  margin-bottom: 4px;
+.copyInline:hover {
+  background: var(--bg-muted-subtle);
 }
 
-.txtype {
-  width: 15%;
+.copyInline svg {
+  color: var(--fg-muted);
+}
+
+.memoBox {
+  padding: var(--space-12) 14px;
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.memoReply {
+  display: block;
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+
+.drawerFoot {
   display: flex;
-  flex-direction: column;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-8);
 }
 
-.txaddressmemofeeamount {
-  width: 85%;
-  display: flex;
-  flex-direction: row;
+.footText {
+  flex: 1;
+  font-size: var(--text-xs);
 }
 
-.txaddressmemo {
-  /* Takes whatever the figures on the right do not. Was a fixed 80%, which
-     only worked while they were stacked and narrow. */
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+.footHint {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
 }
 
-.txaddress {
-  float: left;
+.pushRight {
+  margin-left: auto;
 }
 
-.txmemo {
-  word-break: break-all;
-  float: left;
-  max-width: 800px;
-}
-
-/*
- * Fee then amount, side by side and hard against the right edge.
- *
- * They were stacked, which made every row carrying a fee half again as tall
- * as one without — a whole extra block of vertical space per transaction, in
- * a list read by scrolling.
- *
- * Bottom-aligned, because both are a figure with its fiat value under it and
- * the fee has a label on top of that. Aligning the ends puts the two fiat
- * lines level and the two ZEC figures level above them; aligning the starts
- * would have set the amount against the fee's label instead of its number.
- *
- * Sized to content rather than to a share of the row: two figures side by
- * side need more than the fifth this had, and how much more depends on the
- * numbers.
- */
-.txfeeamount {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 24px;
-}
+/* ---------- The old detail modal, still used by the swap screens and pickers until their redesign ---------- */
 
 .txmodal {
   top: 12.5%;
@@ -83,11 +236,4 @@
   overflow-y: auto;
   border: var(--modal-border);
   border-radius: var(--modal-radius);
-}
-
-.containermargin {
-  margin: 16px;
-  margin-top: 5px;
-  margin-left: 5px;
-  margin-right: 5px;
 }

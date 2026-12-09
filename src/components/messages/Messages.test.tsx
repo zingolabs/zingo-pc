@@ -13,23 +13,19 @@ import { deriveMixnetView } from "../../rpc/components/mixnetPresenter";
 
 jest.mock("../../electronBridge");
 
-// Stub the heavy VtModal — it's tested independently.
-jest.mock("../history/components/VtModal", () => ({
+// Stub the transfer detail — it's tested independently.
+jest.mock("../history/components/TransferDrawer", () => ({
   __esModule: true,
-  default: jest.fn(({ modalIsOpen }: { modalIsOpen: boolean }) =>
-    modalIsOpen ? <div data-testid="vt-modal-open" /> : null,
-  ),
+  default: jest.fn(() => <div data-testid="vt-modal-open" />),
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Messages = require("./Messages").default;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const VtModalMock = require("../history/components/VtModal").default as jest.Mock;
+const VtModalMock = require("../history/components/TransferDrawer").default as jest.Mock;
 
 beforeEach(() => {
-  VtModalMock.mockImplementation(({ modalIsOpen }: { modalIsOpen: boolean }) =>
-    modalIsOpen ? <div data-testid="vt-modal-open" /> : null,
-  );
+  VtModalMock.mockImplementation(() => <div data-testid="vt-modal-open" />);
 });
 
 const makeVt = (overrides: Partial<ValueTransferClass> = {}): ValueTransferClass =>
@@ -79,15 +75,17 @@ describe("Messages", () => {
 
   it("opens the modal when a message bubble is clicked", async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const VtModalMock = require("../history/components/VtModal").default as jest.Mock;
+    const VtModalMock = require("../history/components/TransferDrawer").default as jest.Mock;
     const vt = makeVt({ txid: "tx1" });
     render(<Messages />, { contextOverrides: { messages: [vt] } });
     // The outer message bubble has role="button". The inner address bubble is also
     // role=button. Either click bubbles into the outer handler.
     fireEvent.click(screen.getAllByRole("button")[0]);
     await waitFor(() => {
-      const lastProps = VtModalMock.mock.calls[VtModalMock.mock.calls.length - 1][0] as { modalIsOpen: boolean };
-      expect(lastProps.modalIsOpen).toBe(true);
+      const lastProps = VtModalMock.mock.calls[VtModalMock.mock.calls.length - 1][0] as {
+        item: { vt: { txid: string } };
+      };
+      expect(lastProps.item.vt.txid).toBe("tx1");
     });
   });
 
@@ -177,21 +175,18 @@ describe("Messages", () => {
     expect(screen.getByText("BobLabel")).toBeInTheDocument();
   });
 
-  it("closes the modal via the VtModal closeModal callback", async () => {
+  it("closes the detail via its onClose callback", async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const VtModalMock = require("../history/components/VtModal").default as jest.Mock;
+    const VtModalMock = require("../history/components/TransferDrawer").default as jest.Mock;
     const vt = makeVt({ txid: "tx1" });
     render(<Messages />, { contextOverrides: { messages: [vt] } });
     fireEvent.click(screen.getAllByRole("button")[0]);
-    await waitFor(() => {
-      const lastProps = VtModalMock.mock.calls[VtModalMock.mock.calls.length - 1][0] as { modalIsOpen: boolean };
-      expect(lastProps.modalIsOpen).toBe(true);
-    });
-    const props = VtModalMock.mock.calls[VtModalMock.mock.calls.length - 1][0] as { closeModal: () => void };
+    expect(await screen.findByTestId("vt-modal-open")).toBeInTheDocument();
+    const props = VtModalMock.mock.calls[VtModalMock.mock.calls.length - 1][0] as { onClose: () => void };
     await act(async () => {
-      props.closeModal();
+      props.onClose();
     });
-    // After closeModal, Messages conditionally unmounts VtModal — so the stub disappears.
+    // After onClose, Messages unmounts the detail — so the stub disappears.
     await waitFor(() => expect(screen.queryByTestId("vt-modal-open")).not.toBeInTheDocument());
   });
 

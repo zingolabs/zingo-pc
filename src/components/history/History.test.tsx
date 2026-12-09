@@ -1,16 +1,13 @@
 import React from "react";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import dateformat from "dateformat";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { render } from "../../test-utils";
 import {
   AddressBookEntryClass,
-  TotalBalanceClass,
   ValueTransferClass,
   ValueTransferKindEnum,
   ValueTransferStatusEnum,
   ServerChainNameEnum,
 } from "../appstate";
-import { deriveMixnetView } from "../../rpc/components/mixnetPresenter";
 
 jest.mock("../../electronBridge");
 
@@ -37,28 +34,19 @@ jest.mock("../../context/ContextSwapService", () => {
   };
 });
 
+jest.mock("../swap/SwapDetailModal", () => ({
+  __esModule: true,
+  default: ({ record, index, length }: { record: { recordId: string }; index: number; length: number }) => (
+    <div>{`Swap detail ${record.recordId} ${index + 1}/${length}`}</div>
+  ),
+}));
+
 afterEach(() => {
   mockSwapRecords = [];
 });
 
-jest.mock("./components/VtModal", () => ({
-  __esModule: true,
-  default: jest.fn(({ modalIsOpen }: { modalIsOpen: boolean }) =>
-    modalIsOpen ? <div data-testid="vt-modal-open" /> : null,
-  ),
-}));
-
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const History = require("./History").default;
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const VtModalMock = require("./components/VtModal").default as jest.Mock;
-
-beforeEach(() => {
-  // resetMocks: true wipes mock implementations between tests; reinstall.
-  VtModalMock.mockImplementation(({ modalIsOpen }: { modalIsOpen: boolean }) =>
-    modalIsOpen ? <div data-testid="vt-modal-open" /> : null,
-  );
-});
 
 const makeVt = (overrides: Partial<ValueTransferClass> = {}): ValueTransferClass =>
   Object.assign(
@@ -75,136 +63,141 @@ const makeVt = (overrides: Partial<ValueTransferClass> = {}): ValueTransferClass
     overrides,
   );
 
-const makeBalance = (overrides: Partial<TotalBalanceClass> = {}) => Object.assign(new TotalBalanceClass(), overrides);
+const labelled = (label: string, address: string) =>
+  new AddressBookEntryClass(label, address, ServerChainNameEnum.mainChainName);
 
-// Shielding transmits, so the button waits for the mixnet; the default
-// context is the fail-closed view.
-const READY_MIXNET = deriveMixnetView({ mode: "ready", socks5_addr: "127.0.0.1:1080" });
+/** The transfer rows, without the month headings. */
+const transferRows = () =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .filter((row) => within(row).queryAllByRole("cell").length > 1);
+
+/** A kind filter, in the filter group: a row's title can read the same. */
+const filterBy = (name: string) =>
+  fireEvent.click(within(screen.getByRole("group", { name: "Filter transactions" })).getByRole("button", { name }));
+
+const search = (value: string) =>
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search history" }), { target: { value } });
 
 describe("History", () => {
-  it("renders without crashing", () => {
-    render(<History />);
-  });
-
   it("renders the 'History' header", () => {
     render(<History />);
-    expect(screen.getByText("History")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "History" })).toBeInTheDocument();
   });
 
-  it("renders 'No Transactions Yet' when there are no value transfers", () => {
-    render(<History />);
-    expect(screen.getByText("No Transactions Yet")).toBeInTheDocument();
+  it("says there is no activity yet, and leads to Receive", () => {
+    render(<History />, { contextOverrides: { valueTransfers: [] } });
+    expect(screen.getByText("No activity yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Receive" })).toBeInTheDocument();
   });
 
-  it("renders a VtItemBlock for each value transfer", () => {
-    const vts = [makeVt({ txid: "tx1" }), makeVt({ txid: "tx2", address: "u1other" })];
-    render(<History />, { contextOverrides: { valueTransfers: vts } });
-    // Each VtItemBlock renders an outer button — there should be 2 outer + inner buttons
-    expect(screen.getAllByRole("button").length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("shows 'Load more' when there are more than 100 value transfers", () => {
-    const vts = Array.from({ length: 150 }, (_, i) => makeVt({ txid: `tx${i}` }));
-    render(<History />, { contextOverrides: { valueTransfers: vts } });
-    expect(screen.getByRole("button", { name: /Load more/i })).toBeInTheDocument();
-  });
-
-  it("loads 100 more transactions when 'Load more' is clicked", async () => {
-    const vts = Array.from({ length: 150 }, (_, i) => makeVt({ txid: `tx${i}` }));
-    render(<History />, { contextOverrides: { valueTransfers: vts } });
-    fireEvent.click(screen.getByRole("button", { name: /Load more/i }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: /Load more/i })).not.toBeInTheDocument());
-  });
-
-  it("opens VtModal when a transaction is clicked", async () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const VtModalMock = require("./components/VtModal").default as jest.Mock;
-    const vt = makeVt({ txid: "tx1" });
-    render(<History />, { contextOverrides: { valueTransfers: [vt] } });
-    fireEvent.click(screen.getAllByRole("button")[0]);
-    await waitFor(() => {
-      const lastProps = VtModalMock.mock.calls[VtModalMock.mock.calls.length - 1][0] as { modalIsOpen: boolean };
-      expect(lastProps.modalIsOpen).toBe(true);
+  it("lists every transfer, under the month it falls in", () => {
+    render(<History />, {
+      contextOverrides: { valueTransfers: [makeVt({ txid: "tx1" }), makeVt({ txid: "tx2", time: 1_600_000_000 })] },
     });
+    expect(transferRows()).toHaveLength(2);
+    expect(screen.getByText("November 2023")).toBeInTheDocument();
+    expect(screen.getByText("September 2020")).toBeInTheDocument();
   });
 
-  it("closes the modal via the VtModal closeModal callback", async () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const VtModalMock = require("./components/VtModal").default as jest.Mock;
-    const vt = makeVt({ txid: "tx1" });
-    render(<History />, { contextOverrides: { valueTransfers: [vt] } });
-    fireEvent.click(screen.getAllByRole("button")[0]);
-    await screen.findByTestId("vt-modal-open");
-    const props = VtModalMock.mock.calls[VtModalMock.mock.calls.length - 1][0] as { closeModal: () => void };
-    await act(async () => {
-      props.closeModal();
+  it("names a transfer by its contact", () => {
+    render(<History />, {
+      contextOverrides: { valueTransfers: [makeVt({ address: "u1dave" })], addressBook: [labelled("Dave", "u1dave")] },
     });
-    await waitFor(() => expect(screen.queryByTestId("vt-modal-open")).not.toBeInTheDocument());
+    expect(screen.getByText("Dave")).toBeInTheDocument();
   });
 
-  it("shows the pending warning when there are unconfirmed transfers", () => {
-    const pending = makeVt({ confirmations: 1 });
-    render(<History />, { contextOverrides: { valueTransfers: [pending] } });
-    expect(screen.getByText(/Some transactions are pending/)).toBeInTheDocument();
-  });
-
-  it("shows the Shield button under proper conditions", async () => {
-    const calculateShieldFee = jest.fn().mockResolvedValue(0.0001);
-    const handleShieldButton = jest.fn();
+  // zingolib reports a send to several as one transfer per recipient.
+  it("reads a send to several recipients as one send", () => {
     render(<History />, {
       contextOverrides: {
-        totalBalance: makeBalance({ confirmedTransparentBalance: 1 }),
-        calculateShieldFee,
-        handleShieldButton,
-        mixnetView: READY_MIXNET,
+        valueTransfers: [
+          makeVt({ txid: "batch", address: "u1a", amount: 1 }),
+          makeVt({ txid: "batch", address: "u1b", amount: 2 }),
+        ],
       },
     });
-    await waitFor(() => expect(calculateShieldFee).toHaveBeenCalled());
-    const btn = await screen.findByRole("button", { name: /Shield Transparent Balance/ });
-    fireEvent.click(btn);
-    expect(handleShieldButton).toHaveBeenCalled();
+    expect(transferRows()).toHaveLength(1);
+    expect(screen.getByText("Recipients (2)")).toBeInTheDocument();
+    expect(screen.getByText(/−3/)).toBeInTheDocument();
   });
 
-  it("hides Shield button when readOnly is true", () => {
-    const calculateShieldFee = jest.fn().mockResolvedValue(0.0001);
+  it("shows 'Load more' past a hundred transfers, with how many remain", () => {
+    const vts = Array.from({ length: 150 }, (_, i) => makeVt({ txid: `tx${i}` }));
+    render(<History />, { contextOverrides: { valueTransfers: vts } });
+    expect(transferRows()).toHaveLength(100);
+    fireEvent.click(screen.getByRole("button", { name: "Load more · 50 remaining" }));
+    expect(transferRows()).toHaveLength(150);
+    expect(screen.queryByRole("button", { name: /Load more/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the fetch error banner", () => {
+    render(<History />, { contextOverrides: { fetchError: { command: "hist", error: "fail" } as any } });
+    expect(screen.getByText("hist: fail")).toBeInTheDocument();
+  });
+
+  it("filters by kind", () => {
     render(<History />, {
       contextOverrides: {
-        totalBalance: makeBalance({ confirmedTransparentBalance: 1 }),
-        calculateShieldFee,
-        readOnly: true,
+        valueTransfers: [
+          makeVt({ txid: "sent1" }),
+          makeVt({ txid: "recv1", type: ValueTransferKindEnum.received, address: undefined }),
+          makeVt({ txid: "shield1", type: ValueTransferKindEnum.shield, address: undefined }),
+        ],
       },
     });
-    expect(calculateShieldFee).not.toHaveBeenCalled();
+    filterBy("Received");
+    expect(transferRows()).toHaveLength(1);
+    filterBy("Shielding");
+    expect(transferRows()).toHaveLength(1);
+    expect(screen.getByText("Internal move")).toBeInTheDocument();
   });
-
-  it("shows fetch error banner", () => {
-    render(<History />, {
-      contextOverrides: { fetchError: { command: "vt", error: "fail" } as any },
-    });
-    expect(screen.getByText("vt: fail")).toBeInTheDocument();
-  });
-
-  it("hides pool blocks when pool flag is false", () => {
-    render(<History />, {
-      contextOverrides: { orchardPool: false, saplingPool: false, transparentPool: false },
-    });
-    expect(screen.queryByText("Orchard")).not.toBeInTheDocument();
-  });
-
-  it("builds the address book map for label lookup", () => {
-    const vt = makeVt({ address: "u1known" });
-    const ab = new AddressBookEntryClass("Charlie", "u1known", ServerChainNameEnum.mainChainName);
-    render(<History />, {
-      contextOverrides: { valueTransfers: [vt], addressBook: [ab] },
-    });
-    expect(screen.getByText("Charlie")).toBeInTheDocument();
-  });
-
-  // The line rides the balance header, which every one of these pages carries.
 });
 
-// A two-transaction outbound deposit refunded hours later, with an unrelated
-// transaction in between. Every row is told apart by its address book label.
+describe("History — the transfer detail", () => {
+  const three = () => ({
+    valueTransfers: [
+      makeVt({ txid: "tx-new", time: 3000, address: "u1new" }),
+      makeVt({ txid: "tx-mid", time: 2000, address: "u1mid" }),
+      makeVt({ txid: "tx-old", time: 1000, address: "u1old" }),
+    ],
+    addressBook: [labelled("New", "u1new"), labelled("Mid", "u1mid"), labelled("Old", "u1old")],
+  });
+
+  it("opens beside the list and closes", () => {
+    render(<History />, { contextOverrides: three() });
+    fireEvent.click(screen.getByText("Mid"));
+    const drawer = screen.getByRole("dialog", { name: "Transaction Details" });
+    expect(within(drawer).getByText("2 / 3")).toBeInTheDocument();
+    expect(within(drawer).getByText("Address · Mid")).toBeInTheDocument();
+
+    fireEvent.click(within(drawer).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("steps through the list with its arrows and the keyboard", () => {
+    render(<History />, { contextOverrides: three() });
+    fireEvent.click(screen.getByText("New"));
+    const drawer = () => screen.getByRole("dialog", { name: "Transaction Details" });
+    expect(within(drawer()).getByRole("button", { name: "Previous transaction" })).toBeDisabled();
+
+    fireEvent.click(within(drawer()).getByRole("button", { name: "Next transaction" }));
+    expect(within(drawer()).getByText("Address · Mid")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(within(drawer()).getByText("Address · Old")).toBeInTheDocument();
+    expect(within(drawer()).getByRole("button", { name: "Next transaction" })).toBeDisabled();
+    fireEvent.keyDown(window, { key: "ArrowUp" });
+    expect(within(drawer()).getByText("2 / 3")).toBeInTheDocument();
+  });
+
+  it("marks the row whose detail is open", () => {
+    render(<History />, { contextOverrides: three() });
+    fireEvent.click(screen.getByText("Mid"));
+    expect(transferRows()[1].className).toMatch(/active/);
+  });
+});
+
 describe("History grouped by swap", () => {
   const hash = (seed: string) => seed.repeat(32);
   const swapRecord = {
@@ -229,8 +222,6 @@ describe("History grouped by swap", () => {
     createdAtMs: 1_000_000,
     updatedAtMs: 1_000_000,
   };
-  const labelled = (label: string, address: string) =>
-    new AddressBookEntryClass(label, address, ServerChainNameEnum.mainChainName);
   const context = () => ({
     valueTransfers: [
       makeVt({ txid: hash("a1"), time: 1001, address: "t1hop" }),
@@ -239,72 +230,55 @@ describe("History grouped by swap", () => {
       makeVt({ txid: hash("c3"), time: 9000, address: "t1refund", type: ValueTransferKindEnum.received }),
     ],
     addressBook: [
-      labelled("Swap", "bc1qswap"),
       labelled("Hop", "t1hop"),
       labelled("Deposit", "t1depositaddr"),
       labelled("Unrelated", "u1unrelated"),
       labelled("Refund", "t1refund"),
     ],
   });
-  const order = () => screen.getAllByText(/^(Swap|Hop|Deposit|Unrelated|Refund)$/).map((el) => el.textContent);
+  const order = () => screen.getAllByText(/^(Swap refunded|Hop|Deposit|Unrelated|Refund)$/).map((el) => el.textContent);
 
-  it("offers no toggle to a wallet without swaps", () => {
+  it("offers no switch to a wallet without swaps", () => {
     render(<History />, { contextOverrides: context() });
 
-    expect(screen.queryByRole("checkbox", { name: "Group by swap" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Group swaps" })).not.toBeInTheDocument();
     expect(order()).toEqual(["Refund", "Unrelated", "Deposit", "Hop"]);
   });
 
-  it("groups by swap by default, the swap first and its transactions oldest first", () => {
+  // One line per swap: its deposit, hop and refund are in its detail.
+  it("groups by swap by default, a swap's transactions folded into it", () => {
     mockSwapRecords = [swapRecord];
     render(<History />, { contextOverrides: context() });
 
-    expect(screen.getByRole("checkbox", { name: "Group by swap" })).toBeChecked();
-    expect(order()).toEqual(["Unrelated", "Swap", "Hop", "Deposit", "Refund"]);
+    expect(screen.getByRole("switch", { name: "Group swaps" })).toHaveAttribute("aria-checked", "true");
+    expect(order()).toEqual(["Unrelated", "Swap refunded"]);
   });
 
-  it("goes back to time order when the toggle is cleared", () => {
+  it("lists every transaction in time order when the switch is off", () => {
     mockSwapRecords = [swapRecord];
     render(<History />, { contextOverrides: context() });
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Group by swap" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Group swaps" }));
 
-    expect(order()).toEqual(["Refund", "Unrelated", "Deposit", "Hop", "Swap"]);
+    expect(order()).toEqual(["Refund", "Unrelated", "Deposit", "Hop", "Swap refunded"]);
   });
 
-  // A one-send swap: its row borrows the deposit's txid as a key and sits right
-  // next to it. A row that is not joined to the one above carries a date
-  // header, so counting headers tells joined rows apart.
-  describe("a one-send swap beside its deposit", () => {
-    const oneSend = {
-      ...swapRecord,
-      broadcast: { txId: hash("b2"), allTxIds: [hash("b2")] },
-      refundInfo: undefined,
-    };
-    const render1 = () =>
-      render(<History />, {
-        contextOverrides: {
-          valueTransfers: [makeVt({ txid: hash("b2"), time: 1001, address: "t1depositaddr" })],
-          addressBook: context().addressBook,
-        },
-      });
-    const dateHeaders = () => screen.queryAllByText(dateformat(new Date(1001 * 1000), "mmm dd, yyyy"));
+  it("filters to swaps and their transactions", () => {
+    mockSwapRecords = [swapRecord];
+    render(<History />, { contextOverrides: context() });
+    fireEvent.click(screen.getByRole("switch", { name: "Group swaps" }));
+    filterBy("Swaps");
 
-    it("does not join them in time order through the borrowed txid", () => {
-      mockSwapRecords = [oneSend];
-      render1();
+    expect(order()).toEqual(["Refund", "Deposit", "Hop", "Swap refunded"]);
+  });
 
-      fireEvent.click(screen.getByRole("checkbox", { name: "Group by swap" }));
-
-      expect(dateHeaders()).toHaveLength(2);
-    });
-
-    it("joins them while grouping", () => {
-      mockSwapRecords = [oneSend];
-      render1();
-
-      expect(dateHeaders()).toHaveLength(1);
-    });
+  // Its fields are the record's, not zingolib's.
+  it("opens a swap in its own detail", () => {
+    mockSwapRecords = [swapRecord];
+    render(<History />, { contextOverrides: context() });
+    fireEvent.click(screen.getByText("Swap refunded"));
+    expect(screen.getByText("Swap detail rec-out 2/2")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Transaction Details" })).not.toBeInTheDocument();
   });
 });
 
@@ -316,34 +290,43 @@ describe("History — search", () => {
       makeVt({ txid: "tx-coffee", address: "u1coffee", memos: ["Factura número 34"] }),
       makeVt({ txid: "tx-rent", address: "u1rent", memos: ["alquiler de marzo"] }),
     ];
-    render(<History />, { contextOverrides: { valueTransfers: vts } });
-    const search = screen.getByRole("searchbox", { name: "Search history" });
+    render(<History />, {
+      contextOverrides: {
+        valueTransfers: vts,
+        addressBook: [labelled("Coffee", "u1coffee"), labelled("Rent", "u1rent")],
+      },
+    });
 
-    fireEvent.change(search, { target: { value: "numero" } });
-    expect(screen.getByText(/Factura número 34/)).toBeInTheDocument();
-    expect(screen.queryByText(/alquiler de marzo/)).not.toBeInTheDocument();
+    search("numero");
+    expect(screen.getByText("Coffee")).toBeInTheDocument();
+    expect(screen.queryByText("Rent")).not.toBeInTheDocument();
 
-    fireEvent.change(search, { target: { value: "u1rent" } });
-    expect(screen.getByText(/alquiler de marzo/)).toBeInTheDocument();
-    expect(screen.queryByText(/Factura número 34/)).not.toBeInTheDocument();
+    search("u1rent");
+    expect(screen.getByText("Rent")).toBeInTheDocument();
+    expect(screen.queryByText("Coffee")).not.toBeInTheDocument();
   });
 
   // An empty history and a search that found nothing are different facts.
-  it("says a search found nothing, not that there are no transactions", () => {
+  it("says a search found nothing, not that there are no transactions, and clears it", () => {
     render(<History />, { contextOverrides: { valueTransfers: [makeVt({ txid: "tx1" })] } });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search history" }), { target: { value: "zzz" } });
-    expect(screen.getByText("No transactions match that.")).toBeInTheDocument();
-    expect(screen.queryByText("No Transactions Yet")).not.toBeInTheDocument();
+    search("zzz");
+    expect(screen.getByText("No transactions found")).toBeInTheDocument();
+    expect(screen.queryByText("No activity yet")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(transferRows()).toHaveLength(1);
   });
 
   it("searches past the rows already loaded", () => {
     const vts = [
-      makeVt({ txid: "tx-oldest", address: "u1oldest", memos: ["the oldest one"] }),
       ...Array.from({ length: 150 }, (_, i) => makeVt({ txid: `tx${i}` })),
+      makeVt({ txid: "tx-oldest", address: "u1oldest", memos: ["the oldest one"], time: 1 }),
     ];
-    render(<History />, { contextOverrides: { valueTransfers: vts } });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search history" }), { target: { value: "oldest" } });
-    expect(screen.getByText(/the oldest one/)).toBeInTheDocument();
+    render(<History />, {
+      contextOverrides: { valueTransfers: vts, addressBook: [labelled("Oldest", "u1oldest")] },
+    });
+    search("oldest");
+    expect(screen.getByText("Oldest")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Load more/i })).not.toBeInTheDocument();
   });
 });
