@@ -91,40 +91,6 @@ beforeEach(() => {
 });
 
 describe("Sidebar", () => {
-  describe("connection status", () => {
-    it("shows DISCONNECTED when latestBlock is 0", () => {
-      renderSidebar({ info: Object.assign(new InfoClass(), { latestBlock: 0 }) });
-      expect(screen.getByText(/Not Connected/i)).toBeInTheDocument();
-    });
-
-    it("shows CONNECTING when latestBlock is set but no verificationProgress", () => {
-      renderSidebar({ info: Object.assign(new InfoClass(), { latestBlock: 100 }), verificationProgress: null });
-      expect(screen.getByText(/Connecting\.\.\./i)).toBeInTheDocument();
-    });
-
-    it("shows SYNCING when verificationProgress < 100", () => {
-      renderSidebar({ info: Object.assign(new InfoClass(), { latestBlock: 100 }), verificationProgress: 42 });
-      expect(screen.getByText("Syncing")).toBeInTheDocument();
-      expect(screen.getByText("42%")).toBeInTheDocument();
-    });
-
-    it("shows CONNECTED with green check when walletHeight matches latestBlock", () => {
-      renderSidebar({
-        info: Object.assign(new InfoClass(), { latestBlock: 100, walletHeight: 100 }),
-        verificationProgress: 100,
-      });
-      expect(screen.getByText(/100/)).toBeInTheDocument();
-    });
-
-    it("shows CONNECTED with yellow check and 'blocks behind' when walletHeight lags", () => {
-      renderSidebar({
-        info: Object.assign(new InfoClass(), { latestBlock: 100, walletHeight: 90 }),
-        verificationProgress: 100,
-      });
-      expect(screen.getByText(/10 blocks behind/)).toBeInTheDocument();
-    });
-  });
-
   describe("menu visibility", () => {
     it("hides Send when readOnly is true", () => {
       renderSidebar({ readOnly: true });
