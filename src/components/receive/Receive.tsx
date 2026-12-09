@@ -14,6 +14,7 @@ import ScrollPaneTop from "../scrollPane/ScrollPane";
 import { usePaneOffset } from "../scrollPane/usePaneOffset";
 import AddressBlock from "./components/AddressBlock";
 import { ContextApp } from "../../context/ContextAppState";
+import { addressName } from "../addressBook/AddressbookImpl";
 import { BalanceBlock, BalanceBlockHighlight } from "../balanceBlock";
 import Utils from "../../utils/utils";
 import { matchesAllWords } from "../../utils/textSearch";
@@ -101,7 +102,7 @@ const Receive: React.FC<ReceiveProps> = () => {
 
   useEffect(() => {
     const _addressBookMap = addressBook.reduce((m: Map<string, string>, obj: AddressBookEntryClass) => {
-      m.set(obj.address, obj.label);
+      m.set(obj.address, addressName(addressBook, obj.address));
       return m;
     }, new Map());
     setAddressBookMap(_addressBookMap);

@@ -5,6 +5,7 @@ import ScrollPaneTop from "../scrollPane/ScrollPane";
 import { usePaneOffset } from "../scrollPane/usePaneOffset";
 import Utils from "../../utils/utils";
 import { ContextApp } from "../../context/ContextAppState";
+import { addressName } from "../addressBook/AddressbookImpl";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import "chart.js/auto";
@@ -52,8 +53,7 @@ const Insight: React.FC<InsightProps> = () => {
       const resultJSONEntries: [string, number][] = Object.entries(resultJSON) as [string, number][];
       resultJSONEntries.forEach(([key, value]) => {
         if (value > 0) {
-          const tag = addressBook.filter((a: any) => a.address === key);
-          amounts.push({ data: value / 10 ** 8, address: key, tag: !!tag && tag.length > 0 ? tag[0].label : "" });
+          amounts.push({ data: value / 10 ** 8, address: key, tag: addressName(addressBook, key) });
         }
       });
       const randomColors = Utils.generateColorList(amounts.length);
@@ -96,12 +96,7 @@ const Insight: React.FC<InsightProps> = () => {
       const resultJSONEntries: [string, number][] = Object.entries(resultJSON) as [string, number][];
       resultJSONEntries.forEach(([key, value]) => {
         if (key !== "fee" && value > 0) {
-          const tag = addressBook.filter((a: any) => a.address === key);
-          amounts.push({
-            data: value,
-            address: key,
-            tag: !!tag && tag.length > 0 ? tag[0].label : "",
-          });
+          amounts.push({ data: value, address: key, tag: addressName(addressBook, key) });
         }
       });
       const randomColors = Utils.generateColorList(amounts.length);
@@ -142,12 +137,7 @@ const Insight: React.FC<InsightProps> = () => {
       const resultJSONEntries: [string, number][] = Object.entries(resultJSON) as [string, number][];
       resultJSONEntries.forEach(([key, value]) => {
         if (key !== "fee" && value > 0) {
-          const tag = addressBook.filter((a: any) => a.address === key);
-          amounts.push({
-            data: value,
-            address: key,
-            tag: !!tag && tag.length > 0 ? tag[0].label : "",
-          });
+          amounts.push({ data: value, address: key, tag: addressName(addressBook, key) });
         }
       });
       const randomColors = Utils.generateColorList(amounts.length);

@@ -261,7 +261,9 @@ yarn release:prep 2.0.15 142
 **Address book**
 
 - Save contacts per network (Mainnet / Testnet / Regtest) — the list filters by the active wallet's network
-- Contacts are shared by every wallet. A contact that holds an address of the open wallet says This wallet
+- Contacts are shared by every wallet. A contact that holds an address of the open wallet is listed in the other
+  wallets only
+- An address of the open wallet with a tag and a contact shows both names, as `tag / contact`
 - The address a swap makes is tagged in its own wallet, not in the shared book, and leaves with the wallet
 - "Show contacts from all networks" toggle to see everything at once
 - Contacts on other chains too, with Swap To / Swap From — the chains that can be swapped with ZEC;

@@ -6,7 +6,6 @@ import { BalanceBlockHighlight } from "../../balanceBlock";
 import styles from "../History.module.css";
 import cstyles from "../../common/Common.module.css";
 import {
-  AddressBookEntryClass,
   ServerChainNameEnum,
   TransparentAddressClass,
   UnifiedAddressClass,
@@ -18,6 +17,7 @@ import {
 import Utils from "../../../utils/utils";
 import { ZcashURITarget } from "../../../utils/uris";
 import { ContextApp } from "../../../context/ContextAppState";
+import { addressName } from "../../addressBook/AddressbookImpl";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowCircleDown,
@@ -162,10 +162,8 @@ const VtModalInternal: React.FC<VtModalInternalProps> = ({
 
   const getLabelAddressBook = (addr: string) => {
     // Find the addr in addresses
-    const label: AddressBookEntryClass | undefined = addressBook.find(
-      (ab: AddressBookEntryClass) => ab.address === addr,
-    );
-    const labelStr: string = label ? `[ ${label.label} ]` : "";
+    const name = addressName(addressBook, addr);
+    const labelStr: string = name ? `[ ${name} ]` : "";
 
     return labelStr;
   };

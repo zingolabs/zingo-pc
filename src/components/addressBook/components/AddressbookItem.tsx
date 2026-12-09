@@ -31,8 +31,7 @@ type AddressBookItemProps = {
 const AddressBookItemInternal: React.FC<AddressBookItemProps> = ({ item, removeAddressBookEntry, showChain }) => {
   const navigate = useNavigate();
   const context = useContext(ContextApp);
-  const { readOnly, setSendTo, setSwapTo, currentWallet, addressesUnified, addressesTransparent } = context;
-  const thisWallet = [...addressesUnified, ...addressesTransparent].some((a) => a.encoded_address === item.address);
+  const { readOnly, setSendTo, setSwapTo, currentWallet } = context;
   const [expandAddress, setExpandAddress] = useState<boolean>(false);
   const { copied, copy } = useCopy(1500);
   const [qrOpen, setQrOpen] = useState<boolean>(false);
@@ -87,11 +86,6 @@ const AddressBookItemInternal: React.FC<AddressBookItemProps> = ({ item, removeA
               {isZecContact && showChain && item.chain && (
                 <span className={`${cstyles.small} ${cstyles.sublight}`} style={{ marginLeft: 8 }}>
                   [{Utils.chainDisplayName(item.chain)}]
-                </span>
-              )}
-              {thisWallet && (
-                <span className={`${cstyles.small} ${cstyles.sublight}`} style={{ marginLeft: 8 }}>
-                  This wallet
                 </span>
               )}
             </div>

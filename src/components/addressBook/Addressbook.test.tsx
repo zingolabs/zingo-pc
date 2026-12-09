@@ -135,15 +135,33 @@ describe("AddressBook", () => {
     expect(screen.queryByText("USDT → ZEC · Nov 27")).not.toBeInTheDocument();
   });
 
-  it("Tests that a contact is marked This wallet when its address belongs to the open wallet", () => {
+  it("Tests that a contact is hidden when its address belongs to the open wallet", () => {
     const address = "u1mine000000000000000000000000000";
     render(<AddressBook {...baseProps} />, {
       contextOverrides: {
-        addressBook: [new AddressBookEntryClass("Savings", address, ServerChainNameEnum.mainChainName)],
+        addressBook: [
+          new AddressBookEntryClass("Alice", "u1fakeaddr000000000000000000000", ServerChainNameEnum.mainChainName),
+          new AddressBookEntryClass("Savings", address, ServerChainNameEnum.mainChainName),
+        ],
         addressesUnified: [new UnifiedAddressClass(0, 0, address, true, true, false)],
       },
     });
-    expect(screen.getByText("This wallet")).toBeInTheDocument();
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.queryByText("Savings")).not.toBeInTheDocument();
+  });
+
+  it("Tests that the duplicate error names the hidden contact when the address belongs to the open wallet", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+    );
+    render(<AddressBook {...baseProps} />, {
+      contextOverrides: {
+        addressBook: [new AddressBookEntryClass("Savings", "u1mine", ServerChainNameEnum.mainChainName)],
+        addressesUnified: [new UnifiedAddressClass(0, 0, "u1mine", true, true, false)],
+      },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "u1mine" } });
+    expect(await screen.findByText("Already the contact Savings, listed in your other wallets")).toBeInTheDocument();
   });
 
   it("shows a duplicate label error when label already exists", async () => {

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { Accordion } from "react-accessible-accordion";
 import styles from "./Addressbook.module.css";
 import cstyles from "../common/Common.module.css";
@@ -47,7 +47,12 @@ type AddressBookProps = {
 
 const AddressBook: React.FC<AddressBookProps> = (props) => {
   const context = useContext(ContextApp);
-  const { addressBook, currentWallet, openConfirmModal } = context;
+  const { addressBook, currentWallet, openConfirmModal, addressesUnified, addressesTransparent } = context;
+  // A contact on an address of the open wallet is listed in the other wallets only.
+  const ownAddresses = useMemo(
+    () => new Set([...addressesUnified, ...addressesTransparent].map((a) => a.encoded_address)),
+    [addressesUnified, addressesTransparent],
+  );
 
   const [currentLabel, setCurrentLabel] = useState<string>("");
   const [currentAddress, setCurrentAddress] = useState<string>("");
@@ -154,12 +159,12 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
   // A swap's own address is reserved for that swap and used once: not a contact.
   const swapAddresses = useSwapAddresses();
   useEffect(() => {
-    const contacts = addressBook.filter((e) => !e.own && !swapAddresses.has(e.address));
+    const contacts = addressBook.filter((e) => !e.own && !swapAddresses.has(e.address) && !ownAddresses.has(e.address));
     const visible = showAllNetworks
       ? contacts
       : contacts.filter((e) => (e.swapChain ?? ZEC_SWAP_CHAIN) !== ZEC_SWAP_CHAIN || e.chain === currentChain);
     setAddressBookSorted([...visible].sort((a, b) => a.label.localeCompare(b.label)));
-  }, [addressBook, showAllNetworks, currentChain, swapAddresses]);
+  }, [addressBook, showAllNetworks, currentChain, swapAddresses, ownAddresses]);
 
   // Whether the list under the titles has anything in it. The titles are
   // drawn only when it does; the filter above them always is.
@@ -263,6 +268,12 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
 
   // Tags of this wallet never block a contact on the same label or address.
   const savedContacts = addressBook.filter((e) => !e.own);
+  const duplicateError = (dup: AddressBookEntryClass | undefined): string | null =>
+    !dup
+      ? null
+      : ownAddresses.has(dup.address)
+        ? `Already the contact ${dup.label}, listed in your other wallets`
+        : "Duplicate Address";
 
   const validateLabel = (_currentLabel: string) => {
     let _labelError: string | null = savedContacts.find((i: AddressBookEntryClass) => i.label === _currentLabel)
@@ -294,7 +305,7 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
       }
       const canonical = canonicalChainAddress(swapChain, _currentAddress);
       const dup = savedContacts.find((i: AddressBookEntryClass) => i.address === canonical);
-      return { _addressError: dup ? "Duplicate Address" : null, _addressKind: undefined, _isZns: false };
+      return { _addressError: duplicateError(dup), _addressKind: undefined, _isZns: false };
     }
 
     // Branch A: ZNS alias like "alice.zcash" — accept iff it resolves on the
@@ -321,7 +332,7 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
           (i.address === result.address && i.chain === chain),
       );
       return {
-        _addressError: dup ? "Duplicate Address" : null,
+        _addressError: duplicateError(dup),
         _addressKind: undefined,
         _isZns: true,
         _resolvedAddress: result.address,
@@ -332,9 +343,7 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
     const _addressKind: AddressKindEnum | undefined = await Utils.getAddressKind(_currentAddress, chain);
     let _addressError: string | null = _currentAddress === "" || _addressKind !== undefined ? null : "Invalid Address";
     if (!_addressError) {
-      _addressError = savedContacts.find((i: AddressBookEntryClass) => i.address === _currentAddress)
-        ? "Duplicate Address"
-        : null;
+      _addressError = duplicateError(savedContacts.find((i: AddressBookEntryClass) => i.address === _currentAddress));
     }
 
     return { _addressError, _addressKind, _isZns: false };
