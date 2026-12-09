@@ -239,7 +239,9 @@ focus shows a ring on every control, and the app follows the system's
 **Swaps**
 
 - Swap ZEC to and from assets on other chains through SwapKit (NEAR Intents, Maya, THORChain and Flashnet)
-- Routes compared by cost against the market rate, with the slippage tolerance chosen and the slippage realised
+- Routes compared side by side beside the swap, refreshed every 20 seconds: what arrives, the guaranteed
+  minimum, time, fee, cost against the market rate and who holds the deposit; the providers with no route
+  stay listed with their reason. Slippage tolerance from presets or a custom value, and the slippage realised
 - Both sides of a swap show their value in the chosen currency: ZEC at the live price, the other asset at
   its quoted price. A completed swap keeps its USD values, shown only while the currency is USD
 - Swap status and history, with links to each chain's explorer and refund tracking. A completed swap

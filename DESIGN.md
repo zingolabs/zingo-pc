@@ -138,6 +138,7 @@ sizes:
   addressListWidth: "322px"
   addressListHeight: "262px"
   qrColumnWidth: "188px"
+  routesWidth: "338px"
   tooltipWidth: "280px"
   progressHeight: "6px"
   shadowOverlay: "0 24px 64px #000000B3"
@@ -405,13 +406,15 @@ None yet.
 
 ## Known gaps
 
-The app frame, the Dashboard, Send, Receive and History are done. Send's summary sits
+The app frame, the Dashboard, Send, Receive, History and the Swap form are done. Send's summary sits
 in a column `--summary-width` wide beside the recipients; Receive's address list in one
 `--address-list-width` wide, at most `--address-list-height` tall, beside the open address,
-whose QR takes `--qr-column-width`. Strings shared with screens not
+whose QR takes `--qr-column-width`; Swap's routes in one `--routes-width` wide beside the
+swap. Strings shared with screens not
 yet redesigned stay in English until those land: the swap status in the swap detail
-(`swapRowLabel`), the shield reason and
-the send route (`describeSendRoute`). Every screen keeps its current styles (`Global.css`
+(`swapRowLabel`), the shield reason,
+the send route (`describeSendRoute`) and what `src/swap` writes itself (quote errors,
+providers' reasons, the rate-limit countdown). The swap review, deposit and detail are next. Every screen keeps its current styles (`Global.css`
 variables, now pointing at the tokens; English-only text; icons at relative
 sizes `base`, `lg`, `2x`, `3x`; no canvas padding) until its redesign lands. Each redesign pull request moves its screen onto the
 tokens and removes it from this list. The native menu stays in English for
