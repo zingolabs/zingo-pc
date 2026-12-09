@@ -1,77 +1,53 @@
-import React, { useContext, useEffect, useRef } from "react";
-import cstyles from "../common/Common.module.css";
-import styles from "./SyncAllWallets.module.css";
+import React, { useContext, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { ContextApp } from "../../context/ContextAppState";
 import { WalletType } from "../appstate";
-import ScrollPaneTop from "../scrollPane/ScrollPane";
-import { usePaneOffset } from "../scrollPane/usePaneOffset";
 import Utils from "../../utils/utils";
-import { SyncAllContext, WalletProgress } from "../../syncAll";
-const AUTO_SYNC_LABEL = "Sync all wallets automatically";
+import { AUTO_SYNC_INTERVAL_MS, SyncAllContext, WalletProgress, syncAllOrder } from "../../syncAll";
+import { useI18n } from "../../i18n/i18n";
+import Avatar from "../ui/Avatar";
+import { Badge } from "../ui/Badge";
+import Button from "../ui/Button";
+import { Checkbox } from "../ui/Choice";
+import { Modal } from "../ui/Modal";
+import { ProgressBar } from "../ui/Progress";
+import styles from "./SyncAllWallets.module.css";
 
 type SyncAllWalletsProps = {
-  /** Leaves the screen. A run in progress goes on without it. */
+  /** Leaves the dialog. A run in progress goes on without it. */
   onClose: () => void;
 };
 
 const PENDING: WalletProgress = { kind: "pending" };
 
-function stateText(progress: WalletProgress): string {
-  switch (progress.kind) {
-    case "pending":
-      return "Waiting";
-    case "syncing":
-      return progress.percent === null ? "Opening..." : `Syncing ${progress.percent.toFixed(2)}%`;
-    case "synced":
-      return "Synced";
-    case "failed":
-      return progress.reason;
-    case "skipped":
-      return "Skipped";
-    case "open":
-      return "Open in the app";
-    case "cancelled":
-      return "Not synced";
-  }
-}
+/** Minutes between the runs the app starts by itself. */
+const every = Math.round(AUTO_SYNC_INTERVAL_MS / 60000);
+
+/** The run's wallets as the dialog lists them: the one open in the app first. */
+const openFirst = (wallets: readonly WalletType[], openId: number | undefined): WalletType[] => [
+  ...wallets.filter((w) => w.id === openId),
+  ...wallets.filter((w) => w.id !== openId),
+];
 
 /**
- * What a press is about to do, for the confirmation in front of it. Broken at
- * words: the dialog breaks anywhere, which is for addresses and not sentences.
- */
-const Consequence: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div style={{ wordBreak: "normal", lineHeight: 1.5 }}>{children}</div>
-);
-
-function stateColour(progress: WalletProgress): string | undefined {
-  if (progress.kind === "failed") return "var(--color-error)";
-  if (progress.kind === "synced") return "var(--color-primary)";
-  return undefined;
-}
-
-/**
- * A run of "sync all wallets", in detail.
+ * "Sync all wallets": the question before a run, the run wallet by wallet,
+ * and the setting that starts one by itself.
  *
- * The run itself lives above the screens (`useSyncAllRun`): it is started
- * from the Wallet menu, goes on in the background while the user uses the
- * app, and this is only where they look at it, by way of the banner under
- * the wallet bar. Leaving the screen changes nothing about the run.
+ * The run itself lives above the screens (`useSyncAllRun`): it goes on in the
+ * background while the user uses the app, and this is only where they look at
+ * it, by way of the banner. Closing the dialog changes nothing about the run.
  */
 const SyncAllWallets: React.FC<SyncAllWalletsProps> = ({ onClose }) => {
-  const { openConfirmModal } = useContext(ContextApp);
+  const { t } = useI18n();
+  const location = useLocation();
+  const { currentWallet, wallets: allWallets } = useContext(ContextApp);
   const run = useContext(SyncAllContext);
-  // The run as it is when a confirmation is answered, which is later than
-  // when it was asked.
-  const runRef = useRef(run);
-  runRef.current = run;
-  const { paneRef, footerRef, paneOffset } = usePaneOffset(200);
-
-  // With no run there is nothing to show: one that was put away, or a screen
-  // reached with none started.
-  const idle: boolean = run.phase === "idle";
-  useEffect(() => {
-    if (idle) onClose();
-  }, [idle, onClose]);
+  // The menu asks before a run starts: it arrives with the question open.
+  const [confirming, setConfirming] = useState<boolean>(
+    !!(location.state as { confirm?: boolean } | null)?.confirm && run.phase === "idle",
+  );
+  const [cancelArmed, setCancelArmed] = useState<boolean>(false);
+  const [now, setNow] = useState<number>(Date.now());
 
   // A run the app started by itself puts itself away when it ends with
   // nothing to report. Not from under a user who is reading it.
@@ -81,124 +57,232 @@ const SyncAllWallets: React.FC<SyncAllWalletsProps> = ({ onClose }) => {
     return () => setWatched(false);
   }, [setWatched]);
 
-  const ordered: readonly WalletType[] = run.wallets;
-  const synced: number = ordered.filter((w) => run.progress[w.id]?.kind === "synced").length;
+  // The minutes to the next automatic run move while the dialog is up.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30 * 1000);
+    return () => clearInterval(timer);
+  }, []);
 
-  // The wallet in hand on its own above the list, and below it the ones that
-  // have ended, latest first, then the rest in their order: with many
-  // wallets, what changes is at the top rather than under the scroll.
-  const inHand: WalletType | undefined = ordered.find((w) => run.progress[w.id]?.kind === "syncing");
-  const listed: readonly WalletType[] = [
-    ...[...run.endedIds].reverse().flatMap((id) => ordered.filter((w) => w.id === id)),
-    ...ordered.filter((w) => w !== inHand && !run.endedIds.includes(w.id)),
-  ];
+  useEffect(() => {
+    if (run.phase !== "running") setCancelArmed(false);
+  }, [run.phase]);
 
-  const row = (wallet: WalletType) => {
-    const state: WalletProgress = run.progress[wallet.id] ?? PENDING;
+  const idle = run.phase === "idle";
+  const running = run.phase === "running";
+  const done = run.phase === "done";
+  const listed: WalletType[] = openFirst(idle ? syncAllOrder(allWallets ?? []) : run.wallets, currentWallet?.id);
+  const total = listed.length;
+  const synced = run.wallets.filter((w) => run.progress[w.id]?.kind === "synced").length;
+  const failed = run.wallets.filter((w) => run.progress[w.id]?.kind === "failed").length;
+  const inHand = run.wallets.find((w) => run.progress[w.id]?.kind === "syncing");
+  const inHandState = inHand ? run.progress[inHand.id] : undefined;
+  const inHandPercent =
+    inHandState?.kind === "syncing" && inHandState.percent !== null ? inHandState.percent.toFixed(2) : null;
+
+  // A finished run is put away on the way out, by any way out.
+  const leave = () => {
+    if (done) run.dismiss();
+    onClose();
+  };
+
+  const start = () => {
+    setConfirming(false);
+    run.start(syncAllOrder(allWallets ?? []));
+  };
+
+  if (confirming) {
     return (
-      <div key={wallet.id} className={styles.wallet} data-testid={`sync-all-wallet-${wallet.id}`}>
-        <div>
-          <div>{wallet.alias}</div>
-          <div className={`${cstyles.sublight} ${cstyles.small}`}>
-            {Utils.chainDisplayName(wallet.chain_name)}
-            {/* The server while it syncs, and the one it failed on: which server
-                it was is half of what a failure says. */}
-            {(state.kind === "syncing" || state.kind === "failed") && !!state.server && ` - ${state.server}`}
-          </div>
-        </div>
-        <div className={styles.state} style={{ color: stateColour(state) }}>
-          {stateText(state)}
-        </div>
-      </div>
+      <Modal
+        isOpen
+        onClose={onClose}
+        title={t("syncall.confirm-title")}
+        footer={
+          <>
+            <Button variant="quiet" onClick={onClose}>
+              {t("syncall.cancel")}
+            </Button>
+            <Button variant="primary" onClick={start}>
+              {t("syncall.start")}
+            </Button>
+          </>
+        }
+      >
+        <p className={styles.text}>{t("syncall.confirm-text", { n: total, name: currentWallet?.alias ?? "" })}</p>
+        <ul className={styles.facts}>
+          <li>{t("syncall.fact-order")}</li>
+          <li>{t("syncall.fact-slower")}</li>
+          <li>{t("syncall.fact-cancel")}</li>
+        </ul>
+      </Modal>
     );
+  }
+
+  const status = (wallet: WalletType): { text: string; tone: string; badge?: React.ReactNode } => {
+    if (idle) {
+      return wallet.id === currentWallet?.id
+        ? { text: t("syncall.open"), tone: styles.accent }
+        : { text: Utils.chainDisplayName(wallet.chain_name), tone: "" };
+    }
+    const state: WalletProgress = run.progress[wallet.id] ?? PENDING;
+    switch (state.kind) {
+      case "pending":
+        return { text: t("syncall.waiting"), tone: "" };
+      case "syncing":
+        return state.percent === null
+          ? { text: t("syncall.opening"), tone: styles.viewOnly }
+          : {
+              text: t("syncall.syncing", { percent: state.percent.toFixed(2) }),
+              tone: styles.syncing,
+              badge: (
+                <>
+                  <Badge tone="contact">{t("syncall.in-hand")}</Badge>
+                  <Button variant="quiet" size="small" disabled={run.cancelling || run.skipping} onClick={run.skip}>
+                    {run.skipping ? t("syncall.skipping") : t("syncall.skip")}
+                  </Button>
+                </>
+              ),
+            };
+      case "synced":
+        return { text: t("syncall.synced"), tone: styles.accent };
+      case "failed":
+        return {
+          text: t("syncall.failed", { reason: state.reason }),
+          tone: styles.danger,
+          badge: <Badge tone="danger">{t("syncall.failed-badge")}</Badge>,
+        };
+      case "skipped":
+        return { text: t("syncall.skipped"), tone: "" };
+      case "open":
+        return {
+          text: t("syncall.open"),
+          tone: styles.accent,
+          badge: <Badge tone="accent">{t("syncall.open")}</Badge>,
+        };
+      case "cancelled":
+        return { text: t("syncall.not-synced"), tone: "" };
+    }
   };
 
-  // Cancelling gives up every wallet still waiting, so it says what it will do
-  // and waits for a yes. Skipping gives up one and the run goes on, which the
-  // row says as it happens.
-  const askToCancel = () => {
-    openConfirmModal(
-      "Cancel Syncing",
-      <Consequence>
-        The wallet being synced is stopped, and what it has scanned is kept. The wallets still waiting are not synced.
-      </Consequence>,
-      () => runRef.current.cancel(),
-    );
+  const server = (wallet: WalletType): string => {
+    const state = run.progress[wallet.id];
+    // Which server it was is half of what a failure says.
+    return state && (state.kind === "syncing" || state.kind === "failed") && state.server ? state.server : "";
   };
 
-  if (idle) return null;
+  const minutes = run.nextAutoRunAt !== null ? Math.max(0, Math.ceil((run.nextAutoRunAt - now) / 60000)) : null;
 
   return (
-    <div className={`${cstyles.center} ${styles.container}`}>
-      <div className={cstyles.xlarge}>Sync all wallets</div>
-
-      {run.phase === "done" && (
-        <div className={styles.notice} data-testid="sync-all-summary">
-          {synced} of {ordered.length} wallets synced.
+    <Modal
+      isOpen
+      onClose={leave}
+      title={t("syncall.title")}
+      footer={
+        running ? (
+          <>
+            <Button variant="dangerText" disabled={run.cancelling} onClick={() => setCancelArmed(true)}>
+              {run.cancelling ? t("syncall.cancelling") : t("syncall.cancel-syncing")}
+            </Button>
+            <Button variant="primary" onClick={onClose}>
+              {t("syncall.keep-background")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="quiet" onClick={leave}>
+              {t("syncall.close")}
+            </Button>
+            <Button variant="primary" disabled={total === 0} onClick={() => setConfirming(true)}>
+              {t("syncall.sync-now")}
+            </Button>
+          </>
+        )
+      }
+    >
+      <div>
+        <div className={styles.summary} data-testid="sync-all-summary">
+          <span className={styles.summaryText}>
+            {running
+              ? t("syncall.running")
+              : done
+                ? t("syncall.done", { synced, total: run.wallets.length })
+                : t("syncall.ready", { n: total })}
+          </span>
+          <span className={styles.summaryAside}>
+            {running
+              ? inHandPercent !== null
+                ? t("syncall.in-hand-percent", { percent: inHandPercent })
+                : ""
+              : done
+                ? t("syncall.failed-count", { n: failed })
+                : run.autoEnabled
+                  ? t("syncall.auto-every", { n: every })
+                  : ""}
+          </span>
         </div>
-      )}
-
-      {inHand && (
-        <div className={styles.inhand} data-testid="sync-all-in-hand">
-          {row(inHand)}
-        </div>
-      )}
-
-      <div ref={paneRef} className={styles.pane}>
-        <ScrollPaneTop offsetHeight={paneOffset}>
-          <div className={`${styles.wallets} ${inHand ? styles.walletsbelow : ""}`}>{listed.map(row)}</div>
-        </ScrollPaneTop>
+        <ProgressBar
+          label={t("syncall.title")}
+          value={running ? run.endedIds.length / Math.max(1, run.wallets.length) : done ? 1 : 0}
+          tone={running ? "syncing" : "accent"}
+        />
       </div>
 
-      <div ref={footerRef} className={styles.footer}>
-        {/* The same setting as Settings > Background Sync, here because this
-            is where a user who finds the app syncing by itself comes to see
-            what it is doing. It takes effect as it is ticked. */}
-        <label className={`${cstyles.small} ${styles.auto}`}>
-          <input
-            type="checkbox"
-            checked={run.autoEnabled}
-            onChange={(e) => run.setAutoEnabled(e.target.checked)}
-            style={{ width: 16, height: 16, cursor: "pointer", accentColor: "var(--color-primary)" }}
-          />
-          {AUTO_SYNC_LABEL}
-        </label>
-        <div className={`${cstyles.horizontalflex} ${styles.buttons}`} style={{ justifyContent: "center" }}>
-          {run.phase === "running" && (
-            <>
-              {/* For the wallet that is taking too long: the run goes on to the
-                next instead of holding at the same place every time it is
-                started. */}
-              <button
-                type="button"
-                className={cstyles.primarybutton}
-                disabled={run.cancelling || run.skipping || !inHand}
-                onClick={run.skip}
-              >
-                {run.skipping ? "Skipping..." : "Skip this wallet"}
-              </button>
-              {/* Named for what it cancels. A bare "Cancel" under a list reads
-                as a way out of the screen. */}
-              <button type="button" className={cstyles.secondarybutton} disabled={run.cancelling} onClick={askToCancel}>
-                {run.cancelling ? "Cancelling..." : "Cancel Syncing"}
-              </button>
-            </>
-          )}
-          {run.phase === "done" && (
-            <button
-              type="button"
-              className={cstyles.secondarybutton}
+      <ul className={styles.list}>
+        {listed.map((wallet) => {
+          const s = status(wallet);
+          const srv = server(wallet);
+          const failedRow = run.progress[wallet.id]?.kind === "failed";
+          return (
+            <li key={wallet.id} className={styles.row} data-testid={`sync-all-wallet-${wallet.id}`}>
+              <div className={styles.who}>
+                <Avatar tone={failedRow ? "danger" : 2} name={wallet.alias} />
+                <div className={styles.names}>
+                  <div className={styles.name}>{wallet.alias}</div>
+                  <div className={`${styles.state} ${s.tone}`}>
+                    {s.text}
+                    {srv && <span className={styles.server}> · {srv}</span>}
+                  </div>
+                </div>
+              </div>
+              {s.badge && <div className={styles.badges}>{s.badge}</div>}
+            </li>
+          );
+        })}
+      </ul>
+
+      <Checkbox
+        checked={run.autoEnabled}
+        onChange={(e) => run.setAutoEnabled(e.target.checked)}
+        label={
+          run.autoEnabled && minutes !== null
+            ? t("syncall.auto-next", { every, n: minutes })
+            : t("syncall.auto", { every })
+        }
+      />
+
+      {cancelArmed && running && (
+        <div className={styles.cancel} role="alert">
+          <div>
+            <div className={styles.cancelTitle}>{t("syncall.cancel-question")}</div>
+            <div className={styles.cancelText}>{t("syncall.cancel-consequence")}</div>
+          </div>
+          <div className={styles.cancelActions}>
+            <Button variant="quiet" size="small" onClick={() => setCancelArmed(false)}>
+              {t("syncall.keep-going")}
+            </Button>
+            <Button
+              variant="danger"
+              size="small"
               onClick={() => {
-                run.dismiss();
-                onClose();
+                setCancelArmed(false);
+                run.cancel();
               }}
             >
-              Close
-            </button>
-          )}
+              {t("syncall.yes-cancel")}
+            </Button>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 };
 

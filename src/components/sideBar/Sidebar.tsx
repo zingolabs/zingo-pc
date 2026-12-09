@@ -3,8 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import styles from "./Sidebar.module.css";
 import cstyles from "../common/Common.module.css";
 import routes from "../../constants/routes.json";
-import { SyncAllContext, syncAllOrder } from "../../syncAll";
-import { SyncAllNotice } from "../syncAllWallets";
+import { SyncAllContext } from "../../syncAll";
 import { parseZcashURITargets, ZcashURITarget } from "../../utils/uris";
 import PayURIModal from "./components/PayURIModal";
 import SidebarMenuItem from "./components/SidebarMenuItem";
@@ -314,8 +313,6 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   const syncAll = useContext(SyncAllContext);
   const syncAllRef = useRef(syncAll);
   syncAllRef.current = syncAll;
-  const openConfirmModalRef = useRef(context.openConfirmModal);
-  openConfirmModalRef.current = context.openConfirmModal;
   const readOnlyRef = useRef<boolean>(false);
   const birthdayRef = useRef<number>(birthday);
   const doRescanRef = useRef<() => void>(doRescan);
@@ -502,11 +499,9 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
         openErrorModal("Sync all Wallets", "There are no wallets to sync.");
         return;
       }
-      // The banner under the wallet bar takes it from here, on whichever
-      // screen the user is.
-      openConfirmModalRef.current("Sync all Wallets", <SyncAllNotice />, () => {
-        syncAllRef.current.start(syncAllOrder(walletsRef.current));
-      });
+      // The dialog asks first; once started, the banner takes it from here,
+      // on whichever screen the user is.
+      navigate(routes.SYNCALL, { state: { confirm: true } });
     };
 
     const addnewwallet = (_event: any) => {

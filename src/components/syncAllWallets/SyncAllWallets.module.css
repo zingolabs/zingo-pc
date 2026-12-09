@@ -1,84 +1,132 @@
-.container {
-  padding: 16px 24px 0 24px;
+.text {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.facts {
+  margin: 0;
+  padding-left: var(--space-20);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+  font-size: var(--text-xs);
+}
+
+.summaryText {
+  font-weight: var(--weight-semibold);
+}
+
+.summaryAside {
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+}
+
+.list {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: var(--space-4);
+  max-height: var(--sync-all-list-height);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
 }
 
-.notice {
-  max-width: 720px;
-  text-align: left;
-  line-height: 1.5;
-  margin-top: 16px;
-}
-
-/* The wallet being synced, on its own above the list and lifted a little
-   from it: it is the one row that changes, and the list below it moves. */
-.inhand {
-  width: 100%;
-  max-width: 720px;
-  margin-top: 24px;
-  padding: 12px 16px 4px 16px;
-  box-sizing: border-box;
-  background-color: var(--color-background-dark);
-  border: 1px solid grey;
-  border-bottom: none;
-}
-
-/* Two lines on the left, one on the right: centred against both rather than
-   sitting on the first. */
-.inhand .wallet {
-  align-items: center;
-}
-
-/* The scroll pane takes the height left between what is above and the
-   buttons. The border is on the list inside it, so a short list is a short
-   box rather than an empty one the height of the window. */
-.pane {
-  width: 100%;
-  max-width: 720px;
-}
-
-.wallets {
-  margin-top: 24px;
-  border: 1px solid grey;
-  padding: 16px 16px 8px 16px;
-  box-sizing: border-box;
-}
-
-.walletsbelow {
-  margin-top: 0;
-}
-
-.wallet {
+.row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  margin-bottom: 8px;
-  text-align: left;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.names {
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .state {
-  text-align: right;
+  color: var(--fg-muted);
+  font-size: var(--text-2xs);
+}
+
+.server {
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+}
+
+.accent {
+  color: var(--fg-accent);
+}
+
+.syncing {
+  color: var(--fg-syncing);
+}
+
+.viewOnly {
+  color: var(--fg-view-only);
+}
+
+.danger {
+  color: var(--fg-danger);
+}
+
+.badges {
+  display: flex;
   flex-shrink: 0;
-  max-width: 55%;
-}
-
-.footer {
-  display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: var(--space-8);
 }
 
-.auto {
+.cancel {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-danger);
+  border-radius: var(--radius-md);
+  background: var(--bg-danger-subtle);
+  font-size: var(--text-xs);
 }
 
-.buttons {
-  padding: 12px 0 16px 0;
+.cancelTitle {
+  font-weight: var(--weight-semibold);
+}
+
+.cancelText {
+  color: var(--fg-muted);
+}
+
+.cancelActions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-8);
 }

@@ -460,10 +460,12 @@ background, while you keep using the one in front of you.
   first, then Testnet, then Regtest. Each syncs from its own server — the one
   you chose for it, or for an Auto wallet the fastest of the published ones
 - A thin line above every screen says how many wallets are
-  done and which one is being synced; _Details_ opens the list of every wallet
-  with its state
-- From that list you can skip the wallet being synced, or cancel the whole run.
-  Either way what has been scanned is kept
+  done and which one is being synced; _Details_ opens the Sync all dialog: every
+  wallet with its state, the open one first, and the automatic-run setting
+- From that dialog you can skip the wallet being synced, or cancel the whole
+  run after a second press that says what cancelling gives up. Either way what
+  has been scanned is kept. _Keep in background_ closes the dialog and the run
+  goes on
 - A wallet that cannot be synced is passed over with the reason and the server
   it failed on, and the run carries on with the next. The same goes to the log
 - An automatic run that ends with nothing to report puts its line away by
