@@ -58,7 +58,7 @@ import { MixnetView, deriveMixnetView } from "../rpc/components/mixnetPresenter"
 import { ServerHealthState } from "../rpc/components/serverHealth";
 import { RPCMixnetStatusType } from "../rpc/components/RPCMixnetStatusType";
 import { ConfirmModal } from "../components/confirmModal";
-import ShieldResultContent from "./ShieldResultContent";
+import ShieldModal from "../components/shieldBalance/ShieldModal";
 import LockScreen from "../components/lockScreen/LockScreen";
 import Settings from "../components/settings";
 import { DEFAULT_FIAT, FiatCode, FiatValue, isFiatCode, regionFiats } from "../price/fiatCurrencies";
@@ -721,42 +721,8 @@ const AppRoutes: React.FC = () => {
     return rpcRef.current!.shieldTransparentBalanceToIronwood();
   }, []);
 
-  const handleShieldButtonConfirmed = useCallback(async () => {
-    openErrorModal("Computing Transaction", "Please wait...This could take a while");
-    setTimeout(async () => {
-      try {
-        // Throws on failure — the catch below surfaces it.
-        const txidsResult: string = await runRPCShieldTransparentBalanceToOrchard();
-        const txids: string[] = txidsResult.split(", ");
-        const isMainnet = currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
-        openErrorModal(
-          "Successfully Broadcast Transaction",
-          <ShieldResultContent
-            txids={txids}
-            chainName={currentWallet?.chain_name}
-            blockExplorerTransaction={
-              isMainnet
-                ? blockExplorerConfig.blockExplorerMainnetTransaction
-                : blockExplorerConfig.blockExplorerTestnetTransaction
-            }
-            blockExplorerTransactionCustom={
-              isMainnet
-                ? blockExplorerConfig.blockExplorerMainnetTransactionCustom
-                : blockExplorerConfig.blockExplorerTestnetTransactionCustom
-            }
-          />,
-        );
-      } catch (err) {
-        openErrorModal("Error Shielding Transaction", `${err}`);
-      }
-    }, 10);
-  }, [currentWallet, blockExplorerConfig, openErrorModal, runRPCShieldTransparentBalanceToOrchard]);
-
-  const handleShieldButton = useCallback(() => {
-    openConfirmModal("Shield Transparent Funds", "Please confirm the Action", handleShieldButtonConfirmed, undefined, {
-      label: "Shield",
-    });
-  }, [openConfirmModal, handleShieldButtonConfirmed]);
+  const [shieldModalOpen, setShieldModalOpen] = useState<boolean>(false);
+  const handleShieldButton = useCallback(() => setShieldModalOpen(true), []);
 
   const runRPCRescan = useCallback(() => {
     openConfirmModal(
@@ -933,6 +899,9 @@ const AppRoutes: React.FC = () => {
     <ContextAppProvider value={contextAppState}>
       <SyncAllContext.Provider value={syncAll}>
         {confirmModal.modalIsOpen && <ConfirmModal closeModal={closeConfirmModal} />}
+        {shieldModalOpen && (
+          <ShieldModal onClose={() => setShieldModalOpen(false)} shield={runRPCShieldTransparentBalanceToOrchard} />
+        )}
         {errorModal.modalIsOpen && <ErrorModal closeModal={closeErrorModal} />}
 
         {/* The swap store binds against the loaded wallet's UFVK, which needs the

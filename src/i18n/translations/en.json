@@ -1239,5 +1239,28 @@
     "ufvk": "Unified Full Viewing Key",
     "copy-ufvk": "Copy viewing key",
     "copy-birthday": "Copy birthday"
+  },
+  "shield": {
+    "title": "Shield transparent funds",
+    "transparent": "Transparent",
+    "yours": "{pool} · yours",
+    "fee": "Calculated fee",
+    "fee-unavailable": "Unavailable",
+    "target": "Target pool",
+    "fee-error": "Couldn't calculate the shielding fee: {reason}",
+    "pending": "Some transactions are pending, waiting for the minimum confirmations (3). Balances may change. Shielding opens once they confirm.",
+    "see-pending": "See pending",
+    "not-covered": "Shielding is not available right now: this balance doesn't cover the calculated fee ({fee}).",
+    "nym-wait": "Waiting for the Nym mixnet. Shielding opens once it is ready.",
+    "action": "Shield {amount}",
+    "sending-title": "Shielding funds…",
+    "sending-text": "Creating the shielded transaction to {pool}…",
+    "keep-open": "Keep Zingo PC open.",
+    "done-title": "Funds shielded",
+    "done-text": "{amount} moved into {pool}.",
+    "done-spendable": "Spendable after 3 confirmations.",
+    "fail-title": "Shielding failed",
+    "fail-text": "The shielding transaction could not be completed. If it does not appear in History, your transparent funds were not moved.",
+    "try-again": "Try again"
   }
 }

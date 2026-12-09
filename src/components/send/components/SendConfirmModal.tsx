@@ -733,7 +733,7 @@ type TxidListProps = {
 };
 
 /** The transactions a send made, each copied by a press and opened in the explorer. */
-const TxidList: React.FC<TxidListProps> = ({ txids, onOpen, status }) => {
+export const TxidList: React.FC<TxidListProps> = ({ txids, onOpen, status }) => {
   const { t } = useI18n();
   const { copied, copy } = useCopy(1500);
   const [copiedId, setCopiedId] = useState<string>("");
