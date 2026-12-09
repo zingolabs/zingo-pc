@@ -169,6 +169,13 @@
   --modal-wide-width: 520px;
   --server-list-height: 140px;
   --sync-all-list-height: 260px;
+  --modal-large-width: 580px;
+  --migration-pool-size: 96px;
+  --migration-done-size: 72px;
+  --migration-state-size: 54px;
+  --migration-note-size: 52px;
+  --migration-phase-height: 76px;
+  --migration-list-height: 260px;
   --progress-height: 6px;
   --shadow-overlay: 0 24px 64px #000000B3;
 

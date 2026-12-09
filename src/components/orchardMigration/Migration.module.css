@@ -1,0 +1,455 @@
+/* Orchard → Ironwood migration: the wizard's art and its own pieces. */
+
+.text {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--fg-muted);
+}
+
+.small {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.strong {
+  color: var(--fg-default);
+  font-weight: var(--weight-bold);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.orchardText {
+  color: var(--fg-orchard);
+}
+
+.ironwoodText {
+  color: var(--fg-ironwood);
+}
+
+.warningText {
+  color: var(--fg-warning);
+}
+
+.nymText {
+  color: var(--fg-nym);
+}
+
+/* ---- Marks ---- */
+
+.mark {
+  width: 50%;
+  height: 50%;
+}
+
+.ringsWood {
+  fill: var(--fg-ironwood);
+}
+
+.ringsLine {
+  fill: none;
+  stroke: var(--border-ironwood);
+  stroke-width: 3.5;
+}
+
+.ringsCore {
+  fill: var(--border-ironwood);
+}
+
+.orchardFruit {
+  fill: var(--fg-orchard);
+}
+
+.poolCard {
+  width: var(--migration-pool-size);
+  height: var(--migration-pool-size);
+  border-radius: var(--radius-lg);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-overlay);
+}
+
+.poolSmall {
+  width: var(--migration-done-size);
+  height: var(--migration-done-size);
+  box-shadow: none;
+}
+
+.poolOrchard {
+  background: var(--bg-orchard);
+  border: 1.5px solid var(--border-orchard);
+}
+
+.poolIronwood {
+  background: var(--bg-ironwood);
+  border: 1.5px solid var(--border-ironwood);
+}
+
+/* ---- Intro ---- */
+
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-24);
+  padding: var(--space-16);
+  border-radius: var(--radius-md);
+  background: radial-gradient(circle at 50% 45%, var(--bg-ironwood), var(--bg-canvas) 72%);
+  border: 1px solid var(--border-subtle);
+}
+
+.poolCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.poolLabel {
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.heroArrow {
+  color: var(--fg-default);
+  margin-top: var(--space-20);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.pagerDot {
+  height: var(--space-4);
+  width: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--border-muted);
+  transition:
+    width var(--duration-base) var(--ease-standard),
+    background var(--duration-base) var(--ease-standard);
+}
+
+.pagerDotOn {
+  width: var(--space-20);
+  background: var(--fg-accent);
+}
+
+/* ---- How it works ---- */
+
+.phases {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+}
+
+.phase {
+  background: var(--bg-canvas);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.phaseTitle {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-bold);
+  color: var(--fg-default);
+}
+
+.phaseGraphic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  min-height: var(--migration-phase-height);
+  color: var(--fg-default);
+}
+
+.noteLarge {
+  width: var(--migration-note-size);
+  height: var(--migration-note-size);
+  flex-shrink: 0;
+}
+
+.noteGrid {
+  height: var(--migration-note-size);
+}
+
+.noteOrchard {
+  fill: var(--bg-orchard);
+  stroke: var(--fg-orchard);
+  stroke-width: 1.5;
+}
+
+.noteIronwood {
+  fill: var(--bg-ironwood);
+  stroke: var(--border-ironwood);
+  stroke-width: 1.5;
+}
+
+.noteOutline {
+  fill: none;
+  stroke: var(--fg-accent);
+  stroke-width: 1.5;
+}
+
+/* ---- Strategy ---- */
+
+.strategies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.strategy {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--fg-default);
+  background: var(--bg-canvas);
+  border: 1.5px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-12) var(--space-16);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.strategy:hover {
+  border-color: var(--border-focus);
+}
+
+.strategy:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.strategyOn,
+.strategyOn:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
+}
+
+.strategyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.strategyTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--text-body);
+}
+
+.strategyText {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.radioDot {
+  width: var(--space-20);
+  height: var(--space-20);
+  border-radius: 50%;
+  border: 2px solid var(--border-muted);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.radioDot::after {
+  content: "";
+  width: 62.5%;
+  height: 62.5%;
+  border-radius: 50%;
+  background: var(--fg-accent);
+  transform: scale(0);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.strategyOn .radioDot {
+  border-color: var(--fg-accent);
+}
+
+.strategyOn .radioDot::after {
+  transform: scale(1);
+}
+
+/* ---- Simulation ---- */
+
+.simBand {
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-warning);
+  color: var(--fg-warning);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+}
+
+/* ---- States ---- */
+
+.stateCenter {
+  text-align: center;
+  padding: var(--space-16) var(--space-8) var(--space-4);
+}
+
+.stateMark {
+  width: var(--migration-state-size);
+  height: var(--migration-state-size);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 0 auto var(--space-12);
+}
+
+.stateWorking {
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.stateDanger {
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
+}
+
+.stateDone {
+  width: var(--migration-done-size);
+  height: var(--migration-done-size);
+  background: var(--bg-accent-subtle);
+  border: 1.5px solid var(--border-accent);
+  color: var(--fg-accent);
+}
+
+.stateBare {
+  width: auto;
+  height: auto;
+}
+
+.stateTitle {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-bold);
+  color: var(--fg-default);
+}
+
+.stateText {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.errorDetail {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  word-break: break-word;
+}
+
+.txidCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* ---- Private: splitting and schedule ---- */
+
+.summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.tip {
+  font-family: var(--font-mono);
+  color: var(--fg-default);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-height: var(--migration-list-height);
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+}
+
+.rowTitle {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-default);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowSub {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  color: var(--fg-muted);
+}
+
+.overdueSend {
+  color: var(--fg-danger);
+}
+
+.arm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-danger);
+  background: var(--bg-danger-subtle);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-default);
+}
+
+.armActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}

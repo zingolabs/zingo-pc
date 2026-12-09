@@ -1,18 +1,39 @@
 import React, { useContext, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { CircleAlertIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 import RPC from "../../rpc/rpc";
-import cstyles from "../common/Common.module.css";
-import styles from "./OrchardMigration.module.css";
 import { ContextApp } from "../../context/ContextAppState";
 import routes from "../../constants/routes.json";
 import Utils from "../../utils/utils";
 import { RPCIronwoodDrainType } from "../../rpc/components/RPCIronwoodDrainType";
 import { ironwoodReady } from "../../constants/ironwood";
+import { ServerChainNameEnum } from "../appstate";
+import { useI18n } from "../../i18n/i18n";
+import { useDiscreet } from "../common/useDiscreet";
+import AlertBanner from "../ui/AlertBanner";
+import { Badge } from "../ui/Badge";
+import Button from "../ui/Button";
+import CopyInline from "../ui/CopyInline";
+import { DetailList, DetailRow } from "../ui/DetailList";
+import Icon from "../ui/Icon";
+import IconButton from "../ui/IconButton";
+import { Modal } from "../ui/Modal";
+import { ProgressRing } from "../ui/Progress";
+import {
+  HeroStage,
+  PagerDots,
+  PhaseGraphic,
+  PoolCard,
+  SimulationBand,
+  StateCenter,
+  StrategyCard,
+} from "./MigrationArt";
 import PrivateMigration from "./PrivateMigration";
+import styles from "./Migration.module.css";
 
-// intro → howItWorks → strategy → (private flow | quick: confirm→executing→result)
-type Step = "intro" | "howItWorks" | "strategy" | "confirm" | "executing" | "result" | "private";
-type Strategy = "private" | "now";
+// intro → how → strategy → (private flow | now: confirm → executing → result)
+type Step = "intro" | "how" | "strategy" | "confirm" | "executing" | "result" | "private";
+type Strategy = "now" | "private" | "none";
 
 // Provided by Routes (runRPCDrainToIronwood): stops the sync loop, drains, and
 // resumes — the drain syncs internally, so it cannot run while a sync is active.
@@ -25,10 +46,24 @@ type OrchardMigrationProps = {
 // The drain result reports zatoshis; the rest of the UI works in ZEC.
 const zatsToZec = (zats: number): string => Utils.maxPrecisionTrimmed(zats / 100_000_000);
 
+const shortTxid = (txid: string): string => (txid.length > 20 ? `${txid.slice(0, 8)}…${txid.slice(-8)}` : txid);
+
 const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
-  const { totalBalance, readOnly, info } = useContext(ContextApp);
+  const { hide } = useDiscreet();
+  const {
+    totalBalance,
+    readOnly,
+    info,
+    mixnetView,
+    currentWallet,
+    blockExplorerMainnetTransaction,
+    blockExplorerTestnetTransaction,
+    blockExplorerMainnetTransactionCustom,
+    blockExplorerTestnetTransactionCustom,
+  } = useContext(ContextApp);
 
   // Simulation (dry-run) is entered from the pre-activation banner: the plan can
   // be computed but nothing can be sent until Ironwood is active.
@@ -50,10 +85,6 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
   const ready: boolean = ironwoodReady(info.nu63ActivationHeight, info.walletHeight);
 
   const [step, setStep] = useState<Step>(resumeInProgress ? "private" : "intro");
-  // Both strategies are offered: the quick happy path and the private
-  // (scheduled) path, which drives zingolib's split scheduling and routes over
-  // the Nym mixnet. Resume lands an already-underway private migration on its
-  // status screen (so it can finish/dismiss).
   const [strategy, setStrategy] = useState<Strategy>("now");
   const [result, setResult] = useState<RPCIronwoodDrainType | null>(null);
   const [error, setError] = useState<string>("");
@@ -118,9 +149,10 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
   // Confirmed (spendable) balance — that is what the drain can actually move,
   // and it matches the Dashboard banner's gate.
   const orchardBalance: number = totalBalance ? totalBalance.confirmedOrchardBalance : 0;
+  const zec = (value: number): string => hide(`${Utils.maxPrecisionTrimmed(value)} ${info.currencyName}`);
+  const amount: string = zec(orchardBalance);
 
-  // Whether the quick migration can actually run now (else the confirm screen
-  // shows a neutral note + "Back to wallet", like the private path's simulation).
+  // Whether the quick migration can actually run now.
   const canRun: boolean = ready && !readOnly && orchardBalance > 0;
   const blocksToGo: number = Math.max(info.nu63ActivationHeight - info.walletHeight, 0);
 
@@ -134,287 +166,314 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
     setDrainProgress(null);
     const { result: drain, error: drainError } = await drainToIronwood();
     if (drainError || !drain) {
-      setError(drainError || "No result returned.");
+      setError(drainError || t("migration.no-result"));
     } else {
       setResult(drain);
     }
     setStep("result");
   };
 
-  return (
-    <div className={styles.container}>
-      {step === "intro" && (
-        <div className={cstyles.verticalflex}>
-          <div className={`${cstyles.xlarge} ${cstyles.center}`}>Meet Ironwood</div>
-          <div className={`${cstyles.well} ${styles.card}`}>
-            <p>
-              NU6.3 introduces the new <b>Ironwood</b> pool and freezes the Orchard pool. Soon you will no longer be
-              able to move funds within Orchard.
-            </p>
-            <p>Move your funds to Ironwood now to keep transacting and to get quantum-recoverable notes.</p>
+  const mainnet: boolean = currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
+  const explorerUrl = (txid: string): string | null =>
+    Utils.zecExplorerTxUrl(
+      txid,
+      currentWallet?.chain_name,
+      mainnet ? blockExplorerMainnetTransaction : blockExplorerTestnetTransaction,
+      mainnet ? blockExplorerMainnetTransactionCustom : blockExplorerTestnetTransactionCustom,
+    );
+
+  const simBand = !ready && <SimulationBand>{t("migration.sim-band")}</SimulationBand>;
+  const simNote = !ready && (
+    <AlertBanner tone="info" title={t("migration.sim-title")}>
+      {t("migration.sim-text", {
+        block: info.nu63ActivationHeight.toLocaleString(),
+        left: blocksToGo.toLocaleString(),
+      })}
+    </AlertBanner>
+  );
+  const simSuffix: string = ready ? "" : t("migration.sim-suffix");
+
+  if (step === "private") {
+    return (
+      <PrivateMigration
+        currencyName={info.currencyName}
+        orchardBalance={orchardBalance}
+        simulation={simulation || !ready}
+        activationHeight={info.nu63ActivationHeight}
+        walletHeight={info.walletHeight}
+        latestBlock={info.latestBlock}
+        onBack={() => setStep("strategy")}
+        onExit={backToWallet}
+      />
+    );
+  }
+
+  if (step === "intro") {
+    return (
+      <Modal
+        isOpen
+        size="large"
+        onClose={backToWallet}
+        title={t("migration.intro-title")}
+        footer={
+          <>
+            <Button variant="quiet" onClick={backToWallet}>
+              {t("migration.not-now")}
+            </Button>
+            <Button variant="primary" onClick={() => setStep("how")}>
+              {t("migration.next")}
+            </Button>
+          </>
+        }
+      >
+        {simBand}
+        <HeroStage orchard={t("migration.orchard")} ironwood={t("migration.ironwood")} />
+        <div className={styles.stack}>
+          <p className={styles.text}>{t("migration.intro-1", { currency: info.currencyName })}</p>
+          <p className={styles.text}>{t("migration.intro-2", { amount })}</p>
+        </div>
+        <PagerDots index={0} />
+      </Modal>
+    );
+  }
+
+  if (step === "how") {
+    return (
+      <Modal
+        isOpen
+        size="large"
+        onClose={backToWallet}
+        title={t("migration.how-title")}
+        footer={
+          <>
+            <Button variant="quiet" onClick={() => setStep("intro")}>
+              {t("migration.back")}
+            </Button>
+            <Button variant="primary" onClick={() => setStep("strategy")}>
+              {t("migration.choose-strategy")}
+            </Button>
+          </>
+        }
+      >
+        <div className={styles.phases}>
+          <div className={styles.phase}>
+            <PhaseGraphic phase={1} />
+            <div className={styles.phaseTitle}>{t("migration.phase1-title")}</div>
+            <p className={styles.small}>{t("migration.phase1-text")}</p>
           </div>
-          <div className={styles.buttons}>
-            <button type="button" className={cstyles.secondarybutton} onClick={backToWallet}>
-              Not now
-            </button>
-            <button type="button" className={cstyles.primarybutton} onClick={() => setStep("howItWorks")}>
-              Next
-            </button>
+          <div className={styles.phase}>
+            <PhaseGraphic phase={2} />
+            <div className={styles.phaseTitle}>{t("migration.phase2-title")}</div>
+            <p className={styles.small}>{t("migration.phase2-text")}</p>
           </div>
         </div>
-      )}
+        <PagerDots index={1} />
+      </Modal>
+    );
+  }
 
-      {step === "howItWorks" && (
-        <div className={cstyles.verticalflex}>
-          <div className={`${cstyles.xlarge} ${cstyles.center}`}>How the move works</div>
-
-          <div className={`${cstyles.well} ${styles.card}`}>
-            <div className={cstyles.highlight}>Phase 1 — Split</div>
-            <div className={styles.phaseboxes}>
-              <span className={styles.phasebox} />
-              <span className={styles.phasearrow}>→</span>
-              <span className={styles.miniboxes}>
-                <span className={styles.minibox} />
-                <span className={styles.minibox} />
-                <span className={styles.minibox} />
-              </span>
-            </div>
-            <div className={cstyles.sublight}>
-              A quick internal transaction standardizes your balances to protect your privacy.
-            </div>
-          </div>
-
-          <div className={`${cstyles.well} ${styles.card}`}>
-            <div className={cstyles.highlight}>Phase 2 — Send in batches</div>
-            <div className={styles.phaseboxes}>
-              <span className={styles.bucket}>Bucket 1</span>
-              <span className={styles.bucket}>Bucket 2</span>
-              <span className={styles.bucket}>Bucket 3</span>
-            </div>
-            <div className={cstyles.sublight}>
-              Shipments are sent in time windows. We don&apos;t operate in the background: we&apos;ll notify you to open
-              the app and authorize each batch.
-            </div>
-          </div>
-
-          <div className={styles.buttons}>
-            <button type="button" className={cstyles.secondarybutton} onClick={() => setStep("intro")}>
-              Back
-            </button>
-            <button type="button" className={cstyles.primarybutton} onClick={() => setStep("strategy")}>
-              Next
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === "strategy" && (
-        <div className={cstyles.verticalflex}>
-          <div className={`${cstyles.xlarge} ${cstyles.center}`}>Migration Strategy</div>
-          <div className={`${cstyles.sublight} ${cstyles.center}`} style={{ marginTop: 6 }}>
-            Your Orchard funds must migrate to the new Ironwood pool. Since this is a cross-pool transfer, choose how
-            the migration is made.
-          </div>
-
-          <div
-            role="button"
-            tabIndex={0}
-            className={`${cstyles.well} ${styles.card} ${styles.choicecard} ${
-              strategy === "now" ? styles.choiceselected : ""
-            }`}
-            onClick={() => setStrategy("now")}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setStrategy("now")}
-          >
-            <div className={cstyles.highlight}>Migrate now</div>
-            <div className={cstyles.sublight}>
-              Done in minutes, in one round — a single transaction for most wallets, a few if you hold many Orchard
-              notes (over 32). Your full balance amount of {info.currencyName}{" "}
-              {Utils.maxPrecisionTrimmed(orchardBalance)} becomes publicly visible on-chain.
-            </div>
-          </div>
-
-          <div
-            role="button"
-            tabIndex={0}
-            className={`${cstyles.well} ${styles.card} ${styles.choicecard} ${
-              strategy === "private" ? styles.choiceselected : ""
-            }`}
-            onClick={() => setStrategy("private")}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setStrategy("private")}
-          >
-            <div className={cstyles.highlight}>Migrate privately</div>
-            <div className={cstyles.sublight}>
-              Spreads transfers over ~3 days in standard amounts, blending with other users, and routes them over the
-              Nym mixnet so your IP stays private.
-            </div>
-          </div>
-
-          <div className={styles.buttons}>
-            <button type="button" className={cstyles.secondarybutton} onClick={() => setStep("howItWorks")}>
-              Back
-            </button>
-            <button
-              type="button"
-              className={cstyles.primarybutton}
-              onClick={() => setStep(strategy === "private" ? "private" : "confirm")}
+  if (step === "strategy") {
+    return (
+      <Modal
+        isOpen
+        size="large"
+        onClose={backToWallet}
+        title={t("migration.strategy-title")}
+        footer={
+          <>
+            <Button variant="quiet" onClick={() => setStep("how")}>
+              {t("migration.back")}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() =>
+                strategy === "none" ? backToWallet() : setStep(strategy === "private" ? "private" : "confirm")
+              }
             >
-              {simulation ? "Simulate" : "Review"}
-            </button>
-          </div>
+              {strategy === "none" ? t("migration.accept") : t("migration.review-plan")}
+            </Button>
+          </>
+        }
+      >
+        {simBand}
+        <p className={styles.small}>{t("migration.strategy-text", { amount })}</p>
+        <div className={styles.strategies} role="radiogroup" aria-label={t("migration.strategy-title")}>
+          <StrategyCard
+            selected={strategy === "now"}
+            onSelect={() => setStrategy("now")}
+            title={t("migration.now-title")}
+            tag={<Badge tone="contact">{t("migration.default")}</Badge>}
+          >
+            {t("migration.now-text", { amount })}
+          </StrategyCard>
+          <StrategyCard
+            selected={strategy === "private"}
+            onSelect={() => setStrategy("private")}
+            title={t("migration.private-title")}
+            tag={<Badge tone="nym">{t("migration.private-tag")}</Badge>}
+          >
+            {t("migration.private-text", { amount })}
+          </StrategyCard>
+          <StrategyCard
+            selected={strategy === "none"}
+            onSelect={() => setStrategy("none")}
+            title={t("migration.none-title")}
+          >
+            {t("migration.none-text")}
+          </StrategyCard>
         </div>
-      )}
+        <PagerDots index={2} />
+      </Modal>
+    );
+  }
 
-      {step === "private" && (
-        <PrivateMigration
-          currencyName={info.currencyName}
-          simulation={simulation}
-          activationHeight={info.nu63ActivationHeight}
-          walletHeight={info.walletHeight}
-          latestBlock={info.latestBlock}
-          onBack={() => setStep("strategy")}
-          onExit={backToWallet}
-        />
-      )}
-
-      {step === "confirm" && (
-        <div className={cstyles.verticalflex}>
-          <div className={`${cstyles.xlarge} ${cstyles.center}`}>Quick migration</div>
-          <div className={`${cstyles.well} ${styles.card}`}>
-            <p>You are about to move your Orchard funds to Ironwood in a single round of transactions.</p>
-            <div className={cstyles.flexspacebetween}>
-              <div className={cstyles.sublight}>Moving to Ironwood</div>
-              <div>
-                {info.currencyName} {Utils.maxPrecisionTrimmed(info.orchardMigratable)}
-              </div>
-            </div>
-            <div className={cstyles.flexspacebetween}>
-              <div className={cstyles.sublight}>Estimated fee</div>
-              <div>
-                {info.currencyName} {Utils.maxPrecisionTrimmed(info.orchardFee)}
-              </div>
-            </div>
-            {info.orchardDust > 0 && (
-              <div className={cstyles.flexspacebetween}>
-                <div className={cstyles.sublight}>Left as dust</div>
-                <div>
-                  {info.currencyName} {Utils.maxPrecisionTrimmed(info.orchardDust)}
-                </div>
-              </div>
-            )}
-            <div className={`${cstyles.sublight} ${styles.privacynote}`}>
-              This is the fast path. The migrated amount is publicly visible as it crosses the turnstile. For maximum
-              privacy, use the private migration instead.
-            </div>
-          </div>
-
-          {readOnly && (
-            <div className={styles.infonote}>
-              This is a view-only (UFVK) wallet. It has no spending key, so it cannot migrate.
-            </div>
+  if (step === "confirm") {
+    const route: string =
+      mixnetView.statusKey === "mixnet.status.ready"
+        ? t("sendscreen.route-nym")
+        : mixnetView.statusKey === "mixnet.status.off"
+          ? t("sendscreen.route-direct")
+          : t("sendscreen.route-wait");
+    return (
+      <Modal
+        isOpen
+        size="large"
+        onClose={backToWallet}
+        title={`${t("migration.confirm-title")}${simSuffix}`}
+        footer={
+          <>
+            <Button variant="quiet" onClick={() => setStep("strategy")}>
+              {t("migration.back")}
+            </Button>
+            <Button variant="primary" disabled={!canRun} onClick={runQuickMigration}>
+              {t("migration.now-title")}
+            </Button>
+          </>
+        }
+      >
+        <DetailList>
+          <DetailRow
+            label={t("migration.moving")}
+            value={<span className={styles.ironwoodText}>{zec(info.orchardMigratable)}</span>}
+          />
+          <DetailRow label={t("migration.fee")} value={zec(info.orchardFee)} />
+          {info.orchardDust > 0 && (
+            <DetailRow
+              label={t("migration.dust")}
+              value={<span className={styles.warningText}>{zec(info.orchardDust)}</span>}
+            />
           )}
-          {!ready && (
-            <div className={styles.infonote}>
-              <b>Simulation.</b> Ironwood (NU6.3) activates at block {info.nu63ActivationHeight.toLocaleString()} —{" "}
-              {blocksToGo.toLocaleString()} blocks to go. The migration window isn&apos;t open yet, so nothing can be
-              sent — but this is exactly how your funds will be migrated when it opens.
-            </div>
-          )}
+          <DetailRow
+            label={t("sendscreen.route")}
+            value={<span className={mixnetView.statusKey === "mixnet.status.off" ? "" : styles.nymText}>{route}</span>}
+          />
+        </DetailList>
+        {info.orchardDust > 0 && (
+          <AlertBanner tone="info">{t("migration.dust-note", { amount: zec(info.orchardDust) })}</AlertBanner>
+        )}
+        <p className={styles.small}>{t("migration.public-note")}</p>
+        {readOnly && <AlertBanner tone="warning">{t("migration.view-only")}</AlertBanner>}
+        {simNote}
+      </Modal>
+    );
+  }
 
-          {canRun ? (
-            <div className={styles.buttons}>
-              <button type="button" className={cstyles.secondarybutton} onClick={() => setStep("strategy")}>
-                Back
-              </button>
-              <button type="button" className={cstyles.primarybutton} onClick={runQuickMigration}>
-                Migrate now
-              </button>
-            </div>
-          ) : (
-            <div className={styles.buttons}>
-              <button type="button" className={cstyles.secondarybutton} onClick={backToWallet}>
-                Back to wallet
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+  if (step === "executing") {
+    const phase: string = drainProgress
+      ? drainProgress.phase === "building"
+        ? t("migration.proving", { i: drainProgress.built, n: drainProgress.total })
+        : t("migration.broadcasting", { i: drainProgress.sent, n: drainProgress.total })
+      : t("migration.preparing");
+    return (
+      <Modal isOpen size="large" onClose={backToWallet} label={t("migration.executing-label")} dismissible={false}>
+        <StateCenter mark={<ProgressRing label={phase} size={24} />} tone="working" title={phase}>
+          {t("migration.executing-text")}
+        </StateCenter>
+      </Modal>
+    );
+  }
 
-      {step === "executing" && (
-        <div className={`${cstyles.verticalflex} ${cstyles.center}`}>
-          <div className={cstyles.xlarge}>Migrating…</div>
-          <div className={cstyles.sublight} style={{ marginTop: 12 }}>
-            {drainProgress
-              ? drainProgress.phase === "building"
-                ? `Proving and signing transactions… ${drainProgress.built}/${drainProgress.total}`
-                : `Broadcasting transactions… ${drainProgress.sent}/${drainProgress.total}`
-              : "Proving and broadcasting your transactions."}
-            <br />
-            This can take a moment — please keep the app open.
-          </div>
-        </div>
-      )}
+  // The result: done, failed, or done after a resume that lost the details.
+  if (error || (!result && !resumedComplete)) {
+    return (
+      <Modal
+        isOpen
+        size="large"
+        onClose={backToWallet}
+        label={t("migration.failed-title")}
+        footer={
+          <>
+            <Button variant="quiet" onClick={backToWallet}>
+              {t("migration.close")}
+            </Button>
+            <Button variant="primary" onClick={runQuickMigration}>
+              {t("migration.try-again")}
+            </Button>
+          </>
+        }
+      >
+        <StateCenter mark={<Icon icon={CircleAlertIcon} size="lg" />} tone="danger" title={t("migration.failed-title")}>
+          {t("migration.failed-text")}
+        </StateCenter>
+        <AlertBanner tone="danger">
+          <span className={styles.errorDetail}>{error || t("migration.no-result")}</span>
+        </AlertBanner>
+      </Modal>
+    );
+  }
 
-      {step === "result" && (
-        <div className={cstyles.verticalflex}>
-          {resumedComplete && !result ? (
-            // Resumed after navigating away: the detailed result was lost with the
-            // original promise, but the migration finished. The wallet balance and
-            // history carry the outcome.
-            <>
-              <div className={`${cstyles.xlarge} ${cstyles.center} ${cstyles.green}`}>Migration complete</div>
-              <div className={`${cstyles.well} ${styles.card}`}>
-                <div className={cstyles.sublight}>
-                  Your Orchard funds have been migrated to Ironwood. Check your balance and transaction history for the
-                  details.
-                </div>
-              </div>
-            </>
-          ) : error || !result ? (
-            <>
-              <div className={`${cstyles.xlarge} ${cstyles.center} ${cstyles.red}`}>Migration failed</div>
-              <div className={`${cstyles.well} ${styles.card}`}>
-                <div className={cstyles.sublight}>{error || "No result returned."}</div>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className={`${cstyles.xlarge} ${cstyles.center} ${cstyles.green}`}>Migration complete</div>
-              <div className={`${cstyles.well} ${styles.card}`}>
-                <div className={cstyles.flexspacebetween}>
-                  <div className={cstyles.sublight}>Moved to Ironwood</div>
-                  <div>
-                    {info.currencyName} {zatsToZec(result.migrated)}
-                  </div>
-                </div>
-                <div className={cstyles.flexspacebetween}>
-                  <div className={cstyles.sublight}>Fees paid</div>
-                  <div>
-                    {info.currencyName} {zatsToZec(result.fee)}
-                  </div>
-                </div>
-                {result.dust > 0 && (
-                  <div className={cstyles.flexspacebetween}>
-                    <div className={cstyles.sublight}>Left in Orchard (dust)</div>
-                    <div>
-                      {info.currencyName} {zatsToZec(result.dust)}
-                    </div>
-                  </div>
-                )}
-                <div className={cstyles.flexspacebetween}>
-                  <div className={cstyles.sublight}>Transactions</div>
-                  <div>{result.txids.length}</div>
-                </div>
-              </div>
-            </>
-          )}
-          <div className={styles.buttons}>
-            <button type="button" className={cstyles.secondarybutton} onClick={backToWallet}>
-              Back to wallet
-            </button>
-          </div>
-        </div>
+  return (
+    <Modal
+      isOpen
+      size="large"
+      onClose={backToWallet}
+      title={t("migration.done-title")}
+      footer={
+        <Button variant="primary" onClick={backToWallet}>
+          {t("migration.done")}
+        </Button>
+      }
+    >
+      <StateCenter mark={<PoolCard pool="ironwood" size="small" />} tone="bare" title={t("migration.done-text")}>
+        {result ? t("migration.txs-created", { n: result.txids.length }) : t("migration.done-resumed")}
+      </StateCenter>
+      {result && (
+        <DetailList>
+          <DetailRow label={t("migration.moved")} value={zec(result.migrated / 100_000_000)} />
+          <DetailRow label={t("migration.fees-paid")} value={`${zatsToZec(result.fee)} ${info.currencyName}`} />
+          {result.dust > 0 && <DetailRow label={t("migration.left-dust")} value={zec(result.dust / 100_000_000)} />}
+          {result.txids.map((txid, i) => {
+            const url = explorerUrl(txid);
+            return (
+              <DetailRow
+                key={txid}
+                label={t("migration.txid", { n: i + 1 })}
+                mono
+                value={
+                  <span className={styles.txidCell}>
+                    <CopyInline value={txid} display={shortTxid(txid)} label={t("history.copy-txid")} mono />
+                    {url && (
+                      <IconButton
+                        icon={SquareArrowOutUpRightIcon}
+                        label={t("history.view-explorer")}
+                        onClick={() =>
+                          Utils.openTxid(
+                            txid,
+                            currentWallet?.chain_name,
+                            mainnet ? blockExplorerMainnetTransaction : blockExplorerTestnetTransaction,
+                            mainnet ? blockExplorerMainnetTransactionCustom : blockExplorerTestnetTransactionCustom,
+                          )
+                        }
+                      />
+                    )}
+                  </span>
+                }
+              />
+            );
+          })}
+        </DetailList>
       )}
-    </div>
+    </Modal>
   );
 };
 
