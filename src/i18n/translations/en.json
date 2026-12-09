@@ -884,5 +884,25 @@
     "loading-sub": "Scanning shielded outgoing notes, fees, and encrypted memos for {name}.",
     "empty-title": "No spending data yet",
     "empty-text": "No outgoing transactions yet on {name}. Send {currency} to see spending amounts, network fees, send frequency, and memo usage."
+  },
+  "startup": {
+    "title": "Starting Zingo PC",
+    "step-config": "Reading wallets configuration",
+    "step-file": "Opening wallet file",
+    "step-keys": "Loading keys",
+    "step-server": "Connecting to lightwalletd ({server})",
+    "step-sync": "Starting sync",
+    "slow-title": "Taking longer than expected.",
+    "slow-text": "Currently waiting on: {step}. Check your connection or switch servers once the app opens.",
+    "fatal-title": "Zingo PC could not start",
+    "fatal-text": "A fatal startup error occurred. Copy the diagnostics below to report the issue.",
+    "failed-step": "Failed step",
+    "detail": "Detail",
+    "version": "Version",
+    "copy-error": "Copy error",
+    "empty-title": "No wallets yet",
+    "empty-text": "Create a new shielded Zcash wallet or restore an existing one from a seed phrase, viewing key, or DAT file.",
+    "create": "Create new wallet",
+    "restore": "Restore wallet"
   }
 }

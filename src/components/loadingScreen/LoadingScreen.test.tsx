@@ -1,4 +1,5 @@
 import React from "react";
+import { act, screen } from "@testing-library/react";
 import { render, waitFor } from "../../test-utils";
 import { native, ipcRenderer } from "../../electronBridge";
 import {
@@ -368,5 +369,36 @@ describe("opening a wallet", () => {
         expect.objectContaining({ lastKnownPath: "/home/u/.local/share/.zcash/zingo-wallet.dat" }),
       ),
     );
+  });
+});
+
+describe("the start screen", () => {
+  it("Tests that with no wallets it offers to create one and stays put", async () => {
+    render(<LoadingScreen {...baseProps} />);
+    expect(await screen.findByText("No wallets yet")).toBeInTheDocument();
+    expect(baseProps.navigateToDashboard).not.toHaveBeenCalled();
+  });
+
+  it("Tests that a failed setup shows the step and the error in place", async () => {
+    (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string) => {
+      if (channel === "wallets:all") throw new Error("wallets.json is corrupted");
+      return [];
+    });
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    render(<LoadingScreen {...baseProps} />);
+    expect(await screen.findByText("Zingo PC could not start")).toBeInTheDocument();
+    expect(screen.getByText("loading wallets")).toBeInTheDocument();
+    expect(screen.getByText(/wallets\.json is corrupted/)).toBeInTheDocument();
+  });
+
+  it("Tests that a stalled start names the step it waits on", async () => {
+    jest.useFakeTimers();
+    (ipcRenderer.invoke as jest.Mock).mockImplementation(() => new Promise(() => {}));
+    render(<LoadingScreen {...baseProps} />);
+    act(() => {
+      jest.advanceTimersByTime(45000);
+    });
+    expect(screen.getByText("Taking longer than expected.")).toBeInTheDocument();
+    jest.useRealTimers();
   });
 });

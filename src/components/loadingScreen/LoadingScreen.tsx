@@ -11,20 +11,16 @@ import {
   WalletType,
 } from "../appstate";
 import RPC from "../../rpc/rpc";
-import cstyles from "../common/Common.module.css";
-import styles from "./LoadingScreen.module.css";
 import { ContextApp } from "../../context/ContextAppState";
 import serverUrisList from "../../utils/serverUrisList";
 import fetchServerList from "../../utils/fetchServerList";
 import pickAutoServer from "../../utils/pickAutoServer";
-import Utils from "../../utils/utils";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
 import { walletNotFoundMessage } from "../../utils/walletNotFoundMessage";
 import { userFacingError } from "../../utils/userFacingError";
-import { Logo } from "../logo";
-import DetailLine from "../detailLine/DetailLine";
+import StartupView from "./StartupView";
 
-// How long startup may take before we stop waiting and say so. Opening a large
+// How long startup may take before the screen says which step is slow. Opening a large
 // wallet file is the slowest legitimate step and stays well inside this; the
 // point is not to time the happy path but to put a floor under the unhappy one.
 const STARTUP_WATCHDOG_MS = 45000;
@@ -42,11 +38,23 @@ class LoadingScreenState {
   // nothing about where it froze. This makes the video the diagnosis.
   step: string;
 
+  /** The step has run past the watchdog: shown, the load keeps going. */
+  stalled: boolean;
+
+  /** Startup failed and cannot go on: the step and the wallet's own words. */
+  fatal: { step: string; detail: string } | null;
+
+  /** No wallet at all: the screen offers to create or restore one. */
+  empty: boolean;
+
   constructor() {
     this.loadingDone = false;
     this.currentWallet = null;
     this.walletExists = false;
     this.step = "starting";
+    this.stalled = false;
+    this.fatal = null;
+    this.empty = false;
   }
 }
 
@@ -72,6 +80,10 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
 
   private watchdogTimer: ReturnType<typeof setTimeout> | undefined;
 
+  // The step as set, ahead of the state, which a batched update may not have
+  // reached when a failure reads it.
+  private currentStep: string = "starting";
+
   // One `auto` pick per chain per launch. loadCurrentWallet runs the settings
   // check twice — once against settings.json, once against the wallet record —
   // and racing the same servers again would double the launch latency for a
@@ -87,6 +99,7 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
   // and a screen recording tell the same story.
   private setStep = (step: string) => {
     console.log(`[startup] ${step}`);
+    this.currentStep = step;
     this.setState({ step });
   };
 
@@ -98,24 +111,13 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
   };
 
   // A hang is not an error: nothing throws, so the catch below never runs and
-  // the app waits forever on a screen with no way out. This turns that into a
-  // message naming the step it stopped on.
+  // the app waits forever. This says which step it is waiting on.
   private armWatchdog = () => {
     clearTimeout(this.watchdogTimer);
     this.watchdogTimer = setTimeout(() => {
-      if (this.state.loadingDone) return;
-      const { openErrorModal, closeErrorModal } = this.context as React.ContextType<typeof ContextApp>;
-      closeErrorModal();
-      openErrorModal(
-        "Zingo PC is taking too long to start",
-        <div>
-          <div>Startup stopped responding at: {this.state.step}</div>
-          <div className={cstyles.margintoplarge}>
-            Please report this at github.com/zingolabs/zingo-pc/issues, including the step above and the version shown
-            on the start screen.
-          </div>
-        </div>,
-      );
+      if (this.state.loadingDone || this.state.empty || this.state.fatal) return;
+      console.log(`[startup] stalled at ${this.currentStep}`);
+      this.setState({ stalled: true });
     }, STARTUP_WATCHDOG_MS);
   };
 
@@ -135,19 +137,9 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
     } catch (error) {
       console.error(`Critical Error first time setup ${error}`);
       closeErrorModal();
-      openErrorModal(
-        "Zingo PC could not start",
-        <div>
-          <div>Something failed while preparing the wallet, and the app cannot continue.</div>
-          {/* The wallet's own words, not the four layers of IPC around them.
-              This is the one dialog a user is asked to paste into an issue, so
-              what it shows is what we get to read. */}
-          <div className={cstyles.margintoplarge}>{userFacingError(error)}</div>
-          <div className={cstyles.margintoplarge}>
-            Please report this at github.com/zingolabs/zingo-pc/issues, including the message above.
-          </div>
-        </div>,
-      );
+      // The wallet's own words, not the layers of IPC around them: this is what
+      // a user copies into an issue.
+      this.setState({ fatal: { step: this.currentStep, detail: userFacingError(error) } });
       return;
     }
 
@@ -690,12 +682,11 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
     }
     this.props.setCurrentWallet(currentWallet);
     this.props.setWallets(wallets);
+    this.setState({ currentWallet });
 
     // if no current wallet here means no wallets at all,
     if (currentWallet === null) {
-      this.setState({
-        loadingDone: true,
-      });
+      this.setState({ empty: true });
       return;
     }
 
@@ -808,6 +799,7 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
     try {
       const { runRPCConfigure, setInfo } = this.props;
 
+      this.setStep("connecting to server");
       const info: InfoClass = await RPC.getInfoObject(canSpend, walletChain);
 
       if (info.error) {
@@ -816,6 +808,7 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
 
       setInfo(info);
 
+      this.setStep("starting sync");
       runRPCConfigure();
 
       // This will cause a redirect to the dashboard screen
@@ -838,44 +831,10 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
   }
 
   render() {
-    const { currentWallet, step, loadingDone } = this.state;
-
-    return (
-      <div className={`${cstyles.verticalflex} ${cstyles.center} ${styles.loadingcontainer}`}>
-        <div style={{ marginTop: "50px", marginBottom: "20px" }}>
-          <Logo readOnly={false} onlyVersion={false} />
-        </div>
-        {/* Always rendered, unlike the block below, which needs a wallet to
-            exist. A launch that stops before there is one showed a bare logo,
-            which is exactly the case we could not diagnose. */}
-        {!loadingDone && (
-          <div className={`${cstyles.small} ${cstyles.center}`} style={{ opacity: 0.6, marginBottom: "10px" }}>
-            {step}
-          </div>
-        )}
-        {!!currentWallet && (
-          <div
-            style={{
-              width: "40%",
-              flexDirection: "column",
-              justifyContent: "center",
-              alignItems: "center",
-              alignSelf: "center",
-            }}
-          >
-            ...Loading...
-            <div className={styles.detailcontainer}>
-              <div className={styles.detaillines}>
-                <DetailLine label="Wallet" value={currentWallet.alias} />
-                <DetailLine label="Wallet created by" value={currentWallet.creationType} />
-                <DetailLine label="Network" value={Utils.chainDisplayName(currentWallet.chain_name)} />
-                <DetailLine label="Server" value={currentWallet.uri} />
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    );
+    const { currentWallet, step, stalled, fatal, empty } = this.state;
+    if (fatal) return <StartupView kind="fatal" step={fatal.step} detail={fatal.detail} />;
+    if (empty) return <StartupView kind="empty" />;
+    return <StartupView kind="loading" wallet={currentWallet} step={step} stalled={stalled} />;
   }
 }
 

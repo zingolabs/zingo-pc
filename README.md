@@ -207,6 +207,7 @@ focus shows a ring on every control, and the app follows the system's
   by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
   New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)
 - Financial Insight — amounts sent (with the network fees), number of sends and memo bytes per recipient, as a donut and bars; contacts show by name, hover shows the exact value and share, and discreet mode masks the amounts
+- A start screen that lists the steps of opening the wallet, says which one is slow when startup takes too long, shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
 
 **Servers**
 

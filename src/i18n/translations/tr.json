@@ -884,5 +884,25 @@
     "loading-sub": "{name} için giden korumalı notlar, ücretler ve şifreli notlar taranıyor.",
     "empty-title": "Henüz harcama verisi yok",
     "empty-text": "{name} üzerinde henüz giden işlem yok. Harcama tutarlarını, ağ ücretlerini, gönderim sıklığını ve not kullanımını görmek için {currency} gönderin."
+  },
+  "startup": {
+    "title": "Zingo PC başlatılıyor",
+    "step-config": "Cüzdan yapılandırması okunuyor",
+    "step-file": "Cüzdan dosyası açılıyor",
+    "step-keys": "Anahtarlar yükleniyor",
+    "step-server": "lightwalletd'ye bağlanılıyor ({server})",
+    "step-sync": "Eşitleme başlatılıyor",
+    "slow-title": "Beklenenden uzun sürüyor.",
+    "slow-text": "Beklenen adım: {step}. Bağlantınızı kontrol edin veya uygulama açılınca sunucu değiştirin.",
+    "fatal-title": "Zingo PC başlatılamadı",
+    "fatal-text": "Başlatma sırasında kritik bir hata oluştu. Sorunu bildirmek için aşağıdaki tanılamayı kopyalayın.",
+    "failed-step": "Başarısız adım",
+    "detail": "Ayrıntı",
+    "version": "Sürüm",
+    "copy-error": "Hatayı kopyala",
+    "empty-title": "Henüz cüzdan yok",
+    "empty-text": "Yeni bir korumalı Zcash cüzdanı oluşturun veya mevcut birini kurtarma ifadesi, görüntüleme anahtarı ya da DAT dosyasından geri yükleyin.",
+    "create": "Yeni cüzdan oluştur",
+    "restore": "Cüzdanı geri yükle"
   }
 }
