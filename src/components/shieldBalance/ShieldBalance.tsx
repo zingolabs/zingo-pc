@@ -45,8 +45,11 @@ export type ShieldState = {
   handleShieldButton: () => void;
 };
 
-/** What the shield button needs: the fee, whether it can run, and why not. */
-export function useShieldState(): ShieldState {
+/**
+ * What the shield button needs: the fee, whether it can run, and why not.
+ * `quote` off holds the fee back: a quote proposes, and must not run beside the shield itself.
+ */
+export function useShieldState(quote: boolean = true): ShieldState {
   const {
     totalBalance,
     readOnly,
@@ -79,9 +82,11 @@ export function useShieldState(): ShieldState {
 
   const confirmedTransparent: number = totalBalance.confirmedTransparentBalance;
   const worthQuoting: boolean = confirmedTransparent > 0 && !readOnly && !anyPending;
+  const quoting: boolean = worthQuoting && quote;
 
   useEffect(() => {
-    if (!worthQuoting) {
+    if (!quoting) {
+      if (!quote) return;
       setShieldFee(0);
       return;
     }
@@ -93,7 +98,7 @@ export function useShieldState(): ShieldState {
     return () => {
       current = false;
     };
-  }, [worthQuoting, confirmedTransparent, caughtUp, calculateShieldFee]);
+  }, [quoting, quote, confirmedTransparent, caughtUp, calculateShieldFee]);
 
   const priced: boolean = confirmedTransparent >= shieldFee && shieldFee > 0;
   const canShield: boolean = worthQuoting && priced && !mixnetView.sendBlocked;

@@ -1239,5 +1239,28 @@
     "ufvk": "Birleşik tam görüntüleme anahtarı",
     "copy-ufvk": "Görüntüleme anahtarını kopyala",
     "copy-birthday": "Doğum gününü kopyala"
+  },
+  "shield": {
+    "title": "Şeffaf fonları korumaya al",
+    "transparent": "Şeffaf",
+    "yours": "{pool} · sizin",
+    "fee": "Hesaplanan ücret",
+    "fee-unavailable": "Kullanılamıyor",
+    "target": "Hedef havuz",
+    "fee-error": "Koruma ücreti hesaplanamadı: {reason}",
+    "pending": "Bazı işlemler en az onay sayısını (3) bekliyor. Bakiyeler değişebilir. Onaylandıklarında koruma açılır.",
+    "see-pending": "Bekleyenleri gör",
+    "not-covered": "Koruma şu anda kullanılamıyor: bu bakiye hesaplanan ücreti ({fee}) karşılamıyor.",
+    "nym-wait": "Nym mixnet bekleniyor. Hazır olduğunda koruma açılır.",
+    "action": "{amount} korumaya al",
+    "sending-title": "Fonlar korumaya alınıyor…",
+    "sending-text": "{pool} için korumalı işlem oluşturuluyor…",
+    "keep-open": "Zingo PC'yi açık tutun.",
+    "done-title": "Fonlar korumaya alındı",
+    "done-text": "{amount}, {pool} havuzuna taşındı.",
+    "done-spendable": "3 onaydan sonra harcanabilir.",
+    "fail-title": "Koruma başarısız",
+    "fail-text": "Koruma işlemi tamamlanamadı. Geçmiş'te görünmüyorsa şeffaf fonlarınız taşınmadı.",
+    "try-again": "Tekrar dene"
   }
 }

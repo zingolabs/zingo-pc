@@ -185,7 +185,8 @@ focus shows a ring on every control, and the app follows the system's
 - Full Zcash address support — Unified, Sapling, Transparent and TEX
 - Shielded transactions by default (Ironwood / Sapling)
 - Encrypted memos
-- One-click shielding of the transparent balance
+- Shielding of the transparent balance, reviewed first: what moves into Ironwood, the fee and the route,
+  then the shield running and its transactions (or why it failed, with Try again)
 - Multi-send — up to 10 recipients in one transaction. The one being edited stays open and the others fold to
   a line. Beside them, a summary shows the spendable shielded balance, each figure of the send (recipients,
   network fee, privacy, total) and the route it will take

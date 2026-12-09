@@ -1239,5 +1239,28 @@
     "ufvk": "Clave de visualización completa unificada",
     "copy-ufvk": "Copiar clave de visualización",
     "copy-birthday": "Copiar cumpleaños"
+  },
+  "shield": {
+    "title": "Blindar fondos transparentes",
+    "transparent": "Transparente",
+    "yours": "{pool} · tuyo",
+    "fee": "Comisión calculada",
+    "fee-unavailable": "No disponible",
+    "target": "Pool de destino",
+    "fee-error": "No se pudo calcular la comisión del blindaje: {reason}",
+    "pending": "Hay transacciones pendientes de las confirmaciones mínimas (3). Los saldos pueden cambiar. El blindaje se abre cuando se confirmen.",
+    "see-pending": "Ver pendientes",
+    "not-covered": "El blindaje no está disponible ahora: este saldo no cubre la comisión calculada ({fee}).",
+    "nym-wait": "Esperando a la mixnet de Nym. El blindaje se abre cuando esté lista.",
+    "action": "Blindar {amount}",
+    "sending-title": "Blindando fondos…",
+    "sending-text": "Creando la transacción blindada hacia {pool}…",
+    "keep-open": "Mantén Zingo PC abierto.",
+    "done-title": "Fondos blindados",
+    "done-text": "{amount} movidos a {pool}.",
+    "done-spendable": "Gastable tras 3 confirmaciones.",
+    "fail-title": "El blindaje falló",
+    "fail-text": "No se pudo completar la transacción de blindaje. Si no aparece en el Historial, tus fondos transparentes no se movieron.",
+    "try-again": "Reintentar"
   }
 }
