@@ -155,7 +155,10 @@ focus shows a ring on every control, and the app follows the system's
   for that session only
 - Multi-network — Mainnet, Testnet and Regtest; the network is chosen when the wallet is created and
   fixed from then on, so several wallets can sit on different networks side by side
-- Create from a fresh BIP-39 seed, restore from seed, or import from a Unified Full Viewing Key (read-only mode)
+- Add wallet: create one from a fresh BIP-39 seed, restore from a seed phrase, import a Unified Full Viewing Key
+  (read-only mode) or open a .dat file already in the wallets folder; each with its network, birthday,
+  performance level and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
+  only). Wallet settings test a new server for up to 15 s before the wallet reopens on it
 - Wallet seed phrase / UFVK backup viewer
 - Per-wallet performance profiles
 - Rescan from the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the

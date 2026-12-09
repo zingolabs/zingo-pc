@@ -176,22 +176,6 @@
         "react": true
       }
     },
-    "react-textarea-autosize": {
-      "globals": {
-        "document.body": true,
-        "document.createElement": true,
-        "document.documentElement.currentStyle": true,
-        "document.fonts": true,
-        "getComputedStyle": true,
-        "requestAnimationFrame": true
-      },
-      "packages": {
-        "@testing-library/react>@babel/runtime": true,
-        "react": true,
-        "react-textarea-autosize>use-composed-ref": true,
-        "react-textarea-autosize>use-latest": true
-      }
-    },
     "react-dom>scheduler": {
       "globals": {
         "MessageChannel": true,
@@ -208,22 +192,6 @@
       "packages": {
         "url-parse>querystringify": true,
         "url-parse>requires-port": true
-      }
-    },
-    "react-textarea-autosize>use-composed-ref": {
-      "packages": {
-        "react": true
-      }
-    },
-    "react-textarea-autosize>use-latest>use-isomorphic-layout-effect": {
-      "packages": {
-        "react": true
-      }
-    },
-    "react-textarea-autosize>use-latest": {
-      "packages": {
-        "react": true,
-        "react-textarea-autosize>use-latest>use-isomorphic-layout-effect": true
       }
     },
     "react-modal>warning": {

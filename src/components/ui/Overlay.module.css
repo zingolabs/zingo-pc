@@ -44,6 +44,10 @@
   transition: transform var(--duration-base) var(--ease-out);
 }
 
+.modalWide {
+  width: var(--modal-wide-width);
+}
+
 .drawer {
   display: flex;
   flex-direction: column;
