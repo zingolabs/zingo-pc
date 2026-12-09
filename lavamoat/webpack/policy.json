@@ -96,15 +96,6 @@
         "process.env.NODE_ENV": true
       }
     },
-    "react-accessible-accordion": {
-      "globals": {
-        "HTMLElement": true,
-        "console.error": true
-      },
-      "packages": {
-        "react": true
-      }
-    },
     "react-chartjs-2": {
       "globals": {
         "setTimeout": true

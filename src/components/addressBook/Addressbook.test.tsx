@@ -69,6 +69,7 @@ beforeEach(() => {
 
 const baseProps = {
   addAddressBookEntry: jest.fn(),
+  editAddressBookEntry: jest.fn(),
   removeAddressBookEntry: jest.fn(),
 };
 
@@ -124,7 +125,7 @@ describe("AddressBook", () => {
       contextOverrides: { addressBook: [entry] },
     });
     fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Alice" } });
-    const error = await screen.findByText("Duplicate Label");
+    const error = await screen.findByText("Duplicate label");
     expect(error).toBeInTheDocument();
   });
 
@@ -140,7 +141,7 @@ describe("AddressBook", () => {
     (native.parse_address as jest.Mock).mockResolvedValue("");
     render(<AddressBook {...baseProps} />);
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "garbage" } });
-    expect(await screen.findByText("Invalid Address")).toBeInTheDocument();
+    expect(await screen.findByText("Invalid address")).toBeInTheDocument();
   });
 
   it("recognizes a unified address and shows 'Unified' tag", async () => {
@@ -149,7 +150,7 @@ describe("AddressBook", () => {
     );
     render(<AddressBook {...baseProps} />);
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "u1validaddr" } });
-    expect(await screen.findByText("Unified")).toBeInTheDocument();
+    expect(await screen.findByText("Zcash · Unified")).toBeInTheDocument();
   });
 
   it("recognizes a sapling address and shows 'Sapling' tag", async () => {
@@ -158,7 +159,7 @@ describe("AddressBook", () => {
     );
     render(<AddressBook {...baseProps} />);
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "zs1valid" } });
-    expect(await screen.findByText("Sapling")).toBeInTheDocument();
+    expect(await screen.findByText("Zcash · Sapling")).toBeInTheDocument();
   });
 
   it("recognizes a transparent address and shows 'Transparent' tag", async () => {
@@ -167,7 +168,7 @@ describe("AddressBook", () => {
     );
     render(<AddressBook {...baseProps} />);
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "t1valid" } });
-    expect(await screen.findByText("Transparent")).toBeInTheDocument();
+    expect(await screen.findByText("Zcash · Transparent")).toBeInTheDocument();
   });
 
   it("recognizes a TEX address and shows 'TEX' tag", async () => {
@@ -176,7 +177,7 @@ describe("AddressBook", () => {
     );
     render(<AddressBook {...baseProps} />);
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "texvalid" } });
-    expect(await screen.findByText("TEX")).toBeInTheDocument();
+    expect(await screen.findByText("Zcash · TEX")).toBeInTheDocument();
   });
 
   it("shows a Duplicate Address error", async () => {
@@ -186,7 +187,7 @@ describe("AddressBook", () => {
     const entry = new AddressBookEntryClass("Bob", "u1existing", ServerChainNameEnum.mainChainName);
     render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: [entry] } });
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "u1existing" } });
-    expect(await screen.findByText("Duplicate Address")).toBeInTheDocument();
+    expect(await screen.findByText("Duplicate address")).toBeInTheDocument();
   });
 
   it("clears the form when Clear is clicked", async () => {
@@ -201,11 +202,11 @@ describe("AddressBook", () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
     );
-    render(<AddressBook addAddressBookEntry={addAddressBookEntry} removeAddressBookEntry={jest.fn()} />);
+    render(<AddressBook {...baseProps} addAddressBookEntry={addAddressBookEntry} />);
     fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Alice" } });
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "u1valid" } });
-    await waitFor(() => expect(screen.getByRole("button", { name: /^add$/i })).not.toBeDisabled());
-    fireEvent.click(screen.getByRole("button", { name: /^add$/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^add contact$/i })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: /^add contact$/i }));
     // The fourth argument is the asset chain. A Zcash address saved here is a
     // ZEC contact, which is what every entry was before the book held more.
     expect(addAddressBookEntry).toHaveBeenCalledWith(
@@ -229,8 +230,8 @@ describe("AddressBook", () => {
 
     await waitFor(() => expect(screen.getByRole("textbox", { name: /address/i })).toHaveValue("u1resolved"));
     expect(screen.getByRole("textbox", { name: /label/i })).toHaveValue("pepe.zec");
-    await waitFor(() => expect(screen.getByRole("button", { name: /^add$/i })).not.toBeDisabled());
-    fireEvent.click(screen.getByRole("button", { name: /^add$/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^add contact$/i })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: /^add contact$/i }));
     expect(addAddressBookEntry).toHaveBeenCalledWith(
       "pepe.zec",
       "u1resolved",
@@ -333,30 +334,27 @@ describe("AddressBook", () => {
     it("moves the selection to the chain the address belongs to", async () => {
       mockPossibleChains = ["BTC"];
       render(<AddressBook {...baseProps} />);
-      expect(screen.getByRole("button", { name: /^chain$/i })).toHaveTextContent("Zcash");
+      expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Zcash");
 
       fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "bc1qxyz" } });
-      await waitFor(() => expect(screen.getByRole("button", { name: /^chain$/i })).toHaveTextContent("Bitcoin"));
+      await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Bitcoin"));
     });
 
-    // The field opens the same kind of list the swap screen picks assets from,
-    // rather than a native select that shows one line and no badge.
-    it("takes the chain from the picker it opens", async () => {
+    it("takes the chain chosen in the field", async () => {
       mockPossibleChains = ["BTC", "LTC"];
       const addAddressBookEntry = jest.fn();
-      render(<AddressBook addAddressBookEntry={addAddressBookEntry} removeAddressBookEntry={jest.fn()} />, {
+      render(<AddressBook {...baseProps} addAddressBookEntry={addAddressBookEntry} />, {
         contextOverrides: { openConfirmModal: autoConfirm() },
       });
       fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Bob" } });
       fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "bc1qambiguous" } });
 
-      const chainField = await screen.findByRole("button", { name: /^chain$/i });
-      await waitFor(() => expect(chainField).not.toBeDisabled());
-      fireEvent.click(chainField);
-      fireEvent.click(await screen.findByRole("button", { name: /litecoin/i }));
+      const chainField = await screen.findByRole("combobox", { name: /^chain$/i });
+      await waitFor(() => expect(within(chainField).getByRole("option", { name: /litecoin/i })).toBeInTheDocument());
+      fireEvent.change(chainField, { target: { value: "LTC" } });
 
-      await waitFor(() => expect(screen.getByRole("button", { name: /^add$/i })).not.toBeDisabled());
-      fireEvent.click(screen.getByRole("button", { name: /^add$/i }));
+      await waitFor(() => expect(screen.getByRole("button", { name: /^add contact$/i })).not.toBeDisabled());
+      fireEvent.click(screen.getByRole("button", { name: /^add contact$/i }));
       expect(addAddressBookEntry).toHaveBeenCalledWith(
         "Bob",
         "bc1qambiguous",
@@ -369,13 +367,13 @@ describe("AddressBook", () => {
     it("saves the asset chain alongside the Zcash network", async () => {
       mockPossibleChains = ["BTC"];
       const addAddressBookEntry = jest.fn();
-      render(<AddressBook addAddressBookEntry={addAddressBookEntry} removeAddressBookEntry={jest.fn()} />, {
+      render(<AddressBook {...baseProps} addAddressBookEntry={addAddressBookEntry} />, {
         contextOverrides: { openConfirmModal: autoConfirm() },
       });
       fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Bob" } });
       fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "bc1qxyz" } });
-      await waitFor(() => expect(screen.getByRole("button", { name: /^add$/i })).not.toBeDisabled());
-      fireEvent.click(screen.getByRole("button", { name: /^add$/i }));
+      await waitFor(() => expect(screen.getByRole("button", { name: /^add contact$/i })).not.toBeDisabled());
+      fireEvent.click(screen.getByRole("button", { name: /^add contact$/i }));
       expect(addAddressBookEntry).toHaveBeenCalledWith(
         "Bob",
         "bc1qxyz",
@@ -392,7 +390,7 @@ describe("AddressBook", () => {
       fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Bob" } });
       fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "not-bitcoin" } });
       expect(await screen.findByText(/not a valid bitcoin address/i)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /^add$/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /^add contact$/i })).toBeDisabled();
     });
 
     // Shape-only recognition can name a plausible but wrong chain, and a contact
@@ -401,13 +399,13 @@ describe("AddressBook", () => {
       mockPossibleChains = ["BTC"];
       const addAddressBookEntry = jest.fn();
       const openConfirmModal = jest.fn();
-      render(<AddressBook addAddressBookEntry={addAddressBookEntry} removeAddressBookEntry={jest.fn()} />, {
+      render(<AddressBook {...baseProps} addAddressBookEntry={addAddressBookEntry} />, {
         contextOverrides: { openConfirmModal },
       });
       fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Bob" } });
       fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "bc1qxyz" } });
-      await waitFor(() => expect(screen.getByRole("button", { name: /^add$/i })).not.toBeDisabled());
-      fireEvent.click(screen.getByRole("button", { name: /^add$/i }));
+      await waitFor(() => expect(screen.getByRole("button", { name: /^add contact$/i })).not.toBeDisabled());
+      fireEvent.click(screen.getByRole("button", { name: /^add contact$/i }));
 
       expect(addAddressBookEntry).not.toHaveBeenCalled();
       // The dialog names the chain it detected, which is the thing being checked.
@@ -437,13 +435,13 @@ describe("AddressBook", () => {
     ])("warns about a NEAR name that could be something else: %s", async (address, warns) => {
       mockPossibleChains = ["NEAR"];
       const openConfirmModal = jest.fn();
-      render(<AddressBook addAddressBookEntry={jest.fn()} removeAddressBookEntry={jest.fn()} />, {
+      render(<AddressBook {...baseProps} />, {
         contextOverrides: { openConfirmModal },
       });
       fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Ann" } });
       fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: address } });
-      await waitFor(() => expect(screen.getByRole("button", { name: /^add$/i })).not.toBeDisabled());
-      fireEvent.click(screen.getByRole("button", { name: /^add$/i }));
+      await waitFor(() => expect(screen.getByRole("button", { name: /^add contact$/i })).not.toBeDisabled());
+      fireEvent.click(screen.getByRole("button", { name: /^add contact$/i }));
 
       const text: string = openConfirmModal.mock.calls[0][1];
       expect(text.includes("addresses from other chains can look like one too")).toBe(warns);
@@ -456,7 +454,7 @@ describe("AddressBook", () => {
     it("files a non-Zcash contact under mainnet even from a testnet wallet", async () => {
       mockPossibleChains = ["BTC"];
       const addAddressBookEntry = jest.fn();
-      render(<AddressBook addAddressBookEntry={addAddressBookEntry} removeAddressBookEntry={jest.fn()} />, {
+      render(<AddressBook {...baseProps} addAddressBookEntry={addAddressBookEntry} />, {
         contextOverrides: {
           currentWallet: { chain_name: ServerChainNameEnum.testChainName } as never,
           openConfirmModal: autoConfirm(),
@@ -464,8 +462,8 @@ describe("AddressBook", () => {
       });
       fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Bob" } });
       fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "bc1qxyz" } });
-      await waitFor(() => expect(screen.getByRole("button", { name: /^add$/i })).not.toBeDisabled());
-      fireEvent.click(screen.getByRole("button", { name: /^add$/i }));
+      await waitFor(() => expect(screen.getByRole("button", { name: /^add contact$/i })).not.toBeDisabled());
+      fireEvent.click(screen.getByRole("button", { name: /^add contact$/i }));
       expect(addAddressBookEntry).toHaveBeenCalledWith(
         "Bob",
         "bc1qxyz",
@@ -488,59 +486,48 @@ describe("AddressBook", () => {
 });
 
 describe("AddressBook chain field", () => {
-  // The badge answers "which chain" before the label is read, and the chevron
-  // is what says the field is a choice rather than something the form worked
-  // out and is telling you.
   // The field is part of the form, not a conclusion the form reaches: it is
-  // there from the first paint, set to Zcash, and says it can be changed.
+  // there from the first paint, set to Zcash, and can be changed.
   it("is present and changeable on an untouched form", () => {
     render(<AddressBook {...baseProps} />);
 
-    const field = screen.getByRole("button", { name: /^chain$/i });
-    expect(field).toHaveTextContent("Zcash");
+    const field = screen.getByRole("combobox", { name: /^chain$/i });
+    expect(field).toHaveDisplayValue("Zcash");
     expect(field).not.toBeDisabled();
-    expect(within(field).getByTestId("chain-badge")).toBeInTheDocument();
-    expect(within(field).getByTestId("chain-caret")).toBeInTheDocument();
   });
 });
 
-describe("AddressBook validation ticks", () => {
-  // An empty field has no error, which is not the same as being right. The
-  // tick used to greet an untouched form claiming both fields were good.
-  it("shows nothing on either field before anything is typed", () => {
+describe("AddressBook address check", () => {
+  // An empty field has no error, which is not the same as being right.
+  it("Tests that the address field claims nothing before anything is typed.", () => {
     render(<AddressBook {...baseProps} />);
-    expect(screen.queryByTestId("label-valid")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("address-valid")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /address/i })).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText(/^Zcash · /)).not.toBeInTheDocument();
   });
 
-  it("ticks each field once it holds something valid", async () => {
+  it("Tests that the address field names what it detected when the address is valid.", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
     );
     render(<AddressBook {...baseProps} />);
-
-    fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Alice" } });
-    expect(await screen.findByTestId("label-valid")).toBeInTheDocument();
-    expect(screen.queryByTestId("address-valid")).not.toBeInTheDocument();
-
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "u1valid" } });
-    expect(await screen.findByTestId("address-valid")).toBeInTheDocument();
+    expect(await screen.findByText("Zcash · Unified")).toBeInTheDocument();
   });
 
-  it("shows the error rather than a tick when the content is wrong", async () => {
+  it("Tests that the address field shows the error when the content is wrong.", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue("");
     render(<AddressBook {...baseProps} />);
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "garbage" } });
 
-    expect(await screen.findByText("Invalid Address")).toBeInTheDocument();
-    expect(screen.queryByTestId("address-valid")).not.toBeInTheDocument();
+    expect(await screen.findByText("Invalid address")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /address/i })).toHaveAttribute("aria-invalid", "true");
   });
 });
 
 describe("AddressBook — scanning a QR code", () => {
   const scan = async (text: string) => {
     mockScanned = text;
-    fireEvent.click(screen.getByRole("button", { name: "Scan a QR code" }));
+    fireEvent.click(screen.getByRole("button", { name: "Scan QR code" }));
     fireEvent.click(screen.getByRole("button", { name: "fake scan" }));
     await waitFor(() => expect(mockParseTargets).toBeDefined());
   };
@@ -572,7 +559,7 @@ describe("AddressBook — scanning a QR code", () => {
         "0x1111111111111111111111111111111111111111",
       ),
     );
-    await waitFor(() => expect(screen.getByRole("button", { name: /^chain$/i })).toHaveTextContent("Base"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Base"));
   });
 
   it("reads a bare address of another asset and leaves the chain to detection", async () => {
@@ -581,7 +568,7 @@ describe("AddressBook — scanning a QR code", () => {
     render(<AddressBook {...baseProps} />);
     await scan("bc1qscanned");
     await waitFor(() => expect(screen.getByRole("textbox", { name: /address/i })).toHaveValue("bc1qscanned"));
-    await waitFor(() => expect(screen.getByRole("button", { name: /^chain$/i })).toHaveTextContent("Bitcoin"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Bitcoin"));
   });
 
   it("takes the first address of a request naming several, and says so", async () => {
@@ -608,19 +595,25 @@ describe("AddressBook — search", () => {
 
   it("narrows the list by any part of a name or an address", () => {
     render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: entries } });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), { target: { value: "ali" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search by name, ZNS or address..." }), {
+      target: { value: "ali" },
+    });
     expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(screen.queryByText("Bob")).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), { target: { value: "u1bob" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search by name, ZNS or address..." }), {
+      target: { value: "u1bob" },
+    });
     expect(screen.getByText("Bob")).toBeInTheDocument();
     expect(screen.queryByText("Alice")).not.toBeInTheDocument();
   });
 
   it("says so when nothing matches", () => {
     render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: entries } });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), { target: { value: "zzz" } });
-    expect(screen.getByText("No contacts match that.")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search by name, ZNS or address..." }), {
+      target: { value: "zzz" },
+    });
+    expect(screen.getByText("No contacts for your search")).toBeInTheDocument();
   });
 });
 
@@ -650,7 +643,7 @@ describe("AddressBook — chains that do not swap with ZEC", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), {
       target: { value: "0x1111111111111111111111111111111111111111" },
     });
-    await waitFor(() => expect(screen.getByRole("button", { name: /^chain$/i })).toHaveTextContent("Base"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Base"));
   });
 
   it("refuses a scanned Monero code, naming the chain", async () => {
@@ -660,5 +653,61 @@ describe("AddressBook — chains that do not swap with ZEC", () => {
     render(<AddressBook {...baseProps} />);
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "4monero" } });
     expect(await screen.findByText(/That is a Monero address/)).toBeInTheDocument();
+  });
+});
+
+describe("AddressBook — editing and deleting", () => {
+  const alice = new AddressBookEntryClass("Alice", "u1alice0000000000000000", ServerChainNameEnum.mainChainName, "ZEC");
+
+  it("Tests that editing fills the form and saves over the same contact when saved.", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+    );
+    const editAddressBookEntry = jest.fn();
+    render(<AddressBook {...baseProps} editAddressBookEntry={editAddressBookEntry} />, {
+      contextOverrides: { addressBook: [alice] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Edit contact" }));
+    expect(screen.getByRole("textbox", { name: /label/i })).toHaveValue("Alice");
+    expect(screen.getByRole("textbox", { name: /address/i })).toHaveValue(alice.address);
+
+    fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Alicia" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(editAddressBookEntry).toHaveBeenCalledWith(
+      "Alice",
+      "Alicia",
+      alice.address,
+      ServerChainNameEnum.mainChainName,
+      "ZEC",
+      undefined,
+    );
+  });
+
+  it("Tests that deleting asks first and removes the contact when confirmed.", () => {
+    const removeAddressBookEntry = jest.fn();
+    render(<AddressBook {...baseProps} removeAddressBookEntry={removeAddressBookEntry} />, {
+      contextOverrides: { addressBook: [alice] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Delete contact" }));
+    expect(removeAddressBookEntry).not.toHaveBeenCalled();
+    expect(screen.getByText("Remove Alice (Zcash) from your Address Book?")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete contact" }));
+    expect(removeAddressBookEntry).toHaveBeenCalledWith("Alice");
+  });
+
+  it("Tests that the Swap chains filter keeps only the contacts on other chains when chosen.", () => {
+    const bob = new AddressBookEntryClass("Bob", "bc1qbob", ServerChainNameEnum.mainChainName, "BTC");
+    render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: [alice, bob] } });
+    fireEvent.click(screen.getByRole("button", { name: "Swap chains" }));
+    expect(screen.getByText("Bob")).toBeInTheDocument();
+    expect(screen.queryByText("Alice")).not.toBeInTheDocument();
+  });
+
+  it("Tests that the QR of a contact opens when pressed.", () => {
+    render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: [alice] } });
+    fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
+    expect(screen.getByLabelText("QR code of Alice's address")).toBeInTheDocument();
   });
 });

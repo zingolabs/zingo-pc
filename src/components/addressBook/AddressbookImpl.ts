@@ -104,6 +104,25 @@ export default class AddressbookImpl {
     return kept;
   }
 
+  /** The contact saved as `oldLabel`, rewritten in place: one write, so an edit cannot lose it. */
+  static replaceEntry(
+    addressBook: AddressBookEntryClass[],
+    oldLabel: string,
+    label: string,
+    address: string,
+    chain: ServerChainNameEnum,
+    swapChain: string = ZEC_SWAP_CHAIN,
+    znsAlias?: string,
+  ): AddressBookEntryClass[] {
+    const updated = addressBook.map((entry) =>
+      entry.label === oldLabel
+        ? new AddressBookEntryClass(label, address, chain, swapChain, znsAlias?.trim().toLowerCase())
+        : entry,
+    );
+    AddressbookImpl.writeAddressBook(updated);
+    return updated;
+  }
+
   static removeEntry(addressBook: AddressBookEntryClass[], label: string): AddressBookEntryClass[] {
     const updated = addressBook.filter((i) => i.label !== label);
     AddressbookImpl.writeAddressBook(updated);

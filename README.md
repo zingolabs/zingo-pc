@@ -294,11 +294,12 @@ focus shows a ring on every control, and the app follows the system's
 **Address book**
 
 - Save contacts per network (Mainnet / Testnet / Regtest) — the list filters by the active wallet's network
-- "Show contacts from all networks" toggle to see everything at once
+- "All networks" switch to see everything at once, and an All / Zcash / Swap chains filter
 - Contacts on other chains too, with Swap To / Swap From — the chains that can be swapped with ZEC;
   an address on any other chain is refused by name
-- Search contacts by any part of a name or an address, in the book and in the picker that fills an
-  address field
+- Search contacts by any part of a name, ZNS name, chain or address, in the book and in the picker that
+  fills an address field
+- Edit a contact in place, and delete one after confirming
 - Scan a QR into the address field, for any asset, with the chain chosen when the code's payment link
   names it
 - Save a contact from Send, Swap or a transaction's detail without leaving the screen

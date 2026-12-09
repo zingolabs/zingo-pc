@@ -1,38 +1,159 @@
-.addressbookcontainer {
+/* ---------- The screen ---------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--contact-form-width);
+  gap: var(--space-16);
+  align-items: start;
+}
+
+.listColumn {
   display: flex;
   flex-direction: column;
-  margin-left: 16px;
-  margin-right: 16px;
+  gap: var(--space-12);
+  min-width: 0;
 }
 
-.addressbooklist {
-  margin-top: 24px;
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
-.addressbookentry {
-  padding-left: 8px;
-  padding-right: 8px;
+.search {
+  flex: 1;
+  min-width: 200px;
 }
 
-.addressbookentry:hover {
-  background-color: var(--color-background-dark);
-  color: var(--color-primary);
+.networksSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
-  border: solid 1px grey;
-  padding: 8px;
-  margin-bottom: 8px;
+  user-select: none;
 }
 
-.addressbookentrybuttons {
+.listCard {
+  padding: var(--space-8) 14px;
+}
+
+/* ---------- A contact ---------- */
+
+.row {
   display: flex;
-  justify-content: center;
-  margin-bottom: 8px;
+  align-items: center;
+  gap: var(--space-12);
+  padding: 11px 6px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.addressbookentry .addressbookentrybuttons {
-  display: none;
+.row:last-child {
+  border-bottom: none;
 }
 
-.addressbookentry:hover .addressbookentrybuttons {
+.row:hover {
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted-subtle);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.nameRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.name {
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.address {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.accentAction {
+  color: var(--fg-accent);
+}
+
+/* ---------- The form ---------- */
+
+.formCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: 18px;
+}
+
+.formHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-height-sm);
+}
+
+.formTitle {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.saveButton {
+  width: 100%;
+}
+
+.deleteText {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* ---------- A contact's QR ---------- */
+
+.qrTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.qrBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.qrFrame {
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  line-height: 0;
+}
+
+.qrAddress {
+  width: 100%;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  font-size: var(--text-2xs);
+  word-break: break-all;
 }

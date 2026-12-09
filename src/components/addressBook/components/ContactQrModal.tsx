@@ -1,18 +1,21 @@
 import React from "react";
-import Modal from "react-modal";
 import { QRCodeCanvas } from "qrcode.react";
-import cstyles from "../../common/Common.module.css";
-import swapStyles from "../../swap/Swap.module.css";
-import Utils from "../../../utils/utils";
-import { ChainBadge } from "../../common/ChainBadge";
+import { CopyIcon } from "lucide-react";
+import styles from "../Addressbook.module.css";
+import { useI18n } from "../../../i18n/i18n";
+import { useCopy } from "../../common/useCopy";
+import { Modal } from "../../ui/Modal";
+import Avatar from "../../ui/Avatar";
+import { Badge } from "../../ui/Badge";
+import Button from "../../ui/Button";
+import CopyInline from "../../ui/CopyInline";
+import { contactTone } from "../contactKind";
 
 type ContactQrModalProps = {
   label: string;
   /** The address the code carries, as saved: what another device scans. */
   address: string;
-  /** The contact's chain code, for the badge. */
-  swapChain: string;
-  /** The chain in words, under the name. */
+  /** The chain in words, and the kind of address where there is one. */
   chainLabel: string;
   modalIsOpen: boolean;
   closeModal: () => void;
@@ -20,53 +23,49 @@ type ContactQrModalProps = {
 
 /**
  * A contact's address as a QR code, so another device (a phone) can scan it.
- * The address is written out in full under the code, to be checked by eye
- * against what the other device reads.
+ * The address is written out under the code, to be checked by eye against
+ * what the other device reads.
  */
-const ContactQrModal: React.FC<ContactQrModalProps> = ({
-  label,
-  address,
-  swapChain,
-  chainLabel,
-  modalIsOpen,
-  closeModal,
-}) => (
-  <Modal
-    isOpen={modalIsOpen}
-    onRequestClose={closeModal}
-    className={swapStyles.narrowmodal}
-    overlayClassName={cstyles.modalOverlay}
-  >
-    <div className={cstyles.verticalflex} style={{ alignItems: "center" }}>
-      <div
-        className={`${cstyles.xlarge} ${cstyles.padtopsmall}`}
-        style={{ display: "flex", alignItems: "center", gap: 10 }}
-      >
-        <ChainBadge chain={swapChain} size={24} />
-        {label}
+const ContactQrModal: React.FC<ContactQrModalProps> = ({ label, address, chainLabel, modalIsOpen, closeModal }) => {
+  const { t } = useI18n();
+  const { copied, copy } = useCopy(1500);
+  return (
+    <Modal
+      isOpen={modalIsOpen}
+      onClose={closeModal}
+      title={
+        <span className={styles.qrTitle}>
+          <Avatar tone={contactTone(label)} name={label} />
+          {label}
+        </span>
+      }
+      footer={
+        <>
+          <Button variant="quiet" onClick={closeModal}>
+            {t("close")}
+          </Button>
+          <Button variant="primary" icon={CopyIcon} onClick={() => copy(address)}>
+            {copied ? t("sendscreen.copied") : t("addressbook.copy-address")}
+          </Button>
+        </>
+      }
+    >
+      <div className={styles.qrBody}>
+        <div className={styles.qrFrame}>
+          <QRCodeCanvas
+            value={address}
+            size={176}
+            marginSize={2}
+            aria-label={t("addressbook.qr-of", { name: label })}
+          />
+        </div>
+        <Badge tone="accent">{chainLabel}</Badge>
+        <div className={styles.qrAddress}>
+          <CopyInline value={address} label={t("addressbook.copy-address")} mono />
+        </div>
       </div>
-      <div className={`${cstyles.small} ${cstyles.sublight}`}>{chainLabel}</div>
-
-      <div className={cstyles.margintoplarge} style={{ background: "#fff", padding: 8, borderRadius: 8 }}>
-        <QRCodeCanvas value={address} size={260} marginSize={2} aria-label={`QR code of ${label}'s address`} />
-      </div>
-
-      <div
-        className={`${cstyles.small} ${cstyles.margintoplarge}`}
-        style={{ textAlign: "center", wordBreak: "break-all" }}
-      >
-        {address.length < 80
-          ? address
-          : Utils.splitStringIntoChunks(address, 3).map((chunk) => <div key={chunk}>{chunk}</div>)}
-      </div>
-
-      <div className={`${cstyles.buttoncontainer} ${cstyles.margintoplarge}`}>
-        <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-          Close
-        </button>
-      </div>
-    </div>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 export default ContactQrModal;
