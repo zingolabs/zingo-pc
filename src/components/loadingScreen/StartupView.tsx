@@ -9,6 +9,7 @@ import Utils from "../../utils/utils";
 import { useCopy } from "../common/useCopy";
 import AlertBanner from "../ui/AlertBanner";
 import Avatar from "../ui/Avatar";
+import FullScreen from "../ui/FullScreen";
 import Button from "../ui/Button";
 import { DetailList, DetailRow } from "../ui/DetailList";
 import Icon from "../ui/Icon";
@@ -56,52 +57,48 @@ const StartupView = (props: StartupViewProps) => {
   if (props.kind === "empty") {
     const add = (type: "new" | "seed") => navigate(routes.ADDNEWWALLET, { state: { mode: "addnew", type } });
     return (
-      <div className={styles.overlay}>
-        <div className={styles.card}>
-          <span className={styles.brand} aria-hidden="true">
-            Z
-          </span>
-          <h1 className={styles.title}>{t("startup.empty-title")}</h1>
-          <p className={styles.text}>{t("startup.empty-text")}</p>
-          <div className={styles.actions}>
-            <Button variant="primary" icon={PlusIcon} onClick={() => add("new")}>
-              {t("startup.create")}
-            </Button>
-            <Button variant="secondary" onClick={() => add("seed")}>
-              {t("startup.restore")}
-            </Button>
-          </div>
+      <FullScreen>
+        <span className={styles.brand} aria-hidden="true">
+          Z
+        </span>
+        <h1 className={styles.title}>{t("startup.empty-title")}</h1>
+        <p className={styles.text}>{t("startup.empty-text")}</p>
+        <div className={styles.actions}>
+          <Button variant="primary" icon={PlusIcon} onClick={() => add("new")}>
+            {t("startup.create")}
+          </Button>
+          <Button variant="secondary" onClick={() => add("seed")}>
+            {t("startup.restore")}
+          </Button>
         </div>
-      </div>
+      </FullScreen>
     );
   }
 
   if (props.kind === "fatal") {
     const report = `Step: ${props.step} | Error: ${props.detail} | Zingo PC ${APP_VERSION}`;
     return (
-      <div className={styles.overlay}>
-        <div className={`${styles.card} ${styles.cardLeft}`} role="alert">
-          <div className={styles.fatalHead}>
-            <span className={styles.dangerTile}>
-              <Icon icon={CircleAlertIcon} size="md" />
-            </span>
-            <div>
-              <h1 className={styles.fatalTitle}>{t("startup.fatal-title")}</h1>
-              <p className={styles.muted}>{t("startup.fatal-text")}</p>
-            </div>
-          </div>
-          <DetailList>
-            <DetailRow label={t("startup.failed-step")} value={props.step} mono />
-            <DetailRow label={t("startup.detail")} value={props.detail} mono stack />
-            <DetailRow label={t("startup.version")} value={APP_VERSION} mono />
-          </DetailList>
+      <FullScreen size="wide" role="alert">
+        <div className={styles.fatalHead}>
+          <span className={styles.dangerTile}>
+            <Icon icon={CircleAlertIcon} size="md" />
+          </span>
           <div>
-            <Button variant="secondary" size="small" icon={CopyIcon} onClick={() => copy(report)}>
-              {copied ? t("sendscreen.copied") : t("startup.copy-error")}
-            </Button>
+            <h1 className={styles.fatalTitle}>{t("startup.fatal-title")}</h1>
+            <p className={styles.muted}>{t("startup.fatal-text")}</p>
           </div>
         </div>
-      </div>
+        <DetailList>
+          <DetailRow label={t("startup.failed-step")} value={props.step} mono />
+          <DetailRow label={t("startup.detail")} value={props.detail} mono stack />
+          <DetailRow label={t("startup.version")} value={APP_VERSION} mono />
+        </DetailList>
+        <div>
+          <Button variant="secondary" size="small" icon={CopyIcon} onClick={() => copy(report)}>
+            {copied ? t("sendscreen.copied") : t("startup.copy-error")}
+          </Button>
+        </div>
+      </FullScreen>
     );
   }
 
@@ -112,33 +109,31 @@ const StartupView = (props: StartupViewProps) => {
   const state = (i: number): StepState => (i < now ? "done" : i === now ? (stalled ? "stalled" : "now") : "todo");
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.card}>
-        <div>
-          <h1 className={styles.title}>{t("startup.title")}</h1>
-          <div className={styles.version}>v{APP_VERSION}</div>
-        </div>
-        <div className={styles.wallet}>
-          {wallet && (
-            <div className={styles.walletHead}>
-              <Avatar tone={2} name={wallet.alias} />
-              <div>
-                <div className={styles.walletName}>{wallet.alias}</div>
-                <div className={styles.muted}>
-                  {Utils.chainDisplayName(wallet.chain_name)} · {wallet.fileName || "zingo-wallet.dat"}
-                </div>
+    <FullScreen>
+      <div>
+        <h1 className={styles.title}>{t("startup.title")}</h1>
+        <div className={styles.version}>v{APP_VERSION}</div>
+      </div>
+      <div className={styles.wallet}>
+        {wallet && (
+          <div className={styles.walletHead}>
+            <Avatar tone={2} name={wallet.alias} />
+            <div>
+              <div className={styles.walletName}>{wallet.alias}</div>
+              <div className={styles.muted}>
+                {Utils.chainDisplayName(wallet.chain_name)} · {wallet.fileName || "zingo-wallet.dat"}
               </div>
             </div>
-          )}
-          <StepIndicator steps={STARTUP_STEPS.map((s, i) => ({ label: label(s), state: state(i) }))} />
-        </div>
-        {stalled && (
-          <AlertBanner tone="warning" title={t("startup.slow-title")} className={styles.slow}>
-            {t("startup.slow-text", { step: label(STARTUP_STEPS[now]) })}
-          </AlertBanner>
+          </div>
         )}
+        <StepIndicator steps={STARTUP_STEPS.map((s, i) => ({ label: label(s), state: state(i) }))} />
       </div>
-    </div>
+      {stalled && (
+        <AlertBanner tone="warning" title={t("startup.slow-title")} className={styles.slow}>
+          {t("startup.slow-text", { step: label(STARTUP_STEPS[now]) })}
+        </AlertBanner>
+      )}
+    </FullScreen>
   );
 };
 

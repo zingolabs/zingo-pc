@@ -267,3 +267,35 @@
   border-color: var(--fg-danger);
   background: var(--bg-danger-subtle);
 }
+
+/* Under the modals (60), over the frame. */
+.fullScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-32);
+  background: var(--bg-canvas);
+  text-align: center;
+}
+
+.fullScreenCard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-12);
+  width: var(--full-screen-card-width);
+  max-width: 100%;
+  padding: var(--space-32) var(--space-24);
+  background: var(--bg-surface);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+}
+
+.fullScreenWide {
+  width: var(--full-screen-wide-width);
+  text-align: left;
+}

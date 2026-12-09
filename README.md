@@ -346,7 +346,7 @@ focus shows a ring on every control, and the app follows the system's
 - Hardened JavaScript: SES lockdown freezes the language intrinsics in the renderer and in the main
   process, every npm package runs in its own LavaMoat Compartment with only the globals its policy
   grants, and dependency install scripts run only when allowlisted — see [Hardened JavaScript](#hardened-javascript)
-- Optional device authentication for opening the wallet and signing sends, switched in Settings → App
+- Optional device authentication for opening the wallet (a lock screen with Unlock, before anything else opens) and signing sends, switched in Settings → App
   Security (turning it off asks the system first):
   - macOS: Touch ID
   - Windows: Windows Hello

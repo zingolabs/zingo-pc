@@ -1,8 +1,12 @@
 import React, { useState } from "react";
-import cstyles from "../common/Common.module.css";
-import APP_VERSION from "../../version";
 import { LockIcon } from "lucide-react";
+import APP_VERSION from "../../version";
+import { useI18n } from "../../i18n/i18n";
+import AlertBanner from "../ui/AlertBanner";
+import Button from "../ui/Button";
+import FullScreen from "../ui/FullScreen";
 import Icon from "../ui/Icon";
+import styles from "./LockScreen.module.css";
 
 const { ipcRenderer } = window.electronAPI;
 
@@ -10,62 +14,48 @@ type Props = {
   onUnlock: () => void;
 };
 
+/** Before anything opens, when app security asks for it: the device's own authentication. */
 const LockScreen: React.FC<Props> = ({ onUnlock }) => {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
 
   const handleUnlock = async () => {
     setLoading(true);
-    setError("");
+    setFailed(false);
     try {
       const result: { success: boolean } = await ipcRenderer.invoke("auth:verify", "Unlock Zingo PC");
       if (result.success) {
         onUnlock();
       } else {
-        setError("Authentication was not completed. Please try again.");
+        setFailed(true);
       }
     } catch {
-      setError("Authentication failed. Please try again.");
+      setFailed(true);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "var(--color-background)",
-        zIndex: 9999,
-      }}
-    >
-      <Icon icon={LockIcon} style={{ fontSize: 48, marginBottom: 24, opacity: 0.7 }} />
-      <div className={`${cstyles.large} ${cstyles.center} ${cstyles.margintopsmall}`}>Zingo PC is locked</div>
-      <div className={`${cstyles.sublight} ${cstyles.center}`} style={{ opacity: 0.5, marginTop: 4 }}>
-        v{APP_VERSION}
+    <FullScreen>
+      <span className={styles.tile} aria-hidden="true">
+        <Icon icon={LockIcon} size="md" />
+      </span>
+      <div>
+        <h1 className={styles.title}>Zingo PC</h1>
+        <div className={styles.version}>v{APP_VERSION}</div>
       </div>
-      <div
-        className={`${cstyles.small} ${cstyles.center} ${cstyles.margintopsmall}`}
-        style={{ opacity: 0.6, maxWidth: 320 }}
-      >
-        Device authentication is required to access this wallet.
-      </div>
-      {error && <div className={`${cstyles.small} ${cstyles.red} ${cstyles.margintopsmall}`}>{error}</div>}
-      <button
-        type="button"
-        className={cstyles.primarybutton}
-        style={{ marginTop: 32, minWidth: 140 }}
-        onClick={handleUnlock}
-        disabled={loading}
-      >
-        {loading ? "Authenticating..." : "Unlock"}
-      </button>
-    </div>
+      <p className={styles.text}>{t("lock.text")}</p>
+      {failed && (
+        <AlertBanner tone="danger" className={styles.failed}>
+          {t("lock.failed")}
+        </AlertBanner>
+      )}
+      <Button variant="primary" onClick={handleUnlock} disabled={loading}>
+        {loading ? t("lock.authenticating") : t("lock.unlock")}
+      </Button>
+    </FullScreen>
   );
 };
 

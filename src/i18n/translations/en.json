@@ -904,5 +904,11 @@
     "empty-text": "Create a new shielded Zcash wallet or restore an existing one from a seed phrase, viewing key, or DAT file.",
     "create": "Create new wallet",
     "restore": "Restore wallet"
+  },
+  "lock": {
+    "text": "Authenticate to unlock your wallets.",
+    "failed": "Authentication was cancelled or did not succeed. Try again.",
+    "unlock": "Unlock",
+    "authenticating": "Authenticating…"
   }
 }

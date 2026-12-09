@@ -904,5 +904,11 @@
     "empty-text": "Yeni bir korumalı Zcash cüzdanı oluşturun veya mevcut birini kurtarma ifadesi, görüntüleme anahtarı ya da DAT dosyasından geri yükleyin.",
     "create": "Yeni cüzdan oluştur",
     "restore": "Cüzdanı geri yükle"
+  },
+  "lock": {
+    "text": "Cüzdanlarınızın kilidini açmak için kimliğinizi doğrulayın.",
+    "failed": "Kimlik doğrulama iptal edildi veya başarısız oldu. Tekrar deneyin.",
+    "unlock": "Kilidi aç",
+    "authenticating": "Doğrulanıyor…"
   }
 }
