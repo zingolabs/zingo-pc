@@ -408,7 +408,7 @@ None yet.
 
 ## Known gaps
 
-The app frame, the Dashboard, Send, Receive, History, Swap (form, review, deposit, detail and asset picker), Messages, the Address Book and Settings are done. Send's summary sits
+The app frame, the Dashboard, Send, Receive, History, Swap (form, review, deposit, detail and asset picker), Messages, the Address Book, Settings and the Dashboard's extras (discreet mode, Customize, quick panels) are done. Send's summary sits
 in a column `--summary-width` wide beside the recipients; Receive's address list in one
 `--address-list-width` wide, at most `--address-list-height` tall, beside the open address,
 whose QR takes `--qr-column-width`; Swap's routes in one `--routes-width` wide beside the

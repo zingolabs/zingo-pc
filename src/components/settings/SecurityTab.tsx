@@ -4,6 +4,7 @@ import { useI18n } from "../../i18n/i18n";
 import AlertBanner from "../ui/AlertBanner";
 import InfoTip from "../ui/InfoTip";
 import { Switch } from "../ui/Choice";
+import { useDiscreet } from "../common/useDiscreet";
 import { SectionHead, SettingRow } from "./parts";
 
 type Availability = "checking" | "available" | "not_configured" | "not_installed_linux" | "not_supported";
@@ -18,6 +19,7 @@ const SecurityTab = () => {
   const [requireAuth, setRequireAuth] = useState<boolean>(false);
   const [availability, setAvailability] = useState<Availability>("checking");
   const [saving, setSaving] = useState<boolean>(false);
+  const { discreet, setDiscreet } = useDiscreet();
 
   useEffect(() => {
     let live = true;
@@ -79,6 +81,9 @@ const SecurityTab = () => {
           label={t("settings.require-auth")}
           disabled={!available || saving}
         />
+      </SettingRow>
+      <SettingRow title={t("settings.discreet")} subtitle={t("settings.discreet-desc")}>
+        <Switch checked={discreet} onChange={setDiscreet} label={t("settings.discreet")} />
       </SettingRow>
     </>
   );

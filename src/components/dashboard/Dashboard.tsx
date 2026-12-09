@@ -10,6 +10,9 @@ import MigrationNotices, { DrainProgress } from "./components/MigrationNotices";
 import SyncCard from "./components/SyncCard";
 import RecentTransfers from "./components/RecentTransfers";
 import ServerInfoCard from "./components/ServerInfoCard";
+import CustomizePopover from "./components/CustomizePopover";
+import { effectiveSlot, QuickReceive, QuickSend, QuickSwap } from "./components/QuickPanels";
+import { useDashboardLayout } from "./dashboardLayout";
 import { NoWallet, WalletOpenError } from "./components/WalletUnavailable";
 import styles from "./Dashboard.module.css";
 
@@ -20,8 +23,9 @@ type DashboardProps = {
 
 const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory, doRescan }) => {
   const { t } = useI18n();
-  const { info, fetchError, syncingStatus, currentWallet, currentWalletOpenError, verificationProgress } =
+  const { info, fetchError, syncingStatus, currentWallet, currentWalletOpenError, verificationProgress, readOnly } =
     useContext(ContextApp);
+  const { layout, setLayout } = useDashboardLayout();
   const [currencyOpen, setCurrencyOpen] = useState<boolean>(false);
   const [mapOpen, setMapOpen] = useState<boolean>(false);
 
@@ -66,6 +70,17 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory, doRescan }) =>
 
   const walletOpen: boolean = currentWallet !== null && !currentWalletOpenError;
   const serverKnown: boolean = !!info.serverUri && !!info.chainName && !!info.latestBlock;
+  const slot = effectiveSlot(layout.rightSlot, readOnly, currentWallet?.chain_name);
+  const right: React.ReactNode =
+    slot === "server" ? (
+      serverKnown && <ServerInfoCard />
+    ) : slot === "receive" ? (
+      <QuickReceive />
+    ) : slot === "send" ? (
+      <QuickSend />
+    ) : slot === "swap" ? (
+      <QuickSwap />
+    ) : null;
 
   return (
     <Screen title={t("dashboard.title")}>
@@ -81,21 +96,28 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory, doRescan }) =>
             onFiat={() => setCurrencyOpen(true)}
             migrationBusy={info.migrationInProgress || drain !== null}
             scanning={!scanIsComplete}
+            poolsOpenByDefault={layout.poolsOpen}
+            headerEnd={<CustomizePopover layout={layout} onChange={setLayout} readOnly={readOnly} />}
           />
           {!!fetchError?.error && (
             <AlertBanner tone="danger">{`${fetchError.command}: ${fetchError.error}`}</AlertBanner>
           )}
-          <SyncCard
-            scanPercent={scanPercent}
-            scanIsComplete={scanIsComplete}
-            expanded={mapOpen}
-            onToggle={() => setMapOpen((o) => !o)}
-            doRescan={doRescan}
-          />
-          <div className={styles.bottomGrid}>
-            <RecentTransfers navigateToHistory={navigateToHistory} />
-            {serverKnown && <ServerInfoCard />}
-          </div>
+          {/* Hidden by Customize, the bar still opens from the sync pill. */}
+          {(layout.syncBar || mapOpen) && (
+            <SyncCard
+              scanPercent={scanPercent}
+              scanIsComplete={scanIsComplete}
+              expanded={mapOpen}
+              onToggle={() => setMapOpen((o) => !o)}
+              doRescan={doRescan}
+            />
+          )}
+          {(layout.transfers || !!right) && (
+            <div className={`${styles.bottomGrid} ${layout.transfers && right ? "" : styles.bottomSingle}`}>
+              {layout.transfers && <RecentTransfers navigateToHistory={navigateToHistory} />}
+              {right}
+            </div>
+          )}
         </>
       )}
 

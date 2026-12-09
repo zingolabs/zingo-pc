@@ -20,6 +20,7 @@ import Icon from "../../ui/Icon";
 import ProviderIcon from "../../swap/ProviderIcon";
 import { isMemoOnly, transferState, transferStateKey, transferTitleKey } from "../transferText";
 import styles from "./TransferTable.module.css";
+import { useDiscreet } from "../../common/useDiscreet";
 
 /**
  * One line of the history: a transfer, or a send to several recipients, which
@@ -100,6 +101,7 @@ type TransferRowProps = {
 /** A transfer in the Dashboard's list and in History, swaps included. */
 const TransferRow = ({ item, contact, onOpen, active = false }: TransferRowProps) => {
   const { t, language } = useI18n();
+  const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
   const { vt } = item;
   const state = transferState(vt);
@@ -195,12 +197,11 @@ const TransferRow = ({ item, contact, onOpen, active = false }: TransferRowProps
                 state === "failed" ? styles.txStruck : vt.type === ValueTransferKindEnum.received ? styles.txIn : ""
               }`}
             >
-              {amountSign(vt)}
-              {Utils.maxPrecisionTrimmed(amount)} {unit}
+              {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(amount)} ${unit}`)}
             </div>
             {pastFiat && (
               <div className={styles.txUsd} title={t("history.usd-at-time")}>
-                {Utils.getZecToUsdString(price, amount)}
+                {hide(Utils.getZecToUsdString(price, amount))}
               </div>
             )}
           </>

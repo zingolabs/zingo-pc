@@ -31,6 +31,7 @@ import IconButton from "../../ui/IconButton";
 import { isMemoOnly, splitReplyTo, transferState, transferStateKey, transferTitleKey } from "../transferText";
 import { amountSign, itemAmount, KIND_ICON, POOL_FG, POOL_KEY, shorten, type TransferItem } from "./TransferRow";
 import styles from "../History.module.css";
+import { useDiscreet } from "../../common/useDiscreet";
 
 /** Confirmations before zingolib spends what a transfer brought in. */
 const MIN_CONFIRMATIONS = 3;
@@ -50,6 +51,7 @@ type TransferDrawerProps = {
 /** A transfer's detail, beside the list it was opened from. */
 const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, move, onClose, contactOf }) => {
   const { t, language } = useI18n();
+  const { hide } = useDiscreet();
   const navigate = useNavigate();
   const {
     info,
@@ -240,14 +242,13 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
               state === "failed" ? styles.struck : vt.type === ValueTransferKindEnum.received ? styles.positive : ""
             }`}
           >
-            {amountSign(vt)}
-            {Utils.maxPrecisionTrimmed(amount)}
+            {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(amount)}`)}
             <small>{info.currencyName}</small>
           </div>
         )}
         {pastFiat && !isMemoOnly(vt) && (
           <div className={styles.heroFiat} title={t("history.usd-at-time")}>
-            {Utils.getZecToUsdString(price, amount)}
+            {hide(Utils.getZecToUsdString(price, amount))}
           </div>
         )}
         <div className={styles.heroPill}>
@@ -364,7 +365,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
               <DetailRow
                 key={`${r.address}-${i}`}
                 label={(r.address && contactOf.get(r.address)) || shorten(r.address ?? "")}
-                value={`${Utils.maxPrecisionTrimmed(r.amount)} ${info.currencyName}`}
+                value={hide(`${Utils.maxPrecisionTrimmed(r.amount)} ${info.currencyName}`)}
               />
             ))}
           </DetailList>

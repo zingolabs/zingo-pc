@@ -645,6 +645,7 @@ const AppRoutes: React.FC = () => {
   // Handed to the Swap screen by the Address Book. Cleared by the screen once
   // read, so it prefills the field on arrival and never again.
   const [swapToState, setSwapToState] = useState<SwapToType | null>(null);
+  const [discreet, setDiscreet] = useState<boolean>(false);
   const setSwapTo = useCallback((t: SwapToType | null): void => {
     setSwapToState(t);
   }, []);
@@ -814,6 +815,8 @@ const AppRoutes: React.FC = () => {
       closeConfirmModal,
       setSendTo,
       setSwapTo,
+      discreet,
+      setDiscreet,
       calculateShieldFee,
       shieldQuoteReason,
       handleShieldButton,
@@ -868,6 +871,7 @@ const AppRoutes: React.FC = () => {
       closeConfirmModal,
       setSendTo,
       setSwapTo,
+      discreet,
       calculateShieldFee,
       shieldQuoteReason,
       handleShieldButton,
