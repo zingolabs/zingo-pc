@@ -110,3 +110,24 @@ export function tokenToSwapAsset(token: TokenEntryType): SwapAssetType {
     decimals: token.decimals,
   };
 }
+
+/**
+ * The catalog entry a logo is drawn from, for an asset a quote or a record
+ * names. The catalog's own entry when there is one at hand, since only it
+ * carries the logo's address; otherwise one built from the asset, which draws
+ * the chain's bundled icon or the ticker's letters.
+ */
+export function assetLogoEntry(asset: SwapAssetType, known?: TokenEntryType | null): TokenEntryType {
+  if (asset.swapKitId === ZEC_ASSET.swapKitId) return ZEC_TOKEN_ENTRY;
+  if (known && known.identifier === asset.swapKitId) return known;
+  const ticker = asset.ticker ?? asset.symbol;
+  return {
+    chain: asset.chain,
+    chainId: asset.chainId,
+    ticker,
+    identifier: asset.swapKitId,
+    symbol: asset.symbol,
+    name: ticker,
+    decimals: asset.decimals,
+  };
+}

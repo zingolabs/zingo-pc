@@ -44,7 +44,6 @@ import type {
 import { ZEC_ASSET, isQuotableToken, isZecWrapper, tokenToSwapAsset } from "./swapAssets";
 import { pickChainAsset } from "./pickChainAsset";
 import SwapExecute from "./SwapExecute";
-import ReviewWarnings from "./ReviewWarnings";
 import { useNearSmallWarningHide } from "./useNearSmallWarningHide";
 import { chainDisplayName } from "./chainDisplayName";
 import QuoteRefreshRing from "./QuoteRefreshRing";
@@ -230,6 +229,8 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     route: RouteOptionType;
     quoteInput: QuoteInput;
     fiatValueBasis: FiatValueBasisType;
+    /** What the review asks first, if anything. */
+    warnings: { nearAccount?: string; smallPurchase: boolean };
   } | null>(null);
   const reviewing: boolean = reviewed !== null;
   const [refreshedAtMs, setRefreshedAtMs] = useState<number>(0);
@@ -1009,11 +1010,6 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
 
   const openReview = () => {
     if (!chosenRoute || !quoteContext) return;
-    const review = {
-      route: chosenRoute,
-      quoteInput: quoteContext.quoteInput,
-      fiatValueBasis: quoteContext.fiatValueBasis,
-    };
     const askAccount = nearNeedsConfirm && !activeAddressSaved;
     // Buying ZEC through NEAR under its no-refunds line: the warning comes
     // first, until the user asks not to see it.
@@ -1024,25 +1020,12 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
         direction,
         sellUsd: Number(quoteContext.quoteInput.sellAmountHumanDecimal) * quoteContext.fiatValueBasis.sellUsdUnitPrice,
       });
-    if (!askAccount && !smallPurchase) {
-      setReviewed(review);
-      return;
-    }
-    const dontShow = { current: false };
-    openConfirmModal(
-      smallPurchase ? "No refunds under $300" : "Review swap",
-      <ReviewWarnings
-        nearAccount={askAccount ? canonicalAddress : undefined}
-        smallPurchase={smallPurchase}
-        onDontShowAgain={(checked) => {
-          dontShow.current = checked;
-        }}
-      />,
-      () => {
-        if (dontShow.current) nearWarning.setHidden(true);
-        setReviewed(review);
-      },
-    );
+    setReviewed({
+      route: chosenRoute,
+      quoteInput: quoteContext.quoteInput,
+      fiatValueBasis: quoteContext.fiatValueBasis,
+      warnings: { nearAccount: askAccount ? canonicalAddress : undefined, smallPurchase },
+    });
   };
 
   const addressLabel: string = isOutbound
@@ -1436,6 +1419,9 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
           resumeSwapDeposit={resumeSwapDeposit}
           addAddressBookEntry={addAddressBookEntry}
           contactLabel={activeContactLabel}
+          warnings={reviewed.warnings}
+          onHideNearWarning={() => nearWarning.setHidden(true)}
+          token={selectedToken}
           // Backing out keeps the quote, the amount and the addresses: nothing
           // was reserved, so there is nothing to undo.
           onCancel={() => setReviewed(null)}

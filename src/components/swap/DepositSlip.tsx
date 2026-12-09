@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import cstyles from "../common/Common.module.css";
-import styles from "./Swap.module.css";
+import { CopyIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+
+import styles from "./SwapExecute.module.css";
 import {
   buildDepositQr,
   exactAmountWarningText,
@@ -15,9 +16,15 @@ import {
   requiresExactAmountWarning,
 } from "../../swap";
 import type { SwapAssetType, SwapDirectionEnum, SwapKitProviderEnum } from "../../swap";
-import { CopyField, Field, FieldRow } from "../common/DetailField";
+import { DetailList, DetailRow } from "../ui/DetailList";
+import CopyInline from "../ui/CopyInline";
+import Button from "../ui/Button";
+import AlertBanner from "../ui/AlertBanner";
 import { useCopy } from "../common/useCopy";
 import { shell } from "../../electronBridge";
+import Utils from "../../utils/utils";
+import { formatDateTime } from "../../utils/dates";
+import { useI18n } from "../../i18n/i18n";
 
 /** The scheme of a payment link, as the user would recognise it. */
 const schemeOf = (uri: string): string => uri.slice(0, uri.indexOf(":"));
@@ -25,14 +32,13 @@ const schemeOf = (uri: string): string => uri.slice(0, uri.indexOf(":"));
 /**
  * Everything a user needs in order to pay a swap's deposit from outside this
  * wallet: a QR that carries as much of it as the chain can express, the same
- * values as copyable rows underneath, and the two warnings that decide whether
+ * values as rows that copy themselves, and the warnings that decide whether
  * the deposit is routed or refunded.
  *
- * Shared between the post-commit slip in `SwapExecute` and the detail view the
- * user reopens after closing it, because a deposit that is not paid in one
- * sitting is the normal case for inbound: the user has to go find their other
- * wallet. Both surfaces must say exactly the same thing about where the memo
- * goes — that is the field a mismatch costs money on.
+ * Shared between the slip shown after the commit and the swap's detail,
+ * because a purchase is usually paid later, from another wallet. Both must say
+ * exactly the same thing about where the memo goes: a mismatch there costs
+ * money.
  */
 export type DepositSlipProps = {
   provider: SwapKitProviderEnum;
@@ -46,16 +52,13 @@ export type DepositSlipProps = {
   expiresAtMs?: number;
   /**
    * Suppresses the QR. Set once this wallet has broadcast the deposit itself:
-   * there is nothing left to scan, and offering a payment code for an already
-   * paid deposit invites paying it twice.
+   * offering a payment code for a paid deposit invites paying it twice.
    */
   paid?: boolean;
-  /**
-   * Fields to open the compact row with. The caller owns them because what
-   * belongs beside the amount differs by surface: the execute screen has a
-   * provider to name, the detail view already names it further up.
-   */
-  leadingFields?: React.ReactNode;
+  /** Beside the QR: what paying this deposit gets the user. */
+  summary?: React.ReactNode;
+  /** Rows to open the list with, which differ by surface. */
+  leadingRows?: React.ReactNode;
   /** The memo goes in a shielded note to Maya rather than an OP_RETURN. */
   shieldedMemo?: boolean;
 };
@@ -69,16 +72,17 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
   memoText,
   expiresAtMs,
   paid,
-  leadingFields,
+  summary,
+  leadingRows,
   shieldedMemo,
 }) => {
-  // Its own, for the payment link below. The rows carry their own.
+  const { t, language } = useI18n();
   const { copied: linkCopied, copy } = useCopy(1500);
   const qr = paid ? null : buildDepositQr({ sellAsset, depositAddress, amountHumanDecimal, memoText });
   // A QR that carries a payment link, rather than only the address the row
-  // below already offers. On a desktop the other wallet is usually on the
-  // same computer, where a code cannot be scanned: the link is copied into
-  // it, or opened with it.
+  // below already offers. On a desktop the other wallet is usually on the same
+  // computer, where a code cannot be scanned: the link is copied into it, or
+  // opened with it.
   const paymentLink: string | null = qr && qr.value !== depositAddress ? qr.value : null;
   const [openError, setOpenError] = useState<string | null>(null);
 
@@ -86,11 +90,7 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
     if (!paymentLink) return;
     setOpenError(null);
     const result = await shell.openPaymentUri(paymentLink);
-    if (!result?.ok) {
-      setOpenError(
-        `No app on this computer opens ${schemeOf(paymentLink)}: links. Copy the link into your wallet instead.`,
-      );
-    }
+    if (!result?.ok) setOpenError(t("swap.no-app-opens", { scheme: schemeOf(paymentLink) }));
   };
   const showMemoHint = !!memoText && providerRequiresMemo(provider);
   const showExactAmount = requiresExactAmountWarning({ direction, provider });
@@ -98,99 +98,125 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
   // A token transfer has no data field of its own: the memo is the wallet's to
   // add, so no hex to paste and no QR that could pretend to carry it.
   const token = isTokenAsset(sellAsset);
+  const copyLabel = (label: string): string => t("swap.copy-field", { label });
 
   return (
-    <>
+    <div className={styles.slip}>
       {!paid && !qr && showMemoHint && token && (
-        <div className={styles.warningbanner}>
-          A {amountTicker} send can’t carry this memo. Use a wallet that connects to {providerShortLabel(provider)}.
-        </div>
+        <AlertBanner tone="warning">
+          {t("swap.token-no-memo", { coin: amountTicker, provider: providerShortLabel(provider) })}
+        </AlertBanner>
       )}
-      {qr && (
-        <div className={styles.qrblock}>
-          {/* SVG rather than the canvas the Receive screen uses: that one is
-              canvas because it exports a PNG, this one is only ever looked at
-              and scanned, and vector keeps it crisp at any window scale. */}
-          <div className={styles.qrframe}>
-            <QRCodeSVG value={qr.value} size={180} level="M" marginSize={0} />
-          </div>
-          <div className={`${cstyles.sublight} ${cstyles.small} ${cstyles.center}`}>{qr.hint}</div>
-          {!!paymentLink && (
-            <>
-              <div className={cstyles.horizontalflex} style={{ justifyContent: "center", flexWrap: "wrap" }}>
-                {/* Says so on itself, now that no line at the foot of the view
-                    says it for the whole screen. */}
-                <button
-                  type="button"
-                  className={cstyles.primarybutton}
-                  disabled={linkCopied}
-                  onClick={() => copy(paymentLink)}
-                >
-                  {linkCopied ? "Copied!" : "Copy payment link"}
-                </button>
-                <button type="button" className={cstyles.primarybutton} onClick={openPaymentLink}>
-                  Open in wallet
-                </button>
-              </div>
-              {!!openError && <div className={`${cstyles.red} ${cstyles.small} ${cstyles.center}`}>{openError}</div>}
-              {/* What is copied or opened, for a user who wants to check it. */}
-              <details className={`${cstyles.sublight} ${cstyles.small}`} style={{ maxWidth: "100%" }}>
-                <summary style={{ cursor: "pointer", textAlign: "center" }}>Show payment link</summary>
-                <div className={cstyles.breakword}>{paymentLink}</div>
-              </details>
-            </>
+
+      {(qr || summary) && (
+        <div className={qr ? styles.slipTop : undefined}>
+          {qr && (
+            // SVG: only ever looked at and scanned, and vector stays crisp at
+            // any window scale.
+            <div className={styles.qrFrame}>
+              <QRCodeSVG value={qr.value} size={118} level="M" marginSize={0} />
+            </div>
           )}
+          <div className={styles.slipSide}>
+            {summary && <div className={styles.slipSummary}>{summary}</div>}
+            {qr && <div className={styles.slipHint}>{qr.hint}</div>}
+            {!!paymentLink && (
+              <>
+                <div className={styles.slipActions}>
+                  <Button
+                    variant="quiet"
+                    size="small"
+                    icon={CopyIcon}
+                    disabled={linkCopied}
+                    onClick={() => copy(paymentLink)}
+                  >
+                    {linkCopied ? t("sendscreen.copied") : t("swap.copy-payment-link")}
+                  </Button>
+                  <Button variant="secondary" size="small" icon={SquareArrowOutUpRightIcon} onClick={openPaymentLink}>
+                    {t("swap.open-in-wallet")}
+                  </Button>
+                </div>
+                {!!openError && <div className={styles.slipError}>{openError}</div>}
+                {/* What is copied or opened, for a user who wants to check it. */}
+                <details className={styles.slipLink}>
+                  <summary>{t("swap.show-link")}</summary>
+                  <div>{paymentLink}</div>
+                </details>
+              </>
+            )}
+          </div>
         </div>
       )}
 
-      <FieldRow>
-        {leadingFields}
-        <CopyField label="Exact amount" value={`${amountHumanDecimal} ${amountTicker}`} />
+      <DetailList>
+        {leadingRows}
+        <DetailRow
+          label={t("swap.exact-amount")}
+          value={
+            <CopyInline
+              value={amountHumanDecimal}
+              display={`${amountHumanDecimal} ${amountTicker}`}
+              label={copyLabel(t("swap.exact-amount"))}
+            />
+          }
+        />
+        <DetailRow
+          label={t("swap.deposit-address")}
+          value={
+            <CopyInline
+              mono
+              value={depositAddress}
+              display={Utils.trimToSmall(depositAddress, 10)}
+              label={copyLabel(t("swap.deposit-address"))}
+            />
+          }
+        />
+        {!!memoText && (
+          <DetailRow
+            label={t("swap.memo")}
+            value={<CopyInline mono value={memoText} label={copyLabel(t("swap.memo"))} />}
+          />
+        )}
+        {/* EVM wallets take the memo as 0x hex in the data field, never as the
+            raw string. Pre-encoded here: the hand conversion lost a deposit on
+            2026-06-27. */}
+        {!!memoText && isEvmSourceChain(sellAsset.chain) && !token && (
+          <DetailRow
+            label={t("swap.memo-hex-label")}
+            value={
+              <CopyInline
+                mono
+                value={memoToHexCalldata(memoText)}
+                display={Utils.trimToSmall(memoToHexCalldata(memoText), 10)}
+                label={copyLabel(t("swap.memo-hex-label"))}
+              />
+            }
+          />
+        )}
         {!!expiresAtMs && (
-          <Field
-            label="Send before"
+          <DetailRow
+            stack
+            label={t("swap.send-before")}
             value={
               <>
-                {new Date(expiresAtMs).toLocaleString()}
-                {/* Kept in the column with the deadline it qualifies, rather
-                    than as a loose line under the row belonging to nothing.
-                    Measured, because a sentence this long left unconstrained
-                    is the widest thing in the row and squashes the two fields
-                    beside it into a corner. */}
-                <div className={`${cstyles.sublight} ${cstyles.small}`} style={{ maxWidth: 260 }}>
-                  After this the provider may reprice the route.{" "}
-                  {isThorchainFamily(provider)
-                    ? "A late deposit is still swapped if the price holds, and refunded if it moved."
-                    : "A late deposit is refunded rather than lost."}
-                </div>
+                <span className={styles.deadline}>{formatDateTime(expiresAtMs / 1000, language)}</span>
+                <span className={styles.deadlineNote}>
+                  {t("swap.reprice-note")}{" "}
+                  {isThorchainFamily(provider) ? t("swap.late-deposit-vault") : t("swap.late-deposit")}
+                </span>
               </>
             }
           />
         )}
-      </FieldRow>
-      {showExactAmount && <div className={styles.warningbanner}>{exactAmountWarningText(sellAsset.chain)}</div>}
+      </DetailList>
 
-      <CopyField label="Deposit address" value={depositAddress} />
-
-      {!!memoText && (
-        <>
-          <CopyField label="Memo" value={memoText} />
-          {/* EVM wallets take the memo as a 0x hex blob in the data field, never
-              as the raw string. Pre-encoding it here removes the manual ASCII →
-              hex step that lost a deposit on 2026-06-27. */}
-          {isEvmSourceChain(sellAsset.chain) && !token && (
-            <CopyField label="Memo (hex calldata)" value={memoToHexCalldata(memoText)} />
-          )}
-          {showMemoHint && (
-            <div className={styles.warningbanner}>
-              {token
-                ? "Send it with the payment. Exchanges can’t."
-                : memoFieldHintForChain(sellAsset.chain, shieldedMemo)}
-            </div>
-          )}
-        </>
+      {showExactAmount && <AlertBanner tone="warning">{exactAmountWarningText(sellAsset.chain)}</AlertBanner>}
+      {showMemoHint && (
+        <AlertBanner tone="warning">
+          {token ? t("swap.memo-hint-token") : memoFieldHintForChain(sellAsset.chain, shieldedMemo)}
+        </AlertBanner>
       )}
-    </>
+    </div>
   );
 };
 

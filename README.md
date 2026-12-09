@@ -250,7 +250,8 @@ focus shows a ring on every control, and the app follows the system's
   cannot price the pair right now), and a route already quoted is kept while it is still valid
 - A provider that refuses to start a swap it has just quoted is set aside, with its reason, until the
   swap asked for changes, rather than offered again every refresh
-- Deposit QR and payment link for paying an inbound swap from another wallet
+- Deposit slip for paying an inbound swap from another wallet: QR, payment link, and the exact amount,
+  address and memo, each copied with a click
 - Buying ZEC with a token (USDT, USDC…) from another wallet never goes through Maya or THORChain: their
   memo travels only through the router contract, which no wallet's Send calls, and a plain token transfer
   to their vault is neither seen nor refunded. Those routes are listed as unavailable, with the reason;
