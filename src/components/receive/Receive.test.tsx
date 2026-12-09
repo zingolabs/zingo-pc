@@ -1,21 +1,20 @@
 import React from "react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { render } from "../../test-utils";
-import {
-  AddressBookEntryClass,
-  TotalBalanceClass,
-  TransparentAddressClass,
-  UnifiedAddressClass,
-  ValueTransferClass,
-  ValueTransferKindEnum,
-  ValueTransferStatusEnum,
-  ServerChainNameEnum,
-} from "../appstate";
+import { AddressBookEntryClass, TransparentAddressClass, UnifiedAddressClass, ServerChainNameEnum } from "../appstate";
 import { AddressScopeEnum } from "../appstate/enums/AddressScopeEnum";
-import { deriveMixnetView } from "../../rpc/components/mixnetPresenter";
 
 jest.mock("../../electronBridge");
 jest.mock("../../rpc/rpc", () => ({ __esModule: true, default: {} }));
+
+const mockSwapAddresses = new Map<string, unknown>();
+jest.mock("../swap/useSwapAddresses", () => ({ useSwapAddresses: () => mockSwapAddresses }));
+jest.mock("../swap/SwapDetailModal", () => ({
+  __esModule: true,
+  default: ({ record }: { record: { swapKitInternalId: string } }) => (
+    <div>{`Swap detail ${record.swapKitInternalId}`}</div>
+  ),
+}));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Receive = require("./Receive").default;
@@ -24,191 +23,158 @@ const makeUAddr = (addr: string, idx = 0) => new UnifiedAddressClass(0, idx, add
 const makeTAddr = (addr: string, idx = 0) => new TransparentAddressClass(0, idx, AddressScopeEnum.external, addr);
 const makeInternalTAddr = (addr: string, idx = 0) =>
   new TransparentAddressClass(0, idx, AddressScopeEnum.internal, addr);
-const makeBalance = (overrides: Partial<TotalBalanceClass> = {}) => Object.assign(new TotalBalanceClass(), overrides);
 
-// Shielding transmits, so the button waits for the mixnet; the default
-// context is the fail-closed view.
-const READY_MIXNET = deriveMixnetView({ mode: "ready", socks5_addr: "127.0.0.1:1080" });
+const tab = (name: RegExp) =>
+  within(screen.getByRole("group", { name: "Address kinds" })).getByRole("button", { name });
+const search = (value: string) =>
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search addresses" }), { target: { value } });
+/** The open address's card, named by the address's name. */
+const detail = (name: string) => screen.getByRole("region", { name });
+
+beforeEach(() => mockSwapAddresses.clear());
 
 describe("Receive", () => {
-  it("renders without crashing", () => {
-    render(<Receive />);
-  });
-
-  it("renders Unified and Transparent tabs", () => {
-    render(<Receive />);
-    expect(screen.getByRole("tab", { name: /unified/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /transparent/i })).toBeInTheDocument();
-  });
-
-  it("hides Unified tab when both orchard and sapling pools are disabled", () => {
+  it("renders the Unified, Transparent and Swaps tabs, with their counts", () => {
     render(<Receive />, {
-      contextOverrides: { orchardPool: false, saplingPool: false },
+      contextOverrides: {
+        addressesUnified: [makeUAddr("u1one"), makeUAddr("u1two"), makeUAddr("u1three")],
+        addressesTransparent: [makeTAddr("t1one")],
+      },
     });
-    expect(screen.queryByRole("tab", { name: /unified/i })).not.toBeInTheDocument();
+    expect(tab(/unified/i)).toHaveTextContent("Unified3");
+    expect(tab(/transparent/i)).toHaveTextContent("Transparent1");
+    expect(tab(/swaps/i)).toHaveTextContent("Swaps0");
   });
 
-  it("hides Transparent tab when transparent pool is disabled", () => {
+  it("hides the Unified tab when both orchard and sapling pools are disabled", () => {
+    render(<Receive />, { contextOverrides: { orchardPool: false, saplingPool: false } });
+    expect(
+      within(screen.getByRole("group", { name: "Address kinds" })).queryByRole("button", { name: /unified/i }),
+    ).toBeNull();
+  });
+
+  it("hides the Transparent tab when the transparent pool is disabled", () => {
+    render(<Receive />, { contextOverrides: { transparentPool: false } });
+    expect(
+      within(screen.getByRole("group", { name: "Address kinds" })).queryByRole("button", { name: /transparent/i }),
+    ).toBeNull();
+  });
+
+  // Newest first, numbered by when each was made.
+  it("opens the newest unified address", () => {
+    render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1first"), makeUAddr("u1second")] } });
+    const open = detail("Unified Address #2");
+    expect(within(open).getByText("Unified address · 1 of 2")).toBeInTheDocument();
+    expect(within(open).getByRole("button", { name: /click to copy/i })).toHaveTextContent("u1second");
+  });
+
+  it("opens the address picked in the list", () => {
+    render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1first"), makeUAddr("u1second")] } });
+    fireEvent.click(screen.getByRole("button", { name: /Unified Address #1/ }));
+    expect(detail("Unified Address #1")).toHaveTextContent("Unified address · 2 of 2");
+    expect(screen.getByRole("button", { name: /Unified Address #1/ })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("lists only external transparent addresses (filters out internal/change)", () => {
     render(<Receive />, {
-      contextOverrides: { transparentPool: false },
+      contextOverrides: { addressesTransparent: [makeTAddr("t1ext0000000"), makeInternalTAddr("t1int0000000")] },
     });
-    expect(screen.queryByRole("tab", { name: /transparent/i })).not.toBeInTheDocument();
-  });
-
-  it("renders unified addresses in the Unified tab", () => {
-    const u1 = makeUAddr("u1mainaddr0000000000000000");
-    render(<Receive />, {
-      contextOverrides: { addressesUnified: [u1] },
-    });
-    expect(screen.getByText("u1mainaddr0000000000000000")).toBeInTheDocument();
-  });
-
-  it("renders only external transparent addresses (filters out internal/change)", () => {
-    const ext = makeTAddr("t1ext0000000");
-    const int = makeInternalTAddr("t1int0000000");
-    render(<Receive />, {
-      contextOverrides: { addressesTransparent: [ext, int] },
-    });
-    fireEvent.click(screen.getByRole("tab", { name: /transparent/i }));
-    expect(screen.getByText("t1ext0000000")).toBeInTheDocument();
-    expect(screen.queryByText("t1int0000000")).not.toBeInTheDocument();
-  });
-
-  it("shows pending warning when there are unconfirmed transfers", () => {
-    const pending = new ValueTransferClass(
-      ValueTransferKindEnum.sent,
-      1,
-      100,
-      ValueTransferStatusEnum.confirmed,
-      "txp",
-      0,
-      0.1,
-      "addrp",
+    fireEvent.click(tab(/transparent/i));
+    expect(within(detail("Transparent Address #1")).getByRole("button", { name: /click to copy/i })).toHaveTextContent(
+      "t1ext0000000",
     );
-    render(<Receive />, { contextOverrides: { valueTransfers: [pending] } });
-    expect(screen.getByText(/Some transactions are pending/)).toBeInTheDocument();
+    expect(screen.queryByText("t1int0000000")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Transparent Address #/ })).toHaveLength(1);
   });
 
-  it("shows the Shield button when conditions are met and invokes handler", async () => {
-    const calculateShieldFee = jest.fn().mockResolvedValue(0.0001);
-    const handleShieldButton = jest.fn();
-    render(<Receive />, {
-      contextOverrides: {
-        totalBalance: makeBalance({ confirmedTransparentBalance: 1 }),
-        calculateShieldFee,
-        handleShieldButton,
-        mixnetView: READY_MIXNET,
-      },
-    });
-    await waitFor(() => expect(calculateShieldFee).toHaveBeenCalled());
-    const btn = await screen.findByRole("button", { name: /Shield Transparent Balance/ });
-    fireEvent.click(btn);
-    expect(handleShieldButton).toHaveBeenCalled();
+  it("names an address after its contact", () => {
+    const ab = new AddressBookEntryClass("Dave", "u1known", ServerChainNameEnum.mainChainName);
+    render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1known")], addressBook: [ab] } });
+    expect(detail("Dave")).toBeInTheDocument();
   });
 
-  it("does NOT compute shield fee when readOnly is true", () => {
-    const calculateShieldFee = jest.fn().mockResolvedValue(0.0001);
-    render(<Receive />, {
-      contextOverrides: {
-        totalBalance: makeBalance({ confirmedTransparentBalance: 1 }),
-        calculateShieldFee,
-        readOnly: true,
-      },
-    });
-    expect(calculateShieldFee).not.toHaveBeenCalled();
-  });
-
-  it("shows fetch error banner", () => {
-    render(<Receive />, {
-      contextOverrides: { fetchError: { command: "rcv", error: "fail" } as any },
-    });
+  it("shows the fetch error banner", () => {
+    render(<Receive />, { contextOverrides: { fetchError: { command: "rcv", error: "fail" } as any } });
     expect(screen.getByText("rcv: fail")).toBeInTheDocument();
   });
 
-  it("renders contact labels from the address book", () => {
-    const u1 = makeUAddr("u1known");
-    const ab = new AddressBookEntryClass("Dave", "u1known", ServerChainNameEnum.mainChainName);
-    render(<Receive />, {
-      contextOverrides: { addressesUnified: [u1], addressBook: [ab] },
-    });
-    // The first address opens by default.
-    expect(screen.getByText("Dave")).toBeInTheDocument();
+  it("offers a new address on Unified and Transparent, not on Swaps", () => {
+    render(<Receive />);
+    expect(screen.getByRole("button", { name: "+ New address" })).toBeInTheDocument();
+    fireEvent.click(tab(/swaps/i));
+    expect(screen.queryByRole("button", { name: "+ New address" })).not.toBeInTheDocument();
   });
-
-  // The line rides the balance header, which every one of these pages carries.
 });
 
 describe("Receive — search", () => {
-  // Nothing to narrow with a single address.
-  it("offers no search for one address, and one for several", () => {
-    const { unmount } = render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1only")] } });
-    expect(screen.queryByRole("searchbox", { name: "Search addresses" })).not.toBeInTheDocument();
-    unmount();
-
-    render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1first"), makeUAddr("u1second")] } });
-    expect(screen.getByRole("searchbox", { name: "Search addresses" })).toBeInTheDocument();
-  });
-
   it("narrows the addresses", () => {
     render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1first"), makeUAddr("u1second")] } });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search addresses" }), { target: { value: "second" } });
-    expect(screen.getByText("u1second")).toBeInTheDocument();
-    expect(screen.queryByText("u1first")).not.toBeInTheDocument();
+    search("first");
+    expect(screen.getAllByRole("button", { name: /Unified Address #/ })).toHaveLength(1);
+    expect(detail("Unified Address #1")).toBeInTheDocument();
   });
 
-  // One search over both tabs: the transparent tab answers for the same query.
-  it("runs over both tabs at once", () => {
+  it("finds an address by its name", () => {
+    render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1first"), makeUAddr("u1second")] } });
+    search("#2");
+    expect(screen.getAllByRole("button", { name: /Unified Address #/ })).toHaveLength(1);
+  });
+
+  // A search that leaves this tab empty says where it found something.
+  it("points to the tab that has what this one does not", () => {
     render(<Receive />, {
       contextOverrides: {
-        addressesUnified: [makeUAddr("u1first"), makeUAddr("u1second")],
+        addressesUnified: [makeUAddr("u1first")],
         addressesTransparent: [makeTAddr("t1second"), makeTAddr("t1other")],
       },
     });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search addresses" }), { target: { value: "second" } });
-    fireEvent.click(screen.getByRole("tab", { name: /transparent/i }));
-    expect(screen.getAllByText("t1second").length).toBeGreaterThan(0);
-    expect(screen.queryByText("t1other")).not.toBeInTheDocument();
+    search("second");
+    expect(screen.getByText('No addresses match "second"')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Found 1 in Transparent →" }));
+
+    expect(tab(/transparent/i)).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("searchbox", { name: "Search addresses" })).toHaveValue("second");
+    expect(screen.getAllByRole("button", { name: /Transparent Address #/ })).toHaveLength(1);
+  });
+
+  it("starts each tab with no search", () => {
+    render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1first")] } });
+    search("nothing");
+    fireEvent.click(tab(/transparent/i));
+    expect(screen.getByRole("searchbox", { name: "Search addresses" })).toHaveValue("");
   });
 });
 
-describe("Receive — finding your place in a long list", () => {
-  const three = [makeUAddr("u1one"), makeUAddr("u1two"), makeUAddr("u1three")];
-
-  it("counts the addresses beside each tab's name", () => {
-    render(<Receive />, {
-      contextOverrides: { addressesUnified: three, addressesTransparent: [makeTAddr("t1one")] },
-    });
-    expect(screen.getByRole("tab", { name: "Unified (3)" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Transparent (1)" })).toBeInTheDocument();
+describe("Receive — swap addresses", () => {
+  const swapRecord = (id: string, createdAtMs: number, extra: object = {}) => ({
+    swapKitInternalId: id,
+    createdAtMs,
+    sellAsset: { ticker: "USDC" },
+    receiveAsset: { ticker: "ZEC" },
+    ...extra,
   });
 
-  // Scrolling a long list, the position says where you are.
-  it("numbers each address in the list on screen", () => {
-    render(<Receive />, { contextOverrides: { addressesUnified: three } });
-    expect(screen.getAllByText(/2 of 3/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/3 of 3/).length).toBeGreaterThan(0);
+  it("lists them under Swaps, out of Unified, named by their pair", () => {
+    mockSwapAddresses.set("u1swap", swapRecord("sw1", 1));
+    render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1mine"), makeUAddr("u1swap")] } });
+    expect(tab(/unified/i)).toHaveTextContent("Unified1");
+    fireEvent.click(tab(/swaps/i));
+
+    const open = detail("Swap · USDC → ZEC");
+    expect(within(open).getByText("Unified address for a swap · 1 of 1")).toBeInTheDocument();
+    fireEvent.click(within(open).getByRole("button", { name: "View swap" }));
+    expect(screen.getByText("Swap detail sw1")).toBeInTheDocument();
   });
 
-  it("numbers what the search left, not the whole list", () => {
-    render(<Receive />, { contextOverrides: { addressesUnified: three } });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search addresses" }), { target: { value: "u1t" } });
-    expect(screen.getAllByText(/2 of 2/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/of 3/)).not.toBeInTheDocument();
-  });
-});
+  it("says when a swap was removed or its ID was not saved", () => {
+    mockSwapAddresses.set("u1gone", swapRecord("", 2, { removedAtMs: 3 }));
+    mockSwapAddresses.set("u1noid", swapRecord("", 1));
+    render(<Receive />, { contextOverrides: { addressesUnified: [makeUAddr("u1gone"), makeUAddr("u1noid")] } });
+    fireEvent.click(tab(/swaps/i));
 
-describe("Receive — the open address after a search", () => {
-  const three = [makeUAddr("u1alpha"), makeUAddr("u1beta"), makeUAddr("u1gamma")];
-
-  // Otherwise a search leaves a list of folded addresses and one more click.
-  it("opens the first address the search left", () => {
-    render(<Receive />, { contextOverrides: { addressesUnified: three } });
-    // The list is shown newest first, so it opens on u1gamma.
-    expect(screen.getAllByRole("button", { expanded: true })[0]).toHaveTextContent("");
-
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search addresses" }), { target: { value: "beta" } });
-    const folded = screen.queryAllByRole("button", { expanded: false, name: /u1/ });
-    expect(folded).toHaveLength(0);
-    expect(screen.getAllByText("u1beta").length).toBeGreaterThan(0);
+    expect(screen.getByText("This swap failed and was removed.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "View swap" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /Swap · USDC → ZEC/ })[1]);
+    expect(screen.getByText("This swap's ID was not saved.")).toBeInTheDocument();
   });
 });

@@ -213,16 +213,6 @@
         "react": true
       }
     },
-    "react-tabs": {
-      "globals": {
-        "process.env.NODE_ENV": true
-      },
-      "packages": {
-        "react-tabs>clsx": true,
-        "react-tabs>prop-types": true,
-        "react": true
-      }
-    },
     "react-textarea-autosize": {
       "globals": {
         "document.body": true,

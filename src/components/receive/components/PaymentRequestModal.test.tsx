@@ -25,96 +25,97 @@ const renderModal = (props: Partial<React.ComponentProps<typeof PaymentRequestMo
 const type = (name: RegExp, value: string) =>
   fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
 
+const copyLink = () => fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+
 beforeEach(() => jest.clearAllMocks());
 
 describe("PaymentRequestModal", () => {
-  it("asks for the amount in ZEC and a memo", () => {
+  it("asks for a title, an amount and a memo", () => {
     renderModal();
-    expect(screen.getByText("Amount (ZEC)")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Request payment" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Title (optional)" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Amount" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /memo/i })).toBeInTheDocument();
   });
 
-  // Cancel where every dialog keeps it, with the action beside it.
-  it("puts Cancel and Generate side by side at the bottom, Cancel first", () => {
+  // Close where every dialog keeps it, with the action beside it.
+  it("puts Close and Copy link side by side at the bottom, Close first", () => {
     renderModal();
     const names = screen.getAllByRole("button").map((b) => b.textContent);
-    expect(names.slice(-2)).toEqual(["Cancel", "Generate"]);
+    expect(names.slice(-2)).toEqual(["Close", "Copy link"]);
   });
 
-  it("shows the QR and copies the whole request link once generated", () => {
+  // The request is built as the fields are typed: no Generate step.
+  it("shows the QR and copies the whole request link as the fields are typed", () => {
     renderModal();
     type(/amount/i, "1.50");
     type(/memo/i, "Invoice 42");
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
 
     expect(screen.getByRole("button", { name: /download qr code/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Copy request link" }));
+    copyLink();
     expect(clipboard.writeText).toHaveBeenCalledWith(`zcash:${UA}?amount=1.5&memo=SW52b2ljZSA0Mg`);
   });
 
-  // Any edit drops the request, so with one on screen there is nothing to generate.
-  it("hides Generate while a request is shown, and brings it back on an edit", () => {
+  // The payer's wallet asks for what the request leaves out.
+  it("makes a request without an amount", () => {
     renderModal();
-    type(/amount/i, "1");
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
-    expect(screen.queryByRole("button", { name: "Generate" })).not.toBeInTheDocument();
-
-    type(/amount/i, "2");
-    expect(screen.getByRole("button", { name: "Generate" })).toBeInTheDocument();
+    copyLink();
+    expect(clipboard.writeText).toHaveBeenCalledWith(`zcash:${UA}`);
   });
 
-  it("generates nothing for an amount it cannot use, and says why", () => {
+  it("makes nothing of an amount it cannot use, and says why", () => {
     renderModal();
     type(/amount/i, "0");
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
 
     expect(screen.getByText("The amount must be above zero")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /download qr code/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeDisabled();
   });
 
-  // The code on the right must never show a request the fields no longer say.
-  it("drops the generated request when a field changes", () => {
+  // The code must never show a request the fields no longer say.
+  it("follows the fields as they change", () => {
     renderModal();
     type(/amount/i, "1");
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     type(/amount/i, "2");
-
-    expect(screen.queryByRole("button", { name: /download qr code/i })).not.toBeInTheDocument();
+    copyLink();
+    expect(clipboard.writeText).toHaveBeenCalledWith(`zcash:${UA}?amount=2`);
   });
 
-  it("shows the title over the code and puts it in the link as the message", () => {
+  it("puts the title in the link as the message", () => {
     renderModal();
     type(/title/i, "Invoice 34");
     type(/amount/i, "2");
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
-
-    expect(screen.getByText("Invoice 34")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Copy request link" }));
+    copyLink();
     expect(clipboard.writeText).toHaveBeenCalledWith(`zcash:${UA}?amount=2&message=Invoice%2034`);
   });
 
-  // Squeezed under the code the link read as a ribbon of broken text.
-  it("opens the request link under both columns", () => {
+  // Short in the box, whole on a click, for a user who wants to check it.
+  it("shows the link shortened, and whole on a click", () => {
     renderModal();
     type(/amount/i, "2");
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
-    expect(screen.queryByText(`zcash:${UA}?amount=2`)).not.toBeInTheDocument();
+    const box = screen.getByRole("button", { name: "Show the whole link" });
+    expect(box).toHaveTextContent(`zcash:u1requestadd...000000000000?amount=2`);
 
-    fireEvent.click(screen.getByRole("button", { name: "Show request link" }));
-    expect(screen.getByText(`zcash:${UA}?amount=2`)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Hide request link" }));
-    expect(screen.queryByText(`zcash:${UA}?amount=2`)).not.toBeInTheDocument();
+    fireEvent.click(box);
+    expect(box).toHaveTextContent(`zcash:${UA}?amount=2`);
+    expect(box).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("counts the memo in bytes", () => {
+    renderModal();
+    type(/memo/i, "✨");
+    expect(screen.getByText("3/512")).toBeInTheDocument();
   });
 
   // ZIP 321 forbids a memo on a transparent address.
   it("offers no memo for a transparent address", () => {
     renderModal({ address: "t1requestaddress", allowsMemo: false });
-    expect(screen.queryByRole("textbox", { name: /memo/i })).not.toBeInTheDocument();
-    expect(screen.getByText("Memos only for Unified or Sapling addresses")).toBeInTheDocument();
+    const memo = screen.getByRole("textbox", { name: /memo/i });
+    expect(memo).toBeDisabled();
+    expect(memo).toHaveAttribute("placeholder", "Memos only for Unified or Sapling addresses");
 
     type(/amount/i, "3");
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
-    fireEvent.click(screen.getByRole("button", { name: "Copy request link" }));
+    copyLink();
     expect(clipboard.writeText).toHaveBeenCalledWith("zcash:t1requestaddress?amount=3");
   });
 });

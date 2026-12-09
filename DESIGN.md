@@ -135,6 +135,9 @@ sizes:
   modalWidth: "480px"
   drawerWidth: "400px"
   summaryWidth: "306px"
+  addressListWidth: "322px"
+  addressListHeight: "262px"
+  qrColumnWidth: "188px"
   tooltipWidth: "280px"
   progressHeight: "6px"
   shadowOverlay: "0 24px 64px #000000B3"
@@ -402,8 +405,10 @@ None yet.
 
 ## Known gaps
 
-The app frame, the Dashboard and Send are done. Send's summary sits
-in a column `--summary-width` wide beside the recipients. Strings shared with screens not
+The app frame, the Dashboard, Send and Receive are done. Send's summary sits
+in a column `--summary-width` wide beside the recipients; Receive's address list in one
+`--address-list-width` wide, at most `--address-list-height` tall, beside the open address,
+whose QR takes `--qr-column-width`. Strings shared with screens not
 yet redesigned stay in English until those land: the transfer titles
 (`Utils.VTTypeWithConfirmations`, `swapRowLabel`), the shield reason and
 the send route (`describeSendRoute`). Every screen keeps its current styles (`Global.css`

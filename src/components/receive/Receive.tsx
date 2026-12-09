@@ -1,30 +1,51 @@
-import React, { useContext, useEffect, useState } from "react";
-import { Tab, Tabs, TabList, TabPanel } from "react-tabs";
-import { Accordion } from "react-accessible-accordion";
+import React, { useContext, useMemo, useState } from "react";
+import { ArrowLeftRightIcon, EyeIcon, SearchIcon, ShieldIcon, type LucideIcon } from "lucide-react";
 import styles from "./Receive.module.css";
-import cstyles from "../common/Common.module.css";
-import {
-  AddressBookEntryClass,
-  AddressScopeEnum,
-  TotalBalanceClass,
-  TransparentAddressClass,
-  UnifiedAddressClass,
-} from "../appstate";
-import ScrollPaneTop from "../scrollPane/ScrollPane";
-import { usePaneOffset } from "../scrollPane/usePaneOffset";
-import AddressBlock from "./components/AddressBlock";
+import { AddressScopeEnum, TransparentAddressClass } from "../appstate";
+import AddressDetail, { type AddressKind } from "./components/AddressDetail";
+import NewAddressButton from "./components/NewAddressButton";
 import { ContextApp } from "../../context/ContextAppState";
-import { BalanceBlock, BalanceBlockHighlight } from "../balanceBlock";
 import Utils from "../../utils/utils";
 import { matchesAllWords } from "../../utils/textSearch";
-import { ShieldBalance } from "../shieldBalance/ShieldBalance";
+import { useI18n } from "../../i18n/i18n";
 import { useSwapAddresses } from "../swap/useSwapAddresses";
 import SwapDetailModal from "../swap/SwapDetailModal";
-import type { SwapRecordType } from "../../swap";
+import { swapPair, type SwapRecordType } from "../../swap";
+import Screen from "../ui/Screen";
+import { Card } from "../ui/Card";
+import Segmented from "../ui/Segmented";
+import Icon from "../ui/Icon";
+import AlertBanner from "../ui/AlertBanner";
 
-type ReceiveProps = {};
+/** One address as the list and the detail show it. */
+type Entry = {
+  address: string;
+  name: string;
+  receivers: string[];
+  /** The swap that made it, on the Swaps tab. */
+  record?: SwapRecordType;
+};
 
-const Receive: React.FC<ReceiveProps> = () => {
+const ROW_ICON: Record<AddressKind, LucideIcon> = {
+  unified: ShieldIcon,
+  transparent: EyeIcon,
+  swaps: ArrowLeftRightIcon,
+};
+
+const SUB_KEY: Record<AddressKind, string> = {
+  unified: "receive.sub-unified",
+  transparent: "receive.sub-transparent",
+  swaps: "receive.sub-swap",
+};
+
+const TAB_KEY: Record<AddressKind, string> = {
+  unified: "receive.tab-unified",
+  transparent: "receive.tab-transparent",
+  swaps: "receive.tab-swaps",
+};
+
+const Receive: React.FC = () => {
+  const { t } = useI18n();
   const context = useContext(ContextApp);
   const {
     addressesUnified,
@@ -34,258 +55,179 @@ const Receive: React.FC<ReceiveProps> = () => {
     orchardPool,
     saplingPool,
     transparentPool,
-    totalBalance,
     fetchError,
-    fiat,
     removeSwapRecord,
   } = context;
 
-  // The block above the tabs varies with the wallet: the shield button, the
-  // pending notice and the fetch error each add a line the constant could not
-  // follow, and when it came out too small the last address fell off the
-  // bottom of the pane.
-  //
-  // One per tab, because a single ref would be handed to whichever panel
-  // rendered last. They measure the same thing today; each measuring its own
-  // costs nothing and does not assume they always will.
-  const unified = usePaneOffset(180);
-  const transparent = usePaneOffset(180);
-  const swapPane = usePaneOffset(180);
   const [shownSwap, setShownSwap] = useState<SwapRecordType | null>(null);
-
-  const [uaddrs, setUaddrs] = useState<UnifiedAddressClass[]>([]);
-  const [taddrs, setTaddrs] = useState<TransparentAddressClass[]>([]);
-  const [addressBookMap, setAddressBookMap] = useState<Map<string, string>>(new Map());
-  // One search for both tabs, beside them: it runs over the unified and the
-  // transparent addresses at once, so switching tab with a search in place
-  // shows what that tab has to show for it. Offered only when some tab has
-  // more than one address; with a single one there is nothing to narrow.
-  const [query, setQuery] = useState<string>("");
   /** The addresses a swap made, with their swap: a tab of their own. */
   const swapByAddress = useSwapAddresses();
-  const matching = <T extends { encoded_address: string }>(addresses: T[], query: string): T[] =>
-    addresses.filter((a) =>
-      matchesAllWords(`${a.encoded_address} ${addressBookMap.get(a.encoded_address) ?? ""}`, query),
-    );
-  const shownUaddrs = matching(uaddrs, query);
-  const shownTaddrs = matching(taddrs, query);
-  // The first address of the list on screen is the open one, whether the list
-  // is the whole book or what a search left. `preExpanded` is read once, when
-  // the accordion mounts, so keying it by that address is what reopens the
-  // first of a new list; a list whose first address did not change keeps
-  // whatever the user has open.
-  const firstUaddr = shownUaddrs.length > 0 ? shownUaddrs[0].encoded_address : "";
-  const firstTaddr = shownTaddrs.length > 0 ? shownTaddrs[0].encoded_address : "";
 
-  const swapKey = [...swapByAddress.keys()].join(",");
-  useEffect(() => {
-    const swapAddresses = new Set(swapKey.split(","));
-    setUaddrs([...addressesUnified].filter((a) => !swapAddresses.has(a.encoded_address)).reverse());
-  }, [addressesUnified, swapKey]);
-  const swaps = [...addressesUnified]
-    .flatMap((a) => {
-      const record = swapByAddress.get(a.encoded_address);
-      return record ? [{ address: a, record }] : [];
-    })
-    .sort((a, b) => b.record.createdAtMs - a.record.createdAtMs);
-  const shownSwaps = swaps.filter((s) =>
-    matchesAllWords(`${s.address.encoded_address} ${addressBookMap.get(s.address.encoded_address) ?? ""}`, query),
+  const contactOf = useMemo(
+    () => new Map(addressBook.map((entry) => [entry.address, entry.label] as const)),
+    [addressBook],
   );
-  const firstSwap = shownSwaps.length > 0 ? shownSwaps[0].address.encoded_address : "";
 
-  useEffect(() => {
-    setTaddrs(
-      [...addressesTransparent.filter((t: TransparentAddressClass) => t.scope === AddressScopeEnum.external)].reverse(),
-    );
-  }, [addressesTransparent]);
+  // Newest first. An address is numbered by when it was made, so its number
+  // stays put as new ones arrive on top.
+  const lists: Record<AddressKind, Entry[]> = useMemo(() => {
+    const own = addressesUnified.filter((a) => !swapByAddress.has(a.encoded_address));
+    const unified: Entry[] = own
+      .map((a, i) => ({
+        address: a.encoded_address,
+        name: contactOf.get(a.encoded_address) ?? t("receive.name-unified", { n: i + 1 }),
+        receivers: Utils.getReceivers(a),
+      }))
+      .reverse();
+    const transparent: Entry[] = addressesTransparent
+      .filter((a: TransparentAddressClass) => a.scope === AddressScopeEnum.external)
+      .map((a, i) => ({
+        address: a.encoded_address,
+        name: contactOf.get(a.encoded_address) ?? t("receive.name-transparent", { n: i + 1 }),
+        receivers: ["Transparent"],
+      }))
+      .reverse();
+    const swaps: Entry[] = addressesUnified
+      .flatMap((a) => {
+        const record = swapByAddress.get(a.encoded_address);
+        return record
+          ? [
+              {
+                address: a.encoded_address,
+                name: t("receive.name-swap", { pair: swapPair(record) }),
+                receivers: Utils.getReceivers(a),
+                record,
+              },
+            ]
+          : [];
+      })
+      .sort((a, b) => b.record.createdAtMs - a.record.createdAtMs);
+    return { unified, transparent, swaps };
+  }, [addressesUnified, addressesTransparent, swapByAddress, contactOf, t]);
 
-  useEffect(() => {
-    const _addressBookMap = addressBook.reduce((m: Map<string, string>, obj: AddressBookEntryClass) => {
-      m.set(obj.address, obj.label);
-      return m;
-    }, new Map());
-    setAddressBookMap(_addressBookMap);
-  }, [addressBook]);
+  const tabs: AddressKind[] = [
+    ...(orchardPool || saplingPool ? (["unified"] as const) : []),
+    ...(transparentPool ? (["transparent"] as const) : []),
+    "swaps",
+  ];
+  const [chosenTab, setChosenTab] = useState<AddressKind>(tabs[0]);
+  const tab: AddressKind = tabs.includes(chosenTab) ? chosenTab : tabs[0];
+  const [query, setQuery] = useState<string>("");
+  const [selected, setSelected] = useState<string | null>(null);
+
+  // The search reads the address and the name it shows by, its contact's included.
+  const matching = (entries: Entry[]): Entry[] =>
+    entries.filter((e) => matchesAllWords(`${e.address} ${e.name}`, query));
+  const list = lists[tab];
+  const shown = matching(list);
+  // A search that leaves this tab empty says where else it found something.
+  const elsewhere = query.trim()
+    ? tabs.filter((k) => k !== tab).map((k) => ({ tab: k, hits: matching(lists[k]).length }))
+    : [];
+  const other = elsewhere.find((o) => o.hits > 0);
+  const open: Entry | undefined = shown.find((e) => e.address === selected) ?? shown[0];
+
+  const switchTab = (next: AddressKind) => {
+    setChosenTab(next);
+    setQuery("");
+    setSelected(null);
+  };
+
+  const swapNote = (record: SwapRecordType): { onView?: () => void; note?: string } =>
+    record.removedAtMs !== undefined
+      ? { note: t("receive.swap-removed") }
+      : { onView: () => setShownSwap(record), note: record.swapKitInternalId ? undefined : t("receive.swap-no-id") };
 
   return (
-    <div>
-      <div className={`${cstyles.well} ${styles.containermargin}`}>
-        <div className={cstyles.balancebox}>
-          <BalanceBlockHighlight
-            topLabel="All Funds"
-            zecValue={TotalBalanceClass.total(totalBalance)}
-            usdValue={Utils.getZecToFiatString(fiat, TotalBalanceClass.total(totalBalance))}
-            currencyName={info.currencyName}
-            zecValueConfirmed={TotalBalanceClass.confirmedTotal(totalBalance)}
-            usdValueConfirmed={Utils.getZecToFiatString(fiat, TotalBalanceClass.confirmedTotal(totalBalance))}
+    <Screen title={t("receive.title")}>
+      {!!fetchError?.error && <AlertBanner tone="danger">{`${fetchError.command}: ${fetchError.error}`}</AlertBanner>}
+      <div className={styles.layout}>
+        <Card className={styles.listCard}>
+          <Segmented
+            fill
+            label={t("receive.tabs")}
+            value={tab}
+            onChange={switchTab}
+            options={tabs.map((k) => ({
+              value: k,
+              label: (
+                <>
+                  {t(TAB_KEY[k])}
+                  <span className={styles.count}>{lists[k].length}</span>
+                </>
+              ),
+            }))}
           />
-          {orchardPool && (
-            <BalanceBlock
-              topLabel="Ironwood"
-              zecValue={totalBalance.totalIronwoodBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalIronwoodBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedIronwoodBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedIronwoodBalance)}
-            />
-          )}
-          {orchardPool && totalBalance.totalOrchardBalance > 0 && (
-            <BalanceBlock
-              topLabel="Orchard (legacy)"
-              zecValue={totalBalance.totalOrchardBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalOrchardBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedOrchardBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedOrchardBalance)}
-            />
-          )}
-          {saplingPool && (
-            <BalanceBlock
-              topLabel="Sapling"
-              zecValue={totalBalance.totalSaplingBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalSaplingBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedSaplingBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedSaplingBalance)}
-            />
-          )}
-          {transparentPool && (
-            <BalanceBlock
-              topLabel="Transparent"
-              zecValue={totalBalance.totalTransparentBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalTransparentBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedTransparentBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedTransparentBalance)}
-            />
-          )}
-        </div>
-        <ShieldBalance />
-        {!!fetchError && !!fetchError.error && (
-          <>
-            <hr />
-            <div className={`${cstyles.balancebox} ${cstyles.fetcherrorbox}`} style={{ color: "var(--color-error)" }}>
-              {fetchError.command + ": " + fetchError.error}
-            </div>
-          </>
-        )}
-      </div>
-      <div className={styles.containermargin} style={{ marginLeft: 20, position: "relative" }}>
-        {/* Beside the tabs rather than inside one of them: the search runs over
-            both, so a tab switched with a search in place answers for itself. */}
-        {(uaddrs.length > 1 || taddrs.length > 1 || swaps.length > 1) && (
-          <div className={cstyles.fieldrow} style={{ position: "absolute", top: 0, right: 16, width: 240, zIndex: 1 }}>
+          <div className={styles.search}>
+            <Icon icon={SearchIcon} size="sm" className={styles.searchIcon} />
             <input
               type="search"
-              aria-label="Search addresses"
-              className={cstyles.fieldinput}
-              style={{ fontSize: 14 }}
+              className={styles.searchInput}
+              aria-label={t("receive.search")}
+              placeholder={t("receive.search")}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by address or name"
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSelected(null);
+              }}
             />
           </div>
-        )}
-        <Tabs>
-          <TabList>
-            {/* The count beside the name, so the size of each list is known
-                before opening it. */}
-            {(orchardPool || saplingPool) && <Tab>{`Unified (${uaddrs.length})`}</Tab>}
-            {transparentPool && <Tab>{`Transparent (${taddrs.length})`}</Tab>}
-            {swaps.length > 0 && <Tab>{`Unified for Swaps (${swaps.length})`}</Tab>}
-          </TabList>
-
-          <TabPanel>
-            {(orchardPool || saplingPool) && !!uaddrs && uaddrs.length > 0 && (
-              <div ref={unified.paneRef}>
-                <ScrollPaneTop offsetHeight={unified.paneOffset}>
-                  <Accordion key={firstUaddr} preExpanded={[firstUaddr]}>
-                    {shownUaddrs.length === 0 && (
-                      <div className={`${cstyles.center} ${cstyles.sublight} ${cstyles.margintoplarge}`}>
-                        No addresses match that.
-                      </div>
-                    )}
-                    {shownUaddrs.map((a: UnifiedAddressClass, i: number) => (
-                      <AddressBlock
-                        key={`u-${a.encoded_address}`}
-                        address={a}
-                        currencyName={info.currencyName}
-                        label={addressBookMap.get(a.encoded_address)}
-                        type={"u"}
-                        position={i + 1}
-                        total={shownUaddrs.length}
-                      />
-                    ))}
-                  </Accordion>
-                </ScrollPaneTop>
+          <div className={styles.list}>
+            {shown.map((e) => (
+              <button
+                key={e.address}
+                type="button"
+                className={`${styles.row} ${e.address === open?.address ? styles.rowOn : ""}`}
+                aria-current={e.address === open?.address || undefined}
+                onClick={() => setSelected(e.address)}
+              >
+                <span
+                  className={`${styles.rowIcon} ${tab === "transparent" ? styles.poolTransparent : styles.poolIronwood}`}
+                >
+                  <Icon icon={ROW_ICON[tab]} size="sm" />
+                </span>
+                <span className={styles.rowMain}>
+                  <span className={styles.rowName}>{e.name}</span>
+                  <span className={styles.rowAddress}>{Utils.trimToSmall(e.address, 9)}</span>
+                </span>
+              </button>
+            ))}
+            {shown.length === 0 && !!query.trim() && (
+              <div className={styles.noMatch}>
+                {t("receive.no-match", { query })}
+                {!!other && (
+                  <button type="button" className={styles.foundLink} onClick={() => setChosenTab(other.tab)}>
+                    {t("receive.found-in", { n: other.hits, tab: t(TAB_KEY[other.tab]) })}
+                  </button>
+                )}
               </div>
             )}
-          </TabPanel>
-
-          {transparentPool && (
-            <TabPanel>
-              {!!taddrs && taddrs.length > 0 && (
-                <div ref={transparent.paneRef}>
-                  <ScrollPaneTop offsetHeight={transparent.paneOffset}>
-                    <Accordion key={firstTaddr} preExpanded={[firstTaddr]}>
-                      {shownTaddrs.length === 0 && (
-                        <div className={`${cstyles.center} ${cstyles.sublight} ${cstyles.margintoplarge}`}>
-                          No addresses match that.
-                        </div>
-                      )}
-                      {shownTaddrs.map((a: TransparentAddressClass, i: number) => (
-                        <AddressBlock
-                          key={`t-${a.encoded_address}`}
-                          address={a}
-                          currencyName={info.currencyName}
-                          label={addressBookMap.get(a.encoded_address)}
-                          type={"t"}
-                          position={i + 1}
-                          total={shownTaddrs.length}
-                        />
-                      ))}
-                    </Accordion>
-                  </ScrollPaneTop>
-                </div>
-              )}
-            </TabPanel>
+          </div>
+          {tab !== "swaps" && (
+            <NewAddressButton
+              kind={tab}
+              onCreated={() => {
+                setQuery("");
+                setSelected(null);
+              }}
+            />
           )}
+        </Card>
 
-          {swaps.length > 0 && (
-            <TabPanel>
-              <div ref={swapPane.paneRef}>
-                <ScrollPaneTop offsetHeight={swapPane.paneOffset}>
-                  <Accordion key={firstSwap} preExpanded={[firstSwap]}>
-                    {shownSwaps.length === 0 && (
-                      <div className={`${cstyles.center} ${cstyles.sublight} ${cstyles.margintoplarge}`}>
-                        No addresses match that.
-                      </div>
-                    )}
-                    {shownSwaps.map(({ address, record }, i) => (
-                      <AddressBlock
-                        key={`s-${address.encoded_address}`}
-                        address={address}
-                        currencyName={info.currencyName}
-                        label={addressBookMap.get(address.encoded_address)}
-                        type={"u"}
-                        position={i + 1}
-                        total={shownSwaps.length}
-                        swap={
-                          record.removedAtMs !== undefined
-                            ? { note: "This swap failed and was removed." }
-                            : {
-                                onView: () => setShownSwap(record),
-                                note: record.swapKitInternalId ? undefined : "This swap's ID was not saved.",
-                              }
-                        }
-                      />
-                    ))}
-                  </Accordion>
-                </ScrollPaneTop>
-              </div>
-            </TabPanel>
-          )}
-        </Tabs>
+        {open ? (
+          <AddressDetail
+            key={open.address}
+            address={open.address}
+            kind={tab}
+            name={open.name}
+            sub={t(SUB_KEY[tab], { i: list.indexOf(open) + 1, n: list.length })}
+            receivers={open.receivers}
+            currencyName={info.currencyName}
+            swap={open.record ? swapNote(open.record) : undefined}
+          />
+        ) : (
+          <Card className={styles.detailEmpty}>{t("receive.nothing")}</Card>
+        )}
       </div>
       {!!shownSwap && (
         <SwapDetailModal
@@ -301,7 +243,7 @@ const Receive: React.FC<ReceiveProps> = () => {
           }}
         />
       )}
-    </div>
+    </Screen>
   );
 };
 

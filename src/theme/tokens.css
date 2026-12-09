@@ -156,6 +156,9 @@
   --modal-width: 480px;
   --drawer-width: 400px;
   --summary-width: 306px;
+  --address-list-width: 322px;
+  --address-list-height: 262px;
+  --qr-column-width: 188px;
   --tooltip-width: 280px;
   --progress-height: 6px;
   --shadow-overlay: 0 24px 64px #000000B3;

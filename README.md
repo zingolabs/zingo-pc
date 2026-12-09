@@ -188,14 +188,16 @@ focus shows a ring on every control, and the app follows the system's
   value and show it in USD only
 - Any amount can be typed in the chosen currency instead of ZEC — in Send, in a payment request and in a
   swap; what is sent, requested or swapped is always ZEC
-- Payment requests — a `zcash:` link and QR for an amount, a memo and an optional title, from Receive
+- Payment requests — a `zcash:` link and QR with an optional title, amount and memo, built as you type,
+  from Receive
 - Scan a payment QR in Send — from an image (file, drag and drop, or a pasted screenshot) or the camera;
   decoded on the device, never stored or sent
 - `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients)
 - Transaction history, and a separate Messages view for transfers carrying memos; both searchable by
   address, contact name, memo or transaction id
-- Receive lists every address of each pool, numbered ("2 of 5"), with a search across both pools once
-  there is more than one
+- Receive lists the addresses of each kind (Unified, Transparent, Swaps) beside the open one, each named
+  by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
+  New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)
 - Financial Insight — amounts sent, number of sends and memo bytes, charted per destination address
 
 **Servers**
@@ -266,7 +268,7 @@ focus shows a ring on every control, and the app follows the system's
 - When SwapKit refuses the unified address, the swap goes ahead with the transparent one
 - An expired purchase is still watched for a late payment: Maya and THORChain swap it if the price holds
   and refund it if it moved; on other providers it is refunded rather than lost
-- The addresses made for swaps have their own tab in Receive, Unified for Swaps
+- The addresses made for swaps have their own tab in Receive, Swaps
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
 - Swap traffic goes over clearnet, not the mixnet: see [docs/swap-privacy.md](docs/swap-privacy.md)
