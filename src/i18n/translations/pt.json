@@ -904,5 +904,11 @@
     "empty-text": "Crie uma nova carteira Zcash blindada ou restaure uma existente a partir de uma frase semente, chave de visualização ou arquivo DAT.",
     "create": "Criar nova carteira",
     "restore": "Restaurar carteira"
+  },
+  "lock": {
+    "text": "Autentique-se para desbloquear suas carteiras.",
+    "failed": "A autenticação foi cancelada ou não foi concluída. Tente novamente.",
+    "unlock": "Desbloquear",
+    "authenticating": "Autenticando…"
   }
 }
