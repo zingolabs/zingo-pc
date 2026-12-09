@@ -261,8 +261,11 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
     );
   };
 
+  // Tags of this wallet never block a contact on the same label or address.
+  const savedContacts = addressBook.filter((e) => !e.own);
+
   const validateLabel = (_currentLabel: string) => {
-    let _labelError: string | null = addressBook.find((i: AddressBookEntryClass) => i.label === _currentLabel)
+    let _labelError: string | null = savedContacts.find((i: AddressBookEntryClass) => i.label === _currentLabel)
       ? "Duplicate Label"
       : null;
     _labelError = _currentLabel.length > 20 ? "Label is too long" : _labelError;
@@ -290,7 +293,7 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
         };
       }
       const canonical = canonicalChainAddress(swapChain, _currentAddress);
-      const dup = addressBook.find((i: AddressBookEntryClass) => i.address === canonical);
+      const dup = savedContacts.find((i: AddressBookEntryClass) => i.address === canonical);
       return { _addressError: dup ? "Duplicate Address" : null, _addressKind: undefined, _isZns: false };
     }
 
@@ -312,7 +315,7 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
       }
       // By the name, not the text: the same registration reached through the
       // other suffix is the same contact.
-      const dup = addressBook.find(
+      const dup = savedContacts.find(
         (i: AddressBookEntryClass) =>
           isSameZnsAlias(i.znsAlias ?? i.address, _currentAddress) ||
           (i.address === result.address && i.chain === chain),
@@ -329,7 +332,7 @@ const AddressBook: React.FC<AddressBookProps> = (props) => {
     const _addressKind: AddressKindEnum | undefined = await Utils.getAddressKind(_currentAddress, chain);
     let _addressError: string | null = _currentAddress === "" || _addressKind !== undefined ? null : "Invalid Address";
     if (!_addressError) {
-      _addressError = addressBook.find((i: AddressBookEntryClass) => i.address === _currentAddress)
+      _addressError = savedContacts.find((i: AddressBookEntryClass) => i.address === _currentAddress)
         ? "Duplicate Address"
         : null;
     }
