@@ -182,8 +182,8 @@ focus shows a ring on every control, and the app follows the system's
 - A send is followed after it is confirmed: Creating, through Nym (or to the server with Nym off), in the
   mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves. A failure says where it
   stopped (creating, sending, rejected by the network, or expired later) and is never retried
-- Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen under Settings →
-  Select Currency or from the fiat value on the Dashboard, with the currencies of the system's regions
+- Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen in Settings → General
+  or from the fiat value on the Dashboard, searchable, with the currencies of the system's regions
   first. A first install starts in the currency of the system's region. Past transactions keep their USD
   value and show it in USD only
 - Any amount can be typed in the chosen currency instead of ZEC — in Send, in a payment request and in a
@@ -229,7 +229,7 @@ focus shows a ring on every control, and the app follows the system's
 **Privacy**
 
 - Nym mixnet transport for sending a payment and for the price lookup, with a status indicator in
-  the sidebar and an on/off control under Settings → Nym Mixnet. Syncing is not covered; what rides
+  the sidebar and an on/off control under Settings → General → Manage Nym (or the Nym Mixnet menu item). Syncing is not covered; what rides
   it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)
 - ZEC price is fetched over the mixnet only; while the transport is not ready the USD figures read
   `USD --` rather than falling back to clearnet
@@ -317,11 +317,21 @@ focus shows a ring on every control, and the app follows the system's
   payment goes to the new address, which the contact then keeps. A name nobody holds any more stops
   the send. The Address Book shows the name next to the contact (`ZNS: alice.zec`)
 
+**Settings**
+
+- One Settings screen, at the foot of the sidebar, with a tab for each group: General (language,
+  currency, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
+  Background Sync, Import Data (Mac App Store and Flatpak only), Tools & Insight (Pay URI, seed phrase /
+  viewing key, Financial Insight, Nym Doctor) and About & Help (version, license, updates outside the Mac
+  App Store, bug reports). The application menu's Settings items open the matching tab
+- The interface language (English, Spanish, Portuguese, Russian, Turkish) is picked in Settings → General
+
 **Block explorers**
 
 - User-selectable per-network explorer for transactions and addresses
   (Zcashexplorer, ZecBlock, ZecBlock Private, ShieldedScan, Zexplorer, or a custom URL). ZecBlock Private
-  looks a transaction up inside the browser page, on Mainnet only. On Testnet it opens ZecBlock
+  looks a transaction up inside the browser page, on Mainnet only. On Testnet it opens ZecBlock. Chosen in
+  Settings → Block Explorers and kept with Save
 
 **Security**
 
@@ -329,7 +339,8 @@ focus shows a ring on every control, and the app follows the system's
 - Hardened JavaScript: SES lockdown freezes the language intrinsics in the renderer and in the main
   process, every npm package runs in its own LavaMoat Compartment with only the globals its policy
   grants, and dependency install scripts run only when allowlisted — see [Hardened JavaScript](#hardened-javascript)
-- Optional device authentication for opening the wallet and signing sends:
+- Optional device authentication for opening the wallet and signing sends, switched in Settings → App
+  Security (turning it off asks the system first):
   - macOS: Touch ID
   - Windows: Windows Hello
   - Linux (`.deb`): polkit
@@ -340,9 +351,9 @@ focus shows a ring on every control, and the app follows the system's
 
 - DMG ↔ MAS first-launch migration assistant (macOS) — imports wallets, address book, settings and swap history from a previous DMG install
 - deb/AppImage → Flatpak first-launch migration (Linux) — the same, without copying the wallet files, which the Flatpak reads where they are
-- Manual "Import data from another installation" from the Settings menu (MAS / Flatpak), with per-item Replace / Merge / Skip choices
+- Manual "Import data from another installation" in Settings → Import Data or the Settings menu (MAS / Flatpak), with per-item Replace / Merge / Skip choices
 - Swap history moves with the rest. Each wallet's records are encrypted with a key derived from that wallet, so they travel with it — to another installation, another machine, or out of a backup. Records left by a version that encrypted them per installation are converted the next time their wallet is opened; until then they can only be read where they were written, and an import that cannot read them says so and leaves them there
-- "Change wallets folder location" from the Settings menu (MAS)
+- "Change wallets folder location" in Settings → General, which shows the current folder, or the Settings menu (MAS)
 
 ---
 
@@ -406,8 +417,8 @@ than falling back — losing the transport is not consent to clearnet. That cove
 shielding and a swap deposit too: the screens hold their buttons back and say
 what they are waiting for, instead of letting the wallet refuse afterwards.
 
-**Turning it on and off.** The sidebar carries the current state, and Settings →
-Nym Mixnet turns the transport off and on. Switching it off also puts that
+**Turning it on and off.** The sidebar carries the current state, and the Nym
+Mixnet screen (from the sidebar, Settings → General or the Settings menu) turns the transport off and on. Switching it off also puts that
 session's payments on clearnet, which is the one way a payment travels that way:
 by being asked for. The choice is deliberately not saved, so the next launch
 starts on the mixnet again.
@@ -430,7 +441,7 @@ background, while you keep using the one in front of you.
   confirmation that says what it will do
 - Settings → Background Sync (`Ctrl+B`) turns the automatic runs off, and
   counts down to the next one while they are on. Turned off, a run only starts
-  from the Wallet menu
+  from the Wallet menu or that tab's Sync all now
 
 **What a run does**
 

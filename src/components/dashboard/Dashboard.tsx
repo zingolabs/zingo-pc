@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { ContextApp } from "../../context/ContextAppState";
 import { useI18n } from "../../i18n/i18n";
 import RPC from "../../rpc/rpc";
-import CurrencyModal from "../sideBar/components/CurrencyModal";
+import { CurrencyPicker } from "../settings/Pickers";
 import AlertBanner from "../ui/AlertBanner";
 import Screen from "../ui/Screen";
 import BalanceCard, { SyncPill } from "./components/BalanceCard";
@@ -99,7 +99,7 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory, doRescan }) =>
         </>
       )}
 
-      <CurrencyModal modalIsOpen={currencyOpen} closeModal={() => setCurrencyOpen(false)} />
+      <CurrencyPicker isOpen={currencyOpen} onClose={() => setCurrencyOpen(false)} />
     </Screen>
   );
 };

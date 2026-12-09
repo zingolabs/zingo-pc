@@ -7,7 +7,7 @@ import ScrollPaneTop from "../scrollPane/ScrollPane";
 import { usePaneOffset } from "../scrollPane/usePaneOffset";
 import Utils from "../../utils/utils";
 import { SyncAllContext, WalletProgress } from "../../syncAll";
-import { AUTO_SYNC_LABEL } from "./SyncAllSettingsModal";
+const AUTO_SYNC_LABEL = "Sync all wallets automatically";
 
 type SyncAllWalletsProps = {
   /** Leaves the screen. A run in progress goes on without it. */

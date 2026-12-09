@@ -70,3 +70,4 @@ export const fs = {
 };
 
 export const isSandboxed = false;
+export const isFlatpak = false;

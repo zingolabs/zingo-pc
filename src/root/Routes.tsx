@@ -37,7 +37,7 @@ import selectFastestServer from "../utils/selectFastestServer";
 import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
 import { Sidebar } from "../components/sideBar";
-import { SyncAllBanner, SyncAllSettingsModal, SyncAllWallets } from "../components/syncAllWallets";
+import { SyncAllBanner, SyncAllWallets } from "../components/syncAllWallets";
 import { SyncAllContext, SyncAllRun, useAutoSyncAll, useSyncAllRun } from "../syncAll";
 import { History } from "../components/history";
 import { Swap } from "../components/swap";
@@ -59,8 +59,7 @@ import { RPCMixnetStatusType } from "../rpc/components/RPCMixnetStatusType";
 import { ConfirmModal } from "../components/confirmModal";
 import ShieldResultContent from "./ShieldResultContent";
 import LockScreen from "../components/lockScreen/LockScreen";
-import AppSecurityModal from "../components/appSecurity/AppSecurityModal";
-import ImportDataModal, { ImportScanResult } from "../components/importData/ImportDataModal";
+import Settings from "../components/settings";
 import { DEFAULT_FIAT, FiatCode, FiatValue, isFiatCode, regionFiats } from "../price/fiatCurrencies";
 
 const { ipcRenderer } = window.electronAPI;
@@ -71,6 +70,9 @@ function deepEqual(a: unknown, b: unknown): boolean {
 
 const AppRoutes: React.FC = () => {
   const navigate = useNavigate();
+  // For the menu listeners, subscribed once: navigate changes with the location.
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   const location = useLocation();
 
   // --- state ---
@@ -114,7 +116,6 @@ const AppRoutes: React.FC = () => {
     }),
     [syncAllRun, autoSyncAll.enabled, autoSyncAll.setEnabled, autoSyncAll.nextRunAt],
   );
-  const [syncAllSettingsOpen, setSyncAllSettingsOpen] = useState(false);
   const [birthday, setBirthdayState] = useState(defaultAppState.birthday);
   const [orchardPool, setOrchardPoolState] = useState(defaultAppState.orchardPool);
   const [saplingPool, setSaplingPoolState] = useState(defaultAppState.saplingPool);
@@ -123,9 +124,6 @@ const AppRoutes: React.FC = () => {
   const [confirmModal, setConfirmModalState] = useState(defaultAppState.confirmModal);
   const [locked, setLocked] = useState(false);
   const [lockChecked, setLockChecked] = useState(false);
-  const [securityModalOpen, setSecurityModalOpen] = useState(false);
-  const [importModalOpen, setImportModalOpen] = useState(false);
-  const [importScanResult, setImportScanResult] = useState<ImportScanResult | null>(null);
   // Servers the user rotated away from this session. Kept here, not persisted:
   // rotating reopens the wallet but leaves this component mounted, so the memory
   // outlives the reopen and dies with the app.
@@ -247,7 +245,7 @@ const AppRoutes: React.FC = () => {
   // Block explorer config. Source of truth is electron-settings (`blockexplorer`
   // key); the React state mirrors it for context consumers. The setter writes
   // both atomically. Loaded at boot inside the existing `loadSettings` effect
-  // below, so consumers (Sidebar, BlockExplorerModal) read it directly from
+  // below, so consumers (Settings, the explorer links) read it directly from
   // context with no prop drilling.
   const setBlockExplorer = useCallback(async (blockExplorer: any) => {
     setBlockExplorerState(blockExplorer);
@@ -360,9 +358,10 @@ const AppRoutes: React.FC = () => {
       }
     })();
 
-    const appsecurityListener = () => setSecurityModalOpen(true);
-    const subscriptions = [ipcRenderer.on("appsecurity", appsecurityListener)];
-    subscriptions.push(ipcRenderer.on("syncall-settings", () => setSyncAllSettingsOpen(true)));
+    const openSettings = (tab: string, more: object = {}) =>
+      navigateRef.current(routes.SETTINGS, { state: { tab, ...more } });
+    const subscriptions = [ipcRenderer.on("appsecurity", () => openSettings("security"))];
+    subscriptions.push(ipcRenderer.on("syncall-settings", () => openSettings("sync")));
 
     // Change wallet folder location — main process handles the dialog, picker, and restart.
     // Not while every wallet is being synced: the run is reading that folder.
@@ -372,18 +371,8 @@ const AppRoutes: React.FC = () => {
     };
     subscriptions.push(ipcRenderer.on("change-wallet-dir", changeWalletDirListener));
 
-    // Import data from another installation — kick off the folder picker, then open the modal.
-    const importDataListener = async () => {
-      if (syncAllRunningRef.current) return;
-      const result = await ipcRenderer.invoke("import:scan");
-      if (result?.ok) {
-        setImportScanResult(result as ImportScanResult);
-        setImportModalOpen(true);
-      }
-      // Cancellation / no-data / same-folder errors are surfaced by main-process dialogs
-      // or simply do nothing here — keep the renderer flow quiet.
-    };
-    subscriptions.push(ipcRenderer.on("import-data", importDataListener));
+    // Import data from another installation: Settings opens the folder picker.
+    subscriptions.push(ipcRenderer.on("import-data", () => openSettings("import", { pickFolder: true })));
 
     const appquittingListener = async () => {
       // Best-effort wallet save on shutdown. The wallet is already saved
@@ -917,17 +906,6 @@ const AppRoutes: React.FC = () => {
   return (
     <ContextAppProvider value={contextAppState}>
       <SyncAllContext.Provider value={syncAll}>
-        <AppSecurityModal isOpen={securityModalOpen} onClose={() => setSecurityModalOpen(false)} />
-        <SyncAllSettingsModal isOpen={syncAllSettingsOpen} onClose={() => setSyncAllSettingsOpen(false)} />
-        <ImportDataModal
-          isOpen={importModalOpen}
-          scanResult={importScanResult}
-          onClose={() => {
-            setImportModalOpen(false);
-            setImportScanResult(null);
-          }}
-        />
-
         {confirmModal.modalIsOpen && <ConfirmModal closeModal={closeConfirmModal} />}
         {errorModal.modalIsOpen && <ErrorModal closeModal={closeErrorModal} />}
 
@@ -1016,6 +994,7 @@ const AppRoutes: React.FC = () => {
                     }
                   />
                   <Route path={routes.SYNCALL} element={<SyncAllWallets onClose={navigateToDashboard} />} />
+                  <Route path={routes.SETTINGS} element={<Settings />} />
                   <Route
                     path={routes.LOADING}
                     element={
