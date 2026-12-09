@@ -57,51 +57,77 @@ const baseProps = {
   clearTimers: jest.fn().mockResolvedValue(undefined),
 };
 
+const NEW = "/addnewwallet";
+const inMode = (mode: "settings" | "delete") => ({ pathname: NEW, state: { mode } }) as never;
+
 describe("AddNewWallet modes", () => {
-  it('shows "Add a New Wallet" heading in addnew mode', () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: "/addnewwallet" });
-    expect(screen.getByText("Add a New Wallet")).toBeInTheDocument();
-  });
-
-  it('shows "Create Wallet" action button in addnew mode', () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: "/addnewwallet" });
-    expect(screen.getByRole("button", { name: /create wallet/i })).toBeInTheDocument();
-  });
-
-  it('shows "Wallet Settings" heading in settings mode', () => {
-    render(<AddNewWallet {...baseProps} />, {
-      initialRoute: "/addnewwallet",
-      contextOverrides: { currentWallet: { wallet_name: "test.dat", chain_name: "main" } as never },
-    });
-    // Navigate with settings state — use MemoryRouter initialEntries
-    render(<AddNewWallet {...baseProps} />, {
-      initialRoute: { pathname: "/addnewwallet", state: { mode: "settings" } } as never,
-    });
-    expect(screen.getAllByText("Wallet Settings").length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('shows "Delete Wallet" heading in delete mode', () => {
-    render(<AddNewWallet {...baseProps} />, {
-      initialRoute: { pathname: "/addnewwallet", state: { mode: "delete" } } as never,
-    });
-    expect(screen.getAllByText("Delete Wallet").length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("shows Cancel button before action button", () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: "/addnewwallet" });
+  it("Tests that Add wallet opens on Create new with Cancel before Create wallet", () => {
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    expect(screen.getByRole("heading", { name: "Add wallet" })).toBeInTheDocument();
     const buttons = screen.getAllByRole("button");
     const cancelIdx = buttons.findIndex((b) => /^cancel$/i.test(b.textContent ?? ""));
-    const actionIdx = buttons.findIndex((b) => /create wallet/i.test(b.textContent ?? ""));
+    const actionIdx = buttons.findIndex((b) => /^create wallet$/i.test(b.textContent ?? ""));
+    expect(cancelIdx).toBeGreaterThanOrEqual(0);
     expect(cancelIdx).toBeLessThan(actionIdx);
+  });
+
+  it("Tests that each way in has its own fields and action", () => {
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    fireEvent.click(screen.getByRole("button", { name: "From seed" }));
+    expect(screen.getByLabelText("24-word seed phrase")).toBeInTheDocument();
+    expect(screen.getByLabelText("Birthday block *")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Restore wallet" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Viewing key" }));
+    expect(screen.getByLabelText("Unified Full Viewing Key (view-only)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import view-only" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "DAT file" }));
+    expect(screen.getByLabelText("Existing DAT filename")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Birthday block *")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add DAT wallet" })).toBeInTheDocument();
+  });
+
+  it("Tests that the start screen's Restore opens on the seed tab", () => {
+    render(<AddNewWallet {...baseProps} />, {
+      initialRoute: { pathname: NEW, state: { mode: "addnew", type: "seed" } } as never,
+    });
+    expect(screen.getByLabelText("24-word seed phrase")).toBeInTheDocument();
+  });
+
+  it("Tests that a refusal says why in the dialog", async () => {
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    await screen.findByRole("button", { name: "List" });
+    fireEvent.click(screen.getByRole("button", { name: "From seed" }));
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore wallet" }));
+    expect(await screen.findByText("Enter your seed phrase.")).toBeInTheDocument();
+  });
+
+  it("Tests that Wallet settings shows the name, network and file", async () => {
+    render(<AddNewWallet {...baseProps} />, {
+      initialRoute: inMode("settings"),
+      contextOverrides: {
+        currentWallet: {
+          id: 4,
+          alias: "Savings",
+          fileName: "zingo-wallet-4.dat",
+          chain_name: ServerChainNameEnum.mainChainName,
+          creationType: CreationTypeEnum.Seed,
+        } as never,
+      },
+    });
+    expect(screen.getByRole("heading", { name: "Wallet settings" })).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("Savings")).toBeInTheDocument();
+    expect(screen.getByText("zingo-wallet-4.dat")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save & reopen" })).toBeInTheDocument();
   });
 });
 
 describe("AddNewWallet server picker", () => {
   // The server block only appears once the settings read has resolved a chain.
-  const openPicker = async () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: "/addnewwallet" });
-    fireEvent.click((await screen.findAllByText("Selected Server"))[0]);
-    return screen.findByLabelText("Server list");
+  const openList = async () => {
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    fireEvent.click(await screen.findByRole("button", { name: "List" }));
+    return screen.findByRole("listbox");
   };
 
   it("offers the registry's servers when it answers", async () => {
@@ -109,58 +135,48 @@ describe("AddNewWallet server picker", () => {
       chain === ServerChainNameEnum.mainChainName ? [liveServer("https://one.zec.rocks:443")] : [],
     );
 
-    const select = await openPicker();
+    const list = await openList();
 
-    expect(await within(select).findByRole("option", { name: /one\.zec\.rocks/ })).toBeInTheDocument();
+    expect(await within(list).findByRole("option", { name: /one\.zec\.rocks/ })).toBeInTheDocument();
     // the static mainnet entries gave way to the live ones
-    expect(within(select).queryByRole("option", { name: /na\.zec\.rocks/ })).toBeNull();
+    expect(within(list).queryByRole("option", { name: /na\.zec\.rocks/ })).toBeNull();
   });
 
   it("keeps the static list for a chain the registry says nothing about", async () => {
-    const select = await openPicker();
+    const list = await openList();
 
-    expect(await within(select).findByRole("option", { name: "https://zec.rocks:443 - Mainnet" })).toBeInTheDocument();
+    expect(await within(list).findByRole("option", { name: /^https:\/\/zec\.rocks:443/ })).toBeInTheDocument();
   });
 
-  it("labels an entry with its URI and chain", async () => {
+  it("Tests that each listed server shows its round trip", async () => {
     liveList.mockImplementation(async (chain) =>
       chain === ServerChainNameEnum.mainChainName ? [liveServer("https://one.zec.rocks:443")] : [],
     );
+    (native.get_latest_block_server as jest.Mock).mockResolvedValue("3000000");
 
-    const select = await openPicker();
-    const option = await within(select).findByRole("option", { name: /one\.zec\.rocks/ });
+    const list = await openList();
 
-    expect(option.textContent).toBe("https://one.zec.rocks:443 - Mainnet");
+    expect((await within(list).findAllByText(/\d+ ms/)).length).toBeGreaterThan(0);
+  });
+
+  it("Tests that a regtest wallet can only use a custom server", async () => {
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    fireEvent.click(await screen.findByRole("button", { name: "Regtest" }));
+    expect(screen.getByText("Regtest wallets need a custom lightwalletd URI.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Custom server URI")).toBeInTheDocument();
   });
 });
 
 describe("AddNewWallet automatic server", () => {
-  // The block starts collapsed, and only appears once the settings read has
-  // resolved a chain — so opening it is an await, as it is for the picker above.
-  const openServerBlock = async () => fireEvent.click((await screen.findAllByText("Selected Server"))[0]);
-
-  // It was hidden outside settings, so a new wallet could never be created on
-  // Automatic — even though the code stored exactly that when nothing was
-  // picked, and the validation then refused to let that happen.
-  it("offers Automatic while creating a wallet", async () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: "/addnewwallet" });
-    await openServerBlock();
-
-    expect(screen.getByRole("radio", { name: "Automatic" })).toBeInTheDocument();
-  });
-
   // The case that needed care. `init_new` dials the chosen server to build the
   // wallet, so Automatic has to resolve one for the chain being created —
   // never the app's saved URI, which belongs to whatever chain it was last on.
   it("resolves a server for the chain being created, not the one last used", async () => {
     liveList.mockResolvedValue([liveServer("https://testnet.example:443", ServerChainNameEnum.testChainName)]);
-    render(<AddNewWallet {...baseProps} />, { initialRoute: "/addnewwallet" });
-    await openServerBlock();
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
 
-    fireEvent.change(screen.getByRole("combobox", { name: /network/i }), {
-      target: { value: ServerChainNameEnum.testChainName },
-    });
-    fireEvent.click(screen.getByRole("radio", { name: "Automatic" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Testnet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
 
     await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
   });
@@ -170,65 +186,20 @@ describe("AddNewWallet automatic server", () => {
   // resolved for the previous chain must not.
   it("re-resolves when the chain changes underneath it", async () => {
     liveList.mockResolvedValue([liveServer("https://mainnet.example:443")]);
-    render(<AddNewWallet {...baseProps} />, { initialRoute: "/addnewwallet" });
-    await openServerBlock();
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
 
-    fireEvent.change(screen.getByRole("combobox", { name: /network/i }), {
-      target: { value: ServerChainNameEnum.mainChainName },
-    });
-    fireEvent.click(screen.getByRole("radio", { name: "Automatic" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Mainnet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
     await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.mainChainName));
 
     liveList.mockClear();
-    fireEvent.change(screen.getByRole("combobox", { name: /network/i }), {
-      target: { value: ServerChainNameEnum.testChainName },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Testnet" }));
 
     await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
   });
 });
 
-describe("AddNewWallet delete confirmation", () => {
-  const wallet = {
-    id: 1,
-    alias: "Savings",
-    fileName: "zingo-wallet.dat",
-    chain_name: ServerChainNameEnum.mainChainName,
-  } as never;
-
-  // Deleting removes the wallet file, and until now the only thing between a
-  // click and that was the screen the button sits on. The in-flight-swap
-  // confirmation existed, but only when a swap was in flight.
-  it("asks before deleting, naming the wallet", async () => {
-    const openConfirmModal = jest.fn();
-    render(<AddNewWallet {...baseProps} />, {
-      initialRoute: { pathname: "/addnewwallet", state: { mode: "delete" } } as never,
-      contextOverrides: { currentWallet: wallet, openConfirmModal },
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: /^delete wallet$/i }));
-
-    await waitFor(() => expect(openConfirmModal).toHaveBeenCalled());
-    expect(openConfirmModal.mock.calls[0][1]).toContain("Savings");
-  });
-
-  // The confirmation is a question, so declining it has to leave the wallet
-  // alone — the action only runs from the callback the modal invokes.
-  it("does nothing until the confirmation is accepted", async () => {
-    const openConfirmModal = jest.fn();
-    render(<AddNewWallet {...baseProps} />, {
-      initialRoute: { pathname: "/addnewwallet", state: { mode: "delete" } } as never,
-      contextOverrides: { currentWallet: wallet, openConfirmModal },
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: /^delete wallet$/i }));
-
-    await waitFor(() => expect(openConfirmModal).toHaveBeenCalled());
-    expect(baseProps.clearTimers).not.toHaveBeenCalled();
-  });
-});
-
-describe("AddNewWallet delete and swap records", () => {
+describe("AddNewWallet delete", () => {
   const walletOfType = (creationType: CreationTypeEnum) =>
     ({
       id: 1,
@@ -239,20 +210,25 @@ describe("AddNewWallet delete and swap records", () => {
       creationType,
     }) as never;
 
-  /** Open the delete screen, click through, and accept the confirmation. */
-  const confirmDelete = async (creationType: CreationTypeEnum) => {
-    const openConfirmModal = jest.fn();
+  const openDelete = (creationType: CreationTypeEnum) =>
     render(<AddNewWallet {...baseProps} />, {
-      initialRoute: { pathname: "/addnewwallet", state: { mode: "delete" } } as never,
-      contextOverrides: { currentWallet: walletOfType(creationType), openConfirmModal },
+      initialRoute: inMode("delete"),
+      contextOverrides: { currentWallet: walletOfType(creationType) },
     });
 
+  /** The dialog is the question: its button is the answer. */
+  const confirmDelete = async (creationType: CreationTypeEnum) => {
+    openDelete(creationType);
     fireEvent.click(screen.getByRole("button", { name: /^delete wallet$/i }));
-    await waitFor(() => expect(openConfirmModal).toHaveBeenCalled());
-    // The modal's accept callback is what actually deletes.
-    openConfirmModal.mock.calls[0][2]();
-    return openConfirmModal;
   };
+
+  it("Tests that the dialog names the wallet and nothing happens until Delete wallet", () => {
+    openDelete(CreationTypeEnum.Seed);
+    expect(screen.getByRole("heading", { name: "Delete wallet" })).toBeInTheDocument();
+    expect(screen.getByText("Savings")).toBeInTheDocument();
+    expect(screen.getByText(/backed up its seed phrase/)).toBeInTheDocument();
+    expect(baseProps.clearTimers).not.toHaveBeenCalled();
+  });
 
   // The wallet file goes, so the records that describe swaps made from it have
   // nothing left to belong to.
@@ -272,9 +248,7 @@ describe("AddNewWallet delete and swap records", () => {
   });
 
   // A wallet opened from an existing .DAT is not destroyed by this flow — the
-  // file stays put and can be opened again. Clearing the bucket would leave
-  // that reopened wallet with an empty history for a delete that only ever
-  // removed a list entry, so the records stay with the file.
+  // file stays put and can be opened again, so the records stay with the file.
   it("keeps the swap bucket when the wallet was opened from a file left on disk", async () => {
     await confirmDelete(CreationTypeEnum.File);
 
@@ -285,36 +259,19 @@ describe("AddNewWallet delete and swap records", () => {
   });
 
   // The in-flight warning tells the user what they lose. For a file-backed
-  // wallet that is the tracking, not the record, and saying otherwise would
-  // send someone hunting for a seed phrase they do not need.
+  // wallet that is the tracking, not the record.
   it("warns that a file-backed wallet keeps its in-flight swap record", async () => {
     (useSwapService as jest.Mock).mockReturnValue({ hasInflightDeposits: jest.fn().mockResolvedValue(true) });
-    const openConfirmModal = jest.fn();
-    render(<AddNewWallet {...baseProps} />, {
-      initialRoute: { pathname: "/addnewwallet", state: { mode: "delete" } } as never,
-      contextOverrides: { currentWallet: walletOfType(CreationTypeEnum.File), openConfirmModal },
-    });
+    openDelete(CreationTypeEnum.File);
 
-    fireEvent.click(screen.getByRole("button", { name: /^delete wallet$/i }));
-
-    await waitFor(() => expect(openConfirmModal).toHaveBeenCalled());
-    const body: string = openConfirmModal.mock.calls[0][1];
-    expect(body).toContain("open the file again");
-    expect(body).not.toContain("seed phrase");
+    const warning = await screen.findByText(/open the file again/);
+    expect(warning).not.toHaveTextContent("seed phrase");
   });
 
-  // The same warning for every other wallet keeps saying what it said.
   it("warns that a seed-backed wallet loses its in-flight swap record", async () => {
     (useSwapService as jest.Mock).mockReturnValue({ hasInflightDeposits: jest.fn().mockResolvedValue(true) });
-    const openConfirmModal = jest.fn();
-    render(<AddNewWallet {...baseProps} />, {
-      initialRoute: { pathname: "/addnewwallet", state: { mode: "delete" } } as never,
-      contextOverrides: { currentWallet: walletOfType(CreationTypeEnum.Seed), openConfirmModal },
-    });
+    openDelete(CreationTypeEnum.Seed);
 
-    fireEvent.click(screen.getByRole("button", { name: /^delete wallet$/i }));
-
-    await waitFor(() => expect(openConfirmModal).toHaveBeenCalled());
-    expect(openConfirmModal.mock.calls[0][1]).toContain("removes the record that tracks it");
+    expect(await screen.findByText(/removes the record that tracks it/)).toBeInTheDocument();
   });
 });

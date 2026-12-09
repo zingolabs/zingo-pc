@@ -1,24 +1,128 @@
-.addnewwalletcontainer {
+/* A labelled control that is not a text field: tabs, the server choice. */
+.group {
   display: flex;
   flex-direction: column;
-  margin-left: 16px;
-  margin-right: 16px;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
-.detailcontainer {
-  width: 60%;
-  flex-direction: column;
-  margin-left: 20%;
-  margin-top: 3%;
-}
-
-.detaillines {
-  border: 1px solid grey;
-  padding: 16px;
-}
-
-.detailline {
+.groupHead {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  gap: var(--space-8);
+}
+
+.groupLabel {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+}
+
+.aside {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-regular);
+  color: var(--fg-muted);
+}
+
+.help {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* Network beside the birthday. */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.serverList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-height: var(--server-list-height);
+  overflow-y: auto;
+}
+
+.serverOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  color: var(--fg-default);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.serverOption:hover:not(:disabled) {
+  border-color: var(--border-focus);
+}
+
+.serverOption:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.serverOn {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.serverUri {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.serverSub {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+  font-weight: var(--weight-regular);
+}
+
+.text {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.strong {
+  color: var(--fg-default);
+}
+
+/* The server test and the reopen, while they run. */
+.note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-warning);
+  border-radius: var(--radius-md);
+  background: var(--bg-warning);
+  font-size: var(--text-xs);
+}
+
+.error {
+  text-align: left;
 }
