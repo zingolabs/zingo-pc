@@ -135,7 +135,7 @@ describe("Dashboard", () => {
       renderDash({ valueTransfers: [makeVT(5, 1), received] });
       fireEvent.click(screen.getByRole("button", { name: "Received" }));
       expect(screen.getAllByRole("row")).toHaveLength(1 + 1);
-      expect(screen.getByText(/^9 ZEC/)).toBeInTheDocument();
+      expect(screen.getByText("+9 ZEC")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Memos" }));
       expect(screen.getByText("No transactions match this filter.")).toBeInTheDocument();
     });
@@ -145,15 +145,16 @@ describe("Dashboard", () => {
       const failed = Object.assign(makeVT(0, 7), { status: ValueTransferStatusEnum.failed });
       renderDash({ valueTransfers: [failed] });
       expect(screen.getByText("● Failed")).toBeInTheDocument();
-      const figure = screen.getByText(/^7 ZEC/);
+      const figure = screen.getByText("−7 ZEC");
       expect(figure).toHaveClass("txStruck");
       expect(figure).not.toHaveClass("txIn");
     });
 
-    it("marks a transfer still under its confirmations as pending", () => {
+    // On its way into a block, the pill says where it is.
+    it("marks a transfer still on its way with where it is", () => {
       const pending = Object.assign(makeVT(1, 3), { status: ValueTransferStatusEnum.mempool });
       renderDash({ valueTransfers: [pending] });
-      expect(screen.getByText("● Pending")).toBeInTheDocument();
+      expect(screen.getByText("● In mempool")).toBeInTheDocument();
     });
   });
 

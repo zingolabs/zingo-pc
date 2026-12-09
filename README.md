@@ -193,8 +193,10 @@ focus shows a ring on every control, and the app follows the system's
 - Scan a payment QR in Send — from an image (file, drag and drop, or a pasted screenshot) or the camera;
   decoded on the device, never stored or sent
 - `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients)
-- Transaction history, and a separate Messages view for transfers carrying memos; both searchable by
-  address, contact name, memo or transaction id
+- Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
+  with each swap folded into one row; a send to several recipients is one row. The detail opens beside the
+  list and steps through it with the arrow keys. A separate Messages view lists the transfers carrying memos;
+  both are searchable by address, contact name, memo or transaction id
 - Receive lists the addresses of each kind (Unified, Transparent, Swaps) beside the open one, each named
   by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
   New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)

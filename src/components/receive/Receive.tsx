@@ -1,5 +1,5 @@
 import React, { useContext, useMemo, useState } from "react";
-import { ArrowLeftRightIcon, EyeIcon, SearchIcon, ShieldIcon, type LucideIcon } from "lucide-react";
+import { ArrowLeftRightIcon, EyeIcon, ShieldIcon, type LucideIcon } from "lucide-react";
 import styles from "./Receive.module.css";
 import { AddressScopeEnum, TransparentAddressClass } from "../appstate";
 import AddressDetail, { type AddressKind } from "./components/AddressDetail";
@@ -16,6 +16,7 @@ import { Card } from "../ui/Card";
 import Segmented from "../ui/Segmented";
 import Icon from "../ui/Icon";
 import AlertBanner from "../ui/AlertBanner";
+import SearchField from "../ui/SearchField";
 
 /** One address as the list and the detail show it. */
 type Entry = {
@@ -158,20 +159,14 @@ const Receive: React.FC = () => {
               ),
             }))}
           />
-          <div className={styles.search}>
-            <Icon icon={SearchIcon} size="sm" className={styles.searchIcon} />
-            <input
-              type="search"
-              className={styles.searchInput}
-              aria-label={t("receive.search")}
-              placeholder={t("receive.search")}
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setSelected(null);
-              }}
-            />
-          </div>
+          <SearchField
+            label={t("receive.search")}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelected(null);
+            }}
+          />
           <div className={styles.list}>
             {shown.map((e) => (
               <button
