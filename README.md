@@ -245,7 +245,11 @@ focus shows a ring on every control, and the app follows the system's
 - Both sides of a swap show their value in the chosen currency: ZEC at the live price, the other asset at
   its quoted price. A completed swap keeps its USD values, shown only while the currency is USD
 - Swap status and history, with links to each chain's explorer and refund tracking. A completed swap
-  shows the value sent and the fees charged, and Swap More starts a new one the same way
+  shows the value sent and the fees charged, each fee itemised under the total, and Swap more starts a
+  new one the same way. Explorers opens the record of how the swap ran: ids, route addresses and every
+  transaction with its explorer
+- Asset picker grouped by coin: popular coins first, a coin on several networks asks for the network
+  with a wrong-network warning, and a search finds coins by name or ticker and every coin on a network
 - When no route is offered, each provider's own reason is given (a minimum to reach, a provider that
   cannot price the pair right now), and a route already quoted is kept while it is still valid
 - A provider that refuses to start a swap it has just quoted is set aside, with its reason, until the

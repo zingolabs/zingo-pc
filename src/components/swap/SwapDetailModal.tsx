@@ -1,17 +1,17 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import Modal from "react-modal";
 import { useNavigate } from "react-router-dom";
-import dateformat from "dateformat";
-import Icon from "../ui/Icon";
-import { CircleArrowDownIcon, CircleArrowUpIcon, ExternalLinkIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, SquareArrowOutUpRightIcon, Trash2Icon } from "lucide-react";
 
-import styles from "../history/History.module.css";
-import cstyles from "../common/Common.module.css";
+import styles from "./SwapExecute.module.css";
+import swapStyles from "./Swap.module.css";
+import hstyles from "../history/History.module.css";
 import { ServerChainNameEnum } from "../appstate";
 import routes from "../../constants/routes.json";
 import { ContextApp } from "../../context/ContextAppState";
 import { useSwapService } from "../../context/ContextSwapService";
 import { native, shell } from "../../electronBridge";
+import { useI18n } from "../../i18n/i18n";
+import { formatDateTime } from "../../utils/dates";
 import {
   SwapDirectionEnum,
   buildChainAddressUrl,
@@ -40,13 +40,21 @@ import {
 import type { SwapRecordType, TrackerEntryType } from "../../swap";
 import { isEvmSourceChain, memoToHexCalldata, pendingDeshieldTxId, recordDeshieldTxId } from "../../swap";
 import { hashRowsForRecord } from "../../swap/hashRowsForRecord";
-import DetailNavigator from "../history/components/DetailNavigator";
-import DepositSlip from "./DepositSlip";
-import FeesBreakdown from "./FeesBreakdown";
 import Utils from "../../utils/utils";
-import { CopyField, Field, FieldRow } from "../common/DetailField";
-import AdvancedSection from "../common/AdvancedSection";
+import { Modal } from "../ui/Modal";
+import { DetailList, DetailRow } from "../ui/DetailList";
+import { StatusPill } from "../ui/Badge";
+import AlertBanner from "../ui/AlertBanner";
+import Button from "../ui/Button";
+import CopyInline from "../ui/CopyInline";
+import IconButton from "../ui/IconButton";
+import { shorten } from "../history/components/TransferRow";
+import DepositSlip from "./DepositSlip";
+import { feeRows as feeRowsOf } from "./feeRows";
+import PairHero from "./PairHero";
 import ProviderIcon from "./ProviderIcon";
+import { custodyText } from "./SwapRoutes";
+import { assetLogoEntry } from "./swapAssets";
 
 type SwapDetailModalProps = {
   record: SwapRecordType;
@@ -63,13 +71,9 @@ type SwapDetailModalProps = {
 };
 
 /**
- * The per-swap detail view, standing where `VtModal` stands for a zingolib
- * value transfer. The record is read from the live store on every render, so a
- * poller tick that advances the swap reaches an open view without a reopen.
- *
- * It carries the same stepper the transfer detail does. History owns the step,
- * so moving off a swap onto a transfer opens that one instead: the two views
- * behave as one list rather than as an island inside it.
+ * The per-swap detail. The record is read from the live store on every
+ * render, so a poller tick that advances the swap reaches an open view.
+ * History owns the step, so the arrows can move onto a transfer.
  */
 const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
   record,
@@ -81,6 +85,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
   onRemove,
   resumeSwapDeposit,
 }) => {
+  const { t, language } = useI18n();
   const {
     currentWallet,
     blockExplorerMainnetTransaction,
@@ -96,6 +101,9 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
   const navigate = useNavigate();
   const swapService = useSwapService();
   const [feesOpen, setFeesOpen] = useState<boolean>(false);
+  /** The explorers and the record of how the swap ran, folded away on each opening. */
+  const [recordOpen, setRecordOpen] = useState<boolean>(false);
+  const feeRows = feeRowsOf(record);
   /** What was sent was worth this: at settlement once the swap completed, at the quote before. */
   const sentValue = inputUsd(record);
   const sentUsd = pastFiat && sentValue > 0 ? Utils.getZecToUsdString(1, sentValue) : "";
@@ -105,12 +113,8 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
       ? Utils.getZecToUsdString(1, settledFeesUsd(record, record.settledCost))
       : "";
 
-  // A finished swap is no longer polled, so one that finished before the
-  // tracker kept some detail, or that lost sight of its payment, never gets
-  // it. Ask when it is shown. Keyed
-  // on the record id rather than on opening: the arrows step to another swap
-  // without remounting this view. What comes back reaches the screen through
-  // the store, which History reads on every render.
+  // A finished swap is no longer polled, so it is asked about when shown.
+  // Keyed on the record id: the arrows step without remounting this view.
   const shownRecordId = record.recordId;
   useEffect(() => {
     if (!modalIsOpen || !swapService) return;
@@ -119,79 +123,65 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
       .catch((err) => console.log(`SwapDetailModal: backfill failed for ${shownRecordId}:`, err));
   }, [modalIsOpen, swapService, shownRecordId]);
 
-  // Removing is destructive and irreversible, so it asks first — the same
-  // treatment `VtModal` gives the equivalent action on a value transfer.
-  //
-  // An unpaid sale gets a sharper warning: it may yet be paid by hand, and
-  // forgetting it is how a user loses sight of funds in flight. A swap with
-  // money behind it never reaches here, because `canRemoveSwap` hides the
-  // button.
+  // The arrow keys step the list while a detail is open, as the buttons do.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowUp") moveDetail(-1);
+      else if (event.key === "ArrowDown") moveDetail(1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [moveDetail]);
+
+  // An unpaid sale gets a sharper warning: it may yet be paid by hand.
   const confirmRemove = () => {
     closeModal();
     openConfirmModal(
-      "Remove swap",
-      isPrePaymentStatus(record.status)
-        ? "This swap has not been paid yet. Removing it only forgets it here — if you do send the deposit later, this wallet will no longer track it. Continue?"
-        : "This removes the swap from your history. The transactions themselves stay on-chain. Continue?",
+      t("swap.detail-remove-title"),
+      isPrePaymentStatus(record.status) ? t("swap.detail-remove-unpaid") : t("swap.detail-remove-paid"),
       () => onRemove(record),
     );
   };
 
-  const trackers: TrackerEntryType[] = useMemo(() => {
-    const mainnet = currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
-    return buildTrackerEntries({
+  const mainnet = currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
+  const trackers: TrackerEntryType[] = useMemo(
+    () =>
+      buildTrackerEntries({
+        record,
+        zecChainName: currentWallet?.chain_name,
+        zecBlockExplorer: mainnet ? blockExplorerMainnetTransaction : blockExplorerTestnetTransaction,
+        zecBlockExplorerCustom: mainnet ? blockExplorerMainnetTransactionCustom : blockExplorerTestnetTransactionCustom,
+      }),
+    [
       record,
-      zecChainName: currentWallet?.chain_name,
-      zecBlockExplorer: mainnet ? blockExplorerMainnetTransaction : blockExplorerTestnetTransaction,
-      zecBlockExplorerCustom: mainnet ? blockExplorerMainnetTransactionCustom : blockExplorerTestnetTransactionCustom,
-    });
-  }, [
-    record,
-    currentWallet,
-    blockExplorerMainnetTransaction,
-    blockExplorerTestnetTransaction,
-    blockExplorerMainnetTransactionCustom,
-    blockExplorerTestnetTransactionCustom,
-  ]);
+      currentWallet,
+      mainnet,
+      blockExplorerMainnetTransaction,
+      blockExplorerTestnetTransaction,
+      blockExplorerMainnetTransactionCustom,
+      blockExplorerTestnetTransactionCustom,
+    ],
+  );
 
-  /**
-   * The explorer for one of the transactions listed under Advanced, or null
-   * where the chain publishes none we know of.
-   *
-   * A link belongs on the transaction it opens. It used to be a row of buttons
-   * named after the leg they belonged to — "Source chain explorer", "Source
-   * chain hop 1" — sitting apart from the hashes they were the links for, so
-   * reading a two-hop deposit meant matching a button to a hash by name.
-   */
+  /** The explorer for one transaction, or null where its chain has none we know of. */
   const explorerForHash = (row: { value: string; chain?: string }): string | null =>
     row.chain
       ? buildChainExplorerUrl({
           chain: row.chain,
           hash: row.value,
           zecChainName: currentWallet?.chain_name,
-          zecBlockExplorer:
-            currentWallet?.chain_name === ServerChainNameEnum.mainChainName
-              ? blockExplorerMainnetTransaction
-              : blockExplorerTestnetTransaction,
-          zecBlockExplorerCustom:
-            currentWallet?.chain_name === ServerChainNameEnum.mainChainName
-              ? blockExplorerMainnetTransactionCustom
-              : blockExplorerTestnetTransactionCustom,
+          zecBlockExplorer: mainnet ? blockExplorerMainnetTransaction : blockExplorerTestnetTransaction,
+          zecBlockExplorerCustom: mainnet
+            ? blockExplorerMainnetTransactionCustom
+            : blockExplorerTestnetTransactionCustom,
         })
       : null;
-  // A refund is one thing that happened, so it is reported in one place: the
-  // reason, the transaction that brought the deposit back, and the way to it on
-  // an explorer, together under the Refund heading. They used to be three:
-  // the reason here, the hash among the transactions under Advanced and the
-  // link among the trackers, so reading what became of the money meant
-  // collecting it from three parts of the screen.
+  // A refund is reported in one place: its reason, its transaction and the link to it.
   const refundHash: string | undefined = isRealLegHash(record.refundInfo?.refundTxHash)
     ? (record.refundInfo?.refundTxHash as string)
     : undefined;
   const refundTracker: TrackerEntryType | undefined = trackers.find((tracker) => tracker.key === "refund-explorer");
-  // What is left once every transaction carries its own link: the two that are
-  // about the swap rather than about a transaction — SwapKit’s view of it and
-  // the provider’s own order page.
+  // Every transaction carries its own link; these two are about the swap itself.
   const routeTrackers: TrackerEntryType[] = trackers.filter(
     (tracker) => tracker.key === "swapkit" || tracker.key === "provider",
   );
@@ -201,12 +191,10 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
   const receiveSymbol = record.receiveAsset.ticker ?? record.receiveAsset.chain ?? record.receiveAsset.symbol;
   const memo = (record.providerData as { memo?: string } | undefined)?.memo;
 
-  // The refund has its own place above, so it is not listed here as well.
   // Paid to a vault every user shares, so its address says nothing of this
   // swap, and not finding the payment is not to say it wasn't sent.
   const sharedVault = isThorchainFamily(record.provider);
-  // A vault purchase's delivery has its place in the plain view, so it is not
-  // listed here as well.
+  // A vault purchase's delivery shows in the plain view, so it is not listed again.
   const deliveryHash: string | undefined =
     !isOutbound && sharedVault && isRealLegHash(record.destinationTxHash)
       ? (record.destinationTxHash as string)
@@ -215,11 +203,8 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
     (row) => row.value !== refundHash && row.value !== deliveryHash,
   );
 
-  // What the provider said about an ending nobody asked for. A refund says it
-  // in `refundInfo`, a failure in `failureReason`; both reached the record and
-  // neither reached the screen.
-  // A purchase that ran out of time with no payment seen has nothing to
-  // explain but that: the provider gave no verdict, Zingo stopped waiting.
+  // A purchase that ran out of time with no payment seen: the provider gave
+  // no verdict, Zingo stopped waiting.
   const notDetected =
     record.status === SwapStatusEnum.Expired && !isOutbound && !hasDepositEvidenceOf(record) && !record.failureReason;
   const endedBadlyReason =
@@ -227,18 +212,15 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
     record.failureReason ??
     (notDetected
       ? sharedVault
-        ? "We didn’t find your deposit. If you sent it, open this swap again later and we’ll look for it."
-        : `No ${sellSymbol} deposit was detected in time. Nothing was sent.`
+        ? t("swap.detail-not-found-vault")
+        : t("swap.detail-not-detected-reason", { symbol: sellSymbol })
       : undefined);
 
   const slippageTolerance = describeSlippageTolerance(record.requestedSlippageBps, record.slippageToleranceBps);
   const realizedSlippage = describeRealizedSlippage(record.realizedSlippageBps);
 
-  // The reason is optional and a refund without one is common — SwapKit omits
-  // `refundReason` when the provider gave none. Gating the section on the text
-  // hid the whole ending in exactly that case, leaving a refunded swap looking
-  // like one that had merely stopped. The status is what decides whether there
-  // was an ending to report; the reason only decides how much it can say.
+  // The status decides whether there is an ending to report; SwapKit often
+  // gives a refund no reason.
   const endedBadly: boolean =
     record.status === SwapStatusEnum.Refunded ||
     record.status === SwapStatusEnum.Failed ||
@@ -247,30 +229,25 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
 
   const removable = canRemoveSwap(record);
 
-  // A deposit the provider can see is what turns a reserved swap into a
-  // tracked one. Outbound gets it from our own broadcast, inbound from Midgard
-  // or from `/track`. Until one exists this view shows the instructions to pay.
   const hasDepositEvidence = isRealLegHash(record.broadcast?.txId) || isRealLegHash(record.observedDepositTxHash);
-  // A sale whose deposit stopped after its deshield: the ZEC left the
-  // shielded pool for this wallet's transparent address, and the payment to
-  // the vault is still to go. Paying the slip from elsewhere would pay twice.
+  // A sale whose deposit stopped after its deshield: paying the slip from
+  // elsewhere would pay twice.
   const deshieldTxId = isOutbound ? recordDeshieldTxId(record) : undefined;
   const awaitingDeposit = !isTerminalStatus(record.status) && !hasDepositEvidence && !deshieldTxId;
   const depositAddressUrl = buildChainAddressUrl(record.sellAsset.chain, record.depositAddress);
-  // With no deposit seen on a vault, a purchase's trail starts at the address
-  // the user gave. A sale has none to offer.
+  // With no deposit seen on a vault, a purchase's trail starts at the address the user gave.
   const unfoundOnVault = sharedVault && !hasDepositEvidence;
   const sourceAddressUrl =
     unfoundOnVault && !isOutbound ? buildChainAddressUrl(record.sellAsset.chain, record.sourceAddress) : null;
   const completedWithoutDelivery = record.status === SwapStatusEnum.Completed && lacksDelivery(record);
+  const done = record.status === SwapStatusEnum.Completed;
   /** A failed or expired swap moved nothing: its amounts are crossed out. */
   const struck = record.status === SwapStatusEnum.Failed || record.status === SwapStatusEnum.Expired;
   const deliveryUrl = deliveryHash ? explorerForHash({ value: deliveryHash, chain: record.receiveAsset.chain }) : null;
   const halfPaid = !isTerminalStatus(record.status) && !!deshieldTxId;
   const opReturnTxId = record.broadcast?.opReturnTxId;
   // Finishable when the OP_RETURN transaction was built, which the wallet
-  // keeps, or when the wallet still holds this deposit's proposal, which it
-  // keeps in memory only.
+  // keeps, or when the wallet still holds this deposit's proposal, in memory only.
   const [heldHere, setHeldHere] = useState<boolean>(false);
   useEffect(() => {
     setHeldHere(false);
@@ -297,484 +274,467 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
       const txIds = [deshieldTxId, ...(await resumeSwapDeposit(opReturnTxId))];
       await swapService.markBroadcasted({ recordId: record.recordId, txId: txIds[txIds.length - 1], allTxIds: txIds });
     } catch (error) {
-      setFinishError(`The deposit did not go out: ${error instanceof Error ? error.message : error}`);
+      setFinishError(t("swap.detail-finish-failed", { error: `${error instanceof Error ? error.message : error}` }));
     } finally {
       setFinishing(false);
     }
   };
 
+  /** The swap form filled in again: the same coin and address, with the amount when asked. */
+  const swapAgain = (withAmount: boolean) => {
+    const counterparty = isOutbound ? record.receiveAsset : record.sellAsset;
+    setSwapTo({
+      address: isOutbound ? record.destinationAddress : record.sourceAddress,
+      swapChain: counterparty.chain,
+      swapKitId: counterparty.swapKitId,
+      direction: record.direction,
+      ...(withAmount ? { amount: record.sellAmountHumanDecimal } : {}),
+    });
+    closeModal();
+    navigate(routes.SWAP);
+  };
+
+  const viewLink = (url: string | null | undefined, label: string) =>
+    url ? <IconButton icon={SquareArrowOutUpRightIcon} label={label} onClick={() => shell.openExternal(url)} /> : null;
+
+  /** A hash or address that copies itself, with its explorer beside it when there is one. */
+  const linkedValue = (value: string, copyLabel: string, url: string | null | undefined, viewLabel: string) => (
+    <span className={hstyles.inlineActions}>
+      <CopyInline value={value} display={shorten(value)} label={copyLabel} mono />
+      {viewLink(url, viewLabel)}
+    </span>
+  );
+
+  const statusText = swapRowLabel(record.status, {
+    refunding: isRefunding(record),
+    depositSent: record.depositSentAtMs !== undefined,
+  });
+  const statusTone =
+    done && !completedWithoutDelivery
+      ? "accent"
+      : struck || record.status === SwapStatusEnum.Refunded
+        ? "danger"
+        : "warning";
+  const custody = custodyText(record.provider, t);
+  const zecPool: string | undefined = isOutbound
+    ? undefined
+    : swapAddressOf(record)
+      ? shieldedPool(record.provider)
+      : t("pools.transparent-title");
+  const totalFees: string = settledFees || `${formatAmountForDisplay(record.totalFeesInReceiveAsset)} ${receiveSymbol}`;
+  const showFees = !!record.feesRaw?.length || !!settledFees;
+  const swapMoreAddress = isOutbound ? record.destinationAddress : record.sourceAddress;
+
   return (
     <Modal
       isOpen={modalIsOpen}
-      onRequestClose={closeModal}
-      className={styles.txmodal}
-      overlayClassName={cstyles.modalOverlay}
-    >
-      <DetailNavigator index={index} length={length} move={moveDetail} />
-      <div className={cstyles.verticalflex} style={{ height: "100%" }}>
-        <div className={cstyles.center}>Swap Status</div>
-
-        {/* The same header the transfer detail uses, and the arrow means the
-            same thing it does there: down for value arriving, up for value
-            leaving, read on the ZEC side because that is the side this wallet
-            holds. The state sits under the icon where the transfer type sits,
-            in plain text like that one. It needs no colour of its own to carry
-            a failure, since it says "Swap failed" outright. */}
-        <div
-          className={`${cstyles.center} ${cstyles.horizontalflex}`}
-          style={{ width: "100%", alignItems: "center", justifyContent: "center" }}
-        >
-          <div
-            className={`${cstyles.center} ${cstyles.verticalflex}`}
-            style={{ alignItems: "center", justifyContent: "center" }}
-          >
-            <Icon
-              icon={isOutbound ? CircleArrowUpIcon : CircleArrowDownIcon}
-              style={{
-                fontSize: "35px",
-                color: isOutbound ? "var(--color-text)" : "var(--color-primary)",
-              }}
-            />
-            {swapRowLabel(record.status, {
-              refunding: isRefunding(record),
-              depositSent: record.depositSentAtMs !== undefined,
-            })}
-          </div>
-
-          {/* Large rather than the transfer's headline size: this line carries
-              two amounts and two tickers, and at 32px it wraps. The arrow
-              follows the line rather than the direction, since what is sold is
-              printed on the left in both cases. Amounts go through the
-              formatter the History row uses, so a provider's 18-decimal string
-              does not read as one number in the list and another here. */}
-          <div
-            className={`${cstyles.center} ${cstyles.large}`}
-            style={{
-              marginLeft: 20,
-              color: "var(--color-primary)",
-              textDecoration: struck ? "line-through" : undefined,
-            }}
-          >
-            {formatAmountForDisplay(record.sellAmountHumanDecimal)} {sellSymbol} &rarr;{" "}
-            {record.status === SwapStatusEnum.Completed ? "+" : "≈ "}
-            {formatAmountForDisplay(record.actualReceiveAmount ?? record.expectedReceiveAmount)} {receiveSymbol}
-          </div>
+      onClose={closeModal}
+      label={t("swap.detail-title")}
+      headStart={
+        <div className={hstyles.nav}>
+          <IconButton
+            icon={ArrowUpIcon}
+            label={t("history.previous")}
+            disabled={index <= 0}
+            onClick={() => moveDetail(-1)}
+          />
+          <IconButton
+            icon={ArrowDownIcon}
+            label={t("history.next")}
+            disabled={index >= length - 1}
+            onClick={() => moveDetail(1)}
+          />
+          <span className={hstyles.navCount}>{`${index + 1} / ${length}`}</span>
+          <h2 className={styles.detailTitle}>{t("swap.detail-title")}</h2>
         </div>
-
-        <div style={{ overflowY: "auto", overflowX: "hidden", flexGrow: 1, marginTop: 15 }}>
-          {/* First, because when it applies it is the only thing on this
-              screen the user can act on. Everything below is a record of what
-              was agreed; this is what still has to happen. */}
-          {/* The status said "Incomplete deposit" and nothing of what follows.
-              How much arrived is not known: no provider answer fills it. */}
-          {record.status === SwapStatusEnum.IncompleteDeposit && (
-            <>
-              <SectionHeader label="Less than needed arrived" />
-              <div className={`${cstyles.sublight} ${cstyles.small} ${cstyles.padtopsmall}`}>
-                The payment arrived, but it is not enough for this route. The provider sends it back to the refund
-                address, or waits for the rest.
-              </div>
-            </>
+      }
+      footer={
+        <>
+          {removable && (
+            <Button
+              variant="dangerText"
+              size="small"
+              icon={Trash2Icon}
+              className={styles.footStart}
+              onClick={confirmRemove}
+            >
+              {t("swap.detail-remove")}
+            </Button>
           )}
-
-          {halfPaid && (
-            <>
-              <SectionHeader label="The deposit stopped halfway" />
-              <div className={`${cstyles.sublight} ${cstyles.small} ${cstyles.padtopsmall}`}>
-                {finishable
-                  ? "Its first transaction moved the ZEC to this wallet's transparent address; the payment to the provider did not go out. Finish it here: nothing more is taken from your shielded balance."
-                  : "Its first transaction moved the ZEC to this wallet's transparent address; the payment to the provider did not go out, and this wallet can no longer send it. The ZEC stays in your transparent balance and the swap expires unpaid. Do not pay this swap from another wallet."}
-              </div>
-              {finishable && (
-                <div className={cstyles.padtopsmall}>
-                  <button type="button" className={cstyles.primarybutton} disabled={finishing} onClick={finishDeposit}>
-                    {finishing ? "Working..." : "Finish the deposit"}
-                  </button>
-                </div>
-              )}
-              {!!finishError && (
-                <div className={cstyles.small} style={{ color: "var(--color-error)" }}>
-                  {finishError}
-                </div>
-              )}
-            </>
+          <Button
+            variant="quiet"
+            icon={SquareArrowOutUpRightIcon}
+            aria-expanded={recordOpen}
+            onClick={() => setRecordOpen((open) => !open)}
+          >
+            {t("swap.detail-explorers")}
+          </Button>
+          {struck && (
+            <Button variant="secondary" onClick={() => swapAgain(true)}>
+              {t("swap.detail-new-quote")}
+            </Button>
           )}
-
-          {awaitingDeposit && (
-            <>
-              <SectionHeader label={isOutbound ? "This deposit is unpaid" : "Pay this deposit"} />
-              {/* A Maya or THORChain sale is followed by the hash of the payment,
-                  which only this wallet's own send gives the app. */}
-              {!(isOutbound && sharedVault) && (
-                <DepositSlip
-                  provider={record.provider}
-                  direction={record.direction}
-                  sellAsset={record.sellAsset}
-                  depositAddress={record.depositAddress}
-                  amountHumanDecimal={record.sellAmountHumanDecimal}
-                  memoText={memo}
-                />
-              )}
-              {!isOutbound && swapService && (
-                <PurchasePhase
-                  record={record}
-                  markSent={() => swapService.markDepositSent({ recordId: record.recordId })}
-                />
-              )}
-            </>
+          {!readOnly && !!swapMoreAddress && (
+            <Button variant="secondary" onClick={() => swapAgain(false)}>
+              {t("swap.detail-swap-more")}
+            </Button>
           )}
+          <Button variant="primary" onClick={closeModal}>
+            {t("swap.close")}
+          </Button>
+        </>
+      }
+    >
+      <div className={styles.stack}>
+        <PairHero
+          title={
+            done
+              ? t("swap.detail-swapped", { from: sellSymbol, to: receiveSymbol })
+              : t("swap.pair-title", { from: sellSymbol, to: receiveSymbol })
+          }
+          sent={{
+            token: assetLogoEntry(record.sellAsset),
+            label: t("swap.hero-send"),
+            amount: `−${formatAmountForDisplay(record.sellAmountHumanDecimal)}`,
+            symbol: sellSymbol,
+            fiat: sentUsd,
+            tone: struck ? "struck" : "default",
+          }}
+          received={{
+            token: assetLogoEntry(record.receiveAsset),
+            label: t("swap.hero-receive"),
+            amount: `${done ? "+" : "≈ "}${formatAmountForDisplay(record.actualReceiveAmount ?? record.expectedReceiveAmount)}`,
+            symbol: receiveSymbol,
+            tone: done ? "pos" : struck ? "struck" : "default",
+          }}
+          badge={<StatusPill tone={statusTone}>● {statusText}</StatusPill>}
+        />
 
-          {/* Laid out the way the transfer detail lays its own facts out: a
-              rule, then rows of label-over-value columns. What was a stack of
-              one-per-line rows under a heading is the same information in a
-              third of the height.
+        {/* First when it applies: it is the only thing here the user can act on. */}
+        {record.status === SwapStatusEnum.IncompleteDeposit && (
+          <AlertBanner tone="warning" title={t("swap.detail-incomplete-title")}>
+            {t("swap.detail-incomplete")}
+          </AlertBanner>
+        )}
 
-              One rule, under the header. The two that used to sit between the
-              rows separated nothing — each row is already a line of labelled
-              values — and turned three readings of the same kind into three
-              sections. Even space between them is what groups them now. */}
-          <hr style={{ width: "100%" }} />
+        {halfPaid && (
+          <AlertBanner
+            tone="warning"
+            title={t("swap.detail-halfway-title")}
+            action={
+              finishable && (
+                <Button variant="primary" size="small" busy={finishing} onClick={finishDeposit}>
+                  {t("swap.detail-finish")}
+                </Button>
+              )
+            }
+          >
+            {finishable ? t("swap.detail-halfway-finishable") : t("swap.detail-halfway-stuck")}
+          </AlertBanner>
+        )}
+        {!!finishError && <AlertBanner tone="danger">{finishError}</AlertBanner>}
 
-          <div className={cstyles.verticalflex} style={{ gap: 12 }}>
-            <FieldRow>
-              <Field
-                label="Provider"
+        {awaitingDeposit && (
+          <div>
+            <div className={hstyles.sectionTitle}>{isOutbound ? t("swap.detail-unpaid") : t("swap.detail-pay")}</div>
+            {/* A Maya or THORChain sale is followed by the hash of the payment,
+                which only this wallet's own send gives the app. */}
+            {!(isOutbound && sharedVault) && (
+              <DepositSlip
+                provider={record.provider}
+                direction={record.direction}
+                sellAsset={record.sellAsset}
+                depositAddress={record.depositAddress}
+                amountHumanDecimal={record.sellAmountHumanDecimal}
+                memoText={memo}
+              />
+            )}
+            {!isOutbound && swapService && (
+              <PurchasePhase
+                record={record}
+                markSent={() => swapService.markDepositSent({ recordId: record.recordId })}
+              />
+            )}
+          </div>
+        )}
+
+        {endedBadly && (
+          <div>
+            <div className={hstyles.sectionTitle}>
+              {record.status === SwapStatusEnum.Refunded
+                ? t("swap.detail-refund")
+                : notDetected
+                  ? t("swap.detail-not-detected")
+                  : t("swap.detail-failure")}
+            </div>
+            <DetailList>
+              <DetailRow
+                label={t("swap.detail-reason")}
+                stack
                 value={
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <ProviderIcon provider={record.provider} size={16} decorative />
-                    {providerLongLabel(record.provider)}
-                  </span>
+                  endedBadlyReason ?? (
+                    <span className={styles.note}>
+                      {t("swap.detail-no-reason", { provider: providerLongLabel(record.provider) })}
+                    </span>
+                  )
                 }
               />
-              <Field label="Direction" value={isOutbound ? "Outbound" : "Inbound"} />
-              <Field label="Created" value={dateformat(record.createdAtMs, "mmm dd, yyyy HH:MM")} />
-              {!!record.updatedAtMs && (
-                <Field label="Updated" value={dateformat(record.updatedAtMs, "mmm dd, yyyy HH:MM")} />
-              )}
-            </FieldRow>
-
-            {/* The amounts on one line, fees among them: a fee is an amount, so
-              it belongs with the ones it was taken from rather than in a
-              section of its own, and its breakdown opens from the row’s end. */}
-            <FieldRow style={{ alignItems: "flex-end" }}>
-              <Field
-                label="Sent"
-                value={`${formatAmountForDisplay(record.sellAmountHumanDecimal)} ${sellSymbol}${sentUsd ? ` (${sentUsd})` : ""}`}
-              />
-              <Field
-                label="Expected"
-                value={`${formatAmountForDisplay(record.expectedReceiveAmount)} ${receiveSymbol}`}
-              />
-              {(!!record.feesRaw?.length || !!settledFees) && (
-                <Field
-                  label="Total fees"
-                  value={settledFees || `${formatAmountForDisplay(record.totalFeesInReceiveAsset)} ${receiveSymbol}`}
+              {!!refundHash && (
+                <DetailRow
+                  label={t("swap.detail-refund-tx")}
+                  value={linkedValue(
+                    refundHash,
+                    t("swap.detail-copy-tx"),
+                    refundTracker?.url,
+                    t("swap.detail-view-tx"),
+                  )}
                 />
               )}
-              {(!!record.feesRaw?.length || !!settledFees) && (
-                // The shared button reserves 8px on each side for sitting beside
-                // another one. At the end of a row it has nothing to sit beside,
-                // and that margin reads as the row stopping short.
+            </DetailList>
+          </div>
+        )}
+
+        {completedWithoutDelivery && (
+          <AlertBanner tone="warning">{t("swap.detail-no-delivery", { symbol: receiveSymbol })}</AlertBanner>
+        )}
+
+        <DetailList>
+          <DetailRow
+            label={t("swap.provider")}
+            value={
+              <span className={styles.provider}>
+                <ProviderIcon provider={record.provider} size={16} decorative />
+                {providerLongLabel(record.provider)}
+                {!!custody && (
+                  <span className={swapStyles.custody} title={custody.title}>
+                    {custody.label}
+                  </span>
+                )}
+              </span>
+            }
+          />
+          {!!zecPool && <DetailRow label={t("swap.detail-pool")} value={zecPool} />}
+          {showFees && (
+            <DetailRow
+              label={t("swap.detail-total-fees")}
+              value={
                 <button
                   type="button"
-                  className={cstyles.primarybutton}
-                  style={{ marginRight: 0 }}
-                  onClick={() => setFeesOpen(true)}
+                  className={styles.linkButton}
+                  aria-expanded={feesOpen}
+                  onClick={() => setFeesOpen((open) => !open)}
                 >
-                  Fee breakdown
+                  {`${totalFees} · ${feesOpen ? t("swap.detail-hide-breakdown") : t("swap.detail-fee-breakdown")}`}
                 </button>
-              )}
-            </FieldRow>
-
-            {endedBadly && (
-              <>
-                <SectionHeader
-                  label={
-                    record.status === SwapStatusEnum.Refunded
-                      ? "Refund"
-                      : notDetected
-                        ? "Deposit not detected"
-                        : "Failure"
-                  }
-                />
-                <Field
-                  label="Reason"
-                  value={
-                    endedBadlyReason ?? (
-                      // Said rather than left blank: the user needs to know the
-                      // silence is the provider's, not a value still loading, and
-                      // where to go next. The provider's own order page sits in
-                      // Advanced below and often carries more than /track does.
-                      <span className={cstyles.sublight}>
-                        Not given by {providerLongLabel(record.provider)}. Its order page, under Advanced below, may say
-                        more.
-                      </span>
-                    )
-                  }
-                />
-                {!!refundHash && (
-                  <div
-                    className={cstyles.flexspacebetween}
-                    style={{ gap: 16, alignItems: "flex-end", flexWrap: "wrap" }}
-                  >
-                    <CopyField label="Refund transaction" value={refundHash} />
-                    {!!refundTracker && (
-                      <button
-                        type="button"
-                        className={cstyles.primarybutton}
-                        style={{ marginRight: 0 }}
-                        onClick={() => shell.openExternal(refundTracker.url)}
-                      >
-                        View transaction &nbsp;
-                        <Icon icon={ExternalLinkIcon} />
-                      </button>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-
-            {!!deliveryHash && (
-              <div className={cstyles.flexspacebetween} style={{ gap: 16, alignItems: "flex-end", flexWrap: "wrap" }}>
-                <CopyField label={`${receiveSymbol} transaction`} value={deliveryHash} />
-                {!!deliveryUrl && (
-                  <button
-                    type="button"
-                    className={cstyles.primarybutton}
-                    style={{ marginRight: 0 }}
-                    onClick={() => shell.openExternal(deliveryUrl)}
-                  >
-                    View transaction &nbsp;
-                    <Icon icon={ExternalLinkIcon} />
-                  </button>
-                )}
-              </div>
-            )}
-
-            {completedWithoutDelivery && (
-              <div className={cstyles.small} style={{ color: "var(--color-warning)" }}>
-                We don&rsquo;t have the {receiveSymbol} transaction for this swap, so we can&rsquo;t confirm the
-                delivery. Check your balance.
-              </div>
-            )}
-
-            {/* Where the swap paid, and the way to that payment on a block
-                explorer. The address it left from, the deposit address and
-                every hash along the way are the record of how it was done,
-                and wait under Advanced. */}
-            {/* "USDC address" said what kind of address it is and not what it
-                is doing here. What it is doing here is where the swap paid, or
-                where it paid this wallet. */}
-            <CopyField
-              label={`${isOutbound ? "Sent to" : "Received at"} (${receiveSymbol})`}
-              value={record.destinationAddress}
+              }
             />
-            {!isOutbound && !!swapAddressOf(record) && record.status === SwapStatusEnum.Completed && (
-              <div className={`${cstyles.sublight} ${cstyles.small}`}>
-                It arrived shielded, in {shieldedPool(record.provider)}.
-              </div>
-            )}
-            {!!record.refundAddress && <CopyField label="Refund address (ZEC)" value={record.refundAddress} />}
-          </div>
+          )}
+          {showFees &&
+            feesOpen &&
+            (feeRows.length === 0 ? (
+              <DetailRow label="" value={<span className={styles.note}>{t("swap.detail-no-fees")}</span>} />
+            ) : (
+              feeRows.map((row) => (
+                <DetailRow
+                  key={row.key}
+                  label={<span className={styles.feeLabel}>↳ {row.label}</span>}
+                  value={<span className={styles.feeValue}>{row.value}</span>}
+                />
+              ))
+            ))}
+          {!!record.swapKitInternalId && (
+            <DetailRow
+              label={t("swap.detail-swap-id")}
+              mono
+              value={
+                <CopyInline
+                  value={record.swapKitInternalId}
+                  display={shorten(record.swapKitInternalId)}
+                  label={t("swap.detail-copy-swap-id")}
+                  mono
+                />
+              }
+            />
+          )}
+          <DetailRow label={t("swap.detail-timestamp")} value={formatDateTime(record.createdAtMs / 1000, language)} />
+          {!!deliveryHash && (
+            <DetailRow
+              label={t("swap.detail-tx-of", { symbol: receiveSymbol })}
+              value={linkedValue(deliveryHash, t("swap.detail-copy-tx"), deliveryUrl, t("swap.detail-view-tx"))}
+            />
+          )}
+          <DetailRow
+            label={
+              isOutbound
+                ? t("swap.detail-sent-to", { symbol: receiveSymbol })
+                : t("swap.detail-received-at", { symbol: receiveSymbol })
+            }
+            mono
+            value={
+              <CopyInline
+                value={record.destinationAddress}
+                display={shorten(record.destinationAddress)}
+                label={t("swap.detail-copy-address")}
+                mono
+              />
+            }
+          />
+          {!!record.refundAddress && (
+            <DetailRow
+              label={t("swap.detail-refund-address")}
+              mono
+              value={
+                <CopyInline
+                  value={record.refundAddress}
+                  display={shorten(record.refundAddress)}
+                  label={t("swap.detail-copy-address")}
+                  mono
+                />
+              }
+            />
+          )}
+        </DetailList>
 
-          {/* Everything above answers what the swap was; this answers how it
-            was carried out. A swap that went through leaves an order id, a
-            route id, the addresses it passed through, a hash per leg and the
-            slippage figures — the record that answers a dispute, and none of
-            what the user opened this for. */}
-          <AdvancedSection>
-            <FieldRow>
-              {!!record.routeId && <Field label="Route id" value={record.routeId} />}
-              {!!record.providerOrderId && <CopyField label="Order id" value={record.providerOrderId} />}
-              {!!record.swapKitInternalId && <CopyField label="Swap ID" value={record.swapKitInternalId} />}
-            </FieldRow>
+        {/* How the swap was carried out: the record that answers a dispute,
+            and none of what the user opened this for. */}
+        {recordOpen && (
+          <>
+            <DetailList>
+              {!!record.routeId && <DetailRow label={t("swap.detail-route-id")} mono value={record.routeId} />}
+              {!!record.providerOrderId && (
+                <DetailRow
+                  label={t("swap.detail-order-id")}
+                  mono
+                  value={
+                    <CopyInline
+                      value={record.providerOrderId}
+                      display={record.providerOrderId}
+                      label={t("swap.detail-copy-order-id")}
+                      mono
+                    />
+                  }
+                />
+              )}
+              {!!record.updatedAtMs && (
+                <DetailRow
+                  label={t("swap.detail-updated")}
+                  value={formatDateTime(record.updatedAtMs / 1000, language)}
+                />
+              )}
+              {done && (
+                <DetailRow
+                  label={t("swap.detail-expected")}
+                  value={`${formatAmountForDisplay(record.expectedReceiveAmount)} ${receiveSymbol}`}
+                />
+              )}
+              {!!record.minReceiveAmount && (
+                <DetailRow
+                  label={t("swap.detail-minimum")}
+                  value={`${formatAmountForDisplay(record.minReceiveAmount)} ${receiveSymbol}`}
+                />
+              )}
+              {!!slippageTolerance && <DetailRow label={t("swap.detail-tolerance")} value={slippageTolerance} />}
+              {!!realizedSlippage && <DetailRow label={t("swap.detail-actual-slippage")} value={realizedSlippage} />}
+            </DetailList>
 
-            {/* The minimum the swap guaranteed, the tolerance that set it and
-                how the result compared with what was expected. Each is written
-                only when the record carries it: swaps made before they were
-                kept carry none of the three. */}
-            {(!!record.minReceiveAmount || !!slippageTolerance || !!realizedSlippage) && (
-              <FieldRow>
-                {!!record.minReceiveAmount && (
-                  <Field
-                    label="Minimum"
-                    value={`${formatAmountForDisplay(record.minReceiveAmount)} ${receiveSymbol}`}
-                  />
-                )}
-                {!!slippageTolerance && <Field label="Slippage tolerance" value={slippageTolerance} />}
-                {!!realizedSlippage && <Field label="Actual slippage" value={realizedSlippage} />}
-              </FieldRow>
-            )}
-
-            {/* Not "Addresses", which read as the section every address lives
-                in and left the one above it looking misplaced. These two are
-                the route’s: an address this wallet derived to pay from, and the
-                provider’s vault. Where the swap ended up is the user’s own
-                business and stays in the plain view. */}
-            <SectionHeader label="Route addresses" />
-            {!!record.sourceAddress && (
-              <div className={cstyles.flexspacebetween} style={{ gap: 16, alignItems: "flex-end", flexWrap: "wrap" }}>
-                <CopyField label={unfoundOnVault ? "Your address" : "Paid from"} value={record.sourceAddress} />
-                {!!sourceAddressUrl && (
-                  <button
-                    type="button"
-                    className={cstyles.primarybutton}
-                    style={{ marginRight: 0 }}
-                    onClick={() => shell.openExternal(sourceAddressUrl)}
-                  >
-                    View address &nbsp;
-                    <Icon icon={ExternalLinkIcon} />
-                  </button>
-                )}
-              </div>
-            )}
-            {/* Suppressed while the deposit slip is up: it carries the same
-              address, and two copies of one address invite the reader to
-              wonder which is the real one. */}
-            {!!record.depositAddress && !awaitingDeposit && (
-              <div className={cstyles.flexspacebetween} style={{ gap: 16, alignItems: "flex-end", flexWrap: "wrap" }}>
-                <CopyField label="Deposit address" value={record.depositAddress} />
-                {/* With no deposit seen there is no transaction to link, and the
-                    address's page is what can still show whether one arrived. */}
-                {!hasDepositEvidence && !!depositAddressUrl && (
-                  <button
-                    type="button"
-                    className={cstyles.primarybutton}
-                    style={{ marginRight: 0 }}
-                    onClick={() => shell.openExternal(depositAddressUrl)}
-                  >
-                    View address &nbsp;
-                    <Icon icon={ExternalLinkIcon} />
-                  </button>
-                )}
+            {(!!record.sourceAddress || (!!record.depositAddress && !awaitingDeposit)) && (
+              <div>
+                <div className={hstyles.sectionTitle}>{t("swap.detail-route-addresses")}</div>
+                <DetailList>
+                  {!!record.sourceAddress && (
+                    <DetailRow
+                      label={unfoundOnVault ? t("swap.detail-your-address") : t("swap.detail-paid-from")}
+                      value={linkedValue(
+                        record.sourceAddress,
+                        t("swap.detail-copy-address"),
+                        sourceAddressUrl,
+                        t("swap.detail-view-address"),
+                      )}
+                    />
+                  )}
+                  {/* Left out while the slip shows the same address. With no
+                      deposit seen, the address's page is what can still show one. */}
+                  {!!record.depositAddress && !awaitingDeposit && (
+                    <DetailRow
+                      label={t("swap.deposit-address")}
+                      value={linkedValue(
+                        record.depositAddress,
+                        t("swap.detail-copy-address"),
+                        !hasDepositEvidence ? depositAddressUrl : null,
+                        t("swap.detail-view-address"),
+                      )}
+                    />
+                  )}
+                </DetailList>
               </div>
             )}
 
             {uniqueHashRows.length > 0 && (
-              <>
-                <SectionHeader label="Transactions" />
-                {uniqueHashRows.map((row) => {
-                  const url = explorerForHash(row);
-                  return (
-                    <div
+              <div>
+                <div className={hstyles.sectionTitle}>{t("swap.detail-transactions")}</div>
+                <DetailList>
+                  {uniqueHashRows.map((row) => (
+                    <DetailRow
                       key={`${row.label}-${row.value}`}
-                      className={cstyles.flexspacebetween}
-                      style={{ gap: 16, alignItems: "flex-end", flexWrap: "wrap" }}
-                    >
-                      <CopyField label={row.label} value={row.value} />
-                      {!!url && (
-                        <button
-                          type="button"
-                          className={cstyles.primarybutton}
-                          style={{ marginRight: 0 }}
-                          onClick={() => shell.openExternal(url)}
-                        >
-                          View transaction &nbsp;
-                          <Icon icon={ExternalLinkIcon} />
-                        </button>
+                      label={row.label}
+                      value={linkedValue(
+                        row.value,
+                        t("swap.detail-copy-tx"),
+                        explorerForHash(row),
+                        t("swap.detail-view-tx"),
                       )}
-                    </div>
-                  );
-                })}
-              </>
+                    />
+                  ))}
+                </DetailList>
+              </div>
             )}
 
-            {/* Same reason as the deposit address above — the slip already
-              shows the memo, its hex form, and where on this chain it has to
-              go. */}
             {!!memo && !awaitingDeposit && (
-              <>
-                <SectionHeader label="Memo" />
-                <CopyField label="On-chain memo" value={memo} />
-                {isEvmSourceChain(record.sellAsset.chain) && (
-                  <CopyField label="Hex calldata" value={memoToHexCalldata(memo)} />
-                )}
-              </>
+              <div>
+                <div className={hstyles.sectionTitle}>{t("swap.memo")}</div>
+                <DetailList>
+                  <DetailRow
+                    label={t("swap.detail-onchain-memo")}
+                    mono
+                    stack
+                    value={<CopyInline value={memo} label={t("swap.copy-field", { label: t("swap.memo") })} mono />}
+                  />
+                  {isEvmSourceChain(record.sellAsset.chain) && (
+                    <DetailRow
+                      label={t("swap.memo-hex-label")}
+                      mono
+                      stack
+                      value={
+                        <CopyInline
+                          value={memoToHexCalldata(memo)}
+                          label={t("swap.copy-field", { label: t("swap.memo-hex-label") })}
+                          mono
+                        />
+                      }
+                    />
+                  )}
+                </DetailList>
+              </div>
             )}
 
-            {/* The two links that are about the swap rather than about one of
-                its transactions. Each transaction carries its own, above. */}
             {routeTrackers.length > 0 && (
-              <div
-                role="group"
-                aria-label="Trackers"
-                className={`${cstyles.horizontalflex} ${cstyles.margintoplarge}`}
-                style={{ justifyContent: "center", flexWrap: "wrap", rowGap: 16 }}
-              >
+              <div role="group" aria-label={t("swap.detail-trackers")} className={styles.trackers}>
                 {routeTrackers.map((tracker) => (
-                  <button
+                  <Button
                     key={tracker.key}
-                    type="button"
-                    className={cstyles.primarybutton}
+                    variant="secondary"
+                    size="small"
+                    icon={SquareArrowOutUpRightIcon}
                     onClick={() => shell.openExternal(tracker.url)}
                   >
-                    {tracker.label} &nbsp;
-                    <Icon icon={ExternalLinkIcon} />
-                  </button>
+                    {tracker.label}
+                  </Button>
                 ))}
               </div>
             )}
-          </AdvancedSection>
-        </div>
-
-        {/* Space rather than a rule. The buttons are the end of the screen, not
-            the start of another section. */}
-        <div className={`${cstyles.horizontalflex} ${cstyles.margintoplarge}`} style={{ justifyContent: "center" }}>
-          {/* The same swap again at today's price: the form filled in, the
-              quote the user's to take or leave. */}
-          {(record.status === SwapStatusEnum.Expired || record.status === SwapStatusEnum.Failed) && (
-            <button
-              type="button"
-              className={cstyles.primarybutton}
-              onClick={() => {
-                const counterparty = isOutbound ? record.receiveAsset : record.sellAsset;
-                setSwapTo({
-                  address: isOutbound ? record.destinationAddress : record.sourceAddress,
-                  swapChain: counterparty.chain,
-                  swapKitId: counterparty.swapKitId,
-                  direction: record.direction,
-                  amount: record.sellAmountHumanDecimal,
-                });
-                closeModal();
-                navigate(routes.SWAP);
-              }}
-            >
-              Get a new quote
-            </button>
-          )}
-          {/* Another swap the same way with the same coin and address, its amount
-              left to the user, as Send More does for a transfer. */}
-          {!readOnly && !!(isOutbound ? record.destinationAddress : record.sourceAddress) && (
-            <button
-              type="button"
-              className={cstyles.primarybutton}
-              onClick={() => {
-                const counterparty = isOutbound ? record.receiveAsset : record.sellAsset;
-                setSwapTo({
-                  address: isOutbound ? record.destinationAddress : record.sourceAddress,
-                  swapChain: counterparty.chain,
-                  swapKitId: counterparty.swapKitId,
-                  direction: record.direction,
-                });
-                closeModal();
-                navigate(routes.SWAP);
-              }}
-            >
-              Swap More
-            </button>
-          )}
-          {removable && (
-            <button type="button" className={cstyles.primarybutton} onClick={confirmRemove}>
-              Remove
-            </button>
-          )}
-          <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-            Cancel
-          </button>
-        </div>
+          </>
+        )}
       </div>
-
-      {feesOpen && <FeesBreakdown record={record} modalIsOpen={feesOpen} closeModal={() => setFeesOpen(false)} />}
     </Modal>
   );
 };
@@ -785,59 +745,52 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
  * was made if nothing has turned up.
  */
 function PurchasePhase({ record, markSent }: { record: SwapRecordType; markSent: () => Promise<unknown> }) {
+  const { t } = useI18n();
   const [confirming, setConfirming] = useState<boolean>(false);
   const coin = record.sellAsset.ticker ?? record.sellAsset.symbol;
   const phase = depositPhase(record, Date.now());
   if (phase === "looking") {
-    return <div className={`${cstyles.small} ${cstyles.padtopsmall}`}>Looking for your payment.</div>;
+    return <div className={styles.purchaseNote}>{t("swap.detail-looking")}</div>;
   }
   if (phase === "notDetected") {
     return (
-      <div className={`${cstyles.small} ${cstyles.padtopsmall}`} style={{ color: "var(--color-warning)" }}>
-        We haven&rsquo;t detected your payment yet. Check that you sent exactly {record.sellAmountHumanDecimal} {coin}{" "}
-        to the address of this swap.
-      </div>
+      <AlertBanner tone="warning" className={styles.purchaseNote}>
+        {t("swap.detail-not-seen", { amount: record.sellAmountHumanDecimal, coin })}
+      </AlertBanner>
     );
   }
   if (phase !== "awaiting") return null;
   return (
-    <div className={cstyles.padtopsmall}>
+    <div className={styles.purchaseNote}>
       {confirming && (
-        <div className={cstyles.small}>
-          Confirm you sent exactly {record.sellAmountHumanDecimal} {coin} to {record.depositAddress} from your other
-          wallet. Zingo then starts looking for it.
+        <div className={styles.text}>
+          {t("swap.sent-confirm-body", {
+            amount: record.sellAmountHumanDecimal,
+            coin,
+            address: record.depositAddress,
+          })}
         </div>
       )}
-      <div className={cstyles.horizontalflex} style={{ justifyContent: "center" }}>
+      <div className={styles.purchaseActions}>
         {confirming ? (
           <>
-            <button
-              type="button"
-              className={cstyles.primarybutton}
+            <Button variant="quiet" onClick={() => setConfirming(false)}>
+              {t("swap.sent-confirm-no")}
+            </Button>
+            <Button
+              variant="primary"
               onClick={() => markSent().catch((e) => console.log(`SwapDetailModal: markDepositSent failed ${e}`))}
             >
-              Yes, I sent it
-            </button>
-            <button type="button" className={cstyles.secondarybutton} onClick={() => setConfirming(false)}>
-              Not yet
-            </button>
+              {t("swap.sent-confirm-yes")}
+            </Button>
           </>
         ) : (
-          <button type="button" className={cstyles.primarybutton} onClick={() => setConfirming(true)}>
-            I sent it
-          </button>
+          <Button variant="primary" onClick={() => setConfirming(true)}>
+            {t("swap.i-sent-deposit")}
+          </Button>
         )}
       </div>
     </div>
-  );
-}
-
-function SectionHeader({ label }: { label: string }) {
-  return (
-    <>
-      <hr style={{ width: "100%" }} />
-      <div className={`${cstyles.center} ${cstyles.sublight} ${cstyles.large} ${cstyles.padtopsmall}`}>{label}</div>
-    </>
   );
 }
 
