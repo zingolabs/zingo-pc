@@ -195,8 +195,11 @@ focus shows a ring on every control, and the app follows the system's
 - `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients)
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
   with each swap folded into one row; a send to several recipients is one row. The detail opens beside the
-  list and steps through it with the arrow keys. A separate Messages view lists the transfers carrying memos;
-  both are searchable by address, contact name, memo or transaction id
+  list and steps through it with the arrow keys. History is searchable by address, contact name, memo or
+  transaction id
+- Messages: every memo sent or received, newest first under its month, filtered by received or sent and
+  searchable by its text, address or contact name; each memo copies with a click and opens its transfer.
+  The sidebar counts them
 - Receive lists the addresses of each kind (Unified, Transparent, Swaps) beside the open one, each named
   by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
   New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)

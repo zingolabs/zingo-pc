@@ -298,7 +298,9 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
     currentWalletOpenError,
     wallets,
     mixnetView,
+    messages,
   } = context;
+  const memoCount: number = messages.filter((vt) => !!vt.memos && vt.memos.join("") !== "").length;
   const mixnetInd = mixnetIndicator(mixnetView);
 
   const [payURIModalIsOpen, setPayURIModalIsOpen] = useState<boolean>(false);
@@ -731,6 +733,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             currentRoute={location.pathname}
             iconname={MessagesSquareIcon}
             compact={rail}
+            badge={memoCount}
           />
         )}
         <SidebarMenuItem

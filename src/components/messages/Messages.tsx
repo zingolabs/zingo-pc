@@ -1,230 +1,186 @@
-import React, { useContext, useEffect, useState } from "react";
-import cstyles from "../common/Common.module.css";
+import React, { useCallback, useContext, useMemo, useState } from "react";
+import { MessagesSquareIcon, SearchXIcon } from "lucide-react";
 import styles from "./Messages.module.css";
-import { ValueTransferClass, AddressBookEntryClass, TotalBalanceClass } from "../appstate";
-import ScrollPaneBottom from "../scrollPane/ScrollPane";
-import { usePaneOffset } from "../scrollPane/usePaneOffset";
-import MessagesItemBlock from "./components/MessagesItemBlock";
-import { BalanceBlock, BalanceBlockHighlight } from "../balanceBlock";
-import Utils from "../../utils/utils";
+import { ValueTransferClass, ValueTransferKindEnum } from "../appstate";
 import { ContextApp } from "../../context/ContextAppState";
-import TransferDrawer from "../history/components/TransferDrawer";
-import { ShieldBalance } from "../shieldBalance/ShieldBalance";
+import { useI18n } from "../../i18n/i18n";
+import { formatMonth } from "../../utils/dates";
 import { messageMatches } from "../../utils/messageSearch";
+import TransferDrawer from "../history/components/TransferDrawer";
+import Screen from "../ui/Screen";
+import Segmented from "../ui/Segmented";
+import SearchField from "../ui/SearchField";
+import Button from "../ui/Button";
+import AlertBanner from "../ui/AlertBanner";
+import { Card } from "../ui/Card";
+import { EmptyState } from "../ui/EmptyState";
+import MessageCard from "./components/MessageCard";
 
-type MessagesProps = {};
+/** How many memos a page holds; Load more adds another. */
+const PAGE = 100;
 
-const Messages: React.FC<MessagesProps> = () => {
-  const context = useContext(ContextApp);
-  const { messages, info, addressBook, totalBalance, fetchError, orchardPool, saplingPool, transparentPool, fiat } =
-    context;
+type Filter = "all" | "received" | "sent";
 
-  // Measured, as History measures its own: the fixed offset this pane had was
-  // shorter than what now sits above it, and the last message ran below the
-  // window.
-  const { paneRef, paneOffset } = usePaneOffset(203);
+/** The transfers that carry a memo with something in it. */
+export const withMemo = (vts: ValueTransferClass[]): ValueTransferClass[] =>
+  vts.filter((vt) => !!vt.memos && vt.memos.join("") !== "");
 
-  const [valueTransferDetail, setValueTransferDetail] = useState<ValueTransferClass | undefined>(undefined);
-  const [valueTransferDetailIndex, setValueTransferDetailIndex] = useState<number>(-1);
-  const [modalIsOpen, setModalIsOpen] = useState<boolean>(false);
-  const [numVtnsToShow, setNumVtnsToShow] = useState<number>(100);
-  const [isLoadMoreEnabled, setIsLoadMoreEnabled] = useState<boolean>(false);
-  const [messagesSorted, setMessagesSorted] = useState<ValueTransferClass[]>([]);
-  // Searching a long list of memos by their text, or by who they are with.
-  const [messageQuery, setMessageQuery] = useState<string>("");
+/** Every memo the wallet sent or received, newest first, under its month. */
+const Messages: React.FC = () => {
+  const { t, language } = useI18n();
+  const { messages, addressBook, fetchError } = useContext(ContextApp);
 
-  // Its own list, stepped the same way History steps its own. The modal no
-  // longer resolves a step itself, so each screen showing it says what its
-  // neighbours are.
-  const moveDetail = (delta: number) => {
-    setValueTransferDetailIndex((current) => {
-      const next = current + delta;
-      if (next < 0 || next >= messagesSorted.length) return current;
-      setValueTransferDetail(messagesSorted[next]);
-      return next;
-    });
+  const [query, setQuery] = useState<string>("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [shownCount, setShownCount] = useState<number>(PAGE);
+  const [openIndex, setOpenIndex] = useState<number>(-1);
+
+  const contactOf = useMemo(
+    () => new Map(addressBook.map((entry) => [entry.address, entry.label] as const)),
+    [addressBook],
+  );
+
+  const allMemos: ValueTransferClass[] = useMemo(
+    () => withMemo(messages).sort((a, b) => (b.time ?? 0) - (a.time ?? 0)),
+    [messages],
+  );
+
+  // Searched and filtered before the page is cut, so both reach every memo.
+  const kept: ValueTransferClass[] = useMemo(
+    () =>
+      allMemos.filter((vt) => {
+        const incoming = vt.type === ValueTransferKindEnum.received;
+        if (filter === "received" && !incoming) return false;
+        if (filter === "sent" && incoming) return false;
+        return messageMatches(vt, query, vt.address ? contactOf.get(vt.address) : undefined);
+      }),
+    [allMemos, filter, query, contactOf],
+  );
+
+  const shown: ValueTransferClass[] = useMemo(() => kept.slice(0, shownCount), [kept, shownCount]);
+  const remaining: number = kept.length - shown.length;
+  const open: ValueTransferClass | undefined = openIndex >= 0 ? shown[openIndex] : undefined;
+
+  const close = useCallback(() => setOpenIndex(-1), []);
+  const move = useCallback(
+    (delta: number) =>
+      setOpenIndex((current) => {
+        const next = current + delta;
+        return current < 0 || next < 0 || next >= shown.length ? current : next;
+      }),
+    [shown.length],
+  );
+
+  const resetPage = () => {
+    setShownCount(PAGE);
+    setOpenIndex(-1);
   };
-  const [addressBookMap, setAddressBookMap] = useState<Map<string, string>>(new Map());
 
-  const searching: boolean = messageQuery.trim() !== "";
-
-  useEffect(() => {
-    // A search looks through every message, not just the ones loaded so far.
-    setIsLoadMoreEnabled(!searching && messages && numVtnsToShow < messages.length);
-  }, [numVtnsToShow, messages, searching]);
-
-  useEffect(() => {
-    const withMemos = messages.filter((a: ValueTransferClass) => a.memos && a.memos.length > 0 && a.memos.join(""));
-    setMessagesSorted(
-      searching
-        ? withMemos.filter((m: ValueTransferClass) =>
-            messageMatches(m, messageQuery, m.address ? addressBookMap.get(m.address) : undefined),
-          )
-        : withMemos.slice(-numVtnsToShow),
+  const feed: React.ReactNode[] = [];
+  let lastMonth = "";
+  shown.forEach((vt, index) => {
+    const month = vt.time ? formatMonth(vt.time, language) : "";
+    if (month !== lastMonth) {
+      feed.push(
+        <div key={`month-${month}-${index}`} className={styles.month}>
+          {month}
+        </div>,
+      );
+      lastMonth = month;
+    }
+    feed.push(
+      <MessageCard
+        key={`${index}-${vt.type}-${vt.txid}`}
+        vt={vt}
+        contact={vt.address ? contactOf.get(vt.address) : undefined}
+        onOpen={() => setOpenIndex(index)}
+      />,
     );
-  }, [numVtnsToShow, messages, searching, messageQuery, addressBookMap]);
-
-  useEffect(() => {
-    setAddressBookMap(
-      addressBook.reduce((m: Map<string, string>, obj: AddressBookEntryClass) => {
-        m.set(obj.address, obj.label);
-        return m;
-      }, new Map()),
-    );
-  }, [addressBook]);
-
-  const closeModal = () => {
-    setValueTransferDetail(undefined);
-    setValueTransferDetailIndex(-1);
-    setModalIsOpen(false);
-  };
-
-  const show100MoreVtns = () => {
-    setNumVtnsToShow(numVtnsToShow + 100);
-  };
+  });
 
   return (
-    <div>
-      <div className={`${cstyles.well} ${styles.containermargin}`}>
-        <div className={cstyles.balancebox}>
-          <BalanceBlockHighlight
-            topLabel="All Funds"
-            zecValue={TotalBalanceClass.total(totalBalance)}
-            usdValue={Utils.getZecToFiatString(fiat, TotalBalanceClass.total(totalBalance))}
-            currencyName={info.currencyName}
-            zecValueConfirmed={TotalBalanceClass.confirmedTotal(totalBalance)}
-            usdValueConfirmed={Utils.getZecToFiatString(fiat, TotalBalanceClass.confirmedTotal(totalBalance))}
-          />
-          {orchardPool && (
-            <BalanceBlock
-              topLabel="Ironwood"
-              zecValue={totalBalance.totalIronwoodBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalIronwoodBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedIronwoodBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedIronwoodBalance)}
-            />
-          )}
-          {orchardPool && totalBalance.totalOrchardBalance > 0 && (
-            <BalanceBlock
-              topLabel="Orchard (legacy)"
-              zecValue={totalBalance.totalOrchardBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalOrchardBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedOrchardBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedOrchardBalance)}
-            />
-          )}
-          {saplingPool && (
-            <BalanceBlock
-              topLabel="Sapling"
-              zecValue={totalBalance.totalSaplingBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalSaplingBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedSaplingBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedSaplingBalance)}
-            />
-          )}
-          {transparentPool && (
-            <BalanceBlock
-              topLabel="Transparent"
-              zecValue={totalBalance.totalTransparentBalance}
-              usdValue={Utils.getZecToFiatString(fiat, totalBalance.totalTransparentBalance)}
-              currencyName={info.currencyName}
-              zecValueConfirmed={totalBalance.confirmedTransparentBalance}
-              usdValueConfirmed={Utils.getZecToFiatString(fiat, totalBalance.confirmedTransparentBalance)}
-            />
-          )}
-        </div>
-        <ShieldBalance />
-        {!!fetchError && !!fetchError.error && (
-          <>
-            <hr />
-            <div className={`${cstyles.balancebox} ${cstyles.fetcherrorbox}`} style={{ color: "var(--color-error)" }}>
-              {fetchError.command + ": " + fetchError.error}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div style={{ position: "relative" }}>
-        <div className={`${cstyles.xlarge} ${cstyles.screentitle} ${cstyles.center}`}>Messages</div>
-        {/* Right of the title, where History keeps its own list control. */}
-        <div
-          className={cstyles.fieldrow}
-          style={{
-            position: "absolute",
-            right: 16,
-            marginRight: 20,
-            top: "50%",
-            transform: "translateY(-50%)",
-            width: 240,
+    <Screen title={t("messages.title")}>
+      {!!fetchError?.error && <AlertBanner tone="danger">{`${fetchError.command}: ${fetchError.error}`}</AlertBanner>}
+      <div className={styles.toolbar}>
+        <SearchField
+          className={styles.search}
+          label={t("messages.search")}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            resetPage();
           }}
-        >
-          <input
-            type="search"
-            aria-label="Search messages"
-            className={cstyles.fieldinput}
-            style={{ fontSize: 14 }}
-            value={messageQuery}
-            onChange={(e) => setMessageQuery(e.target.value)}
-            placeholder="Search messages"
-          />
-        </div>
+        />
+        <Segmented<Filter>
+          label={t("dashboard.filters")}
+          value={filter}
+          onChange={(next) => {
+            setFilter(next);
+            resetPage();
+          }}
+          options={[
+            { value: "all", label: t("history.filter-all") },
+            { value: "received", label: t("dashboard.filter-received") },
+            { value: "sent", label: t("dashboard.filter-sent") },
+          ]}
+        />
+        <span className={styles.count}>
+          {kept.length === 1 ? t("messages.count-one") : t("messages.count-other", { n: kept.length })}
+        </span>
       </div>
 
-      <div ref={paneRef}>
-        <ScrollPaneBottom offsetHeight={paneOffset} initialScrollType="bottom">
-          {!messagesSorted && <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>Loading...</div>}
-
-          {messagesSorted && messagesSorted.length === 0 && (
-            <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>
-              {searching ? "No messages match that." : "No Transactions Yet"}
+      {allMemos.length === 0 ? (
+        <Card>
+          <EmptyState icon={MessagesSquareIcon} title={t("messages.empty-title")}>
+            {t("messages.empty-text")}
+          </EmptyState>
+        </Card>
+      ) : kept.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={SearchXIcon}
+            title={t("messages.no-match")}
+            action={
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
+                  resetPage();
+                }}
+              >
+                {t("history.clear-search")}
+              </Button>
+            }
+          >
+            {t("messages.empty-text")}
+          </EmptyState>
+        </Card>
+      ) : (
+        <div className={styles.feed}>
+          {feed}
+          {remaining > 0 && (
+            <div className={styles.loadMore}>
+              <Button variant="secondary" size="small" onClick={() => setShownCount((n) => n + PAGE)}>
+                {t("history.load-more", { n: remaining })}
+              </Button>
             </div>
           )}
+        </div>
+      )}
 
-          {messagesSorted && messagesSorted.length > 0 && isLoadMoreEnabled && (
-            <button
-              type="button"
-              style={{ marginLeft: "45%", width: "100px", marginTop: 15, marginBottom: 15 }}
-              className={cstyles.primarybutton}
-              onClick={show100MoreVtns}
-            >
-              Load more
-            </button>
-          )}
-
-          {messagesSorted &&
-            messagesSorted.length > 0 &&
-            messagesSorted.map((vt: ValueTransferClass, index: number) => {
-              return (
-                <MessagesItemBlock
-                  index={index}
-                  key={`${index}-${vt.type}-${vt.txid}`}
-                  vt={vt}
-                  setValueTransferDetail={(ttt: ValueTransferClass) => setValueTransferDetail(ttt)}
-                  setValueTransferDetailIndex={(iii: number) => setValueTransferDetailIndex(iii)}
-                  setModalIsOpen={(bbb: boolean) => setModalIsOpen(bbb)}
-                  currencyName={info.currencyName}
-                  addressBookMap={addressBookMap}
-                  previousLineWithSameTxid={index === 0 ? false : messagesSorted[index - 1].txid === vt.txid}
-                />
-              );
-            })}
-        </ScrollPaneBottom>
-      </div>
-
-      {modalIsOpen && !!valueTransferDetail && (
+      {!!open && (
         <TransferDrawer
-          item={{ key: `${valueTransferDetail.type}-${valueTransferDetail.txid}`, vt: valueTransferDetail }}
-          index={valueTransferDetailIndex}
-          length={messagesSorted.length}
-          move={moveDetail}
-          onClose={closeModal}
-          contactOf={addressBookMap}
+          item={{ key: `${open.type}-${open.txid}`, vt: open }}
+          index={openIndex}
+          length={shown.length}
+          move={move}
+          onClose={close}
+          contactOf={contactOf}
         />
       )}
-    </div>
+    </Screen>
   );
 };
 

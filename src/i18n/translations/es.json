@@ -432,7 +432,19 @@
   },
   "messages": {
     "title": "Mensajes",
-    "search-placeholder": "Buscar"
+    "search-placeholder": "Buscar",
+    "search": "Buscar mensajes",
+    "count-one": "1 memo",
+    "count-other": "{n} memos",
+    "received": "Recibido",
+    "sent": "Enviado",
+    "to": "Para: {name}",
+    "failed": "Fallido",
+    "copy-memo": "Copiar memo",
+    "open-hint": "Haz clic para abrir los detalles de la transacción",
+    "empty-title": "Aún no hay memos cifrados",
+    "empty-text": "Los memos adjuntos a transacciones blindadas aparecen aquí, bajo su mes.",
+    "no-match": "Ningún mensaje coincide"
   },
   "settings": {
     "title": "Parámetros",

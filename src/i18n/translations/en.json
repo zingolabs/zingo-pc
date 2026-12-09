@@ -432,7 +432,19 @@
   },
   "messages": {
     "title": "Messages",
-    "search-placeholder": "Search"
+    "search-placeholder": "Search",
+    "search": "Search messages",
+    "count-one": "1 memo",
+    "count-other": "{n} memos",
+    "received": "Received",
+    "sent": "Sent",
+    "to": "To: {name}",
+    "failed": "Failed",
+    "copy-memo": "Copy memo",
+    "open-hint": "Click to open transaction details",
+    "empty-title": "No encrypted memos yet",
+    "empty-text": "Memos attached to shielded transactions appear here under their month.",
+    "no-match": "No messages match that"
   },
   "settings": {
     "title": "Settings",
