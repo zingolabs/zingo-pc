@@ -252,33 +252,35 @@ const Insight = () => {
                   </svg>
                 </div>
 
-                <ul className={styles.bars}>
-                  {rows.map((r, i) => (
-                    <li
-                      key={r.key}
-                      className={`${styles.bar} ${hover !== -1 && hover !== i ? styles.dimmed : ""}`}
-                      onMouseEnter={() => setHover(i)}
-                      onMouseLeave={() => setHover(-1)}
-                    >
-                      <div className={styles.barTop}>
-                        <span className={styles.barName}>
-                          <span className={styles.swatch} style={{ background: r.color }} />
-                          <span>{r.label}</span>
-                          {r.sub && <span className={styles.muted}>{r.sub}</span>}
-                        </span>
-                        <span className={styles.barValue}>
-                          {format(r.value)} · {share(r.value)}
-                        </span>
-                      </div>
-                      <div className={styles.track}>
-                        <div
-                          className={styles.fill}
-                          style={{ width: `${Math.max(4, (r.value / max) * 100)}%`, background: r.color }}
-                        />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <div className={styles.barsPanel}>
+                  <ul className={styles.bars}>
+                    {rows.map((r, i) => (
+                      <li
+                        key={r.key}
+                        className={`${styles.bar} ${hover !== -1 && hover !== i ? styles.dimmed : ""}`}
+                        onMouseEnter={() => setHover(i)}
+                        onMouseLeave={() => setHover(-1)}
+                      >
+                        <div className={styles.barTop}>
+                          <span className={styles.barName}>
+                            <span className={styles.swatch} style={{ background: r.color }} />
+                            <span>{r.label}</span>
+                            {r.sub && <span className={styles.muted}>{r.sub}</span>}
+                          </span>
+                          <span className={styles.barValue}>
+                            {format(r.value)} · {share(r.value)}
+                          </span>
+                        </div>
+                        <div className={styles.track}>
+                          <div
+                            className={styles.fill}
+                            style={{ width: `${Math.max(4, (r.value / max) * 100)}%`, background: r.color }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             )}
           </>
