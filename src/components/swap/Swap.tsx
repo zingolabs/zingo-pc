@@ -1,12 +1,9 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import cstyles from "../common/Common.module.css";
 import styles from "./Swap.module.css";
 import { ContextApp } from "../../context/ContextAppState";
-import { ServerChainNameEnum } from "../appstate";
+import { ServerChainNameEnum, ValueTransferPoolEnum } from "../appstate";
 import { useSwapService } from "../../context/ContextSwapService";
-import ScrollPaneTop from "../scrollPane/ScrollPane";
-import { usePaneOffset } from "../scrollPane/usePaneOffset";
 import Utils from "../../utils/utils";
 import { describeSendRoute } from "../../rpc/components/mixnetPresenter";
 import { native } from "../../electronBridge";
@@ -24,9 +21,7 @@ import {
   carryOverRoutes,
   extractFiatValueBasis,
   formatAmountForDisplay,
-  providerCustody,
   providerShortLabel,
-  describeCostVsMarket,
   quoteAddressPair,
   quoteBindsAddress,
   validateAddressForChain,
@@ -37,6 +32,7 @@ import {
   nearAccountNeedsConfirm,
   nearRefusesSmallRefunds,
   zecNetworkFeeReserve,
+  shieldedPool,
 } from "../../swap";
 import type {
   FiatValueBasisType,
@@ -46,29 +42,47 @@ import type {
   UnavailableProviderType,
 } from "../../swap";
 import { ZEC_ASSET, isQuotableToken, isZecWrapper, tokenToSwapAsset } from "./swapAssets";
-import { DESTINATION_ADDRESS_WARNING, REFUND_ADDRESS_WARNING } from "./addressWarnings";
 import { pickChainAsset } from "./pickChainAsset";
 import SwapExecute from "./SwapExecute";
 import ReviewWarnings from "./ReviewWarnings";
 import { useNearSmallWarningHide } from "./useNearSmallWarningHide";
-import AssetPair from "./AssetPair";
 import { chainDisplayName } from "./chainDisplayName";
 import QuoteRefreshRing from "./QuoteRefreshRing";
 import AssetPicker from "./AssetPicker";
-import QuotesPicker from "./QuotesPicker";
-import SlippagePicker, { formatSlippagePercent } from "./SlippagePicker";
+import SwapRoutes, { custodyText } from "./SwapRoutes";
+import SlippageControl from "./SlippageControl";
+import SwapLeg from "./SwapLeg";
 import { selectionAcrossRefresh } from "../../swap/selectionAcrossRefresh";
 import InsufficientFunds from "./InsufficientFunds";
 import ContactPicker from "../common/ContactPicker";
 import SaveContact from "../common/SaveContact";
 import ScanQrModal from "../common/ScanQrModal";
-import AmountCurrencyToggle from "../common/AmountCurrencyToggle";
 import SwapKitLogo from "./SwapKitLogo";
 import { useUsdAmount } from "../common/useUsdAmount";
 import { formatFromUsd, usdRate } from "../../price/fiatQuote";
-import { InfoIcon, ShieldIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  ArrowUpDownIcon,
+  BookUserIcon,
+  InfoIcon,
+  RouteIcon,
+  ScanLineIcon,
+  UserPlusIcon,
+  XIcon,
+} from "lucide-react";
 import { useShieldedRoutes } from "./useShieldedRoutes";
 import Icon from "../ui/Icon";
+import Screen from "../ui/Screen";
+import { Card } from "../ui/Card";
+import { Badge } from "../ui/Badge";
+import Button from "../ui/Button";
+import IconButton from "../ui/IconButton";
+import InfoTip from "../ui/InfoTip";
+import AlertBanner from "../ui/AlertBanner";
+import TextField from "../ui/TextField";
+import { POOL_FG, POOL_KEY } from "../history/components/TransferRow";
+import { useI18n } from "../../i18n/i18n";
+import { formatClock } from "../../utils/dates";
 
 /** SwapKit's default slippage tolerance, in basis points. */
 const DEFAULT_SLIPPAGE_BPS = 100;
@@ -130,6 +144,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     openConfirmModal,
   } = useContext(ContextApp);
   const swapService = useSwapService();
+  const { t, language } = useI18n();
 
   const [direction, setDirection] = useState<SwapDirectionEnum>(() =>
     (totalBalance?.totalSpendableBalance ?? 0) > 0 ? SwapDirectionEnum.Outbound : SwapDirectionEnum.Inbound,
@@ -242,16 +257,11 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   // for all of them while it is out. 0 while nothing is held off.
   const [rateLimitedUntilMs, setRateLimitedUntilMs] = useState<number>(0);
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
-  const [quotesOpen, setQuotesOpen] = useState<boolean>(false);
-  const [slippageOpen, setSlippageOpen] = useState<boolean>(false);
   const [slippageBps, setSlippageBps] = useState<number>(DEFAULT_SLIPPAGE_BPS);
   const [insufficientOpen, setInsufficientOpen] = useState<boolean>(false);
   const [contactsOpen, setContactsOpen] = useState<boolean>(false);
   const [saveContactOpen, setSaveContactOpen] = useState<boolean>(false);
   const [scanOpen, setScanOpen] = useState<boolean>(false);
-  // Measured, as the other screens do: the fixed 152px it had left the bottom
-  // of the routes below the window once the wallet bar sat above every screen.
-  const { paneRef, paneOffset } = usePaneOffset(152);
 
   const spendable = totalBalance?.totalSpendableBalance ?? 0;
 
@@ -613,9 +623,9 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
       const names = carried.map((r) => providerShortLabel(r.provider)).join(", ");
       const expiries = carried.map((r) => r.expiresAtMs).filter((ms): ms is number => !!ms);
       const until = expiries.length
-        ? ` It is valid until ${new Date(Math.min(...expiries)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
+        ? ` ${t("swap.carried-until", { time: formatClock(Math.min(...expiries), language) })}`
         : "";
-      return `${names}: from an earlier quote, not in the last refresh.${until}`;
+      return `${t("swap.carried-routes", { names })}${until}`;
     };
     try {
       const ephemeral = await deriveEphemeral();
@@ -669,7 +679,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
         [
           noticeFor(carried),
           selection.droppedProvider
-            ? `${providerShortLabel(selection.droppedProvider)} is no longer quoting this swap. Choose a route.`
+            ? t("swap.dropped-route", { provider: providerShortLabel(selection.droppedProvider) })
             : "",
         ]
           .filter(Boolean)
@@ -733,7 +743,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     } finally {
       setQuoting(false);
     }
-  }, [swapService, selectedToken, isOutbound, amount, slippageBps, boundAddress, deriveEphemeral]);
+  }, [swapService, selectedToken, isOutbound, amount, slippageBps, boundAddress, deriveEphemeral, t, language]);
 
   // Quote as soon as there is something to quote, rather than waiting for a
   // press. The debounce is what makes that affordable: an amount typed digit
@@ -775,7 +785,6 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   }, [amount, slippageBps, selectedToken, direction, boundAddress]);
 
   const chosenRoute = useMemo(() => routes?.find((r) => r.routeId === chosenRouteId) ?? null, [routes, chosenRouteId]);
-  const chosenCustody = chosenRoute ? providerCustody(chosenRoute.provider) : undefined;
 
   // What the routes on screen were actually quoted for.
   //
@@ -900,525 +909,574 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   // navigation. Saying which condition fails beats an empty form.
   if (readOnly || !swapService) {
     return (
-      <div>
-        <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>
-          {readOnly
-            ? "A swap pays a deposit, which needs spend authority. This wallet was opened with a viewing key only."
-            : "Swaps run on mainnet only, and need a connected wallet."}
-        </div>
-      </div>
+      <Screen title={t("swap.title")}>
+        <Card>{readOnly ? t("swap.read-only") : t("swap.mainnet-only")}</Card>
+      </Screen>
     );
   }
 
-  return (
-    <div>
-      <div className={`${cstyles.xlarge} ${cstyles.screentitle} ${cstyles.center}`}>Swap</div>
+  const chainName: string = chainDisplayName(counterpartyChain) || counterpartyChain;
+  const fromSymbol: string = isOutbound ? info.currencyName : coinSymbol;
+  const toSymbol: string = isOutbound ? coinSymbol : info.currencyName;
+  const receiveSymbol: string = quotedReceiveSymbol || toSymbol;
+  const amountShown: string = amountValid ? Utils.maxPrecisionTrimmed(amountNumber) : "0";
 
-      <ScrollPaneTop offsetHeight={paneOffset} measureRef={paneRef}>
-        {/* 8px under the pair rather than 16: the screen needs the height. */}
-        <div className={`${cstyles.well} ${styles.panel}`} style={{ margin: "0 16px 8px" }}>
-          {/* The two sides. The address belongs to whichever card is not ZEC:
-              outbound it is where the bought asset lands, inbound it is the
-              refund address on the source chain — the same field either way,
-              "where funds reach you", which is why it sits in that card. */}
-          <AssetPair
-            onToggleDirection={() => setDirection(isOutbound ? SwapDirectionEnum.Inbound : SwapDirectionEnum.Outbound)}
-            source={{
-              role: "source",
-              isZec: isOutbound,
-              token: isOutbound ? null : selectedToken,
-              // In the currency the amount is being typed in, so the two can be
-              // compared at a glance.
-              balanceLabel: !isOutbound
-                ? undefined
-                : usdAmount.usdMode
-                  ? `Spendable: ${spendable > 0 ? Utils.getZecToFiatString(fiat, spendable) : `${fiat.currency} 0.00`}`
-                  : `Spendable: ${spendable} ${info.currencyName}`,
-              amount: amountEntry.inputValue,
-              editable: true,
-              invalid: overBalance,
-              onChangeAmount: amountEntry.onInputChange,
-              amountAdornment:
-                info.currencyName === "ZEC" && (isOutbound || !!coinSymbol) ? (
-                  <AmountCurrencyToggle
-                    amount={amountEntry}
-                    currencyName={isOutbound ? info.currencyName : coinSymbol}
-                    fiatCurrency={isOutbound ? fiat.currency : rate.currency}
+  // The amount can be typed in the chosen fiat on either side: ZEC at the live
+  // price, the coin at SwapKit's.
+  const fiatAvailable: boolean = info.currencyName === "ZEC" && (isOutbound || !!coinSymbol);
+  const fiatCode: string = isOutbound ? fiat.currency : rate.currency;
+  const unitTitle: string = !amountEntry.canUseUsd
+    ? t("sendscreen.type-in-needs-price", { currency: fiatCode })
+    : t("sendscreen.type-in", { currency: amountEntry.usdMode ? fromSymbol : fiatCode });
+  // The other unit the amount comes to: the coin when typing fiat, the fiat
+  // value when typing the coin.
+  const otherUnit: string = amountEntry.usdMode
+    ? `≈ ${amountShown} ${fromSymbol}`
+    : isOutbound
+      ? `≈ ${Utils.getZecToFiatString(fiat, amountValid ? amountNumber : 0)}`
+      : `≈ ${formatFromUsd(amountValid ? coinPrice * amountNumber : 0, rate)}`;
+  const unitPrice: string = isOutbound
+    ? fiat.price
+      ? t("swap.unit-price", { coin: fromSymbol, price: Utils.getZecToFiatString(fiat, 1) })
+      : ""
+    : coinPrice > 0
+      ? t("swap.unit-price", { coin: fromSymbol, price: formatFromUsd(coinPrice, rate) })
+      : "";
+
+  // The estimate's value in the chosen currency: ZEC at the live price, a coin
+  // at the quote's.
+  const receiveValue: string = !isOutbound
+    ? Utils.getZecToFiatString(fiat, chosenRoute ? parseFloat(chosenRoute.expectedReceiveAmount) : 0)
+    : formatFromUsd(
+        chosenRoute && quoteContext
+          ? quoteContext.fiatValueBasis.receiveUsdUnitPrice * parseFloat(chosenRoute.expectedReceiveAmount)
+          : 0,
+        rate,
+      );
+  const chosenCustody = chosenRoute ? custodyText(chosenRoute.provider, t) : null;
+  // Where a purchase lands: shielded in the pool the provider pays, or
+  // transparent.
+  const landingPool: ValueTransferPoolEnum | null = chosenRoute
+    ? shielded.isShielded(chosenRoute.provider)
+      ? shieldedPool(chosenRoute.provider) === "Ironwood"
+        ? ValueTransferPoolEnum.ironwood
+        : ValueTransferPoolEnum.sapling
+      : ValueTransferPoolEnum.transparent
+    : null;
+
+  const shieldedNote: string =
+    shielded.note === "none"
+      ? t("swap.routes-no-shielded", { coin: coinSymbol })
+      : shielded.note === "refund"
+        ? t("swap.routes-shielded-refund-note", { tag: t("swap.routes-shielded") })
+        : shielded.note === "purchase"
+          ? t("swap.routes-shielded-note", { tag: t("swap.routes-shielded") })
+          : "";
+
+  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
+  const routeClass: string =
+    mixnetView.statusKey === "mixnet.status.ready"
+      ? styles.routeNym
+      : mixnetView.statusKey === "mixnet.status.off"
+        ? styles.routeDirect
+        : styles.routeWait;
+
+  const canReview: boolean =
+    !!chosenRoute && !!quoteContext && routesBindAddress && !(isOutbound && mixnetView.sendBlocked);
+  // What stands between the form and the review, the first thing only. The
+  // mixnet has its own line above the button, so it is not repeated here.
+  const reason: string =
+    overBalance || insufficientForCommit
+      ? t("swap.reason-insufficient")
+      : !amountValid
+        ? t("swap.reason-amount")
+        : !addressReady
+          ? t(isOutbound ? "swap.reason-dest" : "swap.reason-refund", { chain: chainName })
+          : !!routes?.length && !chosenRoute
+            ? t("swap.reason-pick")
+            : !!chosenRoute && !routesBindAddress
+              ? t("swap.reason-rebind")
+              : "";
+
+  const refreshQuote = () => {
+    setManualRefreshCooldownUntilMs(Date.now() + MANUAL_REFRESH_COOLDOWN_MS);
+    // A hand-asked quote is a new attempt by definition, so a previous
+    // failure must not silence it.
+    setQuoteAttemptFailed(false);
+    requestQuote();
+  };
+  const refreshDisabled: boolean = quoting || reviewing || rateLimited || nowMs < manualRefreshCooldownUntilMs;
+
+  const openReview = () => {
+    if (!chosenRoute || !quoteContext) return;
+    const review = {
+      route: chosenRoute,
+      quoteInput: quoteContext.quoteInput,
+      fiatValueBasis: quoteContext.fiatValueBasis,
+    };
+    const askAccount = nearNeedsConfirm && !activeAddressSaved;
+    // Buying ZEC through NEAR under its no-refunds line: the warning comes
+    // first, until the user asks not to see it.
+    const smallPurchase =
+      !nearWarning.hidden &&
+      nearRefusesSmallRefunds({
+        provider: chosenRoute.provider,
+        direction,
+        sellUsd: Number(quoteContext.quoteInput.sellAmountHumanDecimal) * quoteContext.fiatValueBasis.sellUsdUnitPrice,
+      });
+    if (!askAccount && !smallPurchase) {
+      setReviewed(review);
+      return;
+    }
+    const dontShow = { current: false };
+    openConfirmModal(
+      smallPurchase ? "No refunds under $300" : "Review swap",
+      <ReviewWarnings
+        nearAccount={askAccount ? canonicalAddress : undefined}
+        smallPurchase={smallPurchase}
+        onDontShowAgain={(checked) => {
+          dontShow.current = checked;
+        }}
+      />,
+      () => {
+        if (dontShow.current) nearWarning.setHidden(true);
+        setReviewed(review);
+      },
+    );
+  };
+
+  const addressLabel: string = isOutbound
+    ? t("swap.dest-label", { chain: chainName })
+    : t("swap.refund-label", { chain: chainName });
+  const addressTag: React.ReactNode = activeContactLabel ? (
+    <Badge tone="contact">{t("sendscreen.contact-tag", { name: activeContactLabel })}</Badge>
+  ) : addressReady ? (
+    <Badge tone="accent">{t("swap.valid-chain", { chain: chainName })}</Badge>
+  ) : null;
+  const canSaveAddress: boolean = activeAddress.trim().length > 0 && addressValid && !activeAddressSaved;
+  const addressHelp: React.ReactNode =
+    addressShowError || canSaveAddress ? (
+      <span className={styles.helpLine}>
+        {addressShowError && <span>{t("swap.invalid-address", { chain: chainName })}</span>}
+        {canSaveAddress && (
+          <button type="button" className={styles.saveLink} onClick={() => setSaveContactOpen(true)}>
+            <Icon icon={UserPlusIcon} size="sm" />
+            {t("swap.save-contact")}
+          </button>
+        )}
+      </span>
+    ) : undefined;
+
+  return (
+    <Screen title={t("swap.title")}>
+      <div className={styles.layout}>
+        <Card className={styles.builder}>
+          <div className={styles.builderHead}>
+            <div className={styles.pair}>
+              <span>
+                {fromSymbol} → {toSymbol}
+              </span>
+              <span className={styles.pairSub}>· {isOutbound ? t("swap.sell-zec") : t("swap.buy-zec")}</span>
+            </div>
+            <SlippageControl slippageBps={slippageBps} onChange={setSlippageBps} />
+          </div>
+
+          {/* Above the pair: a catalog that failed to load is about the
+              screen, not about either side. */}
+          {catalogEdgeBlocked && (
+            <AlertBanner
+              tone="warning"
+              title={t("swap.edge-blocked-title")}
+              action={
+                <Button variant="secondary" size="small" onClick={loadCatalog} busy={catalogRetrying}>
+                  {catalogRetrying ? t("swap.retrying") : t("swap.retry")}
+                </Button>
+              }
+            >
+              {t("swap.edge-blocked-body")}
+            </AlertBanner>
+          )}
+          {catalogUnreachable && (
+            <AlertBanner
+              tone="warning"
+              title={t("swap.unreachable-title")}
+              action={
+                <Button variant="secondary" size="small" onClick={loadCatalog} busy={catalogRetrying}>
+                  {catalogRetrying ? t("swap.retrying") : t("swap.retry")}
+                </Button>
+              }
+            >
+              {t("swap.unreachable-body")}
+            </AlertBanner>
+          )}
+          {!!catalogError && <AlertBanner tone="danger">{catalogError}</AlertBanner>}
+
+          <div className={styles.legs}>
+            <SwapLeg
+              side="from"
+              label={t("swap.you-pay")}
+              invalid={overBalance}
+              aside={
+                isOutbound ? (
+                  <button
+                    type="button"
+                    className={styles.maxButton}
+                    title={t("swap.max-title")}
+                    aria-label={t("swap.max-title")}
+                    onClick={() => setAmount(Utils.maxPrecisionTrimmed(maxSpendableForSwap))}
+                  >
+                    {t("swap.available")}{" "}
+                    <b>
+                      {Utils.maxPrecisionTrimmed(spendable)} {info.currencyName}
+                    </b>
+                  </button>
+                ) : (
+                  t("swap.external-wallet", { chain: chainName })
+                )
+              }
+              amount={
+                <label className={styles.amountRow}>
+                  {amountEntry.usdMode && <span className={styles.ticker}>{fiatCode}</span>}
+                  <input
+                    className={styles.amountInput}
+                    aria-label={t("send.amount")}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="0.0"
+                    value={amountEntry.inputValue}
+                    onChange={(e) => amountEntry.onInputChange(e.target.value)}
                   />
-                ) : undefined,
-              // The refusal takes the slot when there is one; otherwise the
-              // other unit: the coin amount when typing dollars, the fiat
-              // value when typing the coin.
-              amountSub: overBalance ? (
-                <span style={{ color: "var(--color-error)" }}>That is more than the spendable balance.</span>
-              ) : isOutbound && usdAmount.usdMode ? (
-                // Typed in the chosen currency: the ZEC the swap will sell.
-                `≈ ${info.currencyName} ${amountValid ? Utils.maxPrecisionTrimmed(amountNumber) : 0}`
-              ) : isOutbound ? (
-                Utils.getZecToFiatString(fiat, amountValid ? amountNumber : 0)
-              ) : !isOutbound && buyUsdAmount.usdMode ? (
-                // Typed in the chosen currency: the coin the user pays.
-                `≈ ${coinSymbol} ${amountValid ? Utils.maxPrecisionTrimmed(amountNumber) : 0}`
-              ) : (
-                formatFromUsd(amountValid ? coinPrice * amountNumber : 0, rate)
-              ),
-              onSelectAsset: () => setPickerOpen(true),
-              selectDisabled: !tokens || tokens.length === 0,
-              address: isOutbound
-                ? undefined
-                : {
-                    label: "Your refund address on the source chain",
-                    warning: REFUND_ADDRESS_WARNING,
-                    contactLabel: activeContactLabel,
-                    value: activeAddress,
-                    placeholder: "Enter address",
-                    invalid: addressShowError,
-                    valid: addressReady,
-                    errorText: "That address does not look valid for this chain.",
-                    // A pasted payment URI for this chain fills in its address.
-                    onChange: (text: string) => setActiveAddress(addressFromPaymentUri(counterpartyChain, text)),
-                    onBlur: () => setActiveAddressTouched(true),
-                    onScan: () => setScanOpen(true),
-                    onPick: () => setContactsOpen(true),
-                    onSave:
-                      activeAddress.trim().length > 0 && addressValid && !activeAddressSaved
-                        ? () => setSaveContactOpen(true)
-                        : undefined,
-                  },
-            }}
-            destination={{
-              role: "destination",
-              isZec: !isOutbound,
-              token: isOutbound ? selectedToken : null,
-              amount: chosenRoute ? formatAmountForDisplay(chosenRoute.expectedReceiveAmount) : "",
-              editable: false,
-              // The estimate's value in the chosen currency: ZEC at the live
-              // price, a coin at the quote's.
-              amountSub: !isOutbound
-                ? Utils.getZecToFiatString(fiat, chosenRoute ? parseFloat(chosenRoute.expectedReceiveAmount) : 0)
-                : formatFromUsd(
-                    chosenRoute && quoteContext
-                      ? quoteContext.fiatValueBasis.receiveUsdUnitPrice * parseFloat(chosenRoute.expectedReceiveAmount)
-                      : 0,
-                    rate,
-                  ),
-              onSelectAsset: () => setPickerOpen(true),
-              selectDisabled: !tokens || tokens.length === 0,
-              address: isOutbound
-                ? {
-                    label: `Your ${chainDisplayName(counterpartyChain) || counterpartyChain} address`,
-                    warning: DESTINATION_ADDRESS_WARNING,
-                    contactLabel: activeContactLabel,
-                    value: activeAddress,
-                    placeholder: "Enter address",
-                    invalid: addressShowError,
-                    valid: addressReady,
-                    errorText: "That address does not look valid for this chain.",
-                    // A pasted payment URI for this chain fills in its address.
-                    onChange: (text: string) => setActiveAddress(addressFromPaymentUri(counterpartyChain, text)),
-                    onBlur: () => setActiveAddressTouched(true),
-                    onScan: () => setScanOpen(true),
-                    onPick: () => setContactsOpen(true),
-                    onSave:
-                      activeAddress.trim().length > 0 && addressValid && !activeAddressSaved
-                        ? () => setSaveContactOpen(true)
-                        : undefined,
-                  }
-                : undefined,
-            }}
+                </label>
+              }
+              isZec={isOutbound}
+              token={selectedToken}
+              onPick={() => setPickerOpen(true)}
+              pickDisabled={!tokens || tokens.length === 0}
+              pickLabel={selectedToken ? t("swap.change-asset", { coin: coinSymbol }) : t("swap.choose-asset")}
+              footStart={
+                overBalance ? (
+                  <span className={styles.legError}>{t("swap.over-spendable")}</span>
+                ) : fiatAvailable ? (
+                  <button
+                    type="button"
+                    className={styles.unitSwitch}
+                    aria-label={unitTitle}
+                    title={unitTitle}
+                    disabled={!amountEntry.canUseUsd && !amountEntry.usdMode}
+                    onClick={amountEntry.toggle}
+                  >
+                    <span>{otherUnit}</span>
+                    {amountEntry.canUseUsd && <Icon icon={ArrowUpDownIcon} size="sm" />}
+                  </button>
+                ) : (
+                  otherUnit
+                )
+              }
+              footEnd={unitPrice}
+            />
+
+            <div className={styles.flipWrap}>
+              <button
+                type="button"
+                className={styles.flip}
+                aria-label={t("swap.flip-acc")}
+                title={t("swap.flip-acc")}
+                onClick={() => setDirection(isOutbound ? SwapDirectionEnum.Inbound : SwapDirectionEnum.Outbound)}
+              >
+                <Icon icon={ArrowUpDownIcon} size="md" />
+              </button>
+            </div>
+
+            <SwapLeg
+              side="to"
+              label={t("swap.you-receive-est")}
+              aside={
+                isOutbound ? (
+                  t("swap.on-chain", { chain: chainName })
+                ) : landingPool ? (
+                  <b style={{ color: POOL_FG[landingPool] }}>
+                    {t("swap.into-wallet", { wallet: currentWallet?.alias ?? "", pool: t(POOL_KEY[landingPool]) })}
+                  </b>
+                ) : (
+                  <b>{currentWallet?.alias}</b>
+                )
+              }
+              amount={
+                <span className={styles.amountOut}>
+                  {chosenRoute ? formatAmountForDisplay(chosenRoute.expectedReceiveAmount) : "0.0"}
+                </span>
+              }
+              isZec={!isOutbound}
+              token={selectedToken}
+              onPick={() => setPickerOpen(true)}
+              pickDisabled={!tokens || tokens.length === 0}
+              pickLabel={selectedToken ? t("swap.change-asset", { coin: coinSymbol }) : t("swap.choose-asset")}
+              footStart={`≈ ${receiveValue}`}
+              footEnd={
+                chosenRoute
+                  ? chosenCustody
+                    ? t("swap.via-provider", {
+                        provider: providerShortLabel(chosenRoute.provider),
+                        custody: chosenCustody.label,
+                      })
+                    : providerShortLabel(chosenRoute.provider)
+                  : t("swap.enter-amount-quotes")
+              }
+            />
+          </div>
+
+          {/* Outbound it is where the bought asset lands, inbound where the
+              sold one returns if the swap fails: "where funds reach you"
+              either way, on the chain that is not ZEC. */}
+          <TextField
+            label={
+              <span className={styles.addressLabel}>
+                {addressLabel}
+                <InfoTip label={t("swap.address-info")}>
+                  {isOutbound
+                    ? t("swap.dest-tip", { coin: coinSymbol, chain: chainName })
+                    : t("swap.refund-tip", { coin: coinSymbol, chain: chainName })}
+                </InfoTip>
+              </span>
+            }
+            labelAside={addressTag}
+            help={addressHelp}
+            tone={addressShowError ? "invalid" : addressReady ? "valid" : "neutral"}
+            mono
+            className={styles.addressInput}
+            aria-label={addressLabel}
+            placeholder={
+              isOutbound
+                ? t("swap.dest-placeholder", { chain: chainName })
+                : t("swap.refund-placeholder", { chain: chainName })
+            }
+            spellCheck={false}
+            autoComplete="off"
+            value={activeAddress}
+            // A pasted payment URI for this chain fills in its address.
+            onChange={(e) => setActiveAddress(addressFromPaymentUri(counterpartyChain, e.target.value))}
+            onBlur={() => setActiveAddressTouched(true)}
+            trailing={
+              <>
+                {activeAddress.length > 0 && (
+                  <IconButton
+                    icon={XIcon}
+                    label={t("sendscreen.clear-recipient")}
+                    onClick={() => setActiveAddress("")}
+                  />
+                )}
+                <IconButton icon={ScanLineIcon} label={t("sendscreen.scan")} onClick={() => setScanOpen(true)} />
+                {chainContacts.length > 0 && (
+                  <IconButton
+                    icon={BookUserIcon}
+                    label={t("sendscreen.contacts")}
+                    onClick={() => setContactsOpen(true)}
+                  />
+                )}
+              </>
+            }
           />
 
-          {/* Below the pair rather than inside a card: a catalog that failed to
-              load is about the screen, not about either asset. */}
-          {catalogEdgeBlocked && (
-            <div className={styles.regionblockbanner}>
-              <div className={cstyles.large} style={{ marginBottom: 4 }}>
-                Swap service unavailable on this network
-              </div>
-              <div>
-                The swap provider is blocking requests from your network. If your country or ISP is restricted,
-                connecting through a VPN usually resolves this.
-              </div>
-              <button
-                type="button"
-                className={cstyles.primarybutton}
-                style={{ marginTop: 10, marginLeft: 0 }}
-                onClick={loadCatalog}
-                disabled={catalogRetrying}
-              >
-                {catalogRetrying ? "Retrying..." : "Retry"}
-              </button>
-            </div>
-          )}
-
-          {/* The action on the left and what happened beside it: there is one
-              thing to do here, and a banner a line and a half tall does not
-              need to stack it underneath. */}
-          {catalogUnreachable && (
-            <div
-              className={styles.regionblockbanner}
-              style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 16 }}
-            >
-              <button
-                type="button"
-                className={cstyles.primarybutton}
-                style={{ marginLeft: 0, flexShrink: 0 }}
-                onClick={loadCatalog}
-                disabled={catalogRetrying}
-              >
-                {catalogRetrying ? "Retrying..." : "Retry"}
-              </button>
-              <div>
-                <div className={cstyles.large} style={{ marginBottom: 4 }}>
-                  Can’t reach the swap service
-                </div>
-                <div>Swaps talk to the provider over the internet, and this request did not get through.</div>
-              </div>
-            </div>
-          )}
-
-          {catalogError && (
-            <div className={`${cstyles.center} ${cstyles.padtopsmall}`} style={{ color: "var(--color-error)" }}>
-              {catalogError}
-            </div>
-          )}
-
-          {/* Two columns rather than three stacked blocks. The label sits on
-              its own control, which is the pairing a user reads, and the
-              paragraph takes the width left over instead of a full row of its
-              own underneath — the same three things in the height of two.
-
-              The control does not stretch: it is as wide as the longest
-              percentage it will ever show, so the text gets everything else. */}
-          <div className={cstyles.padtopsmall} style={{ display: "flex", alignItems: "center", gap: 24 }}>
-            <div style={{ flexShrink: 0 }}>
-              <div className={`${cstyles.sublight} ${cstyles.small}`}>Slippage tolerance</div>
-              <button
-                type="button"
-                onClick={() => setSlippageOpen(true)}
-                style={{
-                  marginTop: 4,
-                  background: "none",
-                  border: "1px solid var(--color-primary)",
-                  borderRadius: 4,
-                  padding: "4px 10px",
-                  color: "inherit",
-                  cursor: "pointer",
-                }}
-              >
-                {formatSlippagePercent(slippageBps)}%
-              </button>
-            </div>
-
-            {/* Stated because the mixnet indicator does not cover this screen.
-                A user reading it as "my traffic is private" would be wrong
-                here, and the difference is worth knowing before asking for a
-                quote rather than after. Phrased as what the provider sees,
-                since that is the fact; the remedy is the user's to choose. */}
-            <div className={`${cstyles.sublight} ${cstyles.small}`} style={{ flex: 1 }}>
-              Swaps reach SwapKit and the provider directly, not through the mixnet. Quoting and tracking a swap shows
-              them your IP address alongside the assets, the amount, and the addresses involved.
-            </div>
+          {/* Stated because the mixnet indicator does not cover this screen:
+              quoting and tracking reach SwapKit and the provider directly. */}
+          <div className={styles.foot}>
+            <span className={styles.footPrivacy}>
+              <span>{t("swap.direct-via")}</span>
+              <InfoTip label={t("swap.direct-info")}>
+                {t("swap.direct-tip")}{" "}
+                {isOutbound ? t("swap.direct-tip-sell") : t("swap.direct-tip-buy", { chain: chainName })}
+              </InfoTip>
+            </span>
+            <span className={styles.brand}>
+              <span>{t("swap.powered-by")}</span>
+              <SwapKitLogo />
+              <strong>SwapKit</strong>
+            </span>
           </div>
+        </Card>
 
-          <div
-            className={`${cstyles.small} ${cstyles.padtopsmall}`}
-            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-          >
-            <span className={cstyles.sublight}>Powered by</span>
-            <SwapKitLogo />
-            <span style={{ fontWeight: 600 }}>SwapKit</span>
-          </div>
-
-          {/* No button to ask for a quote: it arrives on its own once there is
-              an asset and an amount. This line is what the wait looks like. */}
-          {canQuote && !routes?.length && (
-            <div className={`${cstyles.center} ${cstyles.sublight} ${cstyles.padtopsmall}`}>
-              {quoting ? "Quoting..." : quoteError ? "" : "Waiting for a quote..."}
-            </div>
-          )}
-
-          {/* The deposit is an ordinary ZEC send, so it takes the route Mixnet
-              Mode dictates and refuses in the states nobody consented to. Said
-              because the two halves of a swap travel differently, and the
-              sentence beside the slippage control covers only the half that
-              talks to the provider. */}
-          {isOutbound && (
-            <div
-              className={`${mixnetView.sendBlocked ? cstyles.yellow : cstyles.sublight} ${cstyles.small} ${cstyles.center} ${cstyles.padtopsmall}`}
-            >
-              {describeSendRoute(mixnetView)}
-            </div>
-          )}
-        </div>
-
-        {quoteError && (
-          <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>
-            <div style={{ color: "var(--color-error)", whiteSpace: "pre-line" }} data-testid="swap-quote-error">
-              {/* Counted down while held off, where the static sentence
-                  would go on saying "a minute" for a whole minute. */}
-              {rateLimited ? rateLimitedNotice(rateLimitedUntilMs - nowMs) : quoteError}
-            </div>
-            {/* The countdown ring is the hand-refresh for a quote that worked,
-                and it lives in the Routes panel — which is not rendered when
-                there are no routes. So the one manual retry the screen had
-                disappeared exactly when it was needed, and the only way back
-                was to disturb an input the user did not want to change.
-
-                A failure is not always about the inputs: an edge timeout, a
-                provider blip and a pool that had no liquidity a minute ago all
-                clear on their own. Same two calls the ring makes — the flag
-                that suppresses the automatic retry has to go, or the request
-                would be the last one this screen ever sends for these inputs.
-
-                It takes the ring's cooldown too. The reason for that limit is
-                the same here and stronger: the failures worth retrying are the
-                ones where the far end is already struggling. */}
-            <div className={cstyles.horizontalflex} style={{ justifyContent: "center", marginTop: 12 }}>
-              {!rateLimited && unavailable.length > 0 && (
-                <button type="button" className={cstyles.primarybutton} onClick={() => setQuotesOpen(true)}>
-                  Why no routes?
-                </button>
-              )}
-              <button
-                type="button"
-                className={cstyles.primarybutton}
-                disabled={quoting || reviewing || rateLimited || nowMs < manualRefreshCooldownUntilMs}
-                onClick={() => {
-                  setManualRefreshCooldownUntilMs(Date.now() + MANUAL_REFRESH_COOLDOWN_MS);
-                  setQuoteAttemptFailed(false);
-                  requestQuote();
-                }}
-              >
-                {quoting ? "Quoting..." : "Try Again"}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!!routes?.length && (
-          <div className={`${cstyles.well} ${styles.panel}`} style={{ margin: "0 16px 16px", paddingTop: 10 }}>
-            <div className={cstyles.horizontalflex} style={{ justifyContent: "space-between", alignItems: "center" }}>
-              <div className={cstyles.large}>Routes</div>
-              {/* The ring is the honest reading of how old the rate is, and the
-                  control that refreshes it by hand — the same double duty it
-                  serves on mobile. It pauses while the review modal is open,
-                  because the quote the user is confirming is the one they were
-                  shown. */}
-              <div className={cstyles.horizontalflex} style={{ alignItems: "center", gap: 10 }}>
-                <div className={`${cstyles.sublight} ${cstyles.small}`}>
+        <Card as="div" className={styles.routes}>
+          <div className={styles.routesHead}>
+            <span className={styles.routesTitle}>
+              {t("swap.routes")}
+              {!!shieldedNote && <InfoTip label={t("swap.routes-info")}>{shieldedNote}</InfoTip>}
+            </span>
+            {/* The ring is the honest reading of how old the rate is, and the
+                control that refreshes it by hand. It pauses while the review
+                is open: the quote being confirmed is the one that was shown. */}
+            {!!routes?.length && (
+              <span className={styles.refresh}>
+                <span>
                   {quoting
-                    ? "Refreshing..."
+                    ? t("swap.refreshing")
                     : reviewing
-                      ? "Paused while you review"
+                      ? t("swap.paused-review")
                       : rateLimited
-                        ? "Paused: service busy"
-                        : `Refreshing in ${secondsToRefresh}s`}
-                </div>
+                        ? t("swap.paused-busy")
+                        : t("swap.refreshing-in", { n: secondsToRefresh })}
+                </span>
                 <QuoteRefreshRing
-                  size={28}
-                  color={Utils.getCssVariable("--color-primary")}
-                  trackColor={Utils.getCssVariable("--color-primary-disable")}
+                  size={26}
+                  color={Utils.getCssVariable("--fg-accent")}
+                  trackColor={Utils.getCssVariable("--bg-accent-subtle")}
                   durationMs={QUOTE_REFRESH_MS}
                   // Restarts the fill on every fresh quote, manual or automatic.
-                  // Paused review keeps the same key, so the ring holds where it is.
                   resetKey={refreshedAtMs}
-                  onPress={() => {
-                    setManualRefreshCooldownUntilMs(Date.now() + MANUAL_REFRESH_COOLDOWN_MS);
-                    // A hand-asked quote is a new attempt by definition, so a
-                    // previous failure must not silence it.
-                    setQuoteAttemptFailed(false);
-                    requestQuote();
-                  }}
-                  disabled={quoting || reviewing || rateLimited || nowMs < manualRefreshCooldownUntilMs}
-                  title="Refresh the quote now"
+                  onPress={refreshQuote}
+                  disabled={refreshDisabled}
+                  title={t("swap.refresh-now")}
                 />
-              </div>
-            </div>
-            {rateLimited && (
-              <div
-                className={`${cstyles.yellow} ${cstyles.small} ${cstyles.padtopsmall}`}
-                data-testid="swap-rate-limited"
-              >
-                {rateLimitedNotice(rateLimitedUntilMs - nowMs)}
-              </div>
+              </span>
             )}
-            {!!quoteNotice && (
-              <div className={`${cstyles.yellow} ${cstyles.small} ${cstyles.padtopsmall}`}>{quoteNotice}</div>
-            )}
-            {!!chosenRoute && (
-              <div className={cstyles.padtopsmall}>
-                <div className={cstyles.large}>
-                  {/* Subordinate to the figure it produced: the headline is
-                      still what arrives. */}
-                  {!!quotedSell && <span className={cstyles.sublight}>{quotedSell} → </span>}
-                  {formatAmountForDisplay(chosenRoute.expectedReceiveAmount)}{" "}
-                  {quotedReceiveSymbol || (isOutbound ? (selectedToken?.ticker ?? "") : "ZEC")}
-                </div>
-                <div className={`${cstyles.sublight} ${cstyles.small}`}>
-                  via {providerShortLabel(chosenRoute.provider)}
-                  {shielded.isShielded(chosenRoute.provider) && (
-                    <span title="Shielded" style={{ marginLeft: 6, color: "var(--color-primary)" }}>
-                      <Icon icon={ShieldIcon} />
-                    </span>
-                  )}
-                  {!!chosenCustody && <span title={chosenCustody.title}> ({chosenCustody.label})</span>}
-                  {chosenRoute.estimatedTimeText ? ` — ${chosenRoute.estimatedTimeText}` : ""}
-                </div>
-                {!!describeCostVsMarket(chosenRoute.costVsMarketBps) && (
-                  <div className={`${cstyles.sublight} ${cstyles.small}`}>
-                    {describeCostVsMarket(chosenRoute.costVsMarketBps)}
-                  </div>
-                )}
-                {!!chosenRoute.warningsText && (
-                  <div className={cstyles.small} style={{ color: "var(--color-warning)" }}>
-                    {chosenRoute.warningsText}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className={`${cstyles.horizontalflex} ${cstyles.padtopsmall}`} style={{ justifyContent: "center" }}>
-              <button
-                type="button"
-                className={cstyles.primarybutton}
-                // Openable on a single route when there are refusals to read:
-                // "why is there only one" is the question that list answers.
-                disabled={routes.length < 2 && unavailable.length === 0}
-                onClick={() => setQuotesOpen(true)}
-              >
-                {routes.length >= 2
-                  ? `Compare ${routes.length} routes`
-                  : unavailable.length > 0
-                    ? "Why only one route?"
-                    : "Only one route"}
-              </button>
-              {/* The button changes identity rather than always saying
-                  "Review" and then explaining a refusal in a modal. Only a
-                  genuine shortfall opens the funds modal; a missing or invalid
-                  address leaves the button disabled, which is what it means. */}
-              {insufficientForCommit ? (
-                <button type="button" className={cstyles.primarybutton} onClick={() => setInsufficientOpen(true)}>
-                  Insufficient funds &nbsp;
-                  <Icon icon={InfoIcon} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={cstyles.primarybutton}
-                  disabled={
-                    !chosenRoute || !quoteContext || !routesBindAddress || (isOutbound && mixnetView.sendBlocked)
-                  }
-                  onClick={() => {
-                    if (!chosenRoute || !quoteContext) return;
-                    const review = {
-                      route: chosenRoute,
-                      quoteInput: quoteContext.quoteInput,
-                      fiatValueBasis: quoteContext.fiatValueBasis,
-                    };
-                    const askAccount = nearNeedsConfirm && !activeAddressSaved;
-                    // Buying ZEC through NEAR under its no-refunds line: the
-                    // warning comes first, until the user asks not to see it.
-                    const smallPurchase =
-                      !nearWarning.hidden &&
-                      nearRefusesSmallRefunds({
-                        provider: chosenRoute.provider,
-                        direction,
-                        sellUsd:
-                          Number(quoteContext.quoteInput.sellAmountHumanDecimal) *
-                          quoteContext.fiatValueBasis.sellUsdUnitPrice,
-                      });
-                    if (!askAccount && !smallPurchase) {
-                      setReviewed(review);
-                      return;
-                    }
-                    const dontShow = { current: false };
-                    openConfirmModal(
-                      smallPurchase ? "No refunds under $300" : "Review swap",
-                      <ReviewWarnings
-                        nearAccount={askAccount ? canonicalAddress : undefined}
-                        smallPurchase={smallPurchase}
-                        onDontShowAgain={(checked) => {
-                          dontShow.current = checked;
-                        }}
-                      />,
-                      () => {
-                        if (dontShow.current) nearWarning.setHidden(true);
-                        setReviewed(review);
-                      },
-                    );
-                  }}
-                >
-                  Review
-                </button>
-              )}
-            </div>
           </div>
-        )}
 
-        {reviewed && (
-          <SwapExecute
-            swapService={swapService}
-            // Exactly what was quoted, addresses included. Substituting them
-            // here was what produced routes the provider would not commit:
-            // the route it minted named a different destination from the one
-            // the swap call then asked it to pay.
-            //
-            // Read from the copy taken at Review rather than from the live
-            // quote, so a refresh cannot move them between reading and
-            // signing.
-            quoteInput={reviewed.quoteInput}
-            route={reviewed.route}
-            fiatValueBasis={reviewed.fiatValueBasis}
-            direction={direction}
-            sendSwapDeposit={sendSwapDeposit}
-            resumeSwapDeposit={resumeSwapDeposit}
-            addAddressBookEntry={addAddressBookEntry}
-            contactLabel={activeContactLabel}
-            // A completed swap leaves the form empty rather than pre-filled
-            // with what was just sent: the next swap is a new decision, and
-            // leaving the amount and address sitting there invites repeating a
-            // transfer by accident.
-            // Backing out keeps the quote, the amount and the addresses.
-            // Nothing was reserved, so there is nothing to undo, and making
-            // the user retype a swap they merely wanted a second look at is a
-            // punishment for reading.
-            onCancel={() => setReviewed(null)}
-            // The provider refused the route while the user was looking at it.
-            // It comes off the list here and stays off until the swap being
-            // asked for changes, with the refusal as its reason. The selection
-            // goes with it rather than moving to another provider: which
-            // counterparty gets the money is the user's to choose.
-            onRouteRefused={(reason: string) => {
-              const provider = reviewed.route.provider;
-              setRefused((previous) => [...previous.filter((row) => row.provider !== provider), { provider, reason }]);
-              setRoutes((previous) => previous?.filter((r) => r.provider !== provider) ?? previous);
-              setUnavailable((previous) => [
-                ...previous.filter((row) => row.provider !== provider),
-                { provider, reason },
-              ]);
-              setChosenRouteId("");
-              setRoutePickedByUser(false);
-            }}
-            onDone={() => {
-              setReviewed(null);
-              setRoutes(null);
-              setUnavailable([]);
-              setChosenRouteId("");
-              setRoutePickedByUser(false);
-              setQuoteContext(null);
-              setAmount("");
-              setDestinationAddress("");
-              setRefundAddress("");
-              setDestinationAddressTouched(false);
-              setRefundAddressTouched(false);
-              // A fresh swap gets a fresh ephemeral address: reusing one across
-              // two swaps would let the provider link them.
-              setEphemeralAddress("");
-            }}
-          />
-        )}
-      </ScrollPaneTop>
+          {rateLimited && !!routes?.length && (
+            <div className={styles.notice} data-testid="swap-rate-limited">
+              {rateLimitedNotice(rateLimitedUntilMs - nowMs)}
+            </div>
+          )}
+          {!!quoteNotice && <div className={styles.notice}>{quoteNotice}</div>}
+          {/* What the routes answer, from the quote rather than the form: the
+              two disagree while an edited amount waits for its quote. */}
+          {!!routes?.length && !!quotedSell && (
+            <div className={styles.quotedFor}>{t("swap.quoted-for", { amount: quotedSell })}</div>
+          )}
+
+          {quoteError && (
+            <div className={styles.quoteError}>
+              <div data-testid="swap-quote-error">
+                {/* Counted down while held off, where the static sentence would
+                    go on saying "a minute" for a whole minute. */}
+                {rateLimited ? rateLimitedNotice(rateLimitedUntilMs - nowMs) : quoteError}
+              </div>
+              {/* The ring lives only beside routes, so a failure needs its own
+                  retry: an edge timeout or a provider blip clears on its own,
+                  and the inputs may be exactly what the user wants. */}
+              <Button variant="secondary" size="small" disabled={refreshDisabled} onClick={refreshQuote}>
+                {quoting ? t("swap.quoting") : t("swap.result-try-again")}
+              </Button>
+            </div>
+          )}
+
+          {!!routes?.length || unavailable.length > 0 ? (
+            <SwapRoutes
+              routes={routes ?? []}
+              unavailable={unavailable}
+              selectedRouteId={chosenRouteId}
+              onSelect={(routeId: string) => {
+                setChosenRouteId(routeId);
+                setRoutePickedByUser(true);
+              }}
+              isOutbound={isOutbound}
+              receiveSymbol={receiveSymbol}
+              sellSymbol={fromSymbol}
+              isShielded={shielded.isShielded}
+            />
+          ) : (
+            !quoteError && (
+              <div className={styles.routesEmpty}>
+                {/* No button to ask for a quote: it arrives on its own once
+                    there is an asset and an amount. */}
+                {canQuote ? (quoting ? t("swap.quoting") : t("swap.waiting-quote")) : t("swap.routes-empty")}
+              </div>
+            )
+          )}
+
+          {/* The deposit of a sale is an ordinary ZEC send, so it takes the
+              route the mixnet dictates and waits in the states nobody
+              consented to. */}
+          {isOutbound && (
+            <div className={`${styles.route} ${routeClass}`}>
+              <Icon icon={RouteIcon} size="sm" />
+              <span>{describeSendRoute(mixnetView)}</span>
+            </div>
+          )}
+
+          {/* Only a genuine shortfall opens the funds modal; anything else
+              leaves the button disabled with the reason under it. */}
+          {insufficientForCommit ? (
+            <Button
+              variant="secondary"
+              className={styles.reviewButton}
+              icon={InfoIcon}
+              onClick={() => setInsufficientOpen(true)}
+            >
+              {t("swap.cta-insufficient")}
+            </Button>
+          ) : (
+            <Button
+              variant={isOutbound && nymOn ? "nym" : "primary"}
+              className={styles.reviewButton}
+              disabled={!canReview || overBalance}
+              onClick={openReview}
+            >
+              {t("swap.review-swap")}
+              <Icon icon={ArrowRightIcon} size="md" />
+            </Button>
+          )}
+          {!!reason && (
+            <div className={`${styles.reason} ${overBalance || insufficientForCommit ? styles.reasonErr : ""}`}>
+              {reason}
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {reviewed && (
+        <SwapExecute
+          swapService={swapService}
+          // Exactly what was quoted, addresses included, from the copy taken
+          // at Review: a refresh cannot move them between reading and signing.
+          quoteInput={reviewed.quoteInput}
+          route={reviewed.route}
+          fiatValueBasis={reviewed.fiatValueBasis}
+          direction={direction}
+          sendSwapDeposit={sendSwapDeposit}
+          resumeSwapDeposit={resumeSwapDeposit}
+          addAddressBookEntry={addAddressBookEntry}
+          contactLabel={activeContactLabel}
+          // Backing out keeps the quote, the amount and the addresses: nothing
+          // was reserved, so there is nothing to undo.
+          onCancel={() => setReviewed(null)}
+          // The provider refused the route while the user was looking at it.
+          // It comes off the list and stays off until the swap being asked for
+          // changes, with the refusal as its reason. The selection goes with
+          // it: which counterparty gets the money is the user's to choose.
+          onRouteRefused={(refusal: string) => {
+            const provider = reviewed.route.provider;
+            setRefused((previous) => [
+              ...previous.filter((row) => row.provider !== provider),
+              { provider, reason: refusal },
+            ]);
+            setRoutes((previous) => previous?.filter((r) => r.provider !== provider) ?? previous);
+            setUnavailable((previous) => [
+              ...previous.filter((row) => row.provider !== provider),
+              { provider, reason: refusal },
+            ]);
+            setChosenRouteId("");
+            setRoutePickedByUser(false);
+          }}
+          // A completed swap leaves the form empty: the next swap is a new
+          // decision, and a filled form invites repeating a transfer.
+          onDone={() => {
+            setReviewed(null);
+            setRoutes(null);
+            setUnavailable([]);
+            setChosenRouteId("");
+            setRoutePickedByUser(false);
+            setQuoteContext(null);
+            setAmount("");
+            setDestinationAddress("");
+            setRefundAddress("");
+            setDestinationAddressTouched(false);
+            setRefundAddressTouched(false);
+            // A fresh swap gets a fresh ephemeral address: reusing one across
+            // two swaps would let the provider link them.
+            setEphemeralAddress("");
+          }}
+        />
+      )}
 
       {scanOpen && (
         <ScanQrModal
@@ -1438,7 +1496,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               currentWallet?.chain_name,
             ))
               ? null
-              : `That QR code does not carry a ${chainDisplayName(counterpartyChain) || counterpartyChain} address.`
+              : `That QR code does not carry a ${chainName} address.`
           }
         />
       )}
@@ -1446,7 +1504,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
       {saveContactOpen && (
         <SaveContact
           address={canonicalAddress}
-          chainLabel={chainDisplayName(counterpartyChain) || counterpartyChain}
+          chainLabel={chainName}
           modalIsOpen={saveContactOpen}
           closeModal={() => setSaveContactOpen(false)}
           onSave={saveActiveAddress}
@@ -1456,7 +1514,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
       {contactsOpen && (
         <ContactPicker
           contacts={chainContacts}
-          chainLabel={chainDisplayName(counterpartyChain) || counterpartyChain}
+          chainLabel={chainName}
           modalIsOpen={contactsOpen}
           closeModal={() => setContactsOpen(false)}
           onSelect={(address) => {
@@ -1476,37 +1534,6 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
         />
       )}
 
-      {slippageOpen && (
-        <SlippagePicker
-          slippageBps={slippageBps}
-          modalIsOpen={slippageOpen}
-          closeModal={() => setSlippageOpen(false)}
-          onChange={setSlippageBps}
-        />
-      )}
-
-      {quotesOpen && (!!routes?.length || unavailable.length > 0) && (
-        <QuotesPicker
-          routes={routes ?? []}
-          unavailable={unavailable}
-          selectedRouteId={chosenRouteId}
-          receiveSymbol={isOutbound ? (selectedToken?.ticker ?? "") : "ZEC"}
-          sellSymbol={isOutbound ? "ZEC" : (selectedToken?.ticker ?? "")}
-          quotedSell={quotedSell}
-          quotedReceiveSymbol={quotedReceiveSymbol}
-          direction={direction}
-          modalIsOpen={quotesOpen}
-          closeModal={() => setQuotesOpen(false)}
-          onSelect={(routeId: string) => {
-            setChosenRouteId(routeId);
-            setRoutePickedByUser(true);
-          }}
-          isShielded={shielded.isShielded}
-          shieldedNote={shielded.note}
-          payCoin={selectedToken?.ticker ?? ""}
-        />
-      )}
-
       {pickerOpen && !!tokens && (
         <AssetPicker
           tokens={tokens}
@@ -1516,7 +1543,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
           onSelect={setSelectedToken}
         />
       )}
-    </div>
+    </Screen>
   );
 };
 

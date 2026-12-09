@@ -7,6 +7,7 @@ import { ServerChainNameEnum, TotalBalanceClass } from "../appstate";
 import type { SwapToType } from "../appstate";
 import { SwapDirectionEnum } from "../../swap/enums/SwapDirectionEnum";
 import type { TokenEntryType } from "../../swap";
+import { StaticI18n } from "../../i18n/i18n";
 
 jest.mock("../../electronBridge");
 
@@ -76,21 +77,23 @@ const Arriving: React.FC<{ handoff: Handoff; spendable: number }> = ({ handoff, 
   const [swapToState, setSwapTo] = useState<Handoff | null>(handoff);
   const totalBalance = Object.assign(new TotalBalanceClass(), { totalSpendableBalance: spendable });
   return (
-    <MemoryRouter>
-      <ContextApp.Provider
-        value={{
-          ...defaultAppState,
-          totalBalance,
-          info: { ...defaultAppState.info, currencyName: "ZEC" } as never,
-          currentWallet: { chain_name: ServerChainNameEnum.mainChainName } as never,
-          readOnly: false,
-          swapToState,
-          setSwapTo,
-        }}
-      >
-        <Swap sendSwapDeposit={jest.fn()} resumeSwapDeposit={jest.fn()} addAddressBookEntry={jest.fn()} />
-      </ContextApp.Provider>
-    </MemoryRouter>
+    <StaticI18n>
+      <MemoryRouter>
+        <ContextApp.Provider
+          value={{
+            ...defaultAppState,
+            totalBalance,
+            info: { ...defaultAppState.info, currencyName: "ZEC" } as never,
+            currentWallet: { chain_name: ServerChainNameEnum.mainChainName } as never,
+            readOnly: false,
+            swapToState,
+            setSwapTo,
+          }}
+        >
+          <Swap sendSwapDeposit={jest.fn()} resumeSwapDeposit={jest.fn()} addAddressBookEntry={jest.fn()} />
+        </ContextApp.Provider>
+      </MemoryRouter>
+    </StaticI18n>
   );
 };
 
@@ -129,9 +132,7 @@ describe("Swap arriving for a new quote", () => {
 
     await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
 
-    expect(screen.getByRole("textbox", { name: "Your refund address on the source chain" })).toHaveValue(
-      "SoLcontactAddress",
-    );
+    expect(screen.getByRole("textbox", { name: "Your refund address on Solana" })).toHaveValue("SoLcontactAddress");
     expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("0.25");
     expect(screen.getByRole("button", { name: "Change asset, currently SOL" })).toBeInTheDocument();
   });
@@ -156,7 +157,7 @@ describe("Swap buying ZEC in dollars", () => {
     fireEvent.click(screen.getByRole("button", { name: "Type the amount in USD" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "30" } });
 
-    expect(screen.getByText("≈ BTC 0.0005")).toBeInTheDocument();
+    expect(screen.getByText("≈ 0.0005 BTC")).toBeInTheDocument();
   });
 
   it("names the coin under an empty amount once the field takes dollars", async () => {
@@ -172,7 +173,7 @@ describe("Swap buying ZEC in dollars", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Type the amount in USD" }));
 
-    expect(screen.getByText("≈ BTC 0")).toBeInTheDocument();
+    expect(screen.getByText("≈ 0 BTC")).toBeInTheDocument();
   });
 });
 
@@ -190,9 +191,7 @@ describe("Swap arriving from the Address Book", () => {
     // field is queried afterwards: the card remounts when the asset changes.
     await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
 
-    expect(screen.getByRole("textbox", { name: "Your refund address on the source chain" })).toHaveValue(
-      "SoLcontactAddress",
-    );
+    expect(screen.getByRole("textbox", { name: "Your refund address on Solana" })).toHaveValue("SoLcontactAddress");
     expect(screen.getByRole("button", { name: "Change asset, currently SOL" })).toBeInTheDocument();
   });
 
@@ -285,7 +284,7 @@ describe("Swap over the app's request quota", () => {
       expect(screen.getByTestId("swap-quote-error")).toHaveTextContent(
         "The swap service is busy right now. Quotes resume in 0:08.",
       );
-      expect(screen.getByRole("button", { name: "Try Again" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
 
       // Nothing more is asked while it holds, however the screen ticks.
       await act(async () => {
@@ -343,9 +342,9 @@ describe("Swap with an uppercase bech32 address", () => {
   });
 });
 
-// One sentence when nothing routes, with each provider's reason a press away.
+// One sentence when nothing routes, with each provider's reason under it.
 describe("Swap with no route", () => {
-  it("keeps the providers' reasons behind Why no routes?", async () => {
+  it("lists each provider's reason under the error", async () => {
     const quote = jest.fn(async () => ({
       routes: [],
       unavailable: [
@@ -380,10 +379,6 @@ describe("Swap with no route", () => {
       });
 
       expect(screen.getByTestId("swap-quote-error").textContent).toBe("No route is available for this swap right now.");
-      expect(screen.queryByText("No quotes returned")).not.toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole("button", { name: "Why no routes?" }));
-      expect(screen.getByText("No quotes returned")).toBeInTheDocument();
       expect(screen.getByText("NEAR")).toBeInTheDocument();
       expect(screen.getByText("No quote for this swap right now.")).toBeInTheDocument();
       expect(screen.getByText("Not available for this swap right now.")).toBeInTheDocument();
@@ -425,21 +420,23 @@ describe("Swap to a NEAR name that could be something else", () => {
         direction: SwapDirectionEnum.Inbound,
       });
       return (
-        <MemoryRouter>
-          <ContextApp.Provider
-            value={{
-              ...defaultAppState,
-              totalBalance,
-              currentWallet: { chain_name: ServerChainNameEnum.mainChainName } as never,
-              readOnly: false,
-              swapToState,
-              setSwapTo,
-              openConfirmModal,
-            }}
-          >
-            <Swap sendSwapDeposit={jest.fn()} resumeSwapDeposit={jest.fn()} addAddressBookEntry={jest.fn()} />
-          </ContextApp.Provider>
-        </MemoryRouter>
+        <StaticI18n>
+          <MemoryRouter>
+            <ContextApp.Provider
+              value={{
+                ...defaultAppState,
+                totalBalance,
+                currentWallet: { chain_name: ServerChainNameEnum.mainChainName } as never,
+                readOnly: false,
+                swapToState,
+                setSwapTo,
+                openConfirmModal,
+              }}
+            >
+              <Swap sendSwapDeposit={jest.fn()} resumeSwapDeposit={jest.fn()} addAddressBookEntry={jest.fn()} />
+            </ContextApp.Provider>
+          </MemoryRouter>
+        </StaticI18n>
       );
     };
 
@@ -453,7 +450,7 @@ describe("Swap to a NEAR name that could be something else", () => {
       await act(async () => {
         jest.advanceTimersByTime(1_100);
       });
-      fireEvent.click(screen.getByRole("button", { name: "Review" }));
+      fireEvent.click(screen.getByRole("button", { name: "Review swap" }));
     } finally {
       jest.useRealTimers();
     }
@@ -534,5 +531,30 @@ describe("Swap address from a QR code", () => {
 
     expect(mockScanRefusal).toBe("That QR code does not carry a Bitcoin address.");
     expect(screen.getByRole("textbox", { name: "Your Bitcoin address" })).toHaveValue("");
+  });
+});
+
+describe("Swap form", () => {
+  it("Tests that the routes column asks for an amount before there is one", async () => {
+    serviceWithCatalogs();
+    render(
+      <Arriving spendable={1} handoff={{ address: "", swapChain: "BTC", direction: SwapDirectionEnum.Outbound }} />,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+
+    expect(screen.getByText(/Enter an amount to compare live SwapKit routes/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Review swap/ })).toBeDisabled();
+    expect(screen.getByText("Enter an amount to quote")).toBeInTheDocument();
+  });
+
+  it("Tests that selling ZEC, Available fills in the most that can be swapped", async () => {
+    serviceWithCatalogs();
+    render(
+      <Arriving spendable={1.5} handoff={{ address: "", swapChain: "BTC", direction: SwapDirectionEnum.Outbound }} />,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+
+    fireEvent.click(screen.getByRole("button", { name: "Fill in the most you can swap" }));
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("1.5");
   });
 });
