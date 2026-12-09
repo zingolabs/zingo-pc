@@ -1,0 +1,383 @@
+/* Seed phrase: the backup flow, the seed dialog and the icon tiles they share. */
+
+.text {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--fg-muted);
+}
+
+.small {
+  display: block;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+.centered {
+  text-align: center;
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-danger);
+}
+
+/* ---- Icon tiles and info rows ---- */
+
+.tile {
+  width: var(--space-32);
+  height: var(--space-32);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg-muted-subtle);
+  color: var(--fg-muted);
+}
+
+.tileLarge {
+  width: var(--seed-tile-size);
+  height: var(--seed-tile-size);
+}
+
+.tileAccent {
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.infoRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.infoRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-default);
+}
+
+.infoRow:first-child {
+  border-top: 0;
+}
+
+/* ---- Words ---- */
+
+.words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-8);
+}
+
+.words3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.words4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid var(--bottom-sheet-border);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-default);
+  transition: filter var(--duration-base) var(--ease-standard);
+}
+
+.chipNumber {
+  min-width: var(--space-12);
+  font-size: var(--text-2xs);
+  color: var(--fg-muted);
+}
+
+.veiled .chip {
+  filter: blur(6px);
+  user-select: none;
+}
+
+.birthdayRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+}
+
+.birthdayLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-default);
+}
+
+.veilRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+/* ---- The check ---- */
+
+.segments {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.segment {
+  flex: 1;
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted-subtle);
+  overflow: hidden;
+}
+
+.segmentFill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--fg-accent);
+  transition: width var(--duration-medium) var(--ease-standard);
+}
+
+.segmentDone .segmentFill {
+  width: 100%;
+}
+
+.checkBox {
+  background: var(--bg-canvas);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-16);
+  text-align: center;
+}
+
+.wordN {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+
+.slotField {
+  position: relative;
+  height: var(--seed-slot-field-height);
+  margin-top: var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--bottom-sheet-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: text;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.slotFocused {
+  border-color: var(--border-focus);
+}
+
+.slotOk {
+  border-color: var(--border-accent);
+}
+
+.slotErr {
+  border-color: var(--fg-danger);
+  animation: shake var(--duration-medium) var(--ease-linear);
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slotErr {
+    animation: none;
+  }
+}
+
+.slots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  pointer-events: none;
+}
+
+.slot {
+  width: var(--space-20);
+  height: var(--space-32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--fg-default);
+}
+
+.slot::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: var(--radius-pill);
+  background: var(--border-muted);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.slotLineNow::after,
+.slotLineOk::after {
+  background: var(--fg-accent);
+}
+
+.slotLineErr::after {
+  background: var(--fg-danger);
+}
+
+.slotLineFill::after {
+  background: var(--fg-muted);
+}
+
+.hiddenInput {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: text;
+}
+
+.slotCheck {
+  position: absolute;
+  right: var(--space-12);
+  width: var(--space-20);
+  height: var(--space-20);
+  border-radius: 50%;
+  background: var(--bg-accent);
+  color: var(--fg-on-accent);
+  display: grid;
+  place-items: center;
+}
+
+.wrong {
+  min-height: var(--space-20);
+  margin-top: var(--space-8);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-danger);
+}
+
+/* ---- Done ---- */
+
+.done {
+  text-align: center;
+  padding: var(--space-4) var(--space-12) var(--space-8);
+}
+
+.doneCircle {
+  width: var(--seed-done-size);
+  height: var(--seed-done-size);
+  border-radius: 50%;
+  margin: var(--space-12) auto var(--space-16);
+  background: var(--bg-accent-subtle);
+  border: 1.5px solid var(--border-accent);
+  color: var(--fg-accent);
+  display: grid;
+  place-items: center;
+}
+
+.doneTitle {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-bold);
+  color: var(--fg-default);
+}
+
+/* ---- The seed dialog ---- */
+
+.backedUp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+}
+
+.backedUpWho {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.backedUpTitle {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-accent);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.fieldLabel {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+}

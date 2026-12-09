@@ -327,6 +327,11 @@
   line-height: var(--leading-sm);
 }
 
+.noticePlain {
+  border-color: var(--border-focus);
+  background: var(--bg-surface);
+}
+
 .noticeBody {
   display: flex;
   align-items: center;

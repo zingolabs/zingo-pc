@@ -12,5 +12,6 @@
   "MIGRATION": "/migration",
   "SWAP": "/swap",
   "SYNCALL": "/syncall",
+  "SEEDBACKUP": "/seedbackup",
   "SETTINGS": "/settings"
 }

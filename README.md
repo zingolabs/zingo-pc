@@ -159,7 +159,11 @@ focus shows a ring on every control, and the app follows the system's
   (read-only mode) or open a .dat file already in the wallets folder; each with its network, birthday,
   performance level and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
   only). Wallet settings test a new server for up to 15 s before the wallet reopens on it
-- Wallet seed phrase / UFVK backup viewer
+- Seed backup: a wallet created here asks, from a Dashboard notice, to write its words down and type
+  three of them back; the check can be repeated from the seed dialog (_Verify again_). Wallets restored
+  from a seed, and those from before the check, are not asked
+- Seed phrase / UFVK viewer: nothing is read until the system confirms it is you; the words show as
+  numbered chips and are never copyable, the viewing key and the birthday are
 - Per-wallet performance profiles
 - Rescan from the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
   wallet's ranges, with a legend that highlights one state at a time
@@ -339,7 +343,7 @@ focus shows a ring on every control, and the app follows the system's
 - One Settings screen, at the foot of the sidebar, with a tab for each group: General (language,
   currency, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
   Background Sync, Import Data (Mac App Store and Flatpak only), Tools & Insight (Pay URI, seed phrase /
-  viewing key, Financial Insight, Nym Doctor) and About & Help (version, license, updates outside the Mac
+  viewing key, seed backup, Financial Insight, Orchard → Ironwood migration, Nym Doctor) and About & Help (version, license, updates outside the Mac
   App Store, bug reports). The application menu's Settings items open the matching tab
 - The interface language (English, Spanish, Portuguese, Russian, Turkish) is picked in Settings → General
 

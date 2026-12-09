@@ -176,6 +176,9 @@
   --migration-note-size: 52px;
   --migration-phase-height: 76px;
   --migration-list-height: 260px;
+  --seed-tile-size: 36px;
+  --seed-slot-field-height: 58px;
+  --seed-done-size: 72px;
   --progress-height: 6px;
   --shadow-overlay: 0 24px 64px #000000B3;
 

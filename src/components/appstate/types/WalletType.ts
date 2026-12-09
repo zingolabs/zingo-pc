@@ -19,4 +19,10 @@ export interface WalletType {
    * path.
    */
   lastKnownPath?: string;
+  /**
+   * False for a wallet created here whose seed was not yet written down and
+   * checked; true once it was, or when it was restored from a seed. Absent on
+   * view-only wallets and on those from before the check existed.
+   */
+  backedUp?: boolean;
 }

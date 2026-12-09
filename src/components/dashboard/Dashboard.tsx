@@ -7,6 +7,7 @@ import AlertBanner from "../ui/AlertBanner";
 import Screen from "../ui/Screen";
 import BalanceCard, { SyncPill } from "./components/BalanceCard";
 import MigrationNotices, { DrainProgress } from "./components/MigrationNotices";
+import SeedBackupNotice from "./components/SeedBackupNotice";
 import SyncCard from "./components/SyncCard";
 import RecentTransfers from "./components/RecentTransfers";
 import ServerInfoCard from "./components/ServerInfoCard";
@@ -90,6 +91,7 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory, doRescan }) =>
       {walletOpen && (
         <>
           <MigrationNotices drain={drain} />
+          <SeedBackupNotice />
           <BalanceCard
             syncPill={syncPill}
             onSyncPill={() => setMapOpen((o) => !o)}
