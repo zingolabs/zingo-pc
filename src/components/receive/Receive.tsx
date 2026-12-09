@@ -1,7 +1,7 @@
 import React, { useContext, useMemo, useState } from "react";
 import { ArrowLeftRightIcon, EyeIcon, ShieldIcon, type LucideIcon } from "lucide-react";
 import styles from "./Receive.module.css";
-import { AddressScopeEnum, TransparentAddressClass } from "../appstate";
+import { AddressScopeEnum, ServerChainNameEnum, TransparentAddressClass } from "../appstate";
 import AddressDetail, { type AddressKind } from "./components/AddressDetail";
 import NewAddressButton from "./components/NewAddressButton";
 import { ContextApp } from "../../context/ContextAppState";
@@ -58,11 +58,19 @@ const Receive: React.FC = () => {
     transparentPool,
     fetchError,
     removeSwapRecord,
+    readOnly,
+    currentWallet,
   } = context;
+  /** Same gate as the Swap entry: none off mainnet, none for a viewing-key wallet. */
+  const swapsOn = !readOnly && currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
 
   const [shownSwap, setShownSwap] = useState<SwapRecordType | null>(null);
   /** The addresses a swap made, with their swap: a tab of their own. */
-  const swapByAddress = useSwapAddresses();
+  const swapRecords = useSwapAddresses();
+  const swapByAddress = useMemo(
+    () => (swapsOn ? swapRecords : new Map<string, SwapRecordType>()),
+    [swapsOn, swapRecords],
+  );
 
   const contactOf = useMemo(
     () => new Map(addressBook.map((entry) => [entry.address, entry.label] as const)),
@@ -109,7 +117,7 @@ const Receive: React.FC = () => {
   const tabs: AddressKind[] = [
     ...(orchardPool || saplingPool ? (["unified"] as const) : []),
     ...(transparentPool ? (["transparent"] as const) : []),
-    "swaps",
+    ...(swapsOn ? (["swaps"] as const) : []),
   ];
   const [chosenTab, setChosenTab] = useState<AddressKind>(tabs[0]);
   const tab: AddressKind = tabs.includes(chosenTab) ? chosenTab : tabs[0];

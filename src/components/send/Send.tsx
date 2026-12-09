@@ -376,7 +376,10 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
       clearToAddrs();
       return;
     }
-    openConfirmModal(t("sendscreen.clear-title"), t("sendscreen.clear-body", { n: filled }), clearToAddrs);
+    openConfirmModal(t("sendscreen.clear-title"), t("sendscreen.clear-body", { n: filled }), clearToAddrs, undefined, {
+      label: t("sendscreen.clear"),
+      danger: true,
+    });
   };
 
   // Set when a recipient is added, so the screen scrolls down to it once drawn.
@@ -411,8 +414,12 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
         (ab.address === toaddr.to || (!!toaddr.znsAlias && isSameZnsAlias(ab.address, toaddr.znsAlias))),
     );
     const who: string = toaddr.to ? ` (${contact?.label || toaddr.znsAlias || Utils.trimToSmall(toaddr.to, 5)})` : "";
-    openConfirmModal(t("sendscreen.remove-title"), t("sendscreen.remove-body", { n: index + 1, who }), () =>
-      removeRecipient(toaddr.id),
+    openConfirmModal(
+      t("sendscreen.remove-title"),
+      t("sendscreen.remove-body", { n: index + 1, who }),
+      () => removeRecipient(toaddr.id),
+      undefined,
+      { label: t("sendscreen.remove"), danger: true },
     );
   };
 

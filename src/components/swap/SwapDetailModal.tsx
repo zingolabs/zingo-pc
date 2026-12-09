@@ -140,6 +140,8 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
       t("swap.detail-remove-title"),
       isPrePaymentStatus(record.status) ? t("swap.detail-remove-unpaid") : t("swap.detail-remove-paid"),
       () => onRemove(record),
+      undefined,
+      { label: t("swap.detail-remove"), danger: true },
     );
   };
 

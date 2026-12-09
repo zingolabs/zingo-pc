@@ -210,7 +210,8 @@ focus shows a ring on every control, and the app follows the system's
   transaction id
 - Messages: every memo sent or received, newest first under its month, filtered by received or sent and
   searchable by its text, address or contact name; each memo copies with a click and opens its transfer.
-  The sidebar counts them
+  The sidebar counts the memos received since Messages was last open, and History the transfers received
+  since History was last open; opening the screen clears the count
 - Receive lists the addresses of each kind (Unified, Transparent, Swaps) beside the open one, each named
   by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
   New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)
@@ -295,7 +296,8 @@ focus shows a ring on every control, and the app follows the system's
 - When SwapKit refuses the unified address, the swap goes ahead with the transparent one
 - An expired purchase is still watched for a late payment: Maya and THORChain swap it if the price holds
   and refund it if it moved; on other providers it is refunded rather than lost
-- The addresses made for swaps have their own tab in Receive, Swaps
+- The addresses made for swaps have their own tab in Receive, Swaps; like the Swap screen, it is absent
+  on viewing-key wallets and off mainnet
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
 - Swap traffic goes over clearnet, not the mixnet: see [docs/swap-privacy.md](docs/swap-privacy.md)

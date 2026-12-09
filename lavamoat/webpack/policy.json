@@ -53,7 +53,7 @@
         "process.cwd": true
       }
     },
-    "react-tabs>prop-types": {
+    "react-modal>prop-types": {
       "globals": {
         "process.env.NODE_ENV": true
       }
@@ -120,7 +120,7 @@
       },
       "packages": {
         "react-modal>exenv": true,
-        "react-tabs>prop-types": true,
+        "react-modal>prop-types": true,
         "react": true,
         "react-dom": true,
         "react-modal>react-lifecycles-compat": true,

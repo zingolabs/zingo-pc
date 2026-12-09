@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, screen, within } from "@testing-library/react";
-import { render } from "../../test-utils";
+import { render as baseRender } from "../../test-utils";
 import { AddressBookEntryClass, TransparentAddressClass, UnifiedAddressClass, ServerChainNameEnum } from "../appstate";
 import { AddressScopeEnum } from "../appstate/enums/AddressScopeEnum";
 
@@ -18,6 +18,12 @@ jest.mock("../swap/SwapDetailModal", () => ({
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Receive = require("./Receive").default;
+
+/** A mainnet wallet with spending keys: the one that gets the Swaps tab. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mainnetWallet = { id: 1, fileName: "z.dat", alias: "w", chain_name: ServerChainNameEnum.mainChainName } as any;
+const render = (ui: React.ReactElement, options: Parameters<typeof baseRender>[1] = {}) =>
+  baseRender(ui, { ...options, contextOverrides: { currentWallet: mainnetWallet, ...options.contextOverrides } });
 
 const makeUAddr = (addr: string, idx = 0) => new UnifiedAddressClass(0, idx, addr, true, true, false);
 const makeTAddr = (addr: string, idx = 0) => new TransparentAddressClass(0, idx, AddressScopeEnum.external, addr);
@@ -176,5 +182,21 @@ describe("Receive — swap addresses", () => {
     expect(screen.queryByRole("button", { name: "View swap" })).not.toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /Swap · USDC → ZEC/ })[1]);
     expect(screen.getByText("This swap's ID was not saved.")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a viewing-key wallet", { readOnly: true }],
+    ["a testnet wallet", { currentWallet: { ...mainnetWallet, chain_name: ServerChainNameEnum.testChainName } }],
+    ["a regtest wallet", { currentWallet: { ...mainnetWallet, chain_name: ServerChainNameEnum.regtestChainName } }],
+  ])("shows nothing of swaps on %s, its swap addresses under Unified", (_, overrides) => {
+    mockSwapAddresses.set("u1swap", swapRecord("sw1", 1));
+    render(<Receive />, {
+      contextOverrides: { addressesUnified: [makeUAddr("u1mine"), makeUAddr("u1swap")], ...overrides },
+    });
+    expect(
+      within(screen.getByRole("group", { name: "Address kinds" })).queryByRole("button", { name: /swaps/i }),
+    ).toBeNull();
+    expect(tab(/unified/i)).toHaveTextContent("Unified2");
+    expect(screen.queryByText(/Swap · /)).not.toBeInTheDocument();
   });
 });

@@ -299,6 +299,8 @@ const AddressBook: React.FC<AddressBookProps> = ({
         " " +
         t("addressbook.confirm-chain", { chain: chainDisplayName(swapChain) || swapChain, address: currentAddress }),
       commit,
+      undefined,
+      { label: t("save") },
     );
   };
 

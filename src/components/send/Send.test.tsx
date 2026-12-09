@@ -421,6 +421,8 @@ describe("Send", () => {
         "Remove Recipient",
         expect.stringContaining("recipient 2"),
         expect.any(Function),
+        undefined,
+        { label: "Remove", danger: true },
       );
       expect(lastRowCount()).toBe(2);
       act(() => {
@@ -478,6 +480,8 @@ describe("Send", () => {
         "Clear Recipients",
         expect.stringContaining("2 recipients"),
         expect.any(Function),
+        undefined,
+        { label: "Clear", danger: true },
       );
       expect(lastRowCount()).toBe(2);
       act(() => {

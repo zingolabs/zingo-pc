@@ -413,6 +413,8 @@ describe("AddressBook", () => {
         "Add contact",
         expect.stringContaining("Bitcoin"),
         expect.any(Function),
+        undefined,
+        { label: "Save" },
       );
 
       // Confirming is what commits it.
