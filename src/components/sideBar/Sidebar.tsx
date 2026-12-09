@@ -18,7 +18,7 @@ import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
 import { onMenuAction } from "./menuBridge";
-import { useCopy } from "../common/useCopy";
+import { SeedPhraseModal } from "../seedBackup";
 
 import { ipcRenderer } from "../../electronBridge";
 import {
@@ -37,198 +37,6 @@ import {
   SettingsIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-
-type SeedUfvkModalContentProps = {
-  withSeed: boolean;
-  birthday: number | undefined;
-};
-
-type RevealAnswer = { revealed: boolean; seed?: string; ufvk?: string };
-
-/**
- * Opens with nothing on screen. The seed and the viewing key are read only when
- * the person presses the button (the main process asks first), and they live in
- * this component's state alone: closing the modal unmounts it and drops them.
- */
-const SeedUfvkModalContent: React.FC<SeedUfvkModalContentProps> = ({ withSeed, birthday }) => {
-  const [secrets, setSecrets] = useState<{ seed: string; ufvk: string } | null>(null);
-  const [busy, setBusy] = useState<boolean>(false);
-  const [error, setError] = useState<string>("");
-  const mounted = useRef<boolean>(true);
-  useEffect(
-    () => () => {
-      mounted.current = false;
-    },
-    [],
-  );
-
-  const reveal = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const answer: RevealAnswer = await ipcRenderer.invoke("secrets:reveal", withSeed);
-      if (mounted.current && answer?.revealed) setSecrets({ seed: answer.seed ?? "", ufvk: answer.ufvk ?? "" });
-    } catch (e) {
-      if (mounted.current) setError(`${e}`);
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
-  };
-
-  if (!secrets) {
-    return (
-      <div className={cstyles.verticalflex} style={{ alignItems: "center", gap: 12 }}>
-        <div style={{ textAlign: "center" }}>
-          {withSeed
-            ? "Anyone who sees the seed phrase can spend your funds. Make sure nobody is looking at your screen."
-            : "Anyone who sees the viewing key can see all your transactions and balance."}
-        </div>
-        {!!error && <div style={{ color: "#ff6b6b" }}>{error}</div>}
-        <button type="button" className={cstyles.primarybutton} disabled={busy} onClick={reveal}>
-          {withSeed ? "Show seed phrase / viewing key" : "Show viewing key"}
-        </button>
-      </div>
-    );
-  }
-
-  return <SeedUfvkDetails seedStr={secrets.seed} ufvkStr={secrets.ufvk} birthday={birthday} />;
-};
-
-// The revealed values, in their own component because the inline copy feedback
-// for UFVK / birthday relies on useCopy() hooks. Seed phrase is intentionally
-// NOT copyable to the clipboard — see the note in the JSX.
-type SeedUfvkDetailsProps = {
-  seedStr: string;
-  ufvkStr: string;
-  birthday: number | undefined;
-};
-
-const SeedUfvkDetails: React.FC<SeedUfvkDetailsProps> = ({ seedStr, ufvkStr, birthday }) => {
-  const { copied: ufvkCopied, copy: copyUfvk } = useCopy(1500);
-  const { copied: birthdayCopied, copy: copyBirthday } = useCopy(1500);
-  const birthdayStr = String(birthday ?? "");
-
-  // Each sensitive value (seed, UFVK, birthday) lives inside this card so it's
-  // visually distinct from the surrounding explanatory text. Thin accent border
-  // and a slightly smaller font keep the data legible without dominating.
-  // The box each of these three values sits in: the seed phrase, the viewing
-  // key and the birthday.
-  //
-  // Little space above, plenty below. The label belongs to the box under it and
-  // should read as attached to it; what needs the room is the gap to whatever
-  // comes next, so the three do not run together into one column of boxes.
-  const dataBoxStyle: React.CSSProperties = {
-    border: "1px solid var(--color-primary)",
-    borderRadius: 4,
-    padding: 12,
-    marginTop: 2,
-    marginBottom: 16,
-    fontSize: "0.85em",
-  };
-
-  return (
-    <div className={cstyles.verticalflex}>
-      {!!seedStr && (
-        <>
-          <div style={{ textAlign: "center" }}>
-            This is your wallet&rsquo;s seed phrase. It can be used to recover your entire wallet. PLEASE KEEP IT SAFE!
-          </div>
-          {/* Seed phrase is intentionally NOT copyable to the system clipboard:
-              any other process running as this user can read the clipboard,
-              which would expose spend authority. */}
-          <div style={{ textAlign: "center", color: "#ff6b6b", fontWeight: "bolder", marginTop: 6 }}>
-            Write this seed phrase down by hand. Do not copy it to the clipboard.
-          </div>
-          <div
-            style={{
-              ...dataBoxStyle,
-              textAlign: "center",
-              wordBreak: "break-word",
-              fontFamily: "var(--font-mono)",
-              fontWeight: "bolder",
-            }}
-          >
-            {seedStr}
-          </div>
-        </>
-      )}
-      {!!ufvkStr && (
-        <>
-          <div style={{ textAlign: "center" }}>
-            This is your wallet&rsquo;s unified full viewing key. It can be used to recover your entire wallet. PLEASE
-            KEEP IT SAFE!
-          </div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              gap: 8,
-              alignItems: "baseline",
-              marginTop: 10,
-            }}
-          >
-            <span style={{ color: "white", fontWeight: "bolder" }}>Unified Full Viewing Key</span>
-            {ufvkCopied && <span className={cstyles.highlight}>Copied!</span>}
-          </div>
-
-          <button
-            type="button"
-            aria-label="Copy viewing key"
-            style={{
-              ...dataBoxStyle,
-              background: "none",
-              border: "none",
-              font: "inherit",
-              // A button inherits neither, and the platform default for both is
-              // meant for a grey chrome button rather than this dark panel.
-              color: "inherit",
-              cursor: "pointer",
-              textAlign: "center",
-              wordBreak: "break-word",
-              fontFamily: "var(--font-mono)",
-              fontWeight: "bolder",
-            }}
-            onClick={() => copyUfvk(ufvkStr)}
-          >
-            {ufvkStr}
-          </button>
-        </>
-      )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          gap: 8,
-          alignItems: "baseline",
-        }}
-      >
-        <span style={{ color: "white", fontWeight: "bolder" }}>Birthday</span>
-        {birthdayCopied && <span className={cstyles.highlight}>Copied!</span>}
-      </div>
-      <button
-        type="button"
-        aria-label="Copy birthday"
-        style={{
-          ...dataBoxStyle,
-          background: "none",
-          border: "none",
-          font: "inherit",
-          color: "inherit",
-          marginBottom: 0,
-          alignSelf: "center",
-          minWidth: 120,
-          cursor: "pointer",
-          textAlign: "center",
-          fontFamily: "var(--font-mono)",
-          fontWeight: "bolder",
-        }}
-        onClick={() => copyBirthday(birthdayStr)}
-      >
-        {birthdayStr}
-      </button>
-    </div>
-  );
-};
 
 type SidebarProps = {
   doRescan: () => void;
@@ -306,6 +114,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   const [payURIModalInputValue, setPayURIModalInputValue] = useState<string | undefined>(undefined);
 
   const [mixnetModalIsOpen, setMixnetModalIsOpen] = useState<boolean>(false);
+  const [seedModalIsOpen, setSeedModalIsOpen] = useState<boolean>(false);
 
   const currentWalletRef = useRef<WalletType | null>(null);
   const currentWalletOpenErrorRef = useRef<string>("");
@@ -474,10 +283,12 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
         return;
       }
 
-      openErrorModal(
-        "Wallet Seed Phrase / Viewing Key",
-        <SeedUfvkModalContent withSeed={!readOnlyRef.current} birthday={birthdayRef.current} />,
-      );
+      // A wallet whose seed was never checked goes through the backup, which shows it too.
+      if (!readOnlyRef.current && currentWalletRef.current.backedUp === false) {
+        navigate(routes.SEEDBACKUP);
+        return;
+      }
+      setSeedModalIsOpen(true);
     };
 
     const rescan = async (_event: any) => {
@@ -641,6 +452,18 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       />
 
       <MixnetModal modalIsOpen={mixnetModalIsOpen} closeModal={() => setMixnetModalIsOpen(false)} />
+      {seedModalIsOpen && (
+        <SeedPhraseModal
+          onClose={() => setSeedModalIsOpen(false)}
+          withSeed={!readOnly}
+          birthday={birthday}
+          backedUp={currentWallet?.backedUp === true}
+          onVerifyAgain={() => {
+            setSeedModalIsOpen(false);
+            navigate(routes.SEEDBACKUP, { state: { step: "confirm" } });
+          }}
+        />
+      )}
 
       <div className={styles.header}>
         <div className={styles.brand}>

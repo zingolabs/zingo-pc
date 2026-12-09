@@ -43,6 +43,14 @@ const ToolsTab = () => {
           {readOnly ? t("settings.ufvk-open") : t("settings.seed-open")}
         </Button>
       </SettingRow>
+      {/* Writing the seed down and typing three of its words back. */}
+      {!readOnly && (
+        <SettingRow title={t("settings.backup-title")} subtitle={t("settings.backup-desc")}>
+          <Button variant="secondary" size="small" icon={KeyRoundIcon} onClick={() => navigate(routes.SEEDBACKUP)}>
+            {t("settings.backup-open")}
+          </Button>
+        </SettingRow>
+      )}
       <SettingRow title={t("settings.insight-title")} subtitle={t("settings.insight-desc")}>
         <Button variant="secondary" size="small" icon={BarChart3Icon} onClick={() => runMenuAction("insight")}>
           {t("settings.insight-open")}

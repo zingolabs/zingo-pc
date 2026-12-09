@@ -1,5 +1,5 @@
 import React from "react";
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "../../test-utils";
 import { InfoClass, ServerChainNameEnum } from "../appstate";
 import routes from "../../constants/routes.json";
@@ -283,20 +283,22 @@ describe("Sidebar", () => {
     const answerReveal = (answer: unknown) =>
       mockInvoke.mockImplementation(async (channel: string) => (channel === "secrets:reveal" ? answer : null));
 
-    /** Opens the seed modal and renders what it was given, as the app's modal would. */
+    /** Asks for the seed from the menu. */
     const openSeedModal = async (overrides: any = {}) => {
-      const openErrorModal = jest.fn();
-      renderSidebar({ openErrorModal, ...overrides });
+      const view = renderSidebar(overrides);
       await act(async () => {
         await getListener("seed")?.({});
       });
-      expect(openErrorModal).toHaveBeenCalledTimes(1);
-      expect(openErrorModal.mock.calls[0][0]).toBe("Wallet Seed Phrase / Viewing Key");
-      cleanup();
-      return render(openErrorModal.mock.calls[0][1]);
+      return view;
     };
 
-    it("Tests that 'seed' opens the modal with nothing revealed and nothing read", async () => {
+    /** Presses Show and waits for the answer to land. */
+    const showSeed = async (name = "Show seed phrase / viewing key") => {
+      fireEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(screen.queryByRole("button", { busy: true })).not.toBeInTheDocument());
+    };
+
+    it("Tests that 'seed' opens the dialog with nothing revealed and nothing read", async () => {
       await openSeedModal();
       expect(screen.getByRole("button", { name: "Show seed phrase / viewing key" })).toBeInTheDocument();
       expect(mockInvoke).not.toHaveBeenCalledWith("secrets:reveal", expect.anything());
@@ -305,20 +307,17 @@ describe("Sidebar", () => {
     it("Tests that the seed and the UFVK show when the person confirms", async () => {
       answerReveal({ revealed: true, seed: "word1 word2 word3", ufvk: "uview1abc" });
       await openSeedModal();
-      await act(async () => {
-        screen.getByRole("button", { name: "Show seed phrase / viewing key" }).click();
-      });
+      await showSeed();
       expect(mockInvoke).toHaveBeenCalledWith("secrets:reveal", true);
-      expect(screen.getByText("word1 word2 word3")).toBeInTheDocument();
+      expect(screen.getByText("word1")).toBeInTheDocument();
+      expect(screen.getByText("word3")).toBeInTheDocument();
       expect(screen.getByText("uview1abc")).toBeInTheDocument();
     });
 
     it("Tests that a read-only wallet asks for the viewing key alone", async () => {
       answerReveal({ revealed: true, seed: "", ufvk: "uview1xyz" });
       await openSeedModal({ readOnly: true });
-      await act(async () => {
-        screen.getByRole("button", { name: "Show viewing key" }).click();
-      });
+      await showSeed("Show viewing key");
       expect(mockInvoke).toHaveBeenCalledWith("secrets:reveal", false);
       expect(screen.getByText("uview1xyz")).toBeInTheDocument();
     });
@@ -326,24 +325,35 @@ describe("Sidebar", () => {
     it("Tests that nothing shows when the person declines", async () => {
       answerReveal({ revealed: false });
       await openSeedModal();
-      await act(async () => {
-        screen.getByRole("button", { name: "Show seed phrase / viewing key" }).click();
-      });
+      await showSeed();
       expect(screen.getByRole("button", { name: "Show seed phrase / viewing key" })).toBeInTheDocument();
-      expect(screen.queryByText(/This is your wallet/)).not.toBeInTheDocument();
+      expect(screen.queryByText("word1")).not.toBeInTheDocument();
     });
 
-    it("Tests that the values are gone when the modal is closed and opened again", async () => {
+    it("Tests that the values are gone when the dialog is closed and opened again", async () => {
       answerReveal({ revealed: true, seed: "word1 word2 word3", ufvk: "uview1abc" });
-      const { unmount } = await openSeedModal();
-      await act(async () => {
-        screen.getByRole("button", { name: "Show seed phrase / viewing key" }).click();
-      });
-      expect(screen.getByText("word1 word2 word3")).toBeInTheDocument();
-      unmount();
       await openSeedModal();
-      expect(screen.queryByText("word1 word2 word3")).not.toBeInTheDocument();
+      await showSeed();
+      expect(screen.getByText("word1")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      await act(async () => {
+        await getListener("seed")?.({});
+      });
+      expect(screen.queryByText("word1")).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Show seed phrase / viewing key" })).toBeInTheDocument();
+    });
+
+    // Its backup shows the words as well, and ends with them checked.
+    it("Tests that a wallet never backed up goes to the backup instead", async () => {
+      await openSeedModal({ currentWallet: { ...makeWallet(), backedUp: false } });
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SEEDBACKUP);
+      expect(screen.queryByRole("button", { name: "Show seed phrase / viewing key" })).not.toBeInTheDocument();
+    });
+
+    it("Tests that a backed-up wallet offers to check the words again", async () => {
+      await openSeedModal({ currentWallet: { ...makeWallet(), backedUp: true } });
+      fireEvent.click(screen.getByRole("button", { name: "Verify again" }));
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SEEDBACKUP, { state: { step: "confirm" } });
     });
 
     it("'rescan' delegates to doRescan when wallet is loaded", async () => {

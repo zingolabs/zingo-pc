@@ -38,6 +38,7 @@ import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
 import { Sidebar } from "../components/sideBar";
 import { SyncAllBanner, SyncAllWallets } from "../components/syncAllWallets";
+import { SeedBackup } from "../components/seedBackup";
 import { SyncAllContext, SyncAllRun, useAutoSyncAll, useSyncAllRun } from "../syncAll";
 import { History } from "../components/history";
 import { Swap } from "../components/swap";
@@ -441,6 +442,17 @@ const AppRoutes: React.FC = () => {
   const navigateToDashboard = useCallback(() => {
     navigate(routes.DASHBOARD, { replace: true, state: {} });
   }, [navigate]);
+
+  // The wallet passed the three-word check. Read back from the store, so the
+  // write keeps whatever else changed there since this list was loaded.
+  const markBackedUp = useCallback(async (walletId: number) => {
+    const stored: WalletType[] = await ipcRenderer.invoke("wallets:all");
+    const wallet = stored.find((w) => w.id === walletId);
+    if (!wallet) return;
+    await ipcRenderer.invoke("wallets:update", { ...wallet, backedUp: true });
+    setWalletsState(await ipcRenderer.invoke("wallets:all"));
+    setCurrentWalletState((current) => (current && current.id === walletId ? { ...current, backedUp: true } : current));
+  }, []);
 
   const navigateToHistory = useCallback(() => {
     navigate(routes.HISTORY, { replace: true, state: {} });
@@ -998,6 +1010,10 @@ const AppRoutes: React.FC = () => {
                     }
                   />
                   <Route path={routes.SYNCALL} element={<SyncAllWallets onClose={navigateToDashboard} />} />
+                  <Route
+                    path={routes.SEEDBACKUP}
+                    element={<SeedBackup onClose={navigateToDashboard} markBackedUp={markBackedUp} />}
+                  />
                   <Route path={routes.SETTINGS} element={<Settings />} />
                   <Route
                     path={routes.LOADING}

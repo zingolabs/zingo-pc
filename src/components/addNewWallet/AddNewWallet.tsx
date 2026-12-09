@@ -341,6 +341,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       uri: selectedServer,
       selection: selectedSelection ? selectedSelection : ServerSelectionEnum.auto,
       performanceLevel: performanceLevel,
+      // Restored from its seed: the user has it already.
+      ...(newWalletType === "new" ? { backedUp: false } : newWalletType === "seed" ? { backedUp: true } : {}),
     };
     await ipcRenderer.invoke("wallets:add", currentWallet);
     // re-fetching wallets
