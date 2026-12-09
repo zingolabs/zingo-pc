@@ -11,5 +11,6 @@
   "INSIGHT": "/insight",
   "MIGRATION": "/migration",
   "SWAP": "/swap",
-  "SYNCALL": "/syncall"
+  "SYNCALL": "/syncall",
+  "SETTINGS": "/settings"
 }

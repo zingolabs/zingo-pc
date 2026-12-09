@@ -18,8 +18,7 @@ import IconButton from "../ui/IconButton";
 import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
-import BlockExplorerModal from "./components/BlockExplorerModal";
-import CurrencyModal from "./components/CurrencyModal";
+import { onMenuAction } from "./menuBridge";
 import { useCopy } from "../common/useCopy";
 
 import { ipcRenderer } from "../../electronBridge";
@@ -36,6 +35,7 @@ import {
   PanelLeftOpenIcon,
   RefreshCwIcon,
   SendIcon,
+  SettingsIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -306,8 +306,6 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   const [payURIModalIsOpen, setPayURIModalIsOpen] = useState<boolean>(false);
   const [payURIModalInputValue, setPayURIModalInputValue] = useState<string | undefined>(undefined);
 
-  const [blockExplorerModalIsOpen, setBlockExplorerModalIsOpen] = useState<boolean>(false);
-  const [currencyModalIsOpen, setCurrencyModalIsOpen] = useState<boolean>(false);
   const [mixnetModalIsOpen, setMixnetModalIsOpen] = useState<boolean>(false);
 
   const currentWalletRef = useRef<WalletType | null>(null);
@@ -464,13 +462,12 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       }
     };
 
-    // Block Explorer Selection
     const blockexplorer = (_event: any) => {
-      setBlockExplorerModalIsOpen(true);
+      navigate(routes.SETTINGS, { state: { tab: "explorers" } });
     };
 
     const fiatcurrency = (_event: any) => {
-      setCurrencyModalIsOpen(true);
+      navigate(routes.SETTINGS, { state: { tab: "general" } });
     };
 
     // Export Seed
@@ -558,6 +555,17 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       ipcRenderer.on("mixnet-settings", mixnetsettings),
       ipcRenderer.on("insight", insight),
     ];
+
+    // The same actions, started from a screen: Settings' tools.
+    const fromScreens = {
+      about,
+      payuri: () => payuri(null, ""),
+      seed,
+      "mixnet-settings": mixnetsettings,
+      insight,
+      syncallwallets,
+    };
+    subscriptions.push(onMenuAction((action) => fromScreens[action](null)));
 
     return () => subscriptions.forEach((cancel) => cancel());
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -648,14 +656,6 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
         modalTitle="Pay URI"
         actionButtonName="Pay URI"
         actionCallback={payURI}
-      />
-
-      <CurrencyModal modalIsOpen={currencyModalIsOpen} closeModal={() => setCurrencyModalIsOpen(false)} />
-
-      <BlockExplorerModal
-        modalIsOpen={blockExplorerModalIsOpen}
-        closeModal={() => setBlockExplorerModalIsOpen(false)}
-        modalTitle="Select Block Explorer"
       />
 
       <MixnetModal modalIsOpen={mixnetModalIsOpen} closeModal={() => setMixnetModalIsOpen(false)} />
@@ -783,6 +783,13 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             )}
           </button>
         )}
+        <SidebarMenuItem
+          name={t("settings.title")}
+          routeName={routes.SETTINGS}
+          currentRoute={location.pathname}
+          iconname={SettingsIcon}
+          compact={rail}
+        />
       </div>
     </aside>
   );

@@ -2819,6 +2819,12 @@ ipcMain.handle("wallet-dir:request", async () => {
   }
 });
 
+// MAS only: the wallet folder the user picked, for Settings to show. Empty elsewhere.
+ipcMain.handle("wallet-dir:path", () => {
+  if (process.platform !== "darwin" || !process.mas) return "";
+  return String(settings.getSync("all.walletDirPath") ?? "");
+});
+
 // MAS only: let the user re-pick the wallet folder (e.g. they picked the wrong one).
 // Stores the new bookmark, then restarts so the wallet is reloaded from the new path.
 ipcMain.handle("wallet-dir:change", async () => {

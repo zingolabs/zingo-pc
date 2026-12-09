@@ -150,6 +150,7 @@ const ALLOWED_INVOKE = new Set([
   "shell:openPaymentUri",
   "clipboard:writeText",
   "wallet-dir:change",
+  "wallet-dir:path",
   "import:scan",
   "import:apply",
   "zns:resolve",
@@ -177,6 +178,8 @@ const ALLOWED_INVOKE = new Set([
 contextBridge.exposeInMainWorld("electronAPI", {
   native: nativeForRenderer,
   isSandboxed: process.platform === "darwin" && process.mas === true,
+  // Flatpak, sandboxed too: Import Data is offered there as on the Mac App Store.
+  isFlatpak: !!(process.env && process.env.FLATPAK_ID),
 
   clipboard: {
     writeText: (text) => ipcRenderer.invoke("clipboard:writeText", text),

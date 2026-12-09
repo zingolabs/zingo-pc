@@ -42,10 +42,6 @@ jest.mock("./components/PayURIModal", () => ({
   __esModule: true,
   default: jest.fn(() => null),
 }));
-jest.mock("./components/BlockExplorerModal", () => ({
-  __esModule: true,
-  default: jest.fn(() => null),
-}));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Sidebar = require("./Sidebar").default;
@@ -53,16 +49,12 @@ const Sidebar = require("./Sidebar").default;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { SyncAllContext } = require("../../syncAll");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const PayURIModalMock = require("./components/PayURIModal").default as jest.Mock;
+const { runMenuAction } = require("./menuBridge");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const BlockExplorerModalMock = require("./components/BlockExplorerModal").default as jest.Mock;
+const PayURIModalMock = require("./components/PayURIModal").default as jest.Mock;
 
 const lastPayURIModalProps = (): any => {
   const calls = PayURIModalMock.mock.calls;
-  return calls.length ? calls[calls.length - 1][0] : undefined;
-};
-const lastBlockExplorerModalProps = (): any => {
-  const calls = BlockExplorerModalMock.mock.calls;
   return calls.length ? calls[calls.length - 1][0] : undefined;
 };
 
@@ -94,7 +86,6 @@ beforeEach(() => {
   cleanup();
   mockNavigate.mockReset();
   PayURIModalMock.mockImplementation(() => null);
-  BlockExplorerModalMock.mockImplementation(() => null);
   installIpcCapture();
   mockParseZcashURIImpl = async (uri: string) => uri;
 });
@@ -262,10 +253,22 @@ describe("Sidebar", () => {
       ]);
     });
 
-    it("'blockexplorer' opens the block explorer modal", () => {
+    it("'blockexplorer' opens Settings on the explorers", () => {
       renderSidebar();
       act(() => getListener("blockexplorer")?.({}));
-      expect(lastBlockExplorerModalProps()?.modalIsOpen).toBe(true);
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SETTINGS, { state: { tab: "explorers" } });
+    });
+
+    it("'fiatcurrency' opens Settings on General, where the currency is", () => {
+      renderSidebar();
+      act(() => getListener("fiatcurrency")?.({}));
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SETTINGS, { state: { tab: "general" } });
+    });
+
+    it("an action started from a screen runs as the menu's does", () => {
+      renderSidebar();
+      act(() => runMenuAction("payuri"));
+      expect(lastPayURIModalProps()?.modalIsOpen).toBe(true);
     });
 
     it("'seed' shows error when no current wallet", async () => {
