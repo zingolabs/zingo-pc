@@ -1,104 +1,102 @@
-import React, { useContext } from "react";
-import Modal from "react-modal";
-import cstyles from "../../common/Common.module.css";
+import React, { useContext, useEffect, useState } from "react";
 import { ContextApp } from "../../../context/ContextAppState";
+import { useI18n } from "../../../i18n/i18n";
+import AlertBanner from "../../ui/AlertBanner";
+import Button from "../../ui/Button";
+import { Modal } from "../../ui/Modal";
+import { TextArea } from "../../ui/TextField";
+import styles from "./PayURIModal.module.css";
 
 type PayURIModalProps = {
-  modalIsOpen: boolean;
-  modalInput?: string;
-  setModalInput: (i: string) => void;
-  closeModal: () => void;
-  modalTitle: string;
-  actionButtonName: string;
-  actionCallback: (uri: string) => void;
+  isOpen: boolean;
+  /** What the field starts with. */
+  initialValue?: string;
+  onClose: () => void;
+  /** Loads the request into Send; answers with what is wrong with it, or "" when it went. */
+  onSubmit: (uri: string) => Promise<string>;
 };
 
-const PayURIModal = ({
-  modalIsOpen,
-  modalInput,
-  setModalInput,
-  closeModal,
-  modalTitle,
-  actionButtonName,
-  actionCallback,
-}: PayURIModalProps) => {
-  const context = useContext(ContextApp);
-  const { readOnly } = context;
+/** Ctrl+P: a pasted zcash: request or address, loaded into Send for review. */
+const PayURIModal = ({ isOpen, initialValue = "", onClose, onSubmit }: PayURIModalProps) => {
+  const { t } = useI18n();
+  const { readOnly, currentWallet } = useContext(ContextApp);
+  const [value, setValue] = useState<string>(initialValue);
+  const [error, setError] = useState<string>("");
+  const [busy, setBusy] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setValue(initialValue);
+      setError("");
+    }
+  }, [isOpen, initialValue]);
+
+  if (readOnly) {
+    return (
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={t("payuri.title-short")}
+        footer={
+          <Button variant="primary" onClick={onClose}>
+            {t("payuri.got-it")}
+          </Button>
+        }
+      >
+        <AlertBanner tone="danger">{t("payuri.view-only", { name: currentWallet?.alias ?? "" })}</AlertBanner>
+      </Modal>
+    );
+  }
+
+  const submit = async () => {
+    const uri = value.trim();
+    if (!uri) {
+      setError(t("payuri.empty"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const problem = await onSubmit(uri);
+      if (problem) setError(problem);
+      else onClose();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Modal
-      isOpen={modalIsOpen}
-      onRequestClose={closeModal}
-      className={cstyles.modal}
-      overlayClassName={cstyles.modalOverlay}
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t("payuri.title")}
+      footer={
+        <>
+          <Button variant="quiet" onClick={onClose}>
+            {t("payuri.cancel")}
+          </Button>
+          <Button variant="primary" busy={busy} onClick={submit}>
+            {t("payuri.open")}
+          </Button>
+        </>
+      }
     >
-      <div className={cstyles.verticalflex}>
-        {/* Room under it: the dark box starts right where the title ends, and
-            the two read as one block without it. */}
-        <div className={cstyles.padtopsmall} style={{ textAlign: "center", marginBottom: 12 }}>
-          {modalTitle}
-        </div>
-
-        {readOnly && (
-          <div className={cstyles.well} style={{ textAlign: "center" }}>
-            This is a only-watch wallet, it is imposible to spend/send the balance.
-          </div>
-        )}
-
-        {/* A title, a field and two buttons said nothing about what goes in the
-            field or what happens next. Both matter here: what a request
-            carries is what the form will be filled with, and nothing is sent
-            until it is reviewed. The explanation sits under the field, inside
-            the same box, so it reads as belonging to it rather than as a
-            second heading above it. */}
-        {!readOnly && (
-          <div className={cstyles.well}>
-            <div className={cstyles.sublight}>URI</div>
-            <div className={cstyles.fieldrow}>
-              <input
-                type="text"
-                // The label above is a sibling, not a `<label for>`.
-                aria-label="Payment URI"
-                className={cstyles.fieldinput}
-                placeholder="zcash:--------?amount=---"
-                value={modalInput}
-                onChange={(e) => setModalInput(e.target.value)}
-              />
-            </div>
-
-            <div style={{ marginTop: 12 }}>
-              Paste a payment request — a <span className={cstyles.fixedfont}>zcash:</span> link — or a plain Zcash
-              address.
-            </div>
-            <div style={{ marginTop: 8 }}>
-              Whatever it carries fills the Send form: the address, and the amount, memo and recipients when the request
-              names them. Nothing leaves the wallet until you review it there. Links opened from a browser, a PDF or a
-              message come here on their own, and Send reads the same request from a QR code.
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className={cstyles.buttoncontainer}>
-        <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-          Cancel
-        </button>
-
-        {actionButtonName && !readOnly && (
-          <button
-            type="button"
-            disabled={!modalInput}
-            className={cstyles.primarybutton}
-            onClick={() => {
-              if (modalInput) {
-                actionCallback(modalInput);
-              }
-              closeModal();
-            }}
-          >
-            {actionButtonName}
-          </button>
-        )}
-      </div>
+      <p className={styles.text}>
+        {t("payuri.text-before")} <code className={styles.code}>zcash:</code> {t("payuri.text-after")}
+      </p>
+      <TextArea
+        label={t("payuri.label")}
+        mono
+        rows={3}
+        autoFocus
+        placeholder="zcash:u1…?amount=1.25&memo=…"
+        value={value}
+        tone={error ? "invalid" : "neutral"}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setError("");
+        }}
+      />
+      {error && <AlertBanner tone="danger">{error}</AlertBanner>}
     </Modal>
   );
 };

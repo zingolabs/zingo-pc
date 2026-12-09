@@ -991,5 +991,17 @@
     "err-birthday": "Doğum bloğu zorunludur. Bilmiyorsanız {floor} güvenlidir.",
     "err-birthday-low": "Doğum bloğu en az {floor} olmalı (ağın etkinleşme yüksekliği).",
     "err-birthday-high": "Doğum bloğu {birthday}, mevcut yükseklikten ({tip}) ileride. Gelecekte olamaz — yanlış yazılmış bir rakam olup olmadığına bakın."
+  },
+  "payuri": {
+    "title": "URI ile öde (ZIP-321)",
+    "title-short": "URI ile öde",
+    "text-before": "Sistemdeki",
+    "text-after": "bağlantıları doğrudan Gönder'de açılır. İncelemek üzere Gönder'e yüklemek için buraya bir ödeme URI'si veya adres yapıştırın.",
+    "label": "Ödeme URI'si veya adres",
+    "cancel": "İptal",
+    "open": "Gönder'de aç →",
+    "got-it": "Anladım",
+    "empty": "Önce bir zcash: URI'si veya Zcash adresi yapıştırın.",
+    "view-only": "{name} yalnızca görüntüleme cüzdanıdır ve fon gönderemez. Bir zcash: bağlantısını açmak için harcama yapabilen bir cüzdana geçin."
   }
 }

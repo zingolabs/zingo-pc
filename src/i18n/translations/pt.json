@@ -991,5 +991,17 @@
     "err-birthday": "O bloco de nascimento é obrigatório. Se não souber, {floor} é seguro.",
     "err-birthday-low": "O nascimento deve ser pelo menos {floor} (a altura de ativação da rede).",
     "err-birthday-high": "O nascimento {birthday} passa da altura atual ({tip}). Ele não pode estar no futuro — verifique se há um dígito errado."
+  },
+  "payuri": {
+    "title": "Pagar URI (ZIP-321)",
+    "title-short": "Pagar URI",
+    "text-before": "Links",
+    "text-after": "do sistema abrem direto em Enviar. Cole aqui uma URI de pagamento ou um endereço para carregá-lo em Enviar e revisar.",
+    "label": "URI de pagamento ou endereço",
+    "cancel": "Cancelar",
+    "open": "Abrir em Enviar →",
+    "got-it": "Entendi",
+    "empty": "Cole primeiro uma URI zcash: ou um endereço Zcash.",
+    "view-only": "{name} é uma carteira somente leitura e não pode enviar fundos. Mude para uma carteira que possa gastar para abrir um link zcash:."
   }
 }

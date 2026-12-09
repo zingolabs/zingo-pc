@@ -1,4 +1,4 @@
-import React, { ReactElement, useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import styles from "./Sidebar.module.css";
 import cstyles from "../common/Common.module.css";
@@ -572,33 +572,18 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   }, []);
 
   const openPayURIModal = (defaultValue: string | null) => {
-    const _uriModalInputValue: string = defaultValue || "";
+    setPayURIModalInputValue(defaultValue || "");
     setPayURIModalIsOpen(true);
-    setPayURIModalInputValue(_uriModalInputValue);
-  };
-
-  const setPayURIInputValue = (_uriModalInputValue: string) => {
-    setPayURIModalInputValue(_uriModalInputValue);
   };
 
   const closePayURIModal = () => {
     setPayURIModalIsOpen(false);
   };
 
-  const payURI = async (uri: string) => {
-    const errTitle: string = "URI Error";
-    const getErrorBody = (explain: string): ReactElement => {
-      return (
-        <div>
-          <span>{explain}</span>
-          <br />
-        </div>
-      );
-    };
-
+  /** Loads a request into Send and opens it; answers with what is wrong with it, or "". */
+  const payURI = async (uri: string): Promise<string> => {
     if (!uri || uri === "") {
-      openErrorModal(errTitle, getErrorBody("URI was not found or invalid"));
-      return;
+      return "URI was not found or invalid";
     }
 
     // Every recipient the request names: a ZIP 321 URI may carry several, and
@@ -609,20 +594,25 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
     );
     if (typeof parsedUri === "string") {
       if (!parsedUri || parsedUri.toLowerCase().startsWith("error")) {
-        openErrorModal(errTitle, getErrorBody(parsedUri));
-        return;
-      } else {
-        setSendTo({ address: parsedUri });
+        return parsedUri || "URI was not found or invalid";
       }
+      setSendTo({ address: parsedUri });
     } else {
       setSendTo(parsedUri);
     }
 
     navigate(routes.SEND);
+    return "";
+  };
+
+  // A link from outside has no dialog to answer in.
+  const payURIFromLink = async (uri: string) => {
+    const problem = await payURI(uri);
+    if (problem) openErrorModal("URI Error", problem);
   };
 
   // Keep the ref pointing at the latest closure so the IPC handler never goes stale.
-  payURIRef.current = payURI;
+  payURIRef.current = payURIFromLink;
 
   const syncLine: { tone: StatusTone; title: React.ReactNode; detail?: React.ReactNode } | undefined =
     stateSync === "CONNECTED"
@@ -649,13 +639,10 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   return (
     <aside className={`${styles.sidebar} ${rail ? styles.rail : ""}`} aria-label={t("sidebar.main")}>
       <PayURIModal
-        modalInput={payURIModalInputValue}
-        setModalInput={setPayURIInputValue}
-        modalIsOpen={payURIModalIsOpen}
-        closeModal={closePayURIModal}
-        modalTitle="Pay URI"
-        actionButtonName="Pay URI"
-        actionCallback={payURI}
+        initialValue={payURIModalInputValue}
+        isOpen={payURIModalIsOpen}
+        onClose={closePayURIModal}
+        onSubmit={payURI}
       />
 
       <MixnetModal modalIsOpen={mixnetModalIsOpen} closeModal={() => setMixnetModalIsOpen(false)} />
