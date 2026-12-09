@@ -864,5 +864,25 @@
     "zns-saved": "Guardada en contactos",
     "zns-now": "Apunta ahora a",
     "zns-changed-note": "El pago va a la nueva dirección y el contacto la seguirá. Comprueba este cambio con {name} antes de confirmar."
+  },
+  "insight": {
+    "title": "Resumen financiero",
+    "back": "Volver a Ajustes",
+    "metric": "Métrica",
+    "tab-sent": "Importes enviados ({currency})",
+    "tab-count": "Número de envíos",
+    "tab-memo": "Bytes de memo",
+    "hover": "Pasa el ratón por un sector o una fila para ver el valor exacto y su porcentaje",
+    "fees": "Comisiones de red",
+    "fees-sub": "Comisiones de minería y protocolo",
+    "send-one": "1 envío",
+    "send-other": "{n} envíos",
+    "recipients": "{n} destinatarios",
+    "recipients-fees": "{n} destinatarios + comisiones",
+    "no-data": "No hay datos para esta métrica.",
+    "loading": "Calculando el resumen de gastos…",
+    "loading-sub": "Revisando notas blindadas salientes, comisiones y memos cifrados de {name}.",
+    "empty-title": "Aún no hay datos de gastos",
+    "empty-text": "Aún no hay transacciones salientes en {name}. Envía {currency} para ver importes gastados, comisiones de red, frecuencia de envíos y uso de memos."
   }
 }

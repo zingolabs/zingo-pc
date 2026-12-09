@@ -864,5 +864,25 @@
     "zns-saved": "Saved in contacts",
     "zns-now": "Resolves to now",
     "zns-changed-note": "Your payment goes to the new address, and the contact will follow it. Check this change with {name} before confirming."
+  },
+  "insight": {
+    "title": "Financial Insight",
+    "back": "Back to Settings",
+    "metric": "Metric",
+    "tab-sent": "Sent amounts ({currency})",
+    "tab-count": "Number of sends",
+    "tab-memo": "Memo bytes",
+    "hover": "Hover a slice or recipient row to inspect exact values and share",
+    "fees": "Network fees",
+    "fees-sub": "Mining & protocol fees",
+    "send-one": "1 send",
+    "send-other": "{n} sends",
+    "recipients": "{n} recipients",
+    "recipients-fees": "{n} recipients + fees",
+    "no-data": "No data for this metric.",
+    "loading": "Calculating spending summary…",
+    "loading-sub": "Scanning shielded outgoing notes, fees, and encrypted memos for {name}.",
+    "empty-title": "No spending data yet",
+    "empty-text": "No outgoing transactions yet on {name}. Send {currency} to see spending amounts, network fees, send frequency, and memo usage."
   }
 }
