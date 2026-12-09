@@ -1,5 +1,6 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useUnseenCount } from "./useUnseenCount";
 import styles from "./Sidebar.module.css";
 import cstyles from "../common/Common.module.css";
 import routes from "../../constants/routes.json";
@@ -103,8 +104,14 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
     wallets,
     mixnetView,
     messages,
+    valueTransfers,
   } = context;
-  const memoCount: number = messages.filter((vt) => !!vt.memos && vt.memos.join("") !== "").length;
+  /** Counted only once the wallet is open: the lists empty while one loads. */
+  const badgeWallet =
+    currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING ? currentWallet.id : undefined;
+  const memos = useMemo(() => messages.filter((vt) => !!vt.memos && vt.memos.join("") !== ""), [messages]);
+  const newMemos = useUnseenCount("messages", badgeWallet, memos, location.pathname === routes.MESSAGES);
+  const newTransfers = useUnseenCount("history", badgeWallet, valueTransfers, location.pathname === routes.HISTORY);
   const mixnetInd = mixnetIndicator(mixnetView);
 
   const [payURIModalIsOpen, setPayURIModalIsOpen] = useState<boolean>(false);
@@ -481,6 +488,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             currentRoute={location.pathname}
             iconname={ListIcon}
             compact={rail}
+            badge={newTransfers}
           />
         )}
         {walletReady && (
@@ -490,7 +498,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             currentRoute={location.pathname}
             iconname={MessagesSquareIcon}
             compact={rail}
-            badge={memoCount}
+            badge={newMemos}
           />
         )}
         <SidebarMenuItem
