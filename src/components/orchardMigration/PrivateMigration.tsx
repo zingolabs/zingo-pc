@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import Utils from "../../utils/utils";
+import { ContextApp } from "../../context/ContextAppState";
 import RPC from "../../rpc/rpc";
 import { useI18n } from "../../i18n/i18n";
 import { useDiscreet } from "../common/useDiscreet";
@@ -141,6 +142,9 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
 }) => {
   const { t } = useI18n();
   const { hide } = useDiscreet();
+  const { mixnetView } = useContext(ContextApp);
+  // The migration's transactions travel over Nym while it is on for the session.
+  const sendVariant = mixnetView.statusKey !== "mixnet.status.off" ? "nym" : "primary";
   const [step, setStep] = useState<Step>("plan");
   const [plan, setPlan] = useState<FfiPlan | null>(null);
   const [loadingPlan, setLoadingPlan] = useState<boolean>(true);
@@ -384,7 +388,11 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
               {t("migration.back")}
             </Button>
             {!empty && (
-              <Button variant="primary" disabled={loadingPlan || simulation} onClick={start}>
+              <Button
+                variant={sendVariant}
+                disabled={loadingPlan || simulation || mixnetView.sendBlocked}
+                onClick={start}
+              >
                 {t("migration.start-split")}
               </Button>
             )}
@@ -479,7 +487,7 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
               <Button variant="quiet" onClick={onExit}>
                 {t("migration.close")}
               </Button>
-              <Button variant="primary" onClick={retry}>
+              <Button variant={sendVariant} disabled={mixnetView.sendBlocked} onClick={retry}>
                 {t("migration.retry")}
               </Button>
             </>
@@ -683,7 +691,7 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
             <Button variant="quiet" size="small" onClick={() => setConfirmingSend(false)}>
               {t("migration.not-now")}
             </Button>
-            <Button variant="primary" size="small" onClick={sendNow}>
+            <Button variant={sendVariant} size="small" disabled={mixnetView.sendBlocked} onClick={sendNow}>
               {overdueCount > 1 ? t("migration.send-together") : t("migration.send-it")}
             </Button>
           </div>

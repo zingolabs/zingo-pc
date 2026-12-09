@@ -54,13 +54,25 @@ const PLAN: FfiPlan = {
   plan_hash: "ab",
 };
 
+const mixnet = (sendBlocked: boolean) => ({
+  ...jest.requireActual("../../rpc/components/mixnetPresenter").UNKNOWN_MIXNET_VIEW,
+  statusKey: sendBlocked ? "mixnet.status.bootstrapping" : "mixnet.status.ready",
+  sendBlocked,
+});
+
 const renderWizard = ({
   ready = true,
   drain = jest.fn(),
   state,
-}: { ready?: boolean; drain?: jest.Mock; state?: unknown } = {}) => {
+  nymBlocked = false,
+}: { ready?: boolean; drain?: jest.Mock; state?: unknown; nymBlocked?: boolean } = {}) => {
   render(<OrchardMigration drainToIronwood={drain} />, {
-    contextOverrides: { info: makeInfo(ready), totalBalance: balance(), readOnly: false },
+    contextOverrides: {
+      info: makeInfo(ready),
+      totalBalance: balance(),
+      readOnly: false,
+      mixnetView: mixnet(nymBlocked),
+    },
     initialRoute: { pathname: "/migration", state },
   });
   return { drain };
@@ -145,6 +157,16 @@ describe("OrchardMigration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review plan" }));
 
     expect(screen.getByText("Confirm immediate migration (Simulation)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Migrate now" })).toBeDisabled();
+  });
+
+  // Its transactions travel over Nym: they wait for it, as a send does.
+  it("does not migrate while the mixnet is still connecting", () => {
+    renderWizard({ nymBlocked: true });
+    toStrategy();
+    fireEvent.click(screen.getByRole("button", { name: "Review plan" }));
+
+    expect(screen.getByText("Waiting for mixnet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Migrate now" })).toBeDisabled();
   });
 

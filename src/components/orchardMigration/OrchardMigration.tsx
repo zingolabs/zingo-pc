@@ -192,6 +192,9 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
     </AlertBanner>
   );
   const simSuffix: string = ready ? "" : t("migration.sim-suffix");
+  // The migration's transactions travel over Nym while it is on for the session.
+  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
+  const sendVariant = nymOn ? "nym" : "primary";
 
   if (step === "private") {
     return (
@@ -345,7 +348,7 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
             <Button variant="quiet" onClick={() => setStep("strategy")}>
               {t("migration.back")}
             </Button>
-            <Button variant="primary" disabled={!canRun} onClick={runQuickMigration}>
+            <Button variant={sendVariant} disabled={!canRun || mixnetView.sendBlocked} onClick={runQuickMigration}>
               {t("migration.now-title")}
             </Button>
           </>
@@ -406,7 +409,7 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
             <Button variant="quiet" onClick={backToWallet}>
               {t("migration.close")}
             </Button>
-            <Button variant="primary" onClick={runQuickMigration}>
+            <Button variant={sendVariant} disabled={mixnetView.sendBlocked} onClick={runQuickMigration}>
               {t("migration.try-again")}
             </Button>
           </>
