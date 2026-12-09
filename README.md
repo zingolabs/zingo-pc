@@ -295,7 +295,8 @@ focus shows a ring on every control, and the app follows the system's
 - When SwapKit refuses the unified address, the swap goes ahead with the transparent one
 - An expired purchase is still watched for a late payment: Maya and THORChain swap it if the price holds
   and refund it if it moved; on other providers it is refunded rather than lost
-- The addresses made for swaps have their own tab in Receive, Swaps
+- The addresses made for swaps have their own tab in Receive, Swaps; like the Swap screen, it is absent
+  on viewing-key wallets and off mainnet
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
 - Swap traffic goes over clearnet, not the mixnet: see [docs/swap-privacy.md](docs/swap-privacy.md)
