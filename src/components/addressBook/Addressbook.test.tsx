@@ -222,6 +222,21 @@ describe("AddressBook", () => {
     expect(await screen.findByText("Duplicate address")).toBeInTheDocument();
   });
 
+  it("Tests that a tag of the open wallet blocks no contact when the label and address match it", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+    );
+    const tag = Object.assign(new AddressBookEntryClass("Savings", "u1tagged", ServerChainNameEnum.mainChainName), {
+      own: true,
+    });
+    render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: [tag] } });
+    fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "Savings" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "u1tagged" } });
+    expect(await screen.findByText("Unified")).toBeInTheDocument();
+    expect(screen.queryByText("Duplicate Address")).not.toBeInTheDocument();
+    expect(screen.queryByText("Duplicate Label")).not.toBeInTheDocument();
+  });
+
   it("clears the form when Clear is clicked", async () => {
     render(<AddressBook {...baseProps} />);
     fireEvent.change(screen.getByRole("textbox", { name: /label/i }), { target: { value: "X" } });

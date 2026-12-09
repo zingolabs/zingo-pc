@@ -129,9 +129,10 @@ const AddressBook: React.FC<AddressBookProps> = ({
   const [unswappableChains, setUnswappableChains] = useState<string[]>([]);
 
   // The contacts the form is checked against: all of them but the one edited.
-  const others: AddressBookEntryClass[] = editing
-    ? addressBook.filter((entry) => entry.label !== editing.label)
-    : addressBook;
+  // Tags of this wallet never block a contact on the same label or address.
+  const others: AddressBookEntryClass[] = addressBook.filter(
+    (entry) => !entry.own && (!editing || entry.label !== editing.label),
+  );
 
   useEffect(() => {
     let cancelled = false;
