@@ -51,17 +51,21 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
 }) => {
   const location = useLocation();
   let mode: "addnew" | "settings" | "delete" = "addnew";
+  // The start screen's Restore opens the form on the seed tab.
+  let startType: "new" | "seed" = "new";
   if (location.state) {
     const locationState = location.state as {
       mode: "addnew" | "settings" | "delete";
+      type?: "new" | "seed";
     };
     mode = locationState.mode;
+    startType = locationState.type ?? "new";
   }
   const context = useContext(ContextApp);
   const { openErrorModal, closeErrorModal, openConfirmModal, currentWallet, wallets, currentWalletOpenError } = context;
   const swapService = useSwapService();
 
-  const [newWalletType, setNewWalletType] = useState<"new" | "seed" | "ufvk" | "file">("new");
+  const [newWalletType, setNewWalletType] = useState<"new" | "seed" | "ufvk" | "file">(startType);
   const [seedPhrase, setSeedPhrase] = useState<string>("");
   const [birthday, setBirthday] = useState<string>("");
   const [ufvk, setUfvk] = useState<string>("");
@@ -249,7 +253,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         setAlias("");
         setPerformanceLevel(PerformanceLevelEnum.High);
         setFile("");
-        setNewWalletType("new");
+        setNewWalletType(startType);
         setSeedPhrase("");
         setBirthday("");
         setUfvk("");
@@ -263,6 +267,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
     currentWallet,
     servers,
     mode,
+    startType,
   ]);
 
   const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

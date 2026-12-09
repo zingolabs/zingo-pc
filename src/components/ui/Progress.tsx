@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckIcon, XIcon } from "lucide-react";
+import { CheckIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import Icon from "./Icon";
 import styles from "./Overlay.module.css";
 
@@ -80,13 +80,20 @@ export const ProgressRing = ({ label, value, size = 20, tone = "accent" }: Progr
   );
 };
 
-export type StepState = "done" | "now" | "todo" | "error";
+/** stalled: the step in progress has taken too long, nothing has failed. */
+export type StepState = "done" | "now" | "stalled" | "todo" | "error";
 
 type StepIndicatorProps = {
   steps: readonly { label: React.ReactNode; state: StepState }[];
 };
 
-const stepClass: Record<StepState, string> = { done: styles.done, now: styles.now, todo: "", error: styles.error };
+const stepClass: Record<StepState, string> = {
+  done: styles.done,
+  now: styles.now,
+  stalled: styles.stalled,
+  todo: "",
+  error: styles.error,
+};
 
 /** The steps of a running action, as the send progress: done, now, to do, or failed. */
 export const StepIndicator = ({ steps }: StepIndicatorProps) => (
@@ -95,13 +102,15 @@ export const StepIndicator = ({ steps }: StepIndicatorProps) => (
       <li
         key={i}
         className={`${styles.step} ${stepClass[s.state]}`}
-        aria-current={s.state === "now" ? "step" : undefined}
+        aria-current={s.state === "now" || s.state === "stalled" ? "step" : undefined}
       >
         <span className={styles.stepDot} aria-hidden="true">
           {s.state === "done" ? (
             <Icon icon={CheckIcon} size="sm" />
           ) : s.state === "error" ? (
             <Icon icon={XIcon} size="sm" />
+          ) : s.state === "stalled" ? (
+            <Icon icon={TriangleAlertIcon} size="sm" />
           ) : (
             i + 1
           )}

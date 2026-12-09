@@ -884,5 +884,25 @@
     "loading-sub": "Analisando notas blindadas de saída, taxas e memos criptografados de {name}.",
     "empty-title": "Ainda não há dados de gastos",
     "empty-text": "Ainda não há transações de saída em {name}. Envie {currency} para ver valores gastos, taxas de rede, frequência de envios e uso de memos."
+  },
+  "startup": {
+    "title": "Iniciando o Zingo PC",
+    "step-config": "Lendo a configuração das carteiras",
+    "step-file": "Abrindo o arquivo da carteira",
+    "step-keys": "Carregando chaves",
+    "step-server": "Conectando ao lightwalletd ({server})",
+    "step-sync": "Iniciando a sincronização",
+    "slow-title": "Está demorando mais do que o esperado.",
+    "slow-text": "Aguardando: {step}. Verifique sua conexão ou troque de servidor quando o app abrir.",
+    "fatal-title": "O Zingo PC não pôde iniciar",
+    "fatal-text": "Ocorreu um erro fatal na inicialização. Copie o diagnóstico abaixo para relatar o problema.",
+    "failed-step": "Etapa com falha",
+    "detail": "Detalhe",
+    "version": "Versão",
+    "copy-error": "Copiar erro",
+    "empty-title": "Ainda não há carteiras",
+    "empty-text": "Crie uma nova carteira Zcash blindada ou restaure uma existente a partir de uma frase semente, chave de visualização ou arquivo DAT.",
+    "create": "Criar nova carteira",
+    "restore": "Restaurar carteira"
   }
 }

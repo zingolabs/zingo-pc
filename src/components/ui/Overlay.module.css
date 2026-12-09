@@ -248,6 +248,16 @@
   border-color: var(--fg-syncing);
 }
 
+.stalled {
+  color: var(--fg-warning);
+  font-weight: var(--weight-semibold);
+}
+
+.stalled .stepDot {
+  border-color: var(--fg-warning);
+  background: var(--bg-warning-subtle);
+}
+
 .error {
   color: var(--fg-danger);
   font-weight: var(--weight-semibold);
