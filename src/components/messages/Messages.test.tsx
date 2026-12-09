@@ -3,13 +3,11 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "../../test-utils";
 import {
   AddressBookEntryClass,
-  TotalBalanceClass,
   ValueTransferClass,
   ValueTransferKindEnum,
   ValueTransferStatusEnum,
   ServerChainNameEnum,
 } from "../appstate";
-import { deriveMixnetView } from "../../rpc/components/mixnetPresenter";
 
 jest.mock("../../electronBridge");
 
@@ -43,20 +41,14 @@ const makeVt = (overrides: Partial<ValueTransferClass> = {}): ValueTransferClass
     { memos: ["Hello, world!"], ...overrides },
   );
 
-const makeBalance = (overrides: Partial<TotalBalanceClass> = {}) => Object.assign(new TotalBalanceClass(), overrides);
-
-// Shielding transmits, so the button waits for the mixnet; the default
-// context is the fail-closed view.
-const READY_MIXNET = deriveMixnetView({ mode: "ready", socks5_addr: "127.0.0.1:1080" });
-
 describe("Messages", () => {
   it("renders without crashing", () => {
     render(<Messages />);
   });
 
-  it("renders 'No Transactions Yet' when there are no messages", () => {
+  it("Tests that the feed says there are no memos when the wallet has none.", () => {
     render(<Messages />);
-    expect(screen.getByText("No Transactions Yet")).toBeInTheDocument();
+    expect(screen.getByText("No encrypted memos yet")).toBeInTheDocument();
   });
 
   it("renders a message bubble for each message with memos", () => {
@@ -78,9 +70,7 @@ describe("Messages", () => {
     const VtModalMock = require("../history/components/TransferDrawer").default as jest.Mock;
     const vt = makeVt({ txid: "tx1" });
     render(<Messages />, { contextOverrides: { messages: [vt] } });
-    // The outer message bubble has role="button". The inner address bubble is also
-    // role=button. Either click bubbles into the outer handler.
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Hello, world!/ }));
     await waitFor(() => {
       const lastProps = VtModalMock.mock.calls[VtModalMock.mock.calls.length - 1][0] as {
         item: { vt: { txid: string } };
@@ -106,21 +96,6 @@ describe("Messages", () => {
     });
   });
 
-  it("shows the pending warning when there are unconfirmed transfers", () => {
-    const pending = new ValueTransferClass(
-      ValueTransferKindEnum.sent,
-      1,
-      100,
-      ValueTransferStatusEnum.confirmed,
-      "txp",
-      0,
-      0.1,
-      "addrp",
-    );
-    render(<Messages />, { contextOverrides: { valueTransfers: [pending] } });
-    expect(screen.getByText(/Some transactions are pending/)).toBeInTheDocument();
-  });
-
   it("shows fetch error banner", () => {
     render(<Messages />, {
       contextOverrides: { fetchError: { command: "msg", error: "fail" } as any },
@@ -128,51 +103,13 @@ describe("Messages", () => {
     expect(screen.getByText("msg: fail")).toBeInTheDocument();
   });
 
-  it("shows Shield button when conditions are met and clicks invoke handleShieldButton", async () => {
-    const calculateShieldFee = jest.fn().mockResolvedValue(0.0001);
-    const handleShieldButton = jest.fn();
-    render(<Messages />, {
-      contextOverrides: {
-        totalBalance: makeBalance({ confirmedTransparentBalance: 1 }),
-        calculateShieldFee,
-        handleShieldButton,
-        mixnetView: READY_MIXNET,
-      },
-    });
-    await waitFor(() => expect(calculateShieldFee).toHaveBeenCalled());
-    const btn = await screen.findByRole("button", { name: /Shield Transparent Balance/ });
-    fireEvent.click(btn);
-    expect(handleShieldButton).toHaveBeenCalled();
-  });
-
-  it("does NOT compute shield fee when readOnly is true", () => {
-    const calculateShieldFee = jest.fn().mockResolvedValue(0.0001);
-    render(<Messages />, {
-      contextOverrides: {
-        totalBalance: makeBalance({ confirmedTransparentBalance: 1 }),
-        calculateShieldFee,
-        readOnly: true,
-      },
-    });
-    expect(calculateShieldFee).not.toHaveBeenCalled();
-  });
-
-  it("hides Orchard/Sapling/Transparent blocks when pool flag is false", () => {
-    render(<Messages />, {
-      contextOverrides: { orchardPool: false, saplingPool: false, transparentPool: false },
-    });
-    expect(screen.queryByText("Orchard")).not.toBeInTheDocument();
-    expect(screen.queryByText("Sapling")).not.toBeInTheDocument();
-    expect(screen.queryByText("Transparent")).not.toBeInTheDocument();
-  });
-
   it("builds the address book map for label lookup", () => {
-    const vt = makeVt({ address: "u1known" });
+    const vt = makeVt({ address: "u1known", type: ValueTransferKindEnum.sent });
     const ab = new AddressBookEntryClass("BobLabel", "u1known", ServerChainNameEnum.mainChainName);
     render(<Messages />, {
       contextOverrides: { messages: [vt], addressBook: [ab] },
     });
-    expect(screen.getByText("BobLabel")).toBeInTheDocument();
+    expect(screen.getByText("To: BobLabel")).toBeInTheDocument();
   });
 
   it("closes the detail via its onClose callback", async () => {
@@ -180,7 +117,7 @@ describe("Messages", () => {
     const VtModalMock = require("../history/components/TransferDrawer").default as jest.Mock;
     const vt = makeVt({ txid: "tx1" });
     render(<Messages />, { contextOverrides: { messages: [vt] } });
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Hello, world!/ }));
     expect(await screen.findByTestId("vt-modal-open")).toBeInTheDocument();
     const props = VtModalMock.mock.calls[VtModalMock.mock.calls.length - 1][0] as { onClose: () => void };
     await act(async () => {
@@ -189,8 +126,6 @@ describe("Messages", () => {
     // After onClose, Messages unmounts the detail — so the stub disappears.
     await waitFor(() => expect(screen.queryByTestId("vt-modal-open")).not.toBeInTheDocument());
   });
-
-  // The line rides the balance header, which every one of these pages carries.
 });
 
 describe("Messages — search", () => {
@@ -209,13 +144,13 @@ describe("Messages — search", () => {
   it("says so when nothing matches", () => {
     render(<Messages />, { contextOverrides: { messages: vts } });
     fireEvent.change(screen.getByRole("searchbox", { name: "Search messages" }), { target: { value: "zzz" } });
-    expect(screen.getByText("No messages match that.")).toBeInTheDocument();
+    expect(screen.getByText("No messages match that")).toBeInTheDocument();
   });
 
   // A search looks through every message, not only the loaded hundred.
   it("searches beyond the messages loaded so far", () => {
     const many = [
-      makeVt({ txid: "old", memos: ["the oldest one"] }),
+      makeVt({ txid: "old", memos: ["the oldest one"], time: 1_600_000_000 }),
       ...Array.from({ length: 150 }, (_, i) => makeVt({ txid: `tx${i}` })),
     ];
     render(<Messages />, { contextOverrides: { messages: many } });
@@ -223,5 +158,54 @@ describe("Messages — search", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search messages" }), { target: { value: "oldest" } });
     expect(screen.getByText("the oldest one")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /load more/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("Messages — feed", () => {
+  it("Tests that the newest memo comes first, under its month.", () => {
+    render(<Messages />, {
+      contextOverrides: {
+        messages: [
+          makeVt({ txid: "a", memos: ["older"], time: 1_700_000_000 }),
+          makeVt({ txid: "b", memos: ["newer"], time: 1_705_000_000 }),
+        ],
+      },
+    });
+    const cards = screen.getAllByRole("button", { name: /older|newer/ });
+    expect(cards[0]).toHaveTextContent("newer");
+    expect(screen.getByText("January 2024")).toBeInTheDocument();
+    expect(screen.getByText("2 memos")).toBeInTheDocument();
+  });
+
+  it("Tests that the filter keeps only the memos received or sent when chosen.", () => {
+    render(<Messages />, {
+      contextOverrides: {
+        messages: [
+          makeVt({ txid: "in", memos: ["came in"] }),
+          makeVt({ txid: "out", memos: ["went out"], type: ValueTransferKindEnum.sent }),
+        ],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sent" }));
+    expect(screen.getByText("went out")).toBeInTheDocument();
+    expect(screen.queryByText("came in")).not.toBeInTheDocument();
+    expect(screen.getByText("1 memo")).toBeInTheDocument();
+  });
+
+  it("Tests that copying the memo does not open the transfer when pressed.", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const VtModalMock = require("../history/components/TransferDrawer").default as jest.Mock;
+    VtModalMock.mockClear();
+    render(<Messages />, { contextOverrides: { messages: [makeVt()] } });
+    fireEvent.click(screen.getByRole("button", { name: "Copy memo" }));
+    expect(VtModalMock).not.toHaveBeenCalled();
+    expect(screen.getByText("Copied")).toBeInTheDocument();
+  });
+
+  it("Tests that a failed memo says so.", () => {
+    render(<Messages />, {
+      contextOverrides: { messages: [makeVt({ status: ValueTransferStatusEnum.failed, confirmations: 0 })] },
+    });
+    expect(screen.getByText("Failed")).toBeInTheDocument();
   });
 });

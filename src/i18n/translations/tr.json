@@ -432,7 +432,19 @@
   },
   "messages": {
     "title": "Mesajlar",
-    "search-placeholder": "Ara"
+    "search-placeholder": "Ara",
+    "search": "Mesajlarda ara",
+    "count-one": "1 not",
+    "count-other": "{n} not",
+    "received": "Alındı",
+    "sent": "Gönderildi",
+    "to": "Alıcı: {name}",
+    "failed": "Başarısız",
+    "copy-memo": "Notu kopyala",
+    "open-hint": "İşlem ayrıntılarını açmak için tıklayın",
+    "empty-title": "Henüz şifreli not yok",
+    "empty-text": "Korumalı işlemlere eklenen notlar burada aylarına göre görünür.",
+    "no-match": "Eşleşen mesaj yok"
   },
   "settings": {
     "title": "Ayarlar",
