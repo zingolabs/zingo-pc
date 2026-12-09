@@ -298,9 +298,15 @@ focus shows a ring on every control, and the app follows the system's
 
 **Ironwood migration**
 
-- Guided migration of Orchard funds to Ironwood, with progress on the dashboard
-- Immediate migration for the straightforward case, and a scheduled, batched migration that spreads
-  the transfer over time when privacy calls for it
+- Guided migration of Orchard funds to Ironwood, with progress on the dashboard. It opens from the
+  dashboard banner or Settings → Tools → Open Migration
+- Three choices: Migrate now (one run, the amount visible as it crosses), Private scheduled (standard
+  amounts sent in block-height windows, ZIP 318), or Do not migrate for now
+- The private plan has a pace (Fast, Balanced, Slow): how many parts share each window, so how many
+  batches the move takes. The schedule lists every batch with its state; a batch missed while the
+  app was closed is sent from its row, after a notice of what sending it late reveals
+- Migrate now ends with the transactions it made, each to copy or open in the block explorer
+- Before NU6.3 activates the wizard runs as a simulation: it shows the plan, sends nothing
 
 **Address book**
 

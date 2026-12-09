@@ -48,6 +48,10 @@
   width: var(--modal-wide-width);
 }
 
+.modalLarge {
+  width: var(--modal-large-width);
+}
+
 .drawer {
   display: flex;
   flex-direction: column;

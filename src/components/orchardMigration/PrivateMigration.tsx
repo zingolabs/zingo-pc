@@ -1,9 +1,21 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import cstyles from "../common/Common.module.css";
-import styles from "./PrivateMigration.module.css";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import Utils from "../../utils/utils";
+import { ContextApp } from "../../context/ContextAppState";
 import RPC from "../../rpc/rpc";
+import { useI18n } from "../../i18n/i18n";
+import { useDiscreet } from "../common/useDiscreet";
+import AlertBanner from "../ui/AlertBanner";
+import { StatusPill, type Tone } from "../ui/Badge";
+import Button from "../ui/Button";
+import { DetailList, DetailRow } from "../ui/DetailList";
+import Icon from "../ui/Icon";
+import { Modal } from "../ui/Modal";
+import { ProgressBar, ProgressRing } from "../ui/Progress";
+import { Segmented } from "../ui/Segmented";
+import { SimulationBand, StateCenter } from "./MigrationArt";
 import { FfiBatchReport, FfiBatchStatus, FfiPlan, FfiStatus } from "./privateMigrationTypes";
+import styles from "./Migration.module.css";
 
 // Private migration — the true scheduled (split) path, mirroring zingo-mobile's
 // MigrationSplitting flow. zingolib only exposes step primitives; the client
@@ -39,10 +51,28 @@ const POLL_MS = 15 * 1000;
 // batch never leaves simultaneously. Matches zingo-mobile's BATCH_SEND_SPACING_MS.
 const BATCH_SEND_SPACING_MS = 3000;
 
+// The cadence is zingolib's per_bucket (k_max): at most this many parts share a
+// window. Fewer per window spreads the parts over more windows.
+type Pace = "fast" | "balanced" | "slow";
+const PER_BUCKET: Record<Pace, number> = { fast: 8, balanced: 4, slow: 1 };
+
+// zingolib's MigrationParams.target_sessions: the scheduler puts
+// clamp(ceil(parts / 6), 1, k_max) parts in each window.
+const TARGET_SESSIONS = 6;
+
+/** How many windows the schedule will use for these parts at this cadence. */
+export const plannedBatches = (parts: number, perBucket: number): number => {
+  if (parts <= 0) return 0;
+  const k = Math.min(Math.max(Math.ceil(parts / TARGET_SESSIONS), 1), Math.max(perBucket, 1));
+  return Math.ceil(parts / k);
+};
+
 type PrivateMigrationProps = {
   currencyName: string;
+  /** Confirmed Orchard, for the texts that name the amount. */
+  orchardBalance: number;
   // Dry-run: the plan is computed and shown, but nothing can be sent because
-  // Ironwood is not active yet (used from the pre-activation banner).
+  // Ironwood is not active yet.
   simulation: boolean;
   activationHeight: number;
   walletHeight: number;
@@ -68,18 +98,6 @@ const groupZats = (values: number[]): string => {
   }
   groups.sort((a, b) => b.value - a.value);
   return groups.map((g) => (g.count > 1 ? `${fmtZats(g.value)} (${g.count}x)` : fmtZats(g.value))).join(", ");
-};
-
-// Per-batch status → badge label + CSS class (reusing the existing badge palette).
-const BATCH_BADGE: Record<FfiBatchStatus, { label: string; cls: string }> = {
-  confirmed: { label: "Confirmed", cls: styles.badgeconfirmed },
-  sending: { label: "Sending", cls: styles.badgebroadcasting },
-  open: { label: "Open", cls: styles.badgebroadcasting },
-  slipped: { label: "Late", cls: styles.badgequeued },
-  overdue: { label: "Overdue", cls: styles.badgenext },
-  scheduled: { label: "Scheduled", cls: styles.badgescheduled },
-  rebuilding: { label: "Rebuilding", cls: styles.badgequeued },
-  invalid: { label: "Invalid", cls: styles.badgequeued },
 };
 
 const rowsFromPlan = (p: FfiPlan): RowData[] =>
@@ -114,6 +132,7 @@ const applyPending = (prev: RowData[], pending: string[]): RowData[] => {
 
 const PrivateMigration: React.FC<PrivateMigrationProps> = ({
   currencyName,
+  orchardBalance,
   simulation,
   activationHeight,
   walletHeight,
@@ -121,29 +140,21 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
   onBack,
   onExit,
 }) => {
+  const { t } = useI18n();
+  const { hide } = useDiscreet();
+  const { mixnetView } = useContext(ContextApp);
+  // The migration's transactions travel over Nym while it is on for the session.
+  const sendVariant = mixnetView.statusKey !== "mixnet.status.off" ? "nym" : "primary";
   const [step, setStep] = useState<Step>("plan");
   const [plan, setPlan] = useState<FfiPlan | null>(null);
   const [loadingPlan, setLoadingPlan] = useState<boolean>(true);
-  // per_bucket: how many parts share each broadcast window. 0 = engine default
-  // (fewer, larger windows); 1 = one part per window (more windows, more spread).
-  const [perBucket, setPerBucket] = useState<number>(0);
+  const [pace, setPace] = useState<Pace>("balanced");
   const [rows, setRows] = useState<RowData[]>([]);
   const [headline, setHeadline] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [schedule, setSchedule] = useState<FfiStatus | null>(null);
-  // Confirmed batches render collapsed (just number + status) to keep the whole
-  // list visible; the user expands one by clicking it. Holds the expanded ids.
-  const [expandedBatches, setExpandedBatches] = useState<Set<number>>(new Set());
-  const toggleBatch = useCallback((id: number) => {
-    setExpandedBatches((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
 
-  // User-triggered "Send now" (execute_due_parts) for the open/overdue window.
+  // User-triggered "Send now" (execute_due_parts) for the overdue windows.
   const [sending, setSending] = useState<boolean>(false);
   const [sendStatus, setSendStatus] = useState<{ total: number; sent: number } | null>(null);
   const [sendReport, setSendReport] = useState<FfiBatchReport | null>(null);
@@ -162,6 +173,9 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
   const totalTxsRef = useRef<number>(0);
 
   const roundCount = plan ? plan.split_rounds.length : 0;
+  const zec = (value: number): string => hide(`${fmt(value)} ${currencyName}`);
+  const zats = (value: number): string => hide(`${fmtZats(value)} ${currencyName}`);
+  const simSuffix: string = simulation ? t("migration.sim-suffix") : "";
 
   // Cancel any in-flight loop/timer on unmount.
   useEffect(() => {
@@ -172,7 +186,7 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
     };
   }, []);
 
-  // Keep the terminal screen live: parts confirm and new windows arm as blocks
+  // Keep the schedule live: parts confirm and new windows arm as blocks
   // arrive, so re-read status every 10s while it is shown.
   useEffect(() => {
     if (step !== "scheduled") return;
@@ -205,7 +219,7 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
 
     if (e || !s) {
       // A transmit failure leaves a reconcilable state; Retry re-enters the loop.
-      setError(e || "Malformed splitting step.");
+      setError(e || t("migration.split-malformed"));
       return;
     }
 
@@ -218,7 +232,9 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
     if (s.step === "round_broadcast") {
       setRows((prev) => applyBroadcast(prev, s.round, s.txids));
       setHeadline(
-        roundCount > 1 ? `Confirming round ${s.round + 1} of ${roundCount}…` : "Confirming your split transaction…",
+        roundCount > 1
+          ? t("migration.split-confirming-round", { i: s.round + 1, n: roundCount })
+          : t("migration.split-confirming-one"),
       );
       timerRef.current = setTimeout(drive, POLL_MS);
       return;
@@ -230,12 +246,12 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
     setHeadline(
       s.pending.length === 0
         ? roundCount > 1
-          ? "Preparing the next round…"
-          : "Finalizing…"
-        : "Confirming your split transactions…",
+          ? t("migration.split-next-round")
+          : t("migration.split-finalizing")
+        : t("migration.split-confirming"),
     );
     timerRef.current = setTimeout(drive, POLL_MS);
-  }, [roundCount, goScheduled]);
+  }, [roundCount, goScheduled, t]);
 
   // Load the plan, or — if a migration is already in progress — resume where it
   // stands (rescue re-entry) instead of showing an empty plan view.
@@ -258,7 +274,7 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
             const round = phase.kind === "note_splitting" ? phase.round : 0;
             const pending = phase.kind === "note_splitting" ? phase.pending_txids : [];
             setRows(pending.map((txid) => ({ round, label: "", txid, status: "sent" as TxStatus })));
-            setHeadline("Resuming your migration…");
+            setHeadline(t("migration.split-resuming"));
             setStep("splitting");
             setLoadingPlan(false);
             cancelledRef.current = false;
@@ -275,7 +291,7 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
     return () => {
       active = false;
     };
-  }, [simulation, drive]);
+  }, [simulation, drive, t]);
 
   const start = useCallback(async () => {
     if (!plan) return;
@@ -283,17 +299,17 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
     totalTxsRef.current = built.length;
     setRows(built);
     setError("");
-    setHeadline("Splitting your notes…");
+    setHeadline(t("migration.split-starting"));
     setStep("splitting");
-    const startError = await RPC.startIronwoodMigration(plan.plan_hash, perBucket);
+    const startError = await RPC.startIronwoodMigration(plan.plan_hash, PER_BUCKET[pace]);
     if (cancelledRef.current) return;
     if (startError) {
-      setError(`Could not start the migration. ${startError}`);
+      setError(t("migration.start-failed", { error: startError }));
       return;
     }
     cancelledRef.current = false;
     drive();
-  }, [plan, perBucket, drive]);
+  }, [plan, pace, drive, t]);
 
   const retry = useCallback(() => {
     setError("");
@@ -301,10 +317,9 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
     drive();
   }, [drive]);
 
-  // User-triggered send of the open window's batch (plus any overdue windows'
-  // parts, folded in by the engine). This is the DISCLOSED path: the ZIP 318
-  // correlation notice was shown at the cadence choice. A 400ms poll mirrors the
-  // live progress while the tap runs.
+  // User-triggered send of the missed windows' parts, folded in by the engine.
+  // This is the DISCLOSED path. A 400ms poll mirrors the live progress while
+  // the tap runs.
   const sendNow = useCallback(async () => {
     setConfirmingSend(false);
     setSending(true);
@@ -355,525 +370,380 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
     onExit();
   }, [onExit]);
 
-  const totalFee = plan ? zatsToZec(plan.split_fee + plan.parts_fee) : 0;
-  const splitTxCount = plan ? plan.split_rounds.reduce((n, round) => n + round.length, 0) : 0;
-  const blocksToGo = Math.max(activationHeight - walletHeight, 0);
+  // ---------- Review the plan + choose the pace, then start ----------
+  if (step === "plan") {
+    const totalFee = plan ? zatsToZec(plan.split_fee + plan.parts_fee) : 0;
+    const splitTxCount = plan ? plan.split_rounds.reduce((n, round) => n + round.length, 0) : 0;
+    const blocksToGo = Math.max(activationHeight - walletHeight, 0);
+    const empty = !loadingPlan && (!plan || plan.parts.length === 0);
+    return (
+      <Modal
+        isOpen
+        size="large"
+        onClose={onExit}
+        title={`${t("migration.review-title")}${simSuffix}`}
+        footer={
+          <>
+            <Button variant="quiet" onClick={onBack}>
+              {t("migration.back")}
+            </Button>
+            {!empty && (
+              <Button
+                variant={sendVariant}
+                disabled={loadingPlan || simulation || mixnetView.sendBlocked}
+                onClick={start}
+              >
+                {t("migration.start-split")}
+              </Button>
+            )}
+          </>
+        }
+      >
+        {simulation && <SimulationBand>{t("migration.sim-band")}</SimulationBand>}
+        {loadingPlan ? (
+          <StateCenter
+            mark={<ProgressRing label={t("migration.reading")} size={24} />}
+            tone="working"
+            title={t("migration.reading")}
+          />
+        ) : empty || !plan ? (
+          <AlertBanner tone="info">{t("migration.nothing")}</AlertBanner>
+        ) : (
+          <>
+            <Segmented<Pace>
+              label={t("migration.pace")}
+              value={pace}
+              onChange={setPace}
+              fill
+              options={[
+                { value: "fast", label: t("migration.pace-fast") },
+                { value: "balanced", label: t("migration.pace-balanced") },
+                { value: "slow", label: t("migration.pace-slow") },
+              ]}
+            />
+            <DetailList>
+              <DetailRow label={t("migration.amount")} value={zats(plan.parts.reduce((n, p) => n + p, 0))} />
+              <DetailRow
+                label={t("migration.batches")}
+                value={t("migration.batches-value", {
+                  n: plannedBatches(plan.parts.length, PER_BUCKET[pace]),
+                  parts: plan.parts.length,
+                })}
+              />
+              <DetailRow
+                label={t("migration.denominations")}
+                mono
+                value={hide(`${groupZats(plan.parts)} ${currencyName}`)}
+              />
+              {splitTxCount > 0 && <DetailRow label={t("migration.split-txs")} value={splitTxCount} />}
+              <DetailRow label={t("migration.total-fees")} value={`${fmt(totalFee)} ${currencyName}`} />
+              {plan.stranded > 0 && <DetailRow label={t("migration.left-dust")} value={zats(plan.stranded)} />}
+            </DetailList>
+            <AlertBanner tone="info" title={t("migration.zip318-title")}>
+              {t("migration.zip318-text")}
+            </AlertBanner>
+            <p className={styles.small}>
+              {splitTxCount > 0
+                ? t("migration.rounds-note", { n: plan.split_rounds.length })
+                : t("migration.rounds-none")}
+            </p>
+            {simulation && (
+              <AlertBanner tone="info" title={t("migration.sim-title")}>
+                {t("migration.sim-text", {
+                  block: activationHeight.toLocaleString(),
+                  left: blocksToGo.toLocaleString(),
+                })}
+              </AlertBanner>
+            )}
+          </>
+        )}
+      </Modal>
+    );
+  }
 
-  const confirmedCount = rows.filter((r) => r.status === "confirmed").length;
-  const sentCount = rows.filter((r) => r.status === "sent").length;
-  const total = totalTxsRef.current;
-  const progressPct = total > 0 ? Math.min(100, ((confirmedCount * 2 + sentCount) / (2 * total)) * 100) : 6;
+  // ---------- Phase 1: driving the split loop ----------
+  if (step === "splitting") {
+    const confirmedCount = rows.filter((r) => r.status === "confirmed").length;
+    const sentCount = rows.filter((r) => r.status === "sent").length;
+    const total = totalTxsRef.current;
+    const progress = total > 0 ? Math.min(1, (confirmedCount * 2 + sentCount) / (2 * total)) : 0;
+    const pill = (s: TxStatus) =>
+      s === "confirmed" ? (
+        <StatusPill tone="accent">{t("migration.status-confirmed")}</StatusPill>
+      ) : s === "sent" ? (
+        <StatusPill tone="muted">{t("migration.status-sending")}</StatusPill>
+      ) : (
+        <StatusPill tone="muted">{t("migration.status-queued")}</StatusPill>
+      );
+    return (
+      <Modal
+        isOpen
+        size="large"
+        onClose={onExit}
+        title={t("migration.split-title")}
+        footer={
+          error ? (
+            <>
+              <Button variant="quiet" onClick={onExit}>
+                {t("migration.close")}
+              </Button>
+              <Button variant={sendVariant} disabled={mixnetView.sendBlocked} onClick={retry}>
+                {t("migration.retry")}
+              </Button>
+            </>
+          ) : (
+            <Button variant="primary" onClick={onExit}>
+              {t("migration.keep-background")}
+            </Button>
+          )
+        }
+      >
+        {error ? (
+          <>
+            <StateCenter
+              mark={<Icon icon={CircleAlertIcon} size="lg" />}
+              tone="danger"
+              title={t("migration.split-failed")}
+            >
+              {t("migration.split-safe")}
+            </StateCenter>
+            <AlertBanner tone="danger">
+              <span className={styles.errorDetail}>{error}</span>
+            </AlertBanner>
+          </>
+        ) : (
+          <>
+            <StateCenter mark={<ProgressRing label={headline} size={24} />} tone="working" title={headline}>
+              {t("migration.split-text", { amount: zec(orchardBalance) })}
+            </StateCenter>
+            {total > 0 && <ProgressBar label={t("migration.split-title")} value={progress} />}
+            {rows.length > 0 && (
+              <ul className={styles.list}>
+                {rows.map((row, i) => (
+                  <li key={i} className={styles.row}>
+                    <div>
+                      <div className={styles.rowTitle}>{t("migration.split-tx", { n: i + 1 })}</div>
+                      {row.label && <div className={styles.rowSub}>{hide(`${row.label} ${currencyName}`)}</div>}
+                    </div>
+                    {pill(row.status)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className={styles.small}>{t("migration.split-keep-open")}</p>
+          </>
+        )}
+      </Modal>
+    );
+  }
 
-  const badgeFor = (s: TxStatus): { cls: string; label: string } => {
-    if (s === "confirmed") return { cls: styles.badgeconfirmed, label: "Confirmed" };
-    if (s === "sent") return { cls: styles.badgebroadcasting, label: "Sending" };
-    return { cls: styles.badgequeued, label: "Queued" };
+  // ---------- Phase 2: split done, batches scheduled ----------
+  // Every batch, numbered 1..N, with its live state, gated by block height.
+  // Anchor + send-by are block numbers, never wall-clock.
+  const batches = schedule?.batches ?? [];
+  const batchesTotal = batches.length;
+  const batchesConfirmed = batches.filter((b) => b.status === "confirmed").length;
+  const complete = schedule?.phase?.kind === "complete" || (batchesTotal > 0 && batchesConfirmed === batchesTotal);
+
+  if (complete) {
+    return (
+      <Modal
+        isOpen
+        size="large"
+        onClose={onExit}
+        title={t("migration.complete-title")}
+        footer={
+          <Button variant="primary" onClick={dismissComplete}>
+            {t("migration.done")}
+          </Button>
+        }
+      >
+        <StateCenter
+          mark={<Icon icon={CheckIcon} size="lg" />}
+          tone="done"
+          title={t("migration.complete-batches", { n: batchesTotal })}
+        >
+          {t("migration.complete-text")}
+        </StateCenter>
+      </Modal>
+    );
+  }
+
+  // The current window ("open") is the auto-broadcaster's job — it fires
+  // on-time while the app runs. The manual disclosed send is ONLY for windows
+  // MISSED while the app was closed ("overdue").
+  const overdueCount = batches.filter((b) => b.status === "overdue").length;
+  const openExists = batches.some((b) => b.status === "open");
+  // "Late": window passed but still within the slip tolerance — not yet
+  // recoverable, so no button; just tell the user it will be shortly.
+  const slippedExists = batches.some((b) => b.status === "slipped");
+
+  const badge = (status: FfiBatchStatus): React.ReactNode => {
+    if (status === "overdue") {
+      return (
+        <Button
+          variant="secondary"
+          size="small"
+          className={styles.overdueSend}
+          disabled={sending || simulation}
+          onClick={() => setConfirmingSend(true)}
+        >
+          {t("migration.batch-overdue-send")}
+        </Button>
+      );
+    }
+    const look: Record<Exclude<FfiBatchStatus, "overdue">, { tone: Tone; label: string }> = {
+      confirmed: { tone: "accent", label: t("migration.status-confirmed") },
+      open: { tone: "nym", label: t("migration.batch-open") },
+      slipped: { tone: "warning", label: t("migration.batch-late") },
+      sending: { tone: "muted", label: t("migration.status-sending") },
+      rebuilding: { tone: "muted", label: t("migration.batch-rebuilding") },
+      invalid: { tone: "danger", label: t("migration.batch-invalid") },
+      scheduled: { tone: "muted", label: t("migration.batch-scheduled") },
+    };
+    const { tone, label } = look[status];
+    return <StatusPill tone={tone}>{label}</StatusPill>;
   };
 
-  // Two-phase stepper header: (1) Split notes — (2) Send batches.
-  const stepper = (phase: 1 | 2) => (
-    <div className={styles.stepper}>
-      <div className={`${styles.step} ${phase > 1 ? styles.stepdone : styles.stepactive}`}>
-        <span className={styles.stepnum}>1</span>
-        <span className={styles.steplabel}>Split notes</span>
-      </div>
-      <span className={styles.stepline} />
-      <div className={`${styles.step} ${phase === 2 ? styles.stepactive : ""}`}>
-        <span className={styles.stepnum}>2</span>
-        <span className={styles.steplabel}>Send batches</span>
-      </div>
-    </div>
-  );
+  // execute_due_parts returns Ok even when nothing sends: the per-part outcome
+  // carries why. Break it down so "0 of N" is never a dead end.
+  //   slid    -> can't be witnessed yet; a full sync draws it, then it sends.
+  //   not_due -> its window hasn't opened yet.
+  //   failed  -> the server rejected it (reason shown).
+  const reportText = (report: FfiBatchReport): string => {
+    const count = (k: string) => report.outcomes.filter((o) => o.result.kind === k).length;
+    const failed = report.outcomes.find((o) => o.result.kind === "failed");
+    const reason = report.halted ?? (failed && failed.result.kind === "failed" ? failed.result.error : null);
+    return [
+      t("migration.report-sent", { n: count("sent"), total: report.outcomes.length }),
+      count("slid") > 0 ? t("migration.report-slid", { n: count("slid") }) : "",
+      count("not_due") > 0 ? t("migration.report-not-due", { n: count("not_due") }) : "",
+      reason ? t("migration.report-rejected", { reason }) : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
+
+  const nextWake = schedule?.next_wakes[0];
 
   return (
-    <div className={styles.container}>
-      {/* Top exit for the in-progress detail screens (reached from the banner's
-          Details link): their lists can be long, so don't force a scroll to the
-          bottom button to leave. */}
-      {(step === "splitting" || step === "scheduled") && (
-        <div className={styles.topbar}>
-          <button type="button" className={styles.exitlink} onClick={onExit}>
-            Back to wallet
-          </button>
+    <Modal
+      isOpen
+      size="large"
+      onClose={onExit}
+      title={`${t("migration.schedule-title")}${simSuffix}`}
+      footer={
+        <>
+          {!confirmingCancel && (
+            <Button variant="dangerText" size="small" onClick={() => setConfirmingCancel(true)}>
+              {t("migration.cancel-schedule")}
+            </Button>
+          )}
+          <Button variant="primary" onClick={onExit}>
+            {t("migration.keep-background")}
+          </Button>
+        </>
+      }
+    >
+      <div className={styles.summary}>
+        <span>
+          {t("migration.schedule-summary", { done: batchesConfirmed, total: batchesTotal })}{" "}
+          <span className={styles.tip}>#{latestBlock.toLocaleString()}</span>
+        </span>
+      </div>
+      <ProgressBar
+        label={t("migration.schedule-title")}
+        value={batchesTotal > 0 ? batchesConfirmed / batchesTotal : 0}
+        tone="accent"
+      />
+      {schedule && (
+        <DetailList>
+          <DetailRow label={t("migration.in-ironwood")} value={zats(schedule.value_migrated)} />
+          <DetailRow label={t("migration.left-orchard")} value={zats(schedule.orchard_confirmed_spendable)} />
+        </DetailList>
+      )}
+
+      {/* An OPEN window sends automatically: say so, so it doesn't read as stuck. */}
+      {openExists && overdueCount === 0 && <p className={styles.small}>{t("migration.open-note")}</p>}
+      {slippedExists && overdueCount === 0 && <p className={styles.small}>{t("migration.late-note")}</p>}
+      {nextWake && (
+        <p className={styles.small}>
+          {latestBlock >= nextWake.boundary
+            ? t("migration.window-open", {
+                block: nextWake.boundary.toLocaleString(),
+                tip: latestBlock.toLocaleString(),
+              })
+            : t("migration.window-next", {
+                block: nextWake.boundary.toLocaleString(),
+                tip: latestBlock.toLocaleString(),
+              })}
+        </p>
+      )}
+
+      {/* Explicit correlation disclosure at the point of the burst:
+          execute_due_parts broadcasts every missed batch together. */}
+      {confirmingSend && overdueCount > 0 && (
+        <div className={styles.arm} role="alert">
+          <span>
+            {overdueCount > 1 ? t("migration.catchup-many", { n: overdueCount }) : t("migration.catchup-one")}
+          </span>
+          <div className={styles.armActions}>
+            <Button variant="quiet" size="small" onClick={() => setConfirmingSend(false)}>
+              {t("migration.not-now")}
+            </Button>
+            <Button variant={sendVariant} size="small" disabled={mixnetView.sendBlocked} onClick={sendNow}>
+              {overdueCount > 1 ? t("migration.send-together") : t("migration.send-it")}
+            </Button>
+          </div>
         </div>
       )}
-
-      {/* ---------- Review the plan + choose cadence, then start ---------- */}
-      {step === "plan" && (
-        <>
-          {stepper(1)}
-          <div className={cstyles.large}>Private migration</div>
-
-          {loadingPlan ? (
-            <>
-              <div className={cstyles.sublight} style={{ marginTop: 6 }}>
-                Reading your Orchard notes…
-              </div>
-              <div className={styles.spinner} />
-            </>
-          ) : !plan || plan.parts.length === 0 ? (
-            <>
-              <div className={`${cstyles.well} ${styles.card}`}>
-                <div className={cstyles.sublight}>
-                  There is nothing to migrate privately right now — no spendable Orchard above the dust threshold.
-                </div>
-              </div>
-              <div className={styles.buttons}>
-                <button type="button" className={cstyles.secondarybutton} onClick={onBack}>
-                  Back
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className={cstyles.sublight} style={{ marginTop: 6 }}>
-                Your Orchard notes are standardized into common denominations, then sent to Ironwood in timed batches
-                that blend with other users.
-              </div>
-
-              <div className={`${cstyles.well} ${styles.card}`}>
-                <div className={styles.row}>
-                  <span className={cstyles.sublight}>Parts to send</span>
-                  <span className={styles.mono}>{plan.parts.length}</span>
-                </div>
-                <div className={styles.row}>
-                  <span className={cstyles.sublight}>Denominations</span>
-                  <span className={styles.mono}>
-                    {groupZats(plan.parts)} {currencyName}
-                  </span>
-                </div>
-                {splitTxCount > 0 && (
-                  <div className={styles.row}>
-                    <span className={cstyles.sublight}>Note-splitting txs</span>
-                    <span className={styles.mono}>{splitTxCount}</span>
-                  </div>
-                )}
-                <div className={styles.row}>
-                  <span className={cstyles.sublight}>Estimated fees</span>
-                  <span className={styles.mono}>
-                    {fmt(totalFee)} {currencyName}
-                  </span>
-                </div>
-                {plan.stranded > 0 && (
-                  <div className={styles.row}>
-                    <span className={cstyles.sublight}>Left as dust</span>
-                    <span className={styles.mono}>
-                      {fmtZats(plan.stranded)} {currencyName}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Cadence choice (chosen BEFORE start — the engine schedules at start). */}
-              <div className={cstyles.sublight} style={{ marginTop: 16 }}>
-                How should the batches be spread?
-              </div>
-              <div
-                role="button"
-                tabIndex={0}
-                className={`${cstyles.well} ${styles.card} ${styles.choicecard} ${
-                  perBucket === 0 ? styles.choiceselected : ""
-                }`}
-                onClick={() => setPerBucket(0)}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setPerBucket(0)}
-              >
-                <div className={cstyles.highlight}>Fewer batches (recommended)</div>
-                <div className={cstyles.sublight}>
-                  Larger windows: fewer times you need to open the app, still spread over the migration period.
-                </div>
-              </div>
-              <div
-                role="button"
-                tabIndex={0}
-                className={`${cstyles.well} ${styles.card} ${styles.choicecard} ${
-                  perBucket === 1 ? styles.choiceselected : ""
-                }`}
-                onClick={() => setPerBucket(1)}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setPerBucket(1)}
-              >
-                <div className={cstyles.highlight}>More batches (more private)</div>
-                <div className={cstyles.sublight}>
-                  One shipment per window: the most spread and the least correlation, but more app opens.
-                </div>
-              </div>
-
-              {/* ZIP 318 correlation disclosure, shown once here at the cadence
-                  choice — the schedule the user is consenting to. On-time sends
-                  blend with the schedule; sending a missed window yourself happens
-                  at a time you are active, so it can link the batches to you. */}
-              <div className={styles.disclosure}>
-                Each batch sends on its own window while the app is open. If you miss a window and send it yourself,
-                sending at times you are active is what can link the batches to you — a steady, unhurried pattern helps.
-              </div>
-
-              <div className={styles.infonote}>
-                {splitTxCount > 0 ? (
-                  <>
-                    Splitting runs in {plan.split_rounds.length} round{plan.split_rounds.length === 1 ? "" : "s"}, each
-                    waiting to confirm — keep the app open until Phase 1 finishes. The batches then send over their
-                    windows whenever the app is open.
-                  </>
-                ) : (
-                  <>
-                    Your notes are already standardized, so Phase 1 is quick. The batches then send over their windows
-                    whenever the app is open.
-                  </>
-                )}
-              </div>
-
-              {simulation ? (
-                <>
-                  <div className={styles.infonote}>
-                    <b>Simulation.</b> Ironwood (NU6.3) activates at block {activationHeight.toLocaleString()} —{" "}
-                    {blocksToGo.toLocaleString()} blocks to go. The migration window isn&apos;t open yet, so nothing can
-                    be sent — but this is exactly how your funds will be migrated when it opens.
-                  </div>
-                  <div className={styles.buttons}>
-                    <button type="button" className={cstyles.secondarybutton} onClick={onExit}>
-                      Back to wallet
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className={styles.buttons}>
-                  <button type="button" className={cstyles.secondarybutton} onClick={onBack}>
-                    Back
-                  </button>
-                  <button type="button" className={cstyles.primarybutton} onClick={start}>
-                    Start migration
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </>
+      {sending && (
+        <p className={styles.small}>
+          {sendStatus
+            ? t("migration.sending-progress", { i: sendStatus.sent, n: sendStatus.total })
+            : t("migration.sending")}
+        </p>
       )}
+      {sendError && <AlertBanner tone="danger">{t("migration.send-error", { error: sendError })}</AlertBanner>}
+      {sendReport && !sendError && <p className={styles.small}>{reportText(sendReport)}</p>}
 
-      {/* ---------- Phase 1: driving the split loop ---------- */}
-      {step === "splitting" && (
-        <>
-          {stepper(1)}
-          <div className={cstyles.large}>Splitting your notes</div>
+      <ul className={styles.list}>
+        {batches.map((batch, i) => (
+          <li key={batch.id} className={styles.row} title={hide(`${groupZats(batch.denominations)} ${currencyName}`)}>
+            <div>
+              <div className={styles.rowTitle}>
+                {t("migration.batch", { n: i + 1 })} · {zats(batch.denominations.reduce((n, d) => n + d, 0))}
+              </div>
+              {batch.boundary > 0 && (
+                <div className={styles.rowSub}>
+                  {t("migration.batch-window", {
+                    block: batch.boundary.toLocaleString(),
+                    end: batch.window_end.toLocaleString(),
+                  })}
+                </div>
+              )}
+            </div>
+            {badge(batch.status)}
+          </li>
+        ))}
+      </ul>
 
-          {error ? (
-            <>
-              <div className={`${cstyles.well} ${styles.card}`}>
-                <div className={cstyles.sublight}>{error}</div>
-              </div>
-              <div className={styles.infonote}>
-                Your migration is safe and can continue — retry to pick up where it left off.
-              </div>
-              <div className={styles.buttons}>
-                <button type="button" className={cstyles.secondarybutton} onClick={onExit}>
-                  Back to wallet
-                </button>
-                <button type="button" className={cstyles.primarybutton} onClick={retry}>
-                  Retry
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className={cstyles.sublight} style={{ marginTop: 6 }}>
-                {headline || "Working…"}
-              </div>
-              <div className={styles.progresstrack}>
-                <div className={styles.progressfill} style={{ width: `${progressPct}%` }} />
-              </div>
+      <p className={styles.small}>{t("migration.keep-open-note")}</p>
 
-              {rows.map((row, i) => {
-                const badge = badgeFor(row.status);
-                return (
-                  <div key={i} className={`${cstyles.well} ${styles.card}`}>
-                    <div className={styles.cardhead}>
-                      <span className={styles.cardtitle}>Transaction {i + 1}</span>
-                      <span className={`${styles.badge} ${badge.cls}`}>{badge.label}</span>
-                    </div>
-                    {row.label && (
-                      <div className={`${cstyles.sublight} ${styles.mono}`}>
-                        {row.label} {currencyName}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-
-              <div className={styles.infonote}>
-                Keep the app open. This runs in rounds and can take a few minutes while each split confirms.
-              </div>
-            </>
-          )}
-        </>
+      {confirmingCancel && (
+        <div className={styles.arm} role="alert">
+          <span>{t("migration.cancel-question")}</span>
+          <div className={styles.armActions}>
+            <Button variant="quiet" size="small" onClick={() => setConfirmingCancel(false)}>
+              {t("migration.keep")}
+            </Button>
+            <Button variant="danger" size="small" busy={cancelling} onClick={cancelMigration}>
+              {t("migration.yes-cancel")}
+            </Button>
+          </div>
+        </div>
       )}
-
-      {/* ---------- Phase 2: split done, batches scheduled ----------
-          The COMPLETE batch list, numbered 1..N, each with its live state
-          (confirmed / sending / open / overdue / scheduled / …), gated by block
-          height. Anchor + send-by are block numbers, never wall-clock. */}
-      {step === "scheduled" &&
-        (() => {
-          const batches = schedule?.batches ?? [];
-          const batchesTotal = batches.length;
-          const batchesConfirmed = batches.filter((b) => b.status === "confirmed").length;
-          const complete =
-            schedule?.phase?.kind === "complete" || (batchesTotal > 0 && batchesConfirmed === batchesTotal);
-          // Progress by BATCHES sent (not by value: value_migrated is the whole
-          // Ironwood balance, which includes value from earlier migrations, so a
-          // value bar would over-report this migration).
-          const pct = batchesTotal > 0 ? Math.round((batchesConfirmed / batchesTotal) * 100) : 0;
-          // The current window ("open") is the auto-broadcaster's job — it fires
-          // on-time while the app runs. The manual disclosed "Send now" is ONLY
-          // for windows MISSED while the app was closed ("overdue"); a fresh,
-          // on-schedule migration never needs it.
-          const overdueCount = batches.filter((b) => b.status === "overdue").length;
-          const overdueExists = overdueCount > 0;
-          const openExists = batches.some((b) => b.status === "open");
-          // "Late": window passed but still within the slip tolerance — not yet
-          // recoverable, so no button; just tell the user it will be shortly.
-          const slippedExists = batches.some((b) => b.status === "slipped");
-
-          return (
-            <>
-              {stepper(2)}
-              <div className={`${cstyles.large} ${complete ? cstyles.green : ""}`}>
-                {complete ? "Migration complete" : "Migrating to Ironwood"}
-              </div>
-              <div className={cstyles.sublight} style={{ marginTop: 6 }}>
-                {complete
-                  ? "All your batches have been sent to Ironwood. You're done — nothing else to do."
-                  : "Your notes are split. Each batch sends to Ironwood once the chain reaches its window, automatically, while the app is open."}
-              </div>
-
-              {schedule && (
-                <div className={`${cstyles.well} ${styles.card}`}>
-                  <div className={styles.row}>
-                    <span className={cstyles.sublight}>Batches sent</span>
-                    <span className={styles.mono}>
-                      {batchesConfirmed} of {batchesTotal}
-                    </span>
-                  </div>
-                  <div className={styles.progresstrack}>
-                    <div className={styles.progressfill} style={{ width: `${pct}%` }} />
-                  </div>
-                  <div className={styles.row}>
-                    <span className={cstyles.sublight}>In Ironwood</span>
-                    <span className={styles.mono}>
-                      {fmtZats(schedule.value_migrated)} {currencyName}
-                    </span>
-                  </div>
-                  <div className={styles.row}>
-                    <span className={cstyles.sublight}>Left in Orchard</span>
-                    <span className={styles.mono}>
-                      {fmtZats(schedule.orchard_confirmed_spendable)} {currencyName}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* An OPEN window sends automatically — no user action. Say so, so a
-                  fresh migration's first "open" batch doesn't read as stuck while
-                  the auto-broadcaster waits for its anchor to be witnessed. */}
-              {!complete && openExists && !overdueExists && (
-                <div className={styles.infonote}>
-                  A batch is in its window. It sends to Ironwood automatically while the app is open and synced —
-                  nothing to do here. The first batch after splitting can take a while to become sendable.
-                </div>
-              )}
-
-              {/* A slipped ("Late") batch is not yet recoverable — say so, so its
-                  presence without a Send-now button doesn't read as stuck. */}
-              {!complete && slippedExists && !overdueExists && (
-                <div className={styles.infonote}>
-                  A batch slipped just past its window. It becomes recoverable shortly — a &quot;Send now&quot; button
-                  will appear once it does.
-                </div>
-              )}
-
-              {/* Only a window MISSED while closed ("overdue") gets the manual,
-                  disclosed "Send now" (execute_due_parts) — the auto-broadcaster
-                  never fires a past window. It folds the missed parts into the
-                  current window and surfaces the per-part reason if a send fails. */}
-              {!complete && overdueExists && (
-                <div className={`${cstyles.well} ${styles.card}`}>
-                  <div className={styles.cardhead}>
-                    <span className={styles.cardtitle}>
-                      {overdueCount > 1
-                        ? `${overdueCount} missed batches can be caught up`
-                        : "A missed batch can be sent now"}
-                    </span>
-                    <span className={`${styles.badge} ${styles.badgenext}`}>Overdue</span>
-                  </div>
-                  {sending ? (
-                    <div className={cstyles.sublight}>
-                      Sending{sendStatus ? ` ${sendStatus.sent} of ${sendStatus.total}` : ""}… keep the app open.
-                    </div>
-                  ) : confirmingSend ? (
-                    <>
-                      {/* Explicit correlation disclosure at the point of the burst.
-                          execute_due_parts broadcasts every missed batch together,
-                          a few seconds apart — catching up is inherently correlated,
-                          so the user confirms knowingly. */}
-                      <div className={styles.disclosure}>
-                        {overdueCount > 1
-                          ? `This broadcasts all ${overdueCount} missed batches now, a few seconds apart. Transactions sent close together can be linked to each other — and to you, since you are active now. That correlation is the cost of catching up missed windows.`
-                          : "This broadcasts the missed batch now. Sending while you are active can link it to you. That is the cost of catching up a missed window."}
-                      </div>
-                      <div className={styles.buttons} style={{ marginTop: 12 }}>
-                        <button
-                          type="button"
-                          className={cstyles.secondarybutton}
-                          onClick={() => setConfirmingSend(false)}
-                        >
-                          Not now
-                        </button>
-                        <button type="button" className={cstyles.primarybutton} onClick={sendNow}>
-                          {overdueCount > 1 ? "Send them together" : "Send it now"}
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <button type="button" className={cstyles.primarybutton} onClick={() => setConfirmingSend(true)}>
-                      {overdueCount > 1 ? "Catch up missed batches…" : "Send this batch now…"}
-                    </button>
-                  )}
-                  {sendError && (
-                    <div className={cstyles.sublight} style={{ marginTop: 8 }}>
-                      {sendError} — your migration is safe; try again when you&apos;re ready.
-                    </div>
-                  )}
-                  {sendReport &&
-                    !sendError &&
-                    (() => {
-                      // execute_due_parts returns Ok even when nothing sends: the
-                      // per-part outcome carries why. Break it down so "0 of N" is
-                      // never a dead end.
-                      //   slid    -> can't be witnessed yet (e.g. a part scheduled
-                      //              before this build has no anchor); a full sync
-                      //              draws it, then it sends. Not an error.
-                      //   not_due -> its window hasn't opened yet.
-                      //   failed  -> the server rejected it (reason shown); the
-                      //              auto-broadcaster would have swallowed this.
-                      const count = (k: string) => sendReport.outcomes.filter((o) => o.result.kind === k).length;
-                      const sent = count("sent");
-                      const slid = count("slid");
-                      const notDue = count("not_due");
-                      const failed = sendReport.outcomes.find((o) => o.result.kind === "failed");
-                      const reason =
-                        sendReport.halted ?? (failed && failed.result.kind === "failed" ? failed.result.error : null);
-                      return (
-                        <div className={cstyles.sublight} style={{ marginTop: 8 }}>
-                          Sent {sent} of {sendReport.outcomes.length}.
-                          {slid > 0 && (
-                            <> {slid} not witnessable yet — let the wallet finish syncing, then try again.</>
-                          )}
-                          {notDue > 0 && <> {notDue} not due yet.</>}
-                          {reason && (
-                            <>
-                              {" "}
-                              A part was rejected: <span className={styles.mono}>{reason}</span>
-                            </>
-                          )}
-                        </div>
-                      );
-                    })()}
-                </div>
-              )}
-
-              {/* Block-gated "what's next" line (no wall-clock), like mobile's
-                  MigrationStatus. next_wakes[0] is the soonest FUTURE window. */}
-              {!complete && schedule && schedule.next_wakes.length > 0 && (
-                <div className={styles.infonote}>
-                  {latestBlock >= schedule.next_wakes[0].boundary
-                    ? `A window is open (block ${schedule.next_wakes[0].boundary.toLocaleString()}) — its batch is sending. You're at block ${latestBlock.toLocaleString()}.`
-                    : `Next batch opens at block ${schedule.next_wakes[0].boundary.toLocaleString()} — you're at block ${latestBlock.toLocaleString()}.`}
-                </div>
-              )}
-
-              {/* Every batch, numbered 1..N, with its live state. Confirmed
-                  batches collapse to just number + status (click to expand), so
-                  the whole list stays visible. */}
-              {batches.map((batch, i) => {
-                const badge = BATCH_BADGE[batch.status];
-                const collapsible = batch.status === "confirmed";
-                const open = !collapsible || expandedBatches.has(batch.id);
-                return (
-                  <div
-                    key={batch.id}
-                    className={`${cstyles.well} ${styles.card}`}
-                    style={collapsible ? { cursor: "pointer", paddingTop: 10, paddingBottom: 10 } : undefined}
-                    role={collapsible ? "button" : undefined}
-                    tabIndex={collapsible ? 0 : undefined}
-                    onClick={collapsible ? () => toggleBatch(batch.id) : undefined}
-                    onKeyDown={
-                      collapsible ? (e) => (e.key === "Enter" || e.key === " ") && toggleBatch(batch.id) : undefined
-                    }
-                  >
-                    <div className={styles.cardhead} style={open ? undefined : { marginBottom: 0 }}>
-                      <span className={styles.cardtitle}>Batch {i + 1}</span>
-                      <span className={`${styles.badge} ${badge.cls}`}>{badge.label}</span>
-                    </div>
-                    {open && (
-                      <div className={styles.row}>
-                        <span className={`${cstyles.sublight} ${styles.mono}`}>
-                          {groupZats(batch.denominations)} {currencyName}
-                        </span>
-                        {batch.boundary > 0 && (
-                          <span className={cstyles.sublight} style={{ fontSize: 11 }}>
-                            Opens at block {batch.boundary.toLocaleString()} · send by{" "}
-                            {batch.window_end.toLocaleString()}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-
-              <div className={styles.infonote}>
-                {complete
-                  ? "Your funds are now in the Ironwood pool."
-                  : "Just keep the app open and let it run. If you close it and miss a window, it catches up automatically the next time you open it."}
-              </div>
-
-              {/* Cancel is offered only while the migration is still running. */}
-              {!complete && confirmingCancel && (
-                <div className={styles.infonote}>
-                  This abandons the scheduled migration. Your remaining funds stay safe in Orchard; anything already
-                  sent to Ironwood is unaffected. You can start a fresh migration afterwards.
-                </div>
-              )}
-
-              <div className={styles.buttons}>
-                {complete ? (
-                  <button type="button" className={cstyles.secondarybutton} onClick={dismissComplete}>
-                    Done
-                  </button>
-                ) : (
-                  <>
-                    <button type="button" className={cstyles.secondarybutton} onClick={onExit}>
-                      Back to wallet
-                    </button>
-                    {confirmingCancel ? (
-                      <button
-                        type="button"
-                        className={cstyles.primarybutton}
-                        onClick={cancelMigration}
-                        disabled={cancelling}
-                      >
-                        {cancelling ? "Cancelling…" : "Confirm cancel"}
-                      </button>
-                    ) : (
-                      <button type="button" className={cstyles.primarybutton} onClick={() => setConfirmingCancel(true)}>
-                        Cancel migration
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            </>
-          );
-        })()}
-    </div>
+    </Modal>
   );
 };
 
