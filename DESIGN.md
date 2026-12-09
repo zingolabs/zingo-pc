@@ -139,6 +139,7 @@ sizes:
   addressListHeight: "262px"
   qrColumnWidth: "188px"
   routesWidth: "338px"
+  contactFormWidth: "334px"
   tooltipWidth: "280px"
   progressHeight: "6px"
   shadowOverlay: "0 24px 64px #000000B3"
@@ -406,11 +407,11 @@ None yet.
 
 ## Known gaps
 
-The app frame, the Dashboard, Send, Receive, History, Swap (form, review, deposit, detail and asset picker) and Messages are done. Send's summary sits
+The app frame, the Dashboard, Send, Receive, History, Swap (form, review, deposit, detail and asset picker), Messages and the Address Book are done. Send's summary sits
 in a column `--summary-width` wide beside the recipients; Receive's address list in one
 `--address-list-width` wide, at most `--address-list-height` tall, beside the open address,
 whose QR takes `--qr-column-width`; Swap's routes in one `--routes-width` wide beside the
-swap. Strings shared with screens not
+swap; the Address Book's form in one `--contact-form-width` wide beside the list. Strings shared with screens not
 yet redesigned stay in English until those land: the swap status
 (`swapRowLabel`), the slippage descriptions, the hash and tracker labels, the fee types, the shield reason,
 the send route (`describeSendRoute`) and what `src/swap` writes itself (quote errors,

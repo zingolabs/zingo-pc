@@ -608,6 +608,22 @@ const AppRoutes: React.FC = () => {
     [removeAddresses],
   );
 
+  const editAddressBookEntry = useCallback(
+    (
+      oldLabel: string,
+      label: string,
+      address: string,
+      chain: ServerChainNameEnum,
+      swapChain?: string,
+      znsAlias?: string,
+    ) => {
+      setAddressBookState((prev) =>
+        AddressbookImpl.replaceEntry(prev, oldLabel, label, address, chain, swapChain, znsAlias),
+      );
+    },
+    [],
+  );
+
   const removeAddressBookEntry = useCallback((label: string) => {
     setAddressBookState((prev) => AddressbookImpl.removeEntry(prev, label));
   }, []);
@@ -959,6 +975,7 @@ const AppRoutes: React.FC = () => {
                     element={
                       <AddressBook
                         addAddressBookEntry={addAddressBookEntry}
+                        editAddressBookEntry={editAddressBookEntry}
                         removeAddressBookEntry={removeAddressBookEntry}
                       />
                     }
