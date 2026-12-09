@@ -628,7 +628,7 @@
     "confirm-near": "This is a valid NEAR account name, but addresses from other chains can look like one too, and NEAR does not refuse them.",
     "confirm-shape": "Addresses on other chains are recognised by their shape, and some chains share a shape.",
     "confirm-chain": "Confirm this is a {chain} address: {address}",
-    "this-wallet": "This wallet"
+    "dup-address-hidden": "Already the contact {label}, listed in your other wallets"
   },
   "wallets": {
     "add": "Add wallet",

@@ -77,18 +77,20 @@ export const QuickReceive = () => {
 export const QuickSend = () => {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { addressBook, currentWallet, setSendTo } = useContext(ContextApp);
+  const { addressBook, currentWallet, setSendTo, addressesUnified, addressesTransparent } = useContext(ContextApp);
   // Zcash contacts on this wallet's network, as the Address Book files them.
   const contacts = useMemo(
     () =>
       addressBook
         .filter(
           (e) =>
+            !e.own &&
+            ![...addressesUnified, ...addressesTransparent].some((a) => a.encoded_address === e.address) &&
             (e.swapChain ?? "ZEC") === "ZEC" &&
             (e.chain ?? ServerChainNameEnum.mainChainName) === currentWallet?.chain_name,
         )
         .slice(0, 3),
-    [addressBook, currentWallet?.chain_name],
+    [addressBook, currentWallet?.chain_name, addressesUnified, addressesTransparent],
   );
   const [address, setAddress] = useState<string>("");
   const [amount, setAmount] = useState<string>("");

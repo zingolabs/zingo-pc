@@ -10,6 +10,7 @@ import { matchesAllWords } from "../../utils/textSearch";
 import { formatMonth } from "../../utils/dates";
 import { swapRecordSearchText, valueTransferSearchText } from "./historySearchText";
 import { ContextApp } from "../../context/ContextAppState";
+import { addressNames } from "../addressBook/AddressbookImpl";
 import { useSwapRecords, useValueTransfersWithSwaps } from "../../context/ContextSwapService";
 import { swapGroupOf, swapTxidIndex } from "../../swap";
 import SwapDetailModal from "../swap/SwapDetailModal";
@@ -78,10 +79,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
 
   const swapRecords = useSwapRecords();
   const mergedValueTransfers = useValueTransfersWithSwaps(valueTransfers);
-  const contactOf = useMemo(
-    () => new Map(addressBook.map((entry) => [entry.address, entry.label] as const)),
-    [addressBook],
-  );
+  const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
 
   const hasSwaps = swapRecords.length > 0;
   const grouping = hasSwaps && groupBySwap;

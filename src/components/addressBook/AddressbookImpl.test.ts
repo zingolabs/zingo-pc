@@ -1,4 +1,4 @@
-import AddressbookImpl, { bookWithTags } from "./AddressbookImpl";
+import AddressbookImpl, { addressName, bookWithTags } from "./AddressbookImpl";
 import { AddressBookEntryClass, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../appstate";
 import Utils from "../../utils/utils";
 
@@ -257,9 +257,11 @@ describe("bookWithTags", () => {
     ]);
   });
 
-  it("Tests that a contact names the address when the user also saved one of the wallet's tagged addresses as a contact", () => {
-    const book = bookWithTags([contact("Savings", "u1mine")], { u1mine: { label: "Swap" } }, MAIN);
+  it("Tests that an address is named by its tag and its contact joined by a slash when it has both", () => {
+    const book = bookWithTags([contact("Mom", "u1mine")], { u1mine: { label: "Swap" } }, MAIN);
 
-    expect(book.map((e) => e.label)).toEqual(["Savings"]);
+    expect(addressName(book, "u1mine")).toBe("Swap / Mom");
+    expect(addressName(book.slice(0, 1), "u1mine")).toBe("Mom");
+    expect(addressName(book, "u1other")).toBe("");
   });
 });

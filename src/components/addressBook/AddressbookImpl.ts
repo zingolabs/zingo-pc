@@ -341,20 +341,27 @@ export async function writeAddressTags(id: number, tags: AddressTags): Promise<A
   return ipcRenderer.invoke("wallets:setAddressTags", id, tags);
 }
 
-/**
- * The book the screens read: the contacts, then the tags of the open wallet
- * marked own. A contact that holds the same address names it instead.
- */
+/** The book the screens read: the contacts, then the tags of the open wallet marked own. */
 export function bookWithTags(
   contacts: AddressBookEntryClass[],
   tags: AddressTags,
   chain: ServerChainNameEnum,
 ): AddressBookEntryClass[] {
-  const named = new Set(contacts.map((c) => c.address));
-  const own = Object.entries(tags)
-    .filter(([address]) => !named.has(address))
-    .map(([address, { label }]) =>
-      Object.assign(new AddressBookEntryClass(label, address, chain, ZEC_SWAP_CHAIN), { own: true }),
-    );
+  const own = Object.entries(tags).map(([address, { label }]) =>
+    Object.assign(new AddressBookEntryClass(label, address, chain, ZEC_SWAP_CHAIN), { own: true }),
+  );
   return [...contacts, ...own];
+}
+
+/** The name of an address: its tag and its contact joined by " / " when it has both. */
+/** Every named address with its name, as addressName gives it. */
+export function addressNames(book: AddressBookEntryClass[]): Map<string, string> {
+  return new Map(book.map((e) => [e.address, addressName(book, e.address)] as const));
+}
+
+export function addressName(book: AddressBookEntryClass[], address: string): string {
+  return [book.find((e) => e.own && e.address === address), book.find((e) => !e.own && e.address === address)]
+    .map((e) => e?.label ?? "")
+    .filter((label) => label.length > 0)
+    .join(" / ");
 }

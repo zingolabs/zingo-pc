@@ -3,6 +3,7 @@ import { MessagesSquareIcon, SearchXIcon } from "lucide-react";
 import styles from "./Messages.module.css";
 import { ValueTransferClass, ValueTransferKindEnum } from "../appstate";
 import { ContextApp } from "../../context/ContextAppState";
+import { addressNames } from "../addressBook/AddressbookImpl";
 import { useI18n } from "../../i18n/i18n";
 import { formatMonth } from "../../utils/dates";
 import { messageMatches } from "../../utils/messageSearch";
@@ -35,10 +36,7 @@ const Messages: React.FC = () => {
   const [shownCount, setShownCount] = useState<number>(PAGE);
   const [openIndex, setOpenIndex] = useState<number>(-1);
 
-  const contactOf = useMemo(
-    () => new Map(addressBook.map((entry) => [entry.address, entry.label] as const)),
-    [addressBook],
-  );
+  const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
 
   const allMemos: ValueTransferClass[] = useMemo(
     () => withMemo(messages).sort((a, b) => (b.time ?? 0) - (a.time ?? 0)),

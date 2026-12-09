@@ -628,7 +628,7 @@
     "confirm-near": "É um nome de conta NEAR válido, mas endereços de outras redes também podem parecer um, e a NEAR não os recusa.",
     "confirm-shape": "Endereços de outras redes são reconhecidos pelo formato, e algumas redes compartilham o formato.",
     "confirm-chain": "Confirme que é um endereço de {chain}: {address}",
-    "this-wallet": "Esta carteira"
+    "dup-address-hidden": "Já é o contato {label}, listado nas suas outras carteiras"
   },
   "wallets": {
     "add": "Adicionar carteira",

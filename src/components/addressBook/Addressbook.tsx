@@ -72,7 +72,13 @@ const AddressBook: React.FC<AddressBookProps> = ({
   removeAddressBookEntry,
 }) => {
   const { t } = useI18n();
-  const { addressBook, currentWallet, openConfirmModal } = useContext(ContextApp);
+  const { addressBook, currentWallet, openConfirmModal, addressesUnified, addressesTransparent } =
+    useContext(ContextApp);
+  // A contact on an address of the open wallet is listed in the other wallets only.
+  const ownAddresses = useMemo(
+    () => new Set([...addressesUnified, ...addressesTransparent].map((a) => a.encoded_address)),
+    [addressesUnified, addressesTransparent],
+  );
 
   /** The refusal for an address on chains that do not swap with ZEC, naming them. */
   const unswappableMessage = (chains: string[]): string =>
@@ -191,7 +197,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
   const contactsShown: AddressBookEntryClass[] = useMemo(
     () =>
       addressBook
-        .filter((entry) => !entry.own && !swapAddresses.has(entry.address))
+        .filter((entry) => !entry.own && !swapAddresses.has(entry.address) && !ownAddresses.has(entry.address))
         .filter((entry) => {
           const isZec = (entry.swapChain ?? ZEC_SWAP_CHAIN) === ZEC_SWAP_CHAIN;
           if (!showAllNetworks && isZec && entry.chain !== currentChain) return false;
@@ -204,7 +210,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
           );
         })
         .sort((a, b) => a.label.localeCompare(b.label)),
-    [addressBook, swapAddresses, showAllNetworks, currentChain, filter, query],
+    [addressBook, swapAddresses, ownAddresses, showAllNetworks, currentChain, filter, query],
   );
 
   // Scanning fills only the address: nothing a payment request carries
@@ -305,6 +311,14 @@ const AddressBook: React.FC<AddressBookProps> = ({
     );
   };
 
+  // A duplicate hidden here because it is on an address of this wallet is named.
+  const duplicateError = (dup: AddressBookEntryClass | undefined): string | null =>
+    !dup
+      ? null
+      : ownAddresses.has(dup.address)
+        ? t("addressbook.dup-address-hidden", { label: dup.label })
+        : t("addressbook.dup-address");
+
   const validateLabel = (label: string): string | null => {
     if (label.trim().length > 20) return t("addressbook.label-long");
     if (others.find((entry) => entry.label === label.trim())) return t("addressbook.dup-label");
@@ -325,7 +339,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
       }
       const canonical = canonicalChainAddress(swapChain, address);
       const dup = others.find((entry) => entry.address === canonical);
-      return { _addressError: dup ? t("addressbook.dup-address") : null, _addressKind: undefined, _isZns: false };
+      return { _addressError: duplicateError(dup), _addressKind: undefined, _isZns: false };
     }
 
     // A ZNS alias: accepted when it resolves on the current network. The field
@@ -350,7 +364,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
           (entry.address === result.address && entry.chain === currentChain),
       );
       return {
-        _addressError: dup ? t("addressbook.dup-address") : null,
+        _addressError: duplicateError(dup),
         _addressKind: undefined,
         _isZns: true,
         _resolvedAddress: result.address,
@@ -361,8 +375,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
     const _addressKind: AddressKindEnum | undefined = await Utils.getAddressKind(address, currentChain);
     let _addressError: string | null =
       address === "" || _addressKind !== undefined ? null : t("addressbook.invalid-address");
-    if (!_addressError && others.find((entry) => entry.address === address))
-      _addressError = t("addressbook.dup-address");
+    if (!_addressError) _addressError = duplicateError(others.find((entry) => entry.address === address));
     return { _addressError, _addressKind, _isZns: false };
   };
 
