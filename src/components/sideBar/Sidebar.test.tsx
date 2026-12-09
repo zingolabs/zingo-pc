@@ -405,48 +405,34 @@ describe("Sidebar", () => {
           { contextOverrides: { currentWallet: makeWallet(), info: new InfoClass(), ...overrides } },
         );
 
-      // Nothing starts on the menu press. The user is told what a run does,
-      // and it begins when they confirm, on whichever screen they are.
-      it("asks first, and starts the run where the user is once confirmed", () => {
+      // Nothing starts on the menu press: the dialog opens on its question.
+      it("opens the dialog asking first, and starts nothing", () => {
         const run = syncAllRun();
-        const openConfirmModal = jest.fn();
-        const testnet = { ...makeWallet(ServerChainNameEnum.testChainName), id: 2 };
-        const mainnet = { ...makeWallet(), id: 5 };
-        renderUnderRun(run, { openConfirmModal, wallets: [testnet, mainnet] });
+        renderUnderRun(run, { wallets: [makeWallet()] });
 
         act(() => getListener("syncallwallets")?.({}));
 
-        expect(openConfirmModal).toHaveBeenCalledWith("Sync all Wallets", expect.anything(), expect.any(Function));
+        expect(mockNavigate).toHaveBeenCalledWith(routes.SYNCALL, { state: { confirm: true } });
         expect(run.start).not.toHaveBeenCalled();
-        expect(mockNavigate).not.toHaveBeenCalled();
-
-        act(() => openConfirmModal.mock.calls[0][2]());
-
-        // In the order the run takes them: mainnet first.
-        expect((run.start as jest.Mock).mock.calls[0][0].map((w: any) => w.id)).toEqual([5, 2]);
-        expect(mockNavigate).not.toHaveBeenCalled();
       });
 
       it("shows the run rather than asking again while one is going", () => {
         const run = syncAllRun({ phase: "running" });
-        const openConfirmModal = jest.fn();
-        renderUnderRun(run, { openConfirmModal, wallets: [makeWallet()] });
+        renderUnderRun(run, { wallets: [makeWallet()] });
 
         act(() => getListener("syncallwallets")?.({}));
 
-        expect(openConfirmModal).not.toHaveBeenCalled();
         expect(mockNavigate).toHaveBeenCalledWith(routes.SYNCALL);
       });
 
       it("says so when there is no wallet to sync", () => {
         const openErrorModal = jest.fn();
-        const openConfirmModal = jest.fn();
-        renderUnderRun(syncAllRun(), { openErrorModal, openConfirmModal, wallets: [] });
+        renderUnderRun(syncAllRun(), { openErrorModal, wallets: [] });
 
         act(() => getListener("syncallwallets")?.({}));
 
         expect(openErrorModal).toHaveBeenCalledWith("Sync all Wallets", expect.any(String));
-        expect(openConfirmModal).not.toHaveBeenCalled();
+        expect(mockNavigate).not.toHaveBeenCalled();
       });
     });
 
