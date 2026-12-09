@@ -991,5 +991,17 @@
     "err-birthday": "Birthday block is required. If you don't know it, {floor} is safe.",
     "err-birthday-low": "The birthday must be at least {floor} (the network activation height).",
     "err-birthday-high": "The birthday {birthday} is past the current block height ({tip}). A birthday cannot be in the future — check for a mistyped digit."
+  },
+  "payuri": {
+    "title": "Pay URI (ZIP-321)",
+    "title-short": "Pay URI",
+    "text-before": "System",
+    "text-after": "links open directly in Send. Paste a payment URI or address here to load it into Send for review.",
+    "label": "Payment URI or address",
+    "cancel": "Cancel",
+    "open": "Open in Send →",
+    "got-it": "Got it",
+    "empty": "Paste a zcash: URI or Zcash address first.",
+    "view-only": "{name} is a view-only wallet and cannot send funds. Switch to a spending wallet to open a zcash: link."
   }
 }

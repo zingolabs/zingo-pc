@@ -182,8 +182,8 @@ describe("Sidebar", () => {
     it("'payuri' with empty uri opens the PayURI modal", () => {
       renderSidebar();
       act(() => getListener("payuri")?.({}, ""));
-      // PayURIModal is re-rendered after openPayURIModal sets state; latest props show modalIsOpen=true.
-      expect(lastPayURIModalProps()?.modalIsOpen).toBe(true);
+      // PayURIModal is re-rendered after openPayURIModal sets state; latest props show isOpen=true.
+      expect(lastPayURIModalProps()?.isOpen).toBe(true);
     });
 
     it("'payuri' with no wallet shows error", () => {
@@ -268,7 +268,7 @@ describe("Sidebar", () => {
     it("an action started from a screen runs as the menu's does", () => {
       renderSidebar();
       act(() => runMenuAction("payuri"));
-      expect(lastPayURIModalProps()?.modalIsOpen).toBe(true);
+      expect(lastPayURIModalProps()?.isOpen).toBe(true);
     });
 
     it("'seed' shows error when no current wallet", async () => {

@@ -198,7 +198,8 @@ focus shows a ring on every control, and the app follows the system's
   from Receive
 - Scan a payment QR in Send — from an image (file, drag and drop, or a pasted screenshot) or the camera;
   decoded on the device, never stored or sent
-- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients)
+- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (`Ctrl+P`)
+  takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
   with each swap folded into one row; a send to several recipients is one row. The detail opens beside the
   list and steps through it with the arrow keys. History is searchable by address, contact name, memo or
