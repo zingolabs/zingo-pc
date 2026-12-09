@@ -420,6 +420,7 @@ const AppRoutes: React.FC = () => {
       body: string | JSX.Element,
       runAction: () => void,
       alternate?: { label: string; action: () => void },
+      action?: { label: string; danger?: boolean },
     ) => {
       const modal = new ConfirmModalClass();
       modal.modalIsOpen = true;
@@ -427,6 +428,7 @@ const AppRoutes: React.FC = () => {
       modal.body = body;
       modal.runAction = runAction;
       modal.alternate = alternate;
+      modal.action = action;
       setConfirmModalState(modal);
     },
     [],
@@ -751,13 +753,21 @@ const AppRoutes: React.FC = () => {
   }, [currentWallet, blockExplorerConfig, openErrorModal, runRPCShieldTransparentBalanceToOrchard]);
 
   const handleShieldButton = useCallback(() => {
-    openConfirmModal("Shield Transparent Funds", "Please confirm the Action", handleShieldButtonConfirmed);
+    openConfirmModal("Shield Transparent Funds", "Please confirm the Action", handleShieldButtonConfirmed, undefined, {
+      label: "Shield",
+    });
   }, [openConfirmModal, handleShieldButtonConfirmed]);
 
   const runRPCRescan = useCallback(() => {
-    openConfirmModal("Rescan Wallet", "Please confirm the Action", async () => {
-      await rpcRef.current?.refreshSync(true);
-    });
+    openConfirmModal(
+      "Rescan Wallet",
+      "Please confirm the Action",
+      async () => {
+        await rpcRef.current?.refreshSync(true);
+      },
+      undefined,
+      { label: "Rescan" },
+    );
   }, [openConfirmModal]);
 
   const runRPCSendTransaction = useCallback(async (sendJson: SendManyJsonType[]): Promise<string> => {

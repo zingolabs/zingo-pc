@@ -1,75 +1,56 @@
-import Modal from "react-modal";
-import cstyles from "../common/Common.module.css";
 import { useContext } from "react";
 import { ContextApp } from "../../context/ContextAppState";
+import { useI18n } from "../../i18n/i18n";
+import { Modal } from "../ui/Modal";
+import Button from "../ui/Button";
+import styles from "./ConfirmModal.module.css";
 
 type ConfirmModalProps = {
   closeModal: () => void;
 };
 
 const ConfirmModal: React.FC<ConfirmModalProps> = ({ closeModal }) => {
+  const { t } = useI18n();
   const context = useContext(ContextApp);
   const { confirmModal } = context;
-  const { title, body, modalIsOpen, runAction, alternate } = confirmModal;
+  const { title, body, modalIsOpen, runAction, alternate, action } = confirmModal;
 
   return (
     <Modal
       isOpen={modalIsOpen}
-      onRequestClose={closeModal}
-      className={cstyles.modal}
-      overlayClassName={cstyles.modalOverlay}
-    >
-      <div className={cstyles.verticalflex}>
-        <div className={cstyles.marginbottomlarge} style={{ textAlign: "center" }}>
-          {title}
-        </div>
-
-        <div
-          className={cstyles.well}
-          style={{ textAlign: "center", wordBreak: "break-all", maxHeight: "400px", overflowY: "auto" }}
-        >
-          {body}
-        </div>
-      </div>
-
-      <div className={cstyles.verticalflex} style={{ justifyContent: "center", alignItems: "center" }}>
-        <div className={cstyles.horizontalflex}>
-          <div className={cstyles.buttoncontainer}>
-            <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-              Cancel
-            </button>
-          </div>
-          <div className={cstyles.buttoncontainer}>
-            <button
-              type="button"
-              className={cstyles.primarybutton}
+      onClose={closeModal}
+      title={title}
+      footer={
+        <>
+          <Button variant="quiet" onClick={closeModal}>
+            {t("cancel")}
+          </Button>
+          {/* It leads somewhere else rather than answering the question, so it
+              sits between the two answers, not in the main action's place. */}
+          {alternate && (
+            <Button
+              variant="secondary"
               onClick={() => {
-                runAction();
+                alternate.action();
                 closeModal();
               }}
             >
-              Confirm
-            </button>
-          </div>
-          {/* Last in the row. It leads somewhere else rather than settling the
-              question asked, so it sits past the answer to it. It closes the
-              dialog like the others: whatever it opens takes over from here. */}
-          {alternate && (
-            <div className={cstyles.buttoncontainer}>
-              <button
-                type="button"
-                className={cstyles.primarybutton}
-                onClick={() => {
-                  alternate.action();
-                  closeModal();
-                }}
-              >
-                {alternate.label}
-              </button>
-            </div>
+              {alternate.label}
+            </Button>
           )}
-        </div>
-      </div>
+          <Button
+            variant={action?.danger ? "danger" : "primary"}
+            onClick={() => {
+              runAction();
+              closeModal();
+            }}
+          >
+            {action?.label ?? t("confirm")}
+          </Button>
+        </>
+      }
+    >
+      {typeof body === "string" ? <p className={styles.message}>{body}</p> : body}
     </Modal>
   );
 };
