@@ -1,6 +1,6 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { ContextApp } from "../../../context/ContextAppState";
 import { TotalBalanceClass } from "../../appstate";
 import { useI18n } from "../../../i18n/i18n";
@@ -12,6 +12,8 @@ import { Card } from "../../ui/Card";
 import { Badge, StatusPill } from "../../ui/Badge";
 import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
+import IconButton from "../../ui/IconButton";
+import { MASK, useDiscreet } from "../../common/useDiscreet";
 import InfoTip from "../../ui/InfoTip";
 import styles from "../Dashboard.module.css";
 
@@ -46,20 +48,36 @@ type BalanceCardProps = {
   migrationBusy: boolean;
   /** The scan has not finished: spendable is still moving. */
   scanning: boolean;
+  /** The pools drawer starts open: a Customize choice. */
+  poolsOpenByDefault: boolean;
+  /** At the end of the header: Customize. */
+  headerEnd?: React.ReactNode;
 };
 
 /** Total balance, fiat, shield, and the pools drawer with the four balance figures. */
-const BalanceCard = ({ syncPill, onSyncPill, onFiat, migrationBusy, scanning }: BalanceCardProps) => {
+const BalanceCard = ({
+  syncPill,
+  onSyncPill,
+  onFiat,
+  migrationBusy,
+  scanning,
+  poolsOpenByDefault,
+  headerEnd,
+}: BalanceCardProps) => {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { totalBalance, info, fiat, readOnly, orchardPool, saplingPool, transparentPool, mixnetView } =
     useContext(ContextApp);
   const shield = useShieldState();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean>(poolsOpenByDefault);
+  const { discreet, setDiscreet, hide } = useDiscreet();
+  // The saved layout arrives after the first render, and Customize can change it.
+  useEffect(() => setOpen(poolsOpenByDefault), [poolsOpenByDefault]);
   const [lit, setLit] = useState<PoolKey | null>(null);
 
   const currency: string = info.currencyName;
-  const zec = (n: number): string => `${Utils.maxPrecisionTrimmed(n)} ${currency}`;
+  const zec = (n: number): string => hide(`${Utils.maxPrecisionTrimmed(n)} ${currency}`);
+  const fiatOf = (n: number): string => hide(Utils.getZecToFiatString(fiat, n));
   const total: number = TotalBalanceClass.total(totalBalance);
   const confirmed: number = TotalBalanceClass.confirmedTotal(totalBalance);
   const pending: number = Math.max(0, total - confirmed);
@@ -148,6 +166,12 @@ const BalanceCard = ({ syncPill, onSyncPill, onFiat, migrationBusy, scanning }: 
       <div className={styles.headerRow}>
         <div className={styles.kicker}>
           <span>{t("header.total-balance")}</span>
+          <IconButton
+            icon={discreet ? EyeOffIcon : EyeIcon}
+            label={discreet ? t("dashboard.show-amounts") : t("dashboard.hide-amounts")}
+            aria-pressed={discreet}
+            onClick={() => setDiscreet(!discreet)}
+          />
           <button
             type="button"
             className={styles.pillButton}
@@ -159,16 +183,17 @@ const BalanceCard = ({ syncPill, onSyncPill, onFiat, migrationBusy, scanning }: 
           </button>
           {readOnly && <Badge tone="viewOnly">{t("dashboard.view-only")}</Badge>}
         </div>
+        {headerEnd}
       </div>
 
       <div className={styles.mainRow}>
         <div>
           <div className={styles.amount} data-testid="total-balance">
-            {Utils.maxPrecisionTrimmed(total)}
+            {discreet ? `${MASK}${MASK.slice(0, 2)}` : Utils.maxPrecisionTrimmed(total)}
             <span className={styles.unit}>{currency}</span>
           </div>
           <button type="button" className={styles.fiat} onClick={onFiat} title={t("dashboard.change-fiat")}>
-            {Utils.getZecToFiatString(fiat, total)}
+            {discreet ? `${MASK} ${fiat.currency}` : Utils.getZecToFiatString(fiat, total)}
             <Icon icon={ChevronDownIcon} size="sm" />
           </button>
         </div>
@@ -252,7 +277,7 @@ const BalanceCard = ({ syncPill, onSyncPill, onFiat, migrationBusy, scanning }: 
                   >
                     {zec(p.total)}
                   </span>
-                  <span className={styles.muted}>{Utils.getZecToFiatString(fiat, p.total)}</span>
+                  <span className={styles.muted}>{fiatOf(p.total)}</span>
                 </span>
                 <span className={`${styles.muted} ${p.total - p.confirmed > 0 ? "" : styles.hidden}`}>
                   {t("dashboard.pool-pending", { amount: zec(Math.max(0, p.total - p.confirmed)) })}

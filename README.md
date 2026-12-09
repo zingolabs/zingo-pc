@@ -162,7 +162,10 @@ focus shows a ring on every control, and the app follows the system's
   wallet's ranges, with a legend that highlights one state at a time
 - Dashboard: total balance with its fiat value, a _Pools_ drawer with each pool and the total, confirmed, pending
   and spendable figures, the last five transactions with filters (received, sent, swaps, memos), and the
-  server card
+  server card. _Customize_ (saved) opens the pools on arrival, hides the sync bar or the transactions, and
+  puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact, amount and memo, opened
+  in Send) or Quick Swap (the other asset, the way round and the amount, opened in Swap) in the right
+  column, or nothing
 - Every other wallet kept close to the tip too: they are synced in the background, one after another, when
   the app starts and every 15 minutes, while the app stays in use — see [Syncing every wallet](#syncing-every-wallet)
 - A birthday below Sapling activation, which never synced, is raised to activation on restore or on opening
@@ -228,6 +231,9 @@ focus shows a ring on every control, and the app follows the system's
 
 **Privacy**
 
+- Discreet mode, from the eye on the Dashboard or Settings → App Security: ZEC and fiat amounts are masked
+  on the Dashboard, History, Messages, the transfer details and the available balance in Send and Swap,
+  until the app restarts
 - Nym mixnet transport for sending a payment and for the price lookup, with a status indicator in
   the sidebar and an on/off control under Settings → General → Manage Nym (or the Nym Mixnet menu item). Syncing is not covered; what rides
   it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)

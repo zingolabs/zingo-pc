@@ -82,6 +82,7 @@ import TextField from "../ui/TextField";
 import { POOL_FG, POOL_KEY } from "../history/components/TransferRow";
 import { useI18n } from "../../i18n/i18n";
 import { formatClock } from "../../utils/dates";
+import { useDiscreet } from "../common/useDiscreet";
 
 /** SwapKit's default slippage tolerance, in basis points. */
 const DEFAULT_SLIPPAGE_BPS = 100;
@@ -144,6 +145,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   } = useContext(ContextApp);
   const swapService = useSwapService();
   const { t, language } = useI18n();
+  const { hide } = useDiscreet();
 
   const [direction, setDirection] = useState<SwapDirectionEnum>(() =>
     (totalBalance?.totalSpendableBalance ?? 0) > 0 ? SwapDirectionEnum.Outbound : SwapDirectionEnum.Inbound,
@@ -432,10 +434,11 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     if (tokensDirection !== swapToState.direction) return;
     if (counterpartyChain.toUpperCase() !== swapToState.swapChain.toUpperCase()) return;
     if (swapToState.amount) setAmount(swapToState.amount);
-    if (swapToState.direction === SwapDirectionEnum.Outbound) {
+    // The Dashboard's Quick Swap hands over the asset and amount alone, no address.
+    if (swapToState.address && swapToState.direction === SwapDirectionEnum.Outbound) {
       setDestinationAddress(swapToState.address);
       setDestinationAddressTouched(true);
-    } else {
+    } else if (swapToState.address) {
       setRefundAddress(swapToState.address);
       setRefundAddressTouched(true);
     }
@@ -1108,10 +1111,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
                     aria-label={t("swap.max-title")}
                     onClick={() => setAmount(Utils.maxPrecisionTrimmed(maxSpendableForSwap))}
                   >
-                    {t("swap.available")}{" "}
-                    <b>
-                      {Utils.maxPrecisionTrimmed(spendable)} {info.currencyName}
-                    </b>
+                    {t("swap.available")} <b>{hide(`${Utils.maxPrecisionTrimmed(spendable)} ${info.currencyName}`)}</b>
                   </button>
                 ) : (
                   t("swap.external-wallet", { chain: chainName })

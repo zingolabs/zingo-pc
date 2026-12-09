@@ -8,6 +8,7 @@ import RPC from "../../../rpc/rpc";
 import Button from "../../ui/Button";
 import { ProgressRing } from "../../ui/Progress";
 import styles from "../Dashboard.module.css";
+import { useDiscreet } from "../../common/useDiscreet";
 
 export type DrainProgress = { built: number; sent: number; total: number; phase: string } | null;
 
@@ -23,6 +24,7 @@ type MigrationNoticesProps = {
  */
 const MigrationNotices = ({ drain }: MigrationNoticesProps) => {
   const { t } = useI18n();
+  const { hide } = useDiscreet();
   const navigate = useNavigate();
   const { info } = useContext(ContextApp);
   // Hidden the moment Dismiss is clicked; cancelIronwoodMigration clears the
@@ -110,7 +112,7 @@ const MigrationNotices = ({ drain }: MigrationNoticesProps) => {
                   : t("dashboard.sending-auto")}{" "}
                 ·{" "}
                 {t("dashboard.amount-pending", {
-                  amount: `${Utils.maxPrecisionTrimmed(info.migrationPendingZec)} ${info.currencyName}`,
+                  amount: hide(`${Utils.maxPrecisionTrimmed(info.migrationPendingZec)} ${info.currencyName}`),
                 })}
               </span>
             </span>

@@ -35,6 +35,7 @@ import TextField, { FieldTone, TextArea } from "../../ui/TextField";
 import { useI18n } from "../../../i18n/i18n";
 import { useSwapAddresses } from "../../swap/useSwapAddresses";
 import type { FiatValue } from "../../../price/fiatCurrencies";
+import { useDiscreet } from "../../common/useDiscreet";
 
 const ADDRESS_KIND_LABEL: Record<AddressKindEnum, string> = {
   [AddressKindEnum.unified]: "Unified",
@@ -106,6 +107,7 @@ const ToAddrBox = ({
   const context = useContext(ContextApp);
   const { addressBook } = context;
   const { t } = useI18n();
+  const { hide } = useDiscreet();
 
   const [toLocal, setToLocal] = useState<string>(toaddr.to);
   const [amountLocal, setAmountLocal] = useState<number>(toaddr.amount);
@@ -642,10 +644,7 @@ const ToAddrBox = ({
                 title={t("sendscreen.max-title")}
                 onClick={() => setMaxAmount(maxAmount)}
               >
-                {t("send.available")}{" "}
-                <b>
-                  {Utils.maxPrecisionTrimmed(maxAmount)} {currencyName}
-                </b>
+                {t("send.available")} <b>{hide(`${Utils.maxPrecisionTrimmed(maxAmount)} ${currencyName}`)}</b>
               </button>
               {/* The transaction's fee, once quoted: the summary has it too. */}
               {fee > 0 && (

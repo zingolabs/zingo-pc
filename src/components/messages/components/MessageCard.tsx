@@ -12,6 +12,7 @@ import CopyInline from "../../ui/CopyInline";
 import Icon from "../../ui/Icon";
 import { isMemoOnly, splitReplyTo, transferState } from "../../history/transferText";
 import { amountSign, shorten } from "../../history/components/TransferRow";
+import { useDiscreet } from "../../common/useDiscreet";
 
 type MessageCardProps = {
   vt: ValueTransferClass;
@@ -23,6 +24,7 @@ type MessageCardProps = {
 /** One memo in the feed; pressing it opens its transfer. */
 const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen }) => {
   const { t, language } = useI18n();
+  const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
   const memoCopy = useCopy(1500);
 
@@ -62,11 +64,11 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen }) => {
         {!isMemoOnly(vt) && (
           <span className={styles.amount}>
             <span className={`${styles.zec} ${incoming ? styles.incoming : ""}`}>
-              {`${amountSign(vt)}${Utils.maxPrecisionTrimmed(vt.amount)} ${info.currencyName}`}
+              {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(vt.amount)} ${info.currencyName}`)}
             </span>
             {pastFiat && (
               <span className={styles.fiat} title={t("history.usd-at-time")}>
-                {Utils.getZecToUsdString(vt.zec_price || 0, vt.amount)}
+                {hide(Utils.getZecToUsdString(vt.zec_price || 0, vt.amount))}
               </span>
             )}
           </span>

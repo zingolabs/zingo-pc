@@ -36,6 +36,7 @@ import InfoTip from "../ui/InfoTip";
 import AlertBanner from "../ui/AlertBanner";
 import { useI18n } from "../../i18n/i18n";
 import { scanPending } from "../../utils/scanPending";
+import { useDiscreet } from "../common/useDiscreet";
 
 const ZATS_PER_ZEC: number = 10 ** 8;
 
@@ -153,6 +154,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   } = context;
 
   const { t } = useI18n();
+  const { hide } = useDiscreet();
   const shield = useShieldState();
 
   const [modalIsOpen, setModalIsOpen] = useState<boolean>(false);
@@ -687,7 +689,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
             </div>
             <div className={styles.fromAmount}>
               <span data-testid="send-spendable">
-                {Utils.maxPrecisionTrimmed(totalAmountAvailable)}{" "}
+                {hide(Utils.maxPrecisionTrimmed(totalAmountAvailable))}{" "}
                 <span className={styles.fromUnit}>{info.currencyName}</span>
               </span>
               {!!tooltip && <InfoTip label={t("dashboard.pending")}>{tooltip}</InfoTip>}
