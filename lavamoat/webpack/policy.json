@@ -11,25 +11,6 @@
         "crypto": true
       }
     },
-    "chart.js": {
-      "globals": {
-        "Intl.NumberFormat": true,
-        "MutationObserver": true,
-        "OffscreenCanvas": true,
-        "Path2D": true,
-        "ResizeObserver": true,
-        "addEventListener": true,
-        "clearTimeout": true,
-        "console.error": true,
-        "console.warn": true,
-        "devicePixelRatio": true,
-        "document": true,
-        "getComputedStyle": true,
-        "removeEventListener": true,
-        "requestAnimationFrame": true,
-        "setTimeout": true
-      }
-    },
     "react-modal>exenv": {
       "globals": {
         "ExecutionEnvironment": "write",
@@ -94,15 +75,6 @@
     "react": {
       "globals": {
         "process.env.NODE_ENV": true
-      }
-    },
-    "react-chartjs-2": {
-      "globals": {
-        "setTimeout": true
-      },
-      "packages": {
-        "chart.js": true,
-        "react": true
       }
     },
     "react-dom": {

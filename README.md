@@ -206,7 +206,7 @@ focus shows a ring on every control, and the app follows the system's
 - Receive lists the addresses of each kind (Unified, Transparent, Swaps) beside the open one, each named
   by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
   New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)
-- Financial Insight — amounts sent, number of sends and memo bytes, charted per destination address
+- Financial Insight — amounts sent (with the network fees), number of sends and memo bytes per recipient, as a donut and bars; contacts show by name, hover shows the exact value and share, and discreet mode masks the amounts
 
 **Servers**
 

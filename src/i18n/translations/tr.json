@@ -864,5 +864,25 @@
     "zns-saved": "Kişilerde kayıtlı",
     "zns-now": "Şimdi gösterdiği",
     "zns-changed-note": "Ödeme yeni adrese gider ve kişi de onu izler. Onaylamadan önce bu değişikliği {name} ile kontrol et."
+  },
+  "insight": {
+    "title": "Finansal Özet",
+    "back": "Ayarlar'a dön",
+    "metric": "Ölçü",
+    "tab-sent": "Gönderilen tutarlar ({currency})",
+    "tab-count": "Gönderim sayısı",
+    "tab-memo": "Not baytları",
+    "hover": "Tam değeri ve payı görmek için bir dilimin veya alıcı satırının üzerine gelin",
+    "fees": "Ağ ücretleri",
+    "fees-sub": "Madencilik ve protokol ücretleri",
+    "send-one": "1 gönderim",
+    "send-other": "{n} gönderim",
+    "recipients": "{n} alıcı",
+    "recipients-fees": "{n} alıcı + ücretler",
+    "no-data": "Bu ölçü için veri yok.",
+    "loading": "Harcama özeti hesaplanıyor…",
+    "loading-sub": "{name} için giden korumalı notlar, ücretler ve şifreli notlar taranıyor.",
+    "empty-title": "Henüz harcama verisi yok",
+    "empty-text": "{name} üzerinde henüz giden işlem yok. Harcama tutarlarını, ağ ücretlerini, gönderim sıklığını ve not kullanımını görmek için {currency} gönderin."
   }
 }
