@@ -996,7 +996,11 @@
     "err-file": "Digite o nome de um arquivo .dat existente na sua pasta de carteiras.",
     "err-birthday": "O bloco de nascimento é obrigatório. Se não souber, {floor} é seguro.",
     "err-birthday-low": "O nascimento deve ser pelo menos {floor} (a altura de ativação da rede).",
-    "err-birthday-high": "O nascimento {birthday} passa da altura atual ({tip}). Ele não pode estar no futuro — verifique se há um dígito errado."
+    "err-birthday-high": "O nascimento {birthday} passa da altura atual ({tip}). Ele não pode estar no futuro — verifique se há um dígito errado.",
+    "remove-title": "Remover da lista",
+    "remove": "Remover",
+    "remove-text-before": "Remover",
+    "remove-text-after": "da lista do Zingo PC? O arquivo dela não está neste computador, então nada mais muda."
   },
   "payuri": {
     "title": "Pagar URI (ZIP-321)",
