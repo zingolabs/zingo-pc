@@ -1659,6 +1659,9 @@ ipcMain.handle("native:background_open", (_e, server_uri, chain_hint, perf, min_
 ipcMain.handle("native:get_latest_block_server", (_e, server_uri) =>
   requireNative("get_latest_block_server").get_latest_block_server(server_uri),
 );
+ipcMain.handle("native:get_lightd_info_server", (_e, server_uri) =>
+  requireNative("get_lightd_info_server").get_lightd_info_server(server_uri),
+);
 ipcMain.handle("native:parse_address", (_e, address) => requireNative("parse_address").parse_address(address));
 ipcMain.handle("native:parse_ufvk", (_e, ufvk) => requireNative("parse_ufvk").parse_ufvk(ufvk));
 ipcMain.handle("native:get_messages", (_e, address) => requireNative("get_messages").get_messages(address));

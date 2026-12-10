@@ -233,7 +233,8 @@ focus shows a ring on every control, and the app follows the system's
 - Health indicator next to the active server — green while it answers, amber after an occasional
   failure, red after three in a row or when it answers but cannot serve this wallet. Clicking it
   opens the Server panel at the wallet's mode: Auto switches to another server or races for the fastest,
-  List picks from the registry timed from here, Custom takes a typed URI or leads to the wallet settings;
+  List picks from the registry timed from here, Custom takes a typed URI, tests it first if asked (its network, block and
+  answer time, read straight from the server without touching the wallet) or leads to the wallet settings;
   diagnostics copy from any tab
 - A server that stops being published, or that we retire, moves the wallet back to Auto rather than
   leaving it on a dead URI

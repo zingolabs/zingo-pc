@@ -22,6 +22,7 @@ import { Segmented } from "../ui/Segmented";
 import SearchField from "../ui/SearchField";
 import TextField from "../ui/TextField";
 import listStyles from "../addNewWallet/AddNewWallet.module.css";
+import CustomServerTest from "./CustomServerTest";
 import styles from "./ServerModal.module.css";
 
 const PILL: Record<ServerHealthLevel, { tone: Tone; label: string }> = {
@@ -276,22 +277,25 @@ const ServerModal: React.FC<ServerModalProps> = ({
     );
   } else {
     body = (
-      <TextField
-        label="Server URI"
-        labelAside={
-          customUri ? (
-            <Badge tone={customValid ? "accent" : "warning"}>{customValid ? "Valid" : "Check format"}</Badge>
-          ) : undefined
-        }
-        mono
-        tone={customUri ? (customValid ? "valid" : "invalid") : "neutral"}
-        placeholder={
-          chainName === ServerChainNameEnum.regtestChainName ? "http://127.0.0.1:9067" : "https://your-server.org:443"
-        }
-        value={customUri}
-        onChange={(e) => setCustomUri(e.target.value)}
-        help="Your own lightwalletd or zainod. It is used exactly as typed; the app never swaps it for another."
-      />
+      <>
+        <TextField
+          label="Server URI"
+          labelAside={
+            customUri ? (
+              <Badge tone={customValid ? "accent" : "warning"}>{customValid ? "Valid" : "Check format"}</Badge>
+            ) : undefined
+          }
+          mono
+          tone={customUri ? (customValid ? "valid" : "invalid") : "neutral"}
+          placeholder={
+            chainName === ServerChainNameEnum.regtestChainName ? "http://127.0.0.1:9067" : "https://your-server.org:443"
+          }
+          value={customUri}
+          onChange={(e) => setCustomUri(e.target.value)}
+          help="Your own lightwalletd or zainod. It is used exactly as typed; the app never swaps it for another."
+        />
+        <CustomServerTest key={customUri} uri={customUri} chainName={chainName} currentUri={currentUri} />
+      </>
     );
     footer = (
       <>

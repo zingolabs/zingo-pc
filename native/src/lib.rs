@@ -122,6 +122,7 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("get_seed", get_seed)?;
     cx.export_function("get_ufvk", get_ufvk)?;
     cx.export_function("get_latest_block_server", get_latest_block_server)?;
+    cx.export_function("get_lightd_info_server", get_lightd_info_server)?;
     cx.export_function("get_latest_block_wallet", get_latest_block_wallet)?;
     cx.export_function("get_value_transfers", get_value_transfers)?;
     cx.export_function("poll_sync", poll_sync)?;
@@ -1315,6 +1316,43 @@ fn get_latest_block_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     .map_err(|e| cause_chain(&e))
             }) {
                 Ok(block_id) => Ok(block_id.height.to_string()),
+                Err(e) => Err(ZingolibError::Read(e)),
+            }
+        })
+    })
+}
+
+/// The lightd info of any server, without a wallet: what the Server panel's
+/// custom test reads to tell the user which network a typed URI is on.
+fn get_lightd_info_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let server_uri = cx.argument::<JsString>(0)?.value(&mut cx);
+
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        with_panic_guard(|| {
+            let lightwalletd_uri: http::Uri = match server_uri.parse() {
+                Ok(uri) => uri,
+                Err(e) => {
+                    return Err(ZingolibError::Read(format!("failed to parse uri. {e}")));
+                }
+            };
+            match RT.block_on(async move {
+                let mut indexer = GrpcIndexer::new(lightwalletd_uri)
+                    .await
+                    .map_err(|e| cause_chain(&e))?;
+                indexer
+                    .get_lightd_info(INDEXER_REQUEST_TIMEOUT)
+                    .await
+                    .map_err(|e| cause_chain(&e))
+            }) {
+                Ok(info) => Ok(serde_json::json!({
+                    "version": info.version,
+                    "vendor": info.vendor,
+                    "chain_name": info.chain_name,
+                    "block_height": info.block_height,
+                    "sapling_activation_height": info.sapling_activation_height,
+                    "consensus_branch_id": info.consensus_branch_id,
+                })
+                .to_string()),
                 Err(e) => Err(ZingolibError::Read(e)),
             }
         })
