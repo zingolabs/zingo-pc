@@ -67,6 +67,7 @@ export function check_save_error(): Promise<string>;
 export function get_developer_donation_address(): string;
 export function get_zennies_for_zingo_donation_address(): string;
 export function get_latest_block_server(server_uri: string): Promise<string>;
+export function get_lightd_info_server(server_uri: string): Promise<string>;
 export function get_latest_block_wallet(): Promise<string>;
 export function get_value_transfers(): Promise<string>;
 export function poll_sync(): Promise<string>;

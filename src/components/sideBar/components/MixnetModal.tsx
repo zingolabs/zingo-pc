@@ -1,15 +1,15 @@
-import Modal from "react-modal";
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import cstyles from "../../common/Common.module.css";
 import { ContextApp } from "../../../context/ContextAppState";
 import RPC from "../../../rpc/rpc";
 import routes from "../../../constants/routes.json";
-import nymLogo from "../../../assets/nym-on.svg";
+import { Modal } from "../../ui/Modal";
+import Button from "../../ui/Button";
+import AlertBanner from "../../ui/AlertBanner";
+import { StatusPill, type Tone } from "../../ui/Badge";
+import { DetailList, DetailRow } from "../../ui/DetailList";
 import { DoctorSteps, DoctorTechnicalDetails, TONE_CLASS, useMixnetDoctor } from "./MixnetDoctor";
-
-// The Nym brand green (from the mobile nym UI), used as a discreet accent.
-const NYM_GREEN = "#07FF94";
+import styles from "./Mixnet.module.css";
 
 type MixnetModalProps = {
   modalIsOpen: boolean;
@@ -26,8 +26,17 @@ const STATUS_TEXT: Record<string, string> = {
   "mixnet.status.unknown": "Unknown",
 };
 
-// Its own component so the doctor reads main only while the screen is open: the
-// modal renders its children only then.
+/** The pill beside the title: the state in a word. */
+const PILL: Record<string, { tone: Tone; label: string }> = {
+  "mixnet.status.ready": { tone: "nym", label: "On" },
+  "mixnet.status.bootstrapping": { tone: "warning", label: "Starting" },
+  "mixnet.status.retrying": { tone: "warning", label: "Retrying" },
+  "mixnet.status.off": { tone: "muted", label: "Off" },
+  "mixnet.status.unattached": { tone: "danger", label: "Down" },
+  "mixnet.status.died": { tone: "danger", label: "Down" },
+};
+
+// Its own component so the doctor reads main only while the modal is open.
 const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
   const { mixnetView } = useContext(ContextApp);
   const navigate = useNavigate();
@@ -35,18 +44,17 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
   const [busy, setBusy] = useState<boolean>(false);
   const [detailsOpen, setDetailsOpen] = useState<boolean>(false);
 
+  const ready = mixnetView.statusKey === "mixnet.status.ready";
   // Active while the transport is up or coming up; anything else (off,
-  // unattached, died) offers Enable so a failed start can be retried.
+  // unattached, died) offers to start it again.
   const active =
-    mixnetView.statusKey === "mixnet.status.ready" ||
+    ready ||
     mixnetView.statusKey === "mixnet.status.bootstrapping" ||
     mixnetView.statusKey === "mixnet.status.retrying";
   const off = mixnetView.statusKey === "mixnet.status.off";
   // The transport is absent and nobody consented to clearnet, so sends refuse.
-  // Enable is not always a way out — a build with no proxy binary can never
-  // start one — and without the opt-out the user is stranded with a wallet that
-  // will not send at all. Switching off needs no proxy: it only records the
-  // consent.
+  // A build with no proxy binary can never start one, so the opt-out must stay
+  // on offer: switching off needs no proxy, it only records the consent.
   const stranded = !active && !off;
 
   const run = async (action: () => Promise<void>) => {
@@ -54,8 +62,7 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
     try {
       await action();
     } catch {
-      // The status poll republishes the outcome; the modal reflects it on the
-      // next cycle. A failed enable stays fail-closed.
+      // The status poll republishes the outcome; a failed start stays fail-closed.
     } finally {
       setBusy(false);
     }
@@ -66,149 +73,119 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
     closeModal();
     navigate(routes.ADDNEWWALLET, { state: { mode: "settings" } });
   };
-  // A stranded transport already offers Enable, which is this same restart.
+  // A stranded transport already offers Restart, which is this same restart.
   const offerRestart = verdict?.action === "restart" && !stranded;
   const offerServer = verdict?.action === "server";
-  // Something is wrong, so what we would ask for goes where it can be seen.
   const offerReport = verdict?.tone === "bad" || verdict?.tone === "warn";
+  const pill = PILL[mixnetView.statusKey];
+
+  const broadcasts = ready
+    ? "Routed via the Nym mixnet"
+    : off
+      ? "Direct to server (this session)"
+      : "Paused until the mixnet is ready";
+  const price = ready ? "Fetched through the mixnet" : off ? "Not fetched while off" : "Waiting for the mixnet";
 
   return (
-    <>
-      <div
-        className={cstyles.xlarge}
-        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
-      >
-        <img src={nymLogo} alt="" width={20} height={20} />
-        Nym Mixnet
-      </div>
-
-      <div style={{ marginTop: 24, textAlign: "center" }}>
-        {doctor.running ? (
-          <>
-            <div>Checking…</div>
-            <div className={cstyles.small} style={{ marginTop: 4, opacity: 0.6 }}>
-              This can take up to a minute.
-            </div>
-          </>
-        ) : (
-          <>
-            <div
-              className={verdict ? TONE_CLASS[verdict.tone] : undefined}
-              style={verdict?.tone === "ok" ? { color: NYM_GREEN } : undefined}
+    <Modal
+      isOpen
+      onClose={closeModal}
+      title={
+        <span className={styles.titleRow}>
+          Nym Mixnet
+          {pill && <StatusPill tone={pill.tone}>● {pill.label}</StatusPill>}
+        </span>
+      }
+      footer={
+        <>
+          <Button variant="quiet" onClick={doctor.runDiagnostics} disabled={doctor.running}>
+            {doctor.steps ? "Run again" : "Run diagnostics"}
+          </Button>
+          {offerReport && (
+            <Button variant="quiet" onClick={doctor.copyReport}>
+              {doctor.copied ? "Copied" : "Copy report"}
+            </Button>
+          )}
+          {offerServer && (
+            <Button variant="secondary" onClick={chooseServer}>
+              Choose server
+            </Button>
+          )}
+          {(stranded || offerRestart) && (
+            <Button
+              variant="secondary"
+              onClick={() => run(stranded ? RPC.startMixnet : RPC.restartMixnet)}
+              disabled={busy}
             >
-              {verdict?.headline ?? STATUS_TEXT[mixnetView.statusKey] ?? "Unknown"}
-            </div>
-            {verdict?.detail && (
-              <div className={cstyles.small} style={{ marginTop: 4, overflowWrap: "anywhere" }}>
-                {verdict.detail}
-              </div>
-            )}
-          </>
-        )}
-      </div>
+              Restart
+            </Button>
+          )}
+          {off ? (
+            <Button variant="nym" onClick={() => run(RPC.startMixnet)} disabled={busy}>
+              Turn on
+            </Button>
+          ) : (
+            <Button variant={stranded ? "dangerText" : "secondary"} onClick={() => run(RPC.stopMixnet)} disabled={busy}>
+              Turn off for this session
+            </Button>
+          )}
+          <Button variant="primary" onClick={closeModal}>
+            Close
+          </Button>
+        </>
+      }
+    >
+      <p className={styles.intro}>
+        The mixnet hides your IP address by routing your payments and the ZEC price through several mix nodes. Syncing
+        goes straight to the server. It starts on in every session; turning it off lasts only until you reopen the app.
+      </p>
+      <div className={styles.section}>
+        <DetailList>
+          <DetailRow
+            label="Tunnel status"
+            value={
+              doctor.running ? (
+                <span className={styles.muted}>Checking…</span>
+              ) : (
+                <span className={verdict ? TONE_CLASS[verdict.tone] : undefined}>
+                  {verdict?.headline ?? STATUS_TEXT[mixnetView.statusKey] ?? "Unknown"}
+                  {verdict?.detail && <span className={styles.verdictDetail}>{verdict.detail}</span>}
+                </span>
+              )
+            }
+          />
+          <DetailRow label="Transaction broadcasts" value={broadcasts} />
+          <DetailRow label="ZEC fiat price" value={price} />
+          <DetailRow
+            label="Swaps (SwapKit)"
+            value={<span className={styles.muted}>Always direct, never via Nym</span>}
+          />
+        </DetailList>
 
-      {doctor.steps && <DoctorSteps steps={doctor.steps} />}
-
-      {stranded && (
-        <div className={`${cstyles.well} ${cstyles.small} ${cstyles.yellow}`} style={{ marginTop: 16 }}>
-          Sending is refused while the mixnet is neither ready nor deliberately off. If it cannot start on this machine,
-          switch it off to send over clearnet for this session.
-        </div>
-      )}
-
-      {/* A row, not centred inline-blocks: the default container stacks them. It
-          may wrap, since which of these show depends on what the doctor found. */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          alignItems: "center",
-          marginTop: 24,
-        }}
-      >
-        {offerServer && (
-          <button type="button" className={cstyles.primarybutton} onClick={chooseServer}>
-            Choose server
-          </button>
-        )}
-        {offerRestart && (
-          <button
-            type="button"
-            className={cstyles.primarybutton}
-            onClick={() => run(RPC.restartMixnet)}
-            disabled={busy}
-          >
-            Restart
-          </button>
-        )}
-        <button
-          type="button"
-          className={cstyles.primarybutton}
-          onClick={doctor.runDiagnostics}
-          disabled={doctor.running}
-        >
-          {doctor.steps ? "Run again" : "Run diagnostics"}
-        </button>
-        {offerReport && (
-          <button type="button" className={cstyles.primarybutton} onClick={doctor.copyReport}>
-            {doctor.copied ? "Copied" : "Copy report"}
-          </button>
-        )}
-        {!(offerServer || offerRestart) || stranded ? (
-          <button
-            type="button"
-            className={cstyles.primarybutton}
-            onClick={() => run(active ? RPC.stopMixnet : RPC.startMixnet)}
-            disabled={busy}
-          >
-            {active ? "Disable" : "Enable"}
-          </button>
-        ) : null}
         {stranded && (
-          <button type="button" className={cstyles.primarybutton} onClick={() => run(RPC.stopMixnet)} disabled={busy}>
-            Switch off
-          </button>
+          <AlertBanner tone="info">
+            Sending is refused while the mixnet is neither ready nor deliberately off. If it cannot start on this
+            machine, turn it off for this session to send directly.
+          </AlertBanner>
         )}
-        <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-          Close
-        </button>
-      </div>
 
-      <div className={cstyles.small} style={{ marginTop: 12, opacity: 0.6, textAlign: "center" }}>
-        Diagnostics check each step, contacting Nym and your server from your IP.
-      </div>
+        {doctor.running && <AlertBanner tone="info">This can take up to a minute.</AlertBanner>}
+        {doctor.steps && <DoctorSteps steps={doctor.steps} />}
 
-      <div style={{ marginTop: 16, textAlign: "center" }}>
-        <button
-          type="button"
-          className={cstyles.small}
-          onClick={() => setDetailsOpen(true)}
-          style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0 }}
-        >
+        <p className={styles.fine}>Diagnostics check each step, contacting Nym and your server from your IP.</p>
+        <Button variant="text" size="small" className={styles.detailsLink} onClick={() => setDetailsOpen(true)}>
           Technical details
-        </button>
+        </Button>
       </div>
 
       {detailsOpen && doctor.state && (
         <DoctorTechnicalDetails doctor={doctor} closeModal={() => setDetailsOpen(false)} />
       )}
-    </>
+    </Modal>
   );
 };
 
-const MixnetModal = ({ modalIsOpen, closeModal }: MixnetModalProps) => (
-  <Modal
-    isOpen={modalIsOpen}
-    onRequestClose={closeModal}
-    className={cstyles.centredsheet}
-    overlayClassName={cstyles.modalOverlay}
-    // An explicit width: centred with `left: 50%`, the sheet would otherwise never
-    // grow past half the window.
-    style={{ content: { width: "min(560px, calc(100vw - 64px))" } }}
-  >
-    <MixnetScreen closeModal={closeModal} />
-  </Modal>
-);
+const MixnetModal = ({ modalIsOpen, closeModal }: MixnetModalProps) =>
+  modalIsOpen ? <MixnetScreen closeModal={closeModal} /> : null;
 
 export default MixnetModal;

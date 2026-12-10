@@ -62,6 +62,9 @@ const SyncAllWallets: React.FC<SyncAllWalletsProps> = ({ onClose }) => {
     const timer = setInterval(() => setNow(Date.now()), 30 * 1000);
     return () => clearInterval(timer);
   }, []);
+  // A run that just ended schedules the next one from this moment: measured
+  // against a clock up to 30 s old, 15 minutes read as 16.
+  useEffect(() => setNow(Date.now()), [run.nextAutoRunAt]);
 
   useEffect(() => {
     if (run.phase !== "running") setCancelArmed(false);

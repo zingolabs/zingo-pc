@@ -1262,5 +1262,30 @@
     "fail-title": "El blindaje falló",
     "fail-text": "No se pudo completar la transacción de blindaje. Si no aparece en el Historial, tus fondos transparentes no se movieron.",
     "try-again": "Reintentar"
+  },
+  "contacts": {
+    "picker-title": "Contactos de {chain}",
+    "search": "Buscar contactos",
+    "search-placeholder": "Buscar por nombre o dirección",
+    "picker-empty": "Aún no hay direcciones de {chain} guardadas. Guarda una desde esta pantalla y aparecerá aquí.",
+    "no-match": "Ningún contacto coincide.",
+    "save-title": "Guardar contacto",
+    "address": "Dirección de {chain}",
+    "name": "Nombre",
+    "name-placeholder": "Cómo llamar a este contacto"
+  },
+  "scanqr": {
+    "title": "Escanear un código QR",
+    "use-image": "Usar una imagen",
+    "camera": "Cámara",
+    "choose-image": "Elegir imagen",
+    "preview": "Vista de la cámara",
+    "hold": "Pon el código delante de la cámara.",
+    "default-camera": "Cámara predeterminada",
+    "camera-n": "Cámara {n}",
+    "drop-label": "Suelta una imagen con un código QR",
+    "reading": "Leyendo…",
+    "drop-text": "Suelta una imagen aquí, pega una captura o elige un archivo.",
+    "image-label": "Imagen con un código QR"
   }
 }

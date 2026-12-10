@@ -1,13 +1,10 @@
 import React, { useContext, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import statusStyles from "../sideBar/Sidebar.module.css";
-import ServerPickerModal from "./ServerPickerModal";
+import ServerModal from "./ServerModal";
 import { ContextApp } from "../../context/ContextAppState";
-import routes from "../../constants/routes.json";
 import { ServerSelectionEnum } from "../appstate";
 import Utils from "../../utils/utils";
 import { ServerHealthLevel, deriveServerHealth } from "../../rpc/components/serverHealth";
-import { rotationCandidates } from "../../utils/pickRotationTarget";
 
 // Colour lives on the dot and the frame. The URI, network and mode stay in
 // plain text, so the coloured thing on the button is the one thing that means
@@ -41,19 +38,11 @@ type ServerHealthLineProps = {
 
 /**
  * The active server, its network and its selection mode, with a health dot.
- *
- * Clicking follows the mode, not the colour. The mode says who owns the choice
- * of server, and that is what decides who gets to change it:
- *
- *  - `auto`   the user delegated it, so offer to move to another server
- *  - `list`   the user picks from ours, so show that list right here
- *  - `custom` the server is theirs, so hand them the settings screen
+ * Clicking opens the Server panel at the wallet's mode.
  */
 const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
-  const navigate = useNavigate();
-  const { currentWallet, info, serverHealth, openConfirmModal, openErrorModal, rotateServer, avoidedServers } =
-    useContext(ContextApp);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const { currentWallet, info, serverHealth } = useContext(ContextApp);
+  const [open, setOpen] = useState(false);
 
   if (!currentWallet) {
     return null;
@@ -71,41 +60,12 @@ const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
   // rather than an empty badge.
   const network: string = Utils.chainDisplayName(currentWallet.chain_name);
 
-  const onClick = async () => {
-    if (mode === ServerSelectionEnum.auto) {
-      // Ask only when there is something to ask about. Testnet publishes a
-      // single usable server, so the confirmation used to appear with nowhere to
-      // go and then sat out a probe timeout to say so.
-      const elsewhere = await rotationCandidates(currentWallet.chain_name, [...avoidedServers, uri]);
-      if (elsewhere.length === 0) {
-        openErrorModal("Change Server", "This network publishes no other server to move to.");
-        return;
-      }
-      // Rotating is the answer for "this one is misbehaving", and it is the
-      // one auto exists to give. But a user who opened this because they want
-      // a particular server had nowhere to say so: the picker only ever
-      // appeared for a wallet already on `list`, which is a mode they could
-      // only reach through the wallet settings screen.
-      //
-      // Choosing there switches them to `list`, because naming a server by
-      // hand is what that mode means.
-      openConfirmModal("Change Server", `${DOT_TOOLTIP[level]} Move to another server?`, rotateServer, {
-        label: "Servers List",
-        action: () => setPickerOpen(true),
-      });
-    } else if (mode === ServerSelectionEnum.list) {
-      setPickerOpen(true);
-    } else {
-      navigate(routes.ADDNEWWALLET, { state: { mode: "settings" } });
-    }
-  };
-
   return (
     <>
       <button
         type="button"
         className={`${statusStyles.status} ${statusStyles.statusButton} ${TONE[level]}`}
-        onClick={onClick}
+        onClick={() => setOpen(true)}
         aria-label="Active server health"
         title={compact ? `${uri} — ${DOT_TOOLTIP[level]}` : undefined}
       >
@@ -132,12 +92,17 @@ const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
           </span>
         )}
       </button>
-      <ServerPickerModal
-        modalIsOpen={pickerOpen}
-        closeModal={() => setPickerOpen(false)}
-        chainName={currentWallet.chain_name}
-        currentUri={uri}
-      />
+      {open && (
+        <ServerModal
+          closeModal={() => setOpen(false)}
+          chainName={currentWallet.chain_name}
+          currentUri={uri}
+          mode={mode}
+          walletName={currentWallet.alias}
+          level={level}
+          levelText={DOT_TOOLTIP[level]}
+        />
+      )}
     </>
   );
 };

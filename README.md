@@ -232,8 +232,10 @@ focus shows a ring on every control, and the app follows the system's
   is unreachable
 - Health indicator next to the active server — green while it answers, amber after an occasional
   failure, red after three in a row or when it answers but cannot serve this wallet. Clicking it
-  offers the next step for the current mode: switch server (Auto), pick from the list (List), or
-  open the wallet settings (Custom)
+  opens the Server panel at the wallet's mode: Auto switches to another server or races for the fastest,
+  List picks from the registry timed from here, Custom takes a typed URI, tests it first if asked (its network, block and
+  answer time, read straight from the server without touching the wallet) or leads to the wallet settings;
+  diagnostics copy from any tab
 - A server that stops being published, or that we retire, moves the wallet back to Auto rather than
   leaving it on a dead URI
 - "Try Again" on the wallet-open error screen, to retry without changing any settings
@@ -253,8 +255,9 @@ focus shows a ring on every control, and the app follows the system's
 - Sending fails closed: a payment goes out over the mixnet, or not at all, unless the mixnet has been
   switched off deliberately. Shielding the transparent balance is a payment by another name and waits
   the same way
-- Nym Doctor, in the Nym Mixnet panel: diagnoses the transport and the server through the tunnel, with a
-  report to copy. Its journal is kept in memory and is gone with the session
+- Nym Mixnet panel: tunnel status, what travels over it (broadcasts, the price) and what never does
+  (swaps), turn on / off for the session, and Nym Doctor, which diagnoses the transport and the server
+  through the tunnel, with a report to copy. Its journal is kept in memory and is gone with the session
 
 **Swaps**
 
@@ -622,7 +625,7 @@ In order of preference:
 
 A: Expected, and it comes from **Mixnet Mode**. Zingo PC bundles the `nym-proxy` binary, which starts with the app. So that its own lookups cannot be intercepted or redirected by whatever DNS your network hands out, the Nym client resolves the hostnames it needs (its API and gateways) through a fixed group of encrypted resolvers instead of the system one: Quad9 and Cloudflare over DNS-over-TLS (port 853) and DNS-over-HTTPS (port 443). This happens once per launch, as the mixnet goes from "Connecting" to "Ready" — which is why the warning is tied to opening the wallet.
 
-Antivirus products that inspect HTTPS traffic cannot decrypt those connections, so they report that the site "may not be displayed correctly". Only hostname lookups travel over them; no wallet data is involved. To confirm, open the **Nym Mixnet** panel in the sidebar and press "Disable" — the connections stop for that session. Note the choice is deliberately not saved: the mixnet re-enables on the next launch, and so does the warning.
+Antivirus products that inspect HTTPS traffic cannot decrypt those connections, so they report that the site "may not be displayed correctly". Only hostname lookups travel over them; no wallet data is involved. To confirm, open the **Nym Mixnet** panel in the sidebar and press "Turn off for this session" — the connections stop for that session. Note the choice is deliberately not saved: the mixnet re-enables on the next launch, and so does the warning.
 
 The fix is to allowlist those two hosts in your antivirus. Do not turn off Mixnet Mode just to silence it — that is what hides your IP from the indexer when you send.
 

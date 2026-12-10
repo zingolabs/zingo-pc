@@ -65,6 +65,7 @@ const _ALL_NATIVE_METHODS = [
   "get_zennies_for_zingo_donation_address",
   // async with params
   "get_latest_block_server",
+  "get_lightd_info_server",
   "parse_address",
   "parse_ufvk",
   "get_messages",

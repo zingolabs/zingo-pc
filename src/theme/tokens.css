@@ -145,8 +145,9 @@
   --control-height: 38px;
   --control-height-sm: 32px;
   --content-max: 1120px;
-  --sidebar-width: 236px;
+  --sidebar-width: 260px;
   --sidebar-rail-width: 68px;
+  --wallet-panel-width: 320px;
   --canvas-pad-y: 20px;
   --canvas-pad-x: 24px;
   --icon-sm: 14px;
@@ -169,6 +170,10 @@
   --full-screen-wide-width: 460px;
   --modal-wide-width: 520px;
   --server-list-height: 140px;
+  --server-modal-list-height: 260px;
+  --contact-picker-height: 320px;
+  --scan-preview-height: 320px;
+  --mixnet-details-height: 420px;
   --sync-all-list-height: 260px;
   --modal-large-width: 580px;
   --migration-pool-size: 96px;

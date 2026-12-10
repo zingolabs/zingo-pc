@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon, SnowflakeIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
@@ -33,14 +34,27 @@ const WalletSwitcher = ({ navigateToLoadingScreenChangingWallet, compact = false
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  /** Where the panel floats: under the head, in the window, over the sidebar's edge and the screen beside it. */
+  const [at, setAt] = useState<{ top: number; left: number; minWidth: number } | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (root.current?.contains(target) || panel.current?.contains(target)) return;
+      setOpen(false);
     };
+    // Placed once on open; a resize would leave it behind, so it closes instead.
+    const onResize = () => setOpen(false);
+    const head = root.current?.getBoundingClientRect();
+    if (head) setAt({ top: head.bottom + 4, left: head.left, minWidth: head.width });
     document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("resize", onResize);
+    };
   }, [open]);
 
   const groups = useMemo(() => {
@@ -96,53 +110,61 @@ const WalletSwitcher = ({ navigateToLoadingScreenChangingWallet, compact = false
           </>
         )}
       </button>
-      {open && (
-        <div className={styles.panel} role="group" aria-label={t("wallets.title")}>
-          {wallets.length > FILTER_FROM && (
-            <input
-              className={styles.filter}
-              type="search"
-              placeholder={t("messages.search-placeholder")}
-              aria-label={t("messages.search-placeholder")}
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              autoFocus
-            />
-          )}
-          <div className={styles.list}>
-            {groups.length === 0 && <div className={styles.none}>{t("wallets.no-match")}</div>}
-            {groups.map((g) => (
-              <div key={g.chain} role="group" aria-label={t(g.key)}>
-                <div className={styles.group}>{t(g.key)}</div>
-                {g.wallets.map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    className={styles.option}
-                    aria-current={w.id === currentWallet.id ? "true" : undefined}
-                    onClick={() => choose(w)}
-                  >
-                    <span className={styles.optionName}>{w.alias}</span>
-                    <span className={styles.optionSub}>{w.creationType}</span>
-                    {w.id === currentWallet.id && <Icon icon={CheckIcon} size="md" className={styles.check} />}
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            className={styles.add}
-            onClick={() => {
-              setOpen(false);
-              navigate(routes.ADDNEWWALLET, { state: { mode: "addnew" } });
-            }}
+      {open &&
+        createPortal(
+          <div
+            ref={panel}
+            className={styles.panel}
+            role="group"
+            aria-label={t("wallets.title")}
+            style={at ?? undefined}
           >
-            <Icon icon={PlusIcon} size="md" />
-            {t("wallets.add")}
-          </button>
-        </div>
-      )}
+            {wallets.length > FILTER_FROM && (
+              <input
+                className={styles.filter}
+                type="search"
+                placeholder={t("messages.search-placeholder")}
+                aria-label={t("messages.search-placeholder")}
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                autoFocus
+              />
+            )}
+            <div className={styles.list}>
+              {groups.length === 0 && <div className={styles.none}>{t("wallets.no-match")}</div>}
+              {groups.map((g) => (
+                <div key={g.chain} role="group" aria-label={t(g.key)}>
+                  <div className={styles.group}>{t(g.key)}</div>
+                  {g.wallets.map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      className={styles.option}
+                      aria-current={w.id === currentWallet.id ? "true" : undefined}
+                      onClick={() => choose(w)}
+                    >
+                      <span className={styles.optionName}>{w.alias}</span>
+                      <span className={styles.optionSub}>{w.creationType}</span>
+                      {w.id === currentWallet.id && <Icon icon={CheckIcon} size="md" className={styles.check} />}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={styles.add}
+              onClick={() => {
+                setOpen(false);
+                navigate(routes.ADDNEWWALLET, { state: { mode: "addnew" } });
+              }}
+            >
+              <Icon icon={PlusIcon} size="md" />
+              {t("wallets.add")}
+            </button>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 };

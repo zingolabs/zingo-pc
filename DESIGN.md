@@ -124,7 +124,8 @@ sizes:
   controlHeight: "38px"
   controlHeightSm: "32px"
   contentMax: "1120px"
-  sidebarWidth: "236px"
+  sidebarWidth: "260px"
+  walletPanelWidth: "320px"
   sidebarRailWidth: "68px"
   canvasPadY: "20px"
   canvasPadX: "24px"
@@ -147,6 +148,10 @@ sizes:
   fullScreenWideWidth: "460px"
   modalWideWidth: "520px"
   serverListHeight: "140px"
+  serverModalListHeight: "260px"
+  contactPickerHeight: "320px"
+  scanPreviewHeight: "320px"
+  mixnetDetailsHeight: "420px"
   syncAllListHeight: "260px"
   modalLargeWidth: "580px"
   migrationPoolSize: "96px"
@@ -266,7 +271,8 @@ Weights are 400, 600 and 700 only.
 
 The sidebar (`--sidebar-width`, `--bg-surface`) holds, top to bottom: the
 brand and the fold button, the wallet switcher, the screen links, and the
-status block (sync, server, Nym). Folded it is `--sidebar-rail-width` and
+status block (server, Nym). The switcher's wallet list floats `--wallet-panel-width`
+wide over the sidebar's edge and the screen beside it. Folded it is `--sidebar-rail-width` and
 shows icons only; every name moves to the tooltip and the accessible name.
 The main column holds the background-sync strip over the screen, and only
 the screen scrolls.
@@ -429,7 +435,7 @@ The app frame, the Dashboard, Send, Receive, History, Swap (form, review, deposi
 in a column `--summary-width` wide beside the recipients; Receive's address list in one
 `--address-list-width` wide, at most `--address-list-height` tall, beside the open address,
 whose QR takes `--qr-column-width`; Swap's routes in one `--routes-width` wide beside the
-swap; the Address Book's form in one `--contact-form-width` wide beside the list; Settings' tabs in a column `--settings-nav-width` wide beside the open tab; Insight's donut in one `--insight-donut-width` wide beside the recipient bars, which scroll in a panel as tall as the donut and at least `--insight-list-height`; the start and lock screens' card is `--full-screen-card-width` wide, `--full-screen-wide-width` for a fatal error; Add wallet is a `--modal-wide-width` modal whose server list scrolls past `--server-list-height`; Sync all's wallet list scrolls past `--sync-all-list-height`; the migration is a `--modal-large-width` modal whose pools are `--migration-pool-size` tiles, its phase art `--migration-note-size` notes in rows `--migration-phase-height` tall, its state marks `--migration-state-size` (`--migration-done-size` when done), and its batch list scrolls past `--migration-list-height`; the seed backup lists its facts beside `--seed-tile-size` tiles, takes each word in a `--seed-slot-field-height` field and ends on a `--seed-done-size` mark. Strings shared with screens not
+swap; the Address Book's form in one `--contact-form-width` wide beside the list; Settings' tabs in a column `--settings-nav-width` wide beside the open tab; Insight's donut in one `--insight-donut-width` wide beside the recipient bars, which scroll in a panel as tall as the donut and at least `--insight-list-height`; the start and lock screens' card is `--full-screen-card-width` wide, `--full-screen-wide-width` for a fatal error; Add wallet is a `--modal-wide-width` modal whose server list scrolls past `--server-list-height`; the Server panel's list scrolls past `--server-modal-list-height`; the contact picker's contacts past `--contact-picker-height`; the QR scanner's camera preview is at most `--scan-preview-height` tall; the Nym technical details scroll past `--mixnet-details-height`; Sync all's wallet list scrolls past `--sync-all-list-height`; the migration is a `--modal-large-width` modal whose pools are `--migration-pool-size` tiles, its phase art `--migration-note-size` notes in rows `--migration-phase-height` tall, its state marks `--migration-state-size` (`--migration-done-size` when done), and its batch list scrolls past `--migration-list-height`; the seed backup lists its facts beside `--seed-tile-size` tiles, takes each word in a `--seed-slot-field-height` field and ends on a `--seed-done-size` mark. Strings shared with screens not
 yet redesigned stay in English until those land: the swap status
 (`swapRowLabel`), the slippage descriptions, the hash and tracker labels, the fee types, the shield reason,
 the send route (`describeSendRoute`) and what `src/swap` writes itself (quote errors,

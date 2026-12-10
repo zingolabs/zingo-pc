@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import Modal from "react-modal";
-import cstyles from "../../common/Common.module.css";
+import { CheckIcon, XIcon } from "lucide-react";
+import { Modal } from "../../ui/Modal";
+import Button from "../../ui/Button";
+import Icon from "../../ui/Icon";
+import AlertBanner from "../../ui/AlertBanner";
+import { DetailList, DetailRow } from "../../ui/DetailList";
+import styles from "./Mixnet.module.css";
 import RPC from "../../../rpc/rpc";
 import { useCopy } from "../../common/useCopy";
 import {
@@ -25,22 +30,27 @@ const REFRESH_MS = 2000;
 const REFRESH_RUNNING_MS = 500;
 
 export const TONE_CLASS: Record<DoctorTone, string> = {
-  ok: cstyles.green,
-  warn: cstyles.yellow,
-  bad: cstyles.red,
+  ok: styles.ok,
+  warn: styles.warn,
+  bad: styles.bad,
   neutral: "",
 };
 
-const STEP_MARK: Record<DoctorStepState, string> = { ok: "✓", fail: "✗", running: "…", unchecked: "–" };
 const STEP_CLASS: Record<DoctorStepState, string> = {
-  ok: cstyles.green,
-  fail: cstyles.red,
-  running: cstyles.sublight,
-  unchecked: cstyles.sublight,
+  ok: styles.ok,
+  fail: styles.bad,
+  running: styles.muted,
+  unchecked: styles.muted,
 };
+const STEP_WORD: Record<DoctorStepState, string> = { ok: "OK", fail: "Failed", running: "…", unchecked: "not checked" };
 
-const ROW_MARK: Record<DoctorRowState, string> = { ok: "✓", fail: "✗", skip: "–" };
-const ROW_CLASS: Record<DoctorRowState, string> = { ok: cstyles.green, fail: cstyles.red, skip: cstyles.sublight };
+const ROW_CLASS: Record<DoctorRowState, string> = { ok: styles.ok, fail: styles.bad, skip: styles.muted };
+
+const Mark = ({ state }: { state: "ok" | "fail" | "other" }) => (
+  <span className={styles.stepMark}>
+    {state === "ok" ? <Icon icon={CheckIcon} size="sm" /> : state === "fail" ? <Icon icon={XIcon} size="sm" /> : "–"}
+  </span>
+);
 
 const clock = (at: number) => new Date(at).toLocaleTimeString();
 
@@ -138,24 +148,26 @@ export function useMixnetDoctor(): MixnetDoctorHandle {
 
 // Four answers and nothing else: the sentence above says what they add up to, and
 // the figures behind them are in the technical details.
+/** Each leg of the run: what it checked, and how it went. */
 export const DoctorSteps = ({ steps }: { steps: DoctorStep[] }) => (
-  <div style={{ margin: "16px auto 0", width: "fit-content" }}>
+  <DetailList>
     {steps.map((step) => (
-      <div key={step.label} style={{ display: "flex", gap: 8, marginTop: 4 }}>
-        <span className={STEP_CLASS[step.state]} style={{ width: 16, textAlign: "center" }}>
-          {STEP_MARK[step.state]}
-        </span>
-        <span className={step.state === "unchecked" ? cstyles.sublight : undefined}>{step.label}</span>
-        {step.state === "unchecked" && <span className={cstyles.sublight}>not checked</span>}
-        {step.note && <span className={cstyles.sublight}>{step.note}</span>}
-      </div>
+      <DetailRow
+        key={step.label}
+        label={
+          <span className={`${styles.step} ${STEP_CLASS[step.state]}`}>
+            <Mark state={step.state === "ok" ? "ok" : step.state === "fail" ? "fail" : "other"} />
+            <span className={step.state === "unchecked" ? styles.muted : undefined}>{step.label}</span>
+          </span>
+        }
+        value={
+          <span className={`${styles.stepValue} ${STEP_CLASS[step.state]}`}>{step.note ?? STEP_WORD[step.state]}</span>
+        }
+      />
     ))}
-  </div>
+  </DetailList>
 );
 
-// Everything a report is made of, for whoever is reading it to find a fault. Wide
-// for the journal's lines, and only as tall as it needs to be: the data scrolls as
-// one and the two buttons stay in reach.
 export const DoctorTechnicalDetails = ({
   doctor,
   closeModal,
@@ -175,54 +187,53 @@ export const DoctorTechnicalDetails = ({
   return (
     <Modal
       isOpen
-      onRequestClose={closeModal}
-      className={cstyles.centredsheet}
-      overlayClassName={cstyles.modalOverlay}
-      style={{
-        content: {
-          width: "min(960px, calc(100vw - 64px))",
-          maxHeight: "min(560px, calc(100vh - 240px))",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-        },
-      }}
+      onClose={closeModal}
+      title="Technical details"
+      size="large"
+      footer={
+        <>
+          <Button variant="quiet" onClick={doctor.copyReport}>
+            {doctor.copied ? "Copied" : "Copy report"}
+          </Button>
+          <Button variant="primary" onClick={closeModal}>
+            Close
+          </Button>
+        </>
+      }
     >
-      <div className={cstyles.xlarge} style={{ textAlign: "center" }}>
-        Technical details
-      </div>
-
-      <div className={cstyles.small} style={{ marginTop: 16, flex: 1, minHeight: 0, overflowY: "auto" }}>
-        <div className={cstyles.sublight}>
+      <div className={styles.details}>
+        <p className={styles.fine}>
           The mixnet hides your IP from the indexer when you send. Disabling it routes this session over clearnet:
           faster, but the indexer sees your IP. The choice is never saved; the mixnet re-enables on the next launch. The
           ZEC price is fetched over the mixnet only and never over clearnet, so USD values stay blank while this is off.
-        </div>
+        </p>
 
         {run && (
-          <div style={{ margin: "12px 80px 0" }}>
+          <>
             {stale && (
-              <div className={cstyles.yellow}>
+              <AlertBanner tone="warning">
                 Measured at {clock(run.startedAt)}, on a connection that has since changed. Run diagnostics again to
                 measure this one.
-              </div>
+              </AlertBanner>
             )}
-            {doctorRows(run).map((row) => (
-              <div key={row.label} style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                <span className={ROW_CLASS[stale ? "skip" : row.state]}>{ROW_MARK[stale ? "skip" : row.state]}</span>
-                <span style={{ flexShrink: 0 }}>{row.label}</span>
-                <span
-                  className={cstyles.sublight}
-                  style={{ marginLeft: "auto", textAlign: "right", overflowWrap: "anywhere" }}
-                >
-                  {row.value}
-                </span>
-              </div>
-            ))}
-          </div>
+            <DetailList>
+              {doctorRows(run).map((row) => (
+                <DetailRow
+                  key={row.label}
+                  label={
+                    <span className={`${styles.step} ${ROW_CLASS[stale ? "skip" : row.state]}`}>
+                      <Mark state={stale || row.state === "skip" ? "other" : row.state} />
+                      {row.label}
+                    </span>
+                  }
+                  value={<span className={styles.stepValue}>{row.value}</span>}
+                />
+              ))}
+            </DetailList>
+          </>
         )}
 
-        <div className={cstyles.sublight} style={{ marginTop: 12, overflowWrap: "anywhere" }}>
+        <div className={styles.muted}>
           <div>
             Server {state.session?.indexer ?? "none"}, status {state.status.mode}
             {state.proxy.socks5Addr ? `, tunnel ${state.proxy.socks5Addr}` : ""}
@@ -239,37 +250,21 @@ export const DoctorTechnicalDetails = ({
           ))}
         </div>
 
-        <div
-          data-testid="mixnet-doctor-journal"
-          style={{
-            marginTop: 12,
-            fontFamily: "monospace",
-            overflowWrap: "anywhere",
-          }}
-        >
-          {journal.length === 0 && <div className={cstyles.sublight}>Nothing has happened yet.</div>}
+        <div data-testid="mixnet-doctor-journal" className={styles.journal}>
+          {journal.length === 0 && <div className={styles.muted}>Nothing has happened yet.</div>}
           {journal.map((entry, index) => (
             <div
               key={`${entry.at}-${journal.length - index}`}
-              className={entry.level === "error" ? cstyles.red : entry.level === "warn" ? cstyles.yellow : undefined}
+              className={entry.level === "error" ? styles.bad : entry.level === "warn" ? styles.warn : undefined}
             >
               {clock(entry.at)} {entry.source}: {entry.text}
             </div>
           ))}
         </div>
 
-        <div className={cstyles.sublight} style={{ marginTop: 12 }}>
+        <p className={styles.fine}>
           The report holds servers, exits, times and errors, never keys, addresses or balances.
-        </div>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginTop: 16 }}>
-        <button type="button" className={cstyles.primarybutton} onClick={doctor.copyReport}>
-          {doctor.copied ? "Copied" : "Copy report"}
-        </button>
-        <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-          Close
-        </button>
+        </p>
       </div>
     </Modal>
   );

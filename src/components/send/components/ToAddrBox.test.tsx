@@ -204,7 +204,7 @@ describe("ToAddrBox", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /save contact/i }));
     expect(await screen.findByRole("textbox", { name: /name/i })).toHaveValue("alice.zcash");
-    expect(screen.getByRole("dialog")).toHaveTextContent("u1resolved");
+    expect(screen.getByRole("textbox", { name: /zcash address/i })).toHaveValue("u1resolved");
     fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
 
     expect(addAddressBookEntry).toHaveBeenCalledWith(
@@ -312,7 +312,7 @@ describe("ToAddrBox", () => {
   it("offers scanning a QR code beside the address", () => {
     render(<ToAddrBox {...makeProps()} />);
     fireEvent.click(screen.getByRole("button", { name: "Scan a QR code" }));
-    expect(screen.getByText("Scan a QR code", { selector: "div" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Scan a QR code" })).toBeInTheDocument();
     expect(screen.getByLabelText("Image with a QR code")).toBeInTheDocument();
   });
 
