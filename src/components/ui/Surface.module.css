@@ -219,6 +219,12 @@ button.row:hover {
   font-weight: var(--weight-bold);
 }
 
+.avatarMedium {
+  width: var(--avatar-medium-size);
+  height: var(--avatar-medium-size);
+  font-size: var(--text-body);
+}
+
 .avatarLarge {
   width: var(--space-48);
   height: var(--space-48);
@@ -371,6 +377,13 @@ button.row:hover {
   max-width: var(--content-max);
   margin: 0 auto;
   padding: var(--canvas-pad-y) var(--canvas-pad-x) var(--canvas-pad-x);
+}
+
+.screenHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
 }
 
 .screenTitle {

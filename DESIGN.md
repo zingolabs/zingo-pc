@@ -142,8 +142,7 @@ sizes:
   routesWidth: "338px"
   contactFormWidth: "334px"
   settingsNavWidth: "210px"
-  insightDonutWidth: "220px"
-  insightListHeight: "320px"
+  insightDonutWidth: "340px"
   fullScreenCardWidth: "440px"
   fullScreenWideWidth: "460px"
   modalWideWidth: "520px"
@@ -163,6 +162,8 @@ sizes:
   seedTileSize: "36px"
   seedSlotFieldHeight: "58px"
   seedDoneSize: "72px"
+  avatarMediumSize: "36px"
+  insightBarHeight: "5px"
   tooltipWidth: "280px"
   progressHeight: "6px"
   shadowOverlay: "0 24px 64px #000000B3"
@@ -354,9 +355,13 @@ session's Nym switch only.
   `bg-muted-subtle`.
 - `EmptyState` is what a list shows with nothing in it. `Skeleton` holds
   the place of loading content.
-- `Avatar` is a round mark, 32 or 48: contacts take their category colour
-  and their first letter, transactions a neutral icon, or danger when
-  failed, with an optional corner mark (the other asset of a swap).
+- `Avatar` is a round mark, 32, 36 (`--avatar-medium-size`, a ranked
+  list's rows) or 48: contacts take their category colour and their first
+  letter, transactions a neutral icon, or danger when failed, network fees
+  warning, with an optional corner mark (the other asset of a swap). A mark
+  that is not a letter (`#`, `+3`) goes in as its text.
+- `Chip` is a pill that picks one of a few presets, each its own button:
+  a chart's range. The one on is accent.
 
 ### Overlays and progress
 
@@ -380,7 +385,7 @@ session's Nym switch only.
 
 Every component lives in `src/components/ui`: Icon, Button, IconButton,
 TextField, TextArea, Select, Checkbox, Radio, Switch, Card, Inset, ListRow,
-Badge, StatusPill, AlertBanner, EmptyState, Skeleton, Avatar, Screen, Segmented,
+Badge, StatusPill, AlertBanner, EmptyState, Skeleton, Avatar, Chip, Screen, Segmented,
 DetailList, DetailRow, Modal,
 Drawer, InfoTip, ProgressBar, ProgressRing and StepIndicator. A screen uses
 these; a piece the list lacks lands here first.
@@ -435,7 +440,7 @@ The app frame, the Dashboard, Send, Receive, History, Swap (form, review, deposi
 in a column `--summary-width` wide beside the recipients; Receive's address list in one
 `--address-list-width` wide, at most `--address-list-height` tall, beside the open address,
 whose QR takes `--qr-column-width`; Swap's routes in one `--routes-width` wide beside the
-swap; the Address Book's form in one `--contact-form-width` wide beside the list; Settings' tabs in a column `--settings-nav-width` wide beside the open tab; Insight's donut in one `--insight-donut-width` wide beside the recipient bars, which scroll in a panel as tall as the donut and at least `--insight-list-height`; the start and lock screens' card is `--full-screen-card-width` wide, `--full-screen-wide-width` for a fatal error; Add wallet is a `--modal-wide-width` modal whose server list scrolls past `--server-list-height`; the Server panel's list scrolls past `--server-modal-list-height`; the contact picker's contacts past `--contact-picker-height`; the QR scanner's camera preview is at most `--scan-preview-height` tall; the Nym technical details scroll past `--mixnet-details-height`; Sync all's wallet list scrolls past `--sync-all-list-height`; the migration is a `--modal-large-width` modal whose pools are `--migration-pool-size` tiles, its phase art `--migration-note-size` notes in rows `--migration-phase-height` tall, its state marks `--migration-state-size` (`--migration-done-size` when done), and its batch list scrolls past `--migration-list-height`; the seed backup lists its facts beside `--seed-tile-size` tiles, takes each word in a `--seed-slot-field-height` field and ends on a `--seed-done-size` mark. Strings shared with screens not
+swap; the Address Book's form in one `--contact-form-width` wide beside the list; Settings' tabs in a column `--settings-nav-width` wide beside the open tab; Insight's donut card in one `--insight-donut-width` wide beside the recipients, under the activity chart, each recipient's share a bar `--insight-bar-height` tall; the start and lock screens' card is `--full-screen-card-width` wide, `--full-screen-wide-width` for a fatal error; Add wallet is a `--modal-wide-width` modal whose server list scrolls past `--server-list-height`; the Server panel's list scrolls past `--server-modal-list-height`; the contact picker's contacts past `--contact-picker-height`; the QR scanner's camera preview is at most `--scan-preview-height` tall; the Nym technical details scroll past `--mixnet-details-height`; Sync all's wallet list scrolls past `--sync-all-list-height`; the migration is a `--modal-large-width` modal whose pools are `--migration-pool-size` tiles, its phase art `--migration-note-size` notes in rows `--migration-phase-height` tall, its state marks `--migration-state-size` (`--migration-done-size` when done), and its batch list scrolls past `--migration-list-height`; the seed backup lists its facts beside `--seed-tile-size` tiles, takes each word in a `--seed-slot-field-height` field and ends on a `--seed-done-size` mark. Strings shared with screens not
 yet redesigned stay in English until those land: the swap status
 (`swapRowLabel`), the slippage descriptions, the hash and tracker labels, the fee types, the shield reason,
 the send route (`describeSendRoute`) and what `src/swap` writes itself (quote errors,

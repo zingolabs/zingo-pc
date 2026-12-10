@@ -157,3 +157,33 @@
 .iconButton:disabled {
   cursor: not-allowed;
 }
+
+.chip {
+  padding: var(--space-4) var(--space-12);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+  color: var(--fg-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-instant) var(--ease-emphasized),
+    background-color var(--duration-instant) var(--ease-emphasized),
+    color var(--duration-instant) var(--ease-emphasized);
+}
+
+.chip:hover {
+  border-color: var(--border-focus);
+  color: var(--fg-default);
+}
+
+.chipOn,
+.chipOn:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}

@@ -3,34 +3,43 @@ import type { LucideIcon } from "lucide-react";
 import Icon from "./Icon";
 import styles from "./Surface.module.css";
 
-export type AvatarTone = "neutral" | "danger" | 1 | 2 | 3 | 4 | 5;
+export type AvatarTone = "neutral" | "warning" | "danger" | 1 | 2 | 3 | 4 | 5;
 
 const toneClass = (tone: AvatarTone): string =>
-  tone === "neutral" ? styles.avatarNeutral : tone === "danger" ? styles.toneDanger : styles[`category${tone}`];
+  tone === "neutral"
+    ? styles.avatarNeutral
+    : tone === "warning"
+      ? styles.toneWarning
+      : tone === "danger"
+        ? styles.toneDanger
+        : styles[`category${tone}`];
+
+const sizeClass = { regular: "", medium: styles.avatarMedium, large: styles.avatarLarge };
 
 type AvatarProps = {
-  /** Contacts: their category, kept for life. Transactions: neutral, or danger when failed. */
+  /** Contacts: their category, kept for life. Transactions: neutral, or danger when failed. Fees: warning. */
   tone: AvatarTone;
-  /** An icon, or the first letter of `name` when no icon is given. */
+  /** An icon, else `text` as written, else the first letter of `name`. */
   icon?: LucideIcon;
+  text?: string;
   name?: string;
-  size?: "regular" | "large";
+  size?: "regular" | "medium" | "large";
   /** A mark on the lower right corner: the other asset of a swap. */
   corner?: React.ReactNode;
   testId?: string;
 };
 
 /** A round mark for a contact or a transaction. */
-const Avatar = ({ tone, icon, name, size = "regular", corner, testId }: AvatarProps) => (
+const Avatar = ({ tone, icon, text, name, size = "regular", corner, testId }: AvatarProps) => (
   <span
     aria-hidden="true"
     data-testid={testId}
-    className={[styles.avatar, toneClass(tone), size === "large" ? styles.avatarLarge : ""].filter(Boolean).join(" ")}
+    className={[styles.avatar, toneClass(tone), sizeClass[size]].filter(Boolean).join(" ")}
   >
     {icon ? (
       <Icon icon={icon} size={size === "large" ? "token-lg" : "md"} />
     ) : (
-      (name ?? "").trim().charAt(0).toUpperCase()
+      (text ?? (name ?? "").trim().charAt(0).toUpperCase())
     )}
     {corner && <span className={styles.avatarCorner}>{corner}</span>}
   </span>
