@@ -66,15 +66,14 @@
   color: var(--fg-muted);
 }
 
+/* Portalled to the body and placed under the head, so the sidebar's scroll box cannot clip it. */
 .panel {
-  position: absolute;
-  top: calc(100% + var(--space-4));
-  left: 0;
+  position: fixed;
   z-index: 50;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  width: max(100%, var(--sidebar-width));
+  width: var(--wallet-panel-width);
   padding: var(--space-4);
   border: 1px solid var(--border-focus);
   border-radius: var(--radius-md);

@@ -125,6 +125,7 @@ sizes:
   controlHeightSm: "32px"
   contentMax: "1120px"
   sidebarWidth: "260px"
+  walletPanelWidth: "320px"
   sidebarRailWidth: "68px"
   canvasPadY: "20px"
   canvasPadX: "24px"
@@ -270,7 +271,8 @@ Weights are 400, 600 and 700 only.
 
 The sidebar (`--sidebar-width`, `--bg-surface`) holds, top to bottom: the
 brand and the fold button, the wallet switcher, the screen links, and the
-status block (sync, server, Nym). Folded it is `--sidebar-rail-width` and
+status block (server, Nym). The switcher's wallet list floats `--wallet-panel-width`
+wide over the sidebar's edge and the screen beside it. Folded it is `--sidebar-rail-width` and
 shows icons only; every name moves to the tooltip and the accessible name.
 The main column holds the background-sync strip over the screen, and only
 the screen scrolls.
