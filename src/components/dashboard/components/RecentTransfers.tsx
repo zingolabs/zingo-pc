@@ -1,5 +1,6 @@
 import React, { useContext, useMemo, useState } from "react";
 import { ContextApp } from "../../../context/ContextAppState";
+import { addressNames } from "../../addressBook/AddressbookImpl";
 import { useValueTransfersWithSwaps } from "../../../context/ContextSwapService";
 import { ValueTransferClass, ValueTransferKindEnum } from "../../appstate";
 import { useI18n } from "../../../i18n/i18n";
@@ -42,7 +43,7 @@ const RecentTransfers = ({ navigateToHistory }: RecentTransfersProps) => {
 
   // Swaps moved the user's money too, so they belong here as in History.
   const transfers = useValueTransfersWithSwaps(valueTransfers);
-  const contactOf = useMemo(() => new Map(addressBook.map((e) => [e.address, e.label] as const)), [addressBook]);
+  const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
   const shown = useMemo(() => transfers.filter((vt) => matches(vt, filter)).slice(0, SHOWN), [transfers, filter]);
 
   return (

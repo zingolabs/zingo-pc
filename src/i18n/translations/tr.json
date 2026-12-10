@@ -627,7 +627,8 @@
     "scan-none": "Bu QR kod, bu cüzdanın kaydedebileceği bir adres içermiyor.",
     "confirm-near": "Bu geçerli bir NEAR hesap adı, ancak diğer ağların adresleri de böyle görünebilir ve NEAR bunları reddetmez.",
     "confirm-shape": "Diğer ağların adresleri biçimlerinden tanınır ve bazı ağlar aynı biçimi paylaşır.",
-    "confirm-chain": "Bunun bir {chain} adresi olduğunu onaylayın: {address}"
+    "confirm-chain": "Bunun bir {chain} adresi olduğunu onaylayın: {address}",
+    "dup-address-hidden": "Zaten {label} kişisi, diğer cüzdanlarınızda listeleniyor"
   },
   "wallets": {
     "add": "Cüzdan ekle",

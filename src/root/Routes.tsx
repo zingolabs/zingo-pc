@@ -29,13 +29,15 @@ import {
   ServerSelectionEnum,
   BlockExplorerEnum,
 } from "../components/appstate";
-import type { SwapToType } from "../components/appstate";
+import type { AddressBookEntryClass, AddressTags, SwapToType } from "../components/appstate";
 import RPC from "../rpc/rpc";
 import { ZcashURITarget } from "../utils/uris";
 import pickRotationTarget from "../utils/pickRotationTarget";
 import selectFastestServer from "../utils/selectFastestServer";
 import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
+import { bookWithTags, readAddressTags, writeAddressTags } from "../components/addressBook/AddressbookImpl";
+import OwnSwapTags from "../components/swap/OwnSwapTags";
 import { Sidebar } from "../components/sideBar";
 import { SyncAllBanner, SyncAllWallets } from "../components/syncAllWallets";
 import { SeedBackup } from "../components/seedBackup";
@@ -81,6 +83,7 @@ const AppRoutes: React.FC = () => {
   const [addressesUnified, setAddressesUnifiedState] = useState(defaultAppState.addressesUnified);
   const [addressesTransparent, setAddressesTransparentState] = useState(defaultAppState.addressesTransparent);
   const [addressBook, setAddressBookState] = useState(defaultAppState.addressBook);
+  const [addressTags, setAddressTags] = useState<AddressTags>({});
   const [valueTransfers, setValueTransfersState] = useState(defaultAppState.valueTransfers);
   const [messages, setMessagesState] = useState(defaultAppState.messages);
   const [sendPageState, setSendPageStateState] = useState(defaultAppState.sendPageState);
@@ -606,9 +609,64 @@ const AppRoutes: React.FC = () => {
     setAddressBookState((prev) => AddressbookImpl.removeAddresses(prev, addresses));
   }, []);
 
+  const walletId = currentWallet?.id;
+  useEffect(() => {
+    setAddressTags({});
+    if (walletId === undefined) return;
+    let current = true;
+    readAddressTags(walletId)
+      .then((tags) => current && setAddressTags(tags))
+      .catch((err) => console.error("address tags read failed", err));
+    return () => {
+      current = false;
+    };
+  }, [walletId]);
+
+  /** Writes the open wallet's tags after `change`, from the tags as stored. */
+  const changeAddressTags = useCallback(
+    async (change: (tags: AddressTags) => AddressTags) => {
+      if (walletId === undefined) return;
+      setAddressTags(await writeAddressTags(walletId, change(await readAddressTags(walletId))));
+    },
+    [walletId],
+  );
+
+  const tagSwapAddress = useCallback(
+    (label: string, address: string) => {
+      changeAddressTags((tags) => ({ ...tags, [address]: { label } })).catch((err) =>
+        console.error("swap tag write failed", err),
+      );
+    },
+    [changeAddressTags],
+  );
+
+  /** Moves swap tags an older version kept in the shared book to the open wallet. */
+  const claimSwapTags = useCallback(
+    (entries: AddressBookEntryClass[]) => {
+      changeAddressTags((tags) => ({
+        ...Object.fromEntries(entries.map((e) => [e.address, { label: e.label }])),
+        ...tags,
+      }))
+        .then(() => removeAddresses(entries.map((e) => e.address)))
+        .catch((err) => console.error("swap tag claim failed", err));
+    },
+    [changeAddressTags, removeAddresses],
+  );
+
   const removeSwapRecord = useCallback(
-    (record: SwapRecordType) => removeSwapAndTag(record, removeAddresses),
-    [removeAddresses],
+    (record: SwapRecordType) =>
+      removeSwapAndTag(record, (addresses) => {
+        removeAddresses(addresses);
+        changeAddressTags((tags) =>
+          Object.fromEntries(Object.entries(tags).filter(([address]) => !addresses.includes(address))),
+        ).catch((err) => console.error("swap tag removal failed", err));
+      }),
+    [removeAddresses, changeAddressTags],
+  );
+
+  const bookShown = useMemo(
+    () => bookWithTags(addressBook, addressTags, currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName),
+    [addressBook, addressTags, currentWallet?.chain_name],
   );
 
   const editAddressBookEntry = useCallback(
@@ -778,7 +836,7 @@ const AppRoutes: React.FC = () => {
       totalBalance,
       addressesUnified,
       addressesTransparent,
-      addressBook,
+      addressBook: bookShown,
       valueTransfers,
       messages,
       sendPageState,
@@ -834,7 +892,7 @@ const AppRoutes: React.FC = () => {
       totalBalance,
       addressesUnified,
       addressesTransparent,
-      addressBook,
+      bookShown,
       valueTransfers,
       messages,
       sendPageState,
@@ -916,6 +974,7 @@ const AppRoutes: React.FC = () => {
           enabled={!!currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING}
         >
           <SwapExpiryNotice />
+          <OwnSwapTags claim={claimSwapTags} />
           <div className={styles.frame}>
             {location.pathname !== "/" && !location.pathname.toLowerCase().includes("zingo") && (
               <Sidebar
@@ -966,6 +1025,7 @@ const AppRoutes: React.FC = () => {
                         sendSwapDeposit={runRPCSendSwapDeposit}
                         resumeSwapDeposit={runRPCResumeSwapDeposit}
                         addAddressBookEntry={addAddressBookEntry}
+                        tagSwapAddress={tagSwapAddress}
                       />
                     }
                   />

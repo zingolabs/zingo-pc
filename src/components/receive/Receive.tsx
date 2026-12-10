@@ -5,6 +5,7 @@ import { AddressScopeEnum, ServerChainNameEnum, TransparentAddressClass } from "
 import AddressDetail, { type AddressKind } from "./components/AddressDetail";
 import NewAddressButton from "./components/NewAddressButton";
 import { ContextApp } from "../../context/ContextAppState";
+import { addressNames } from "../addressBook/AddressbookImpl";
 import Utils from "../../utils/utils";
 import { matchesAllWords } from "../../utils/textSearch";
 import { useI18n } from "../../i18n/i18n";
@@ -72,10 +73,7 @@ const Receive: React.FC = () => {
     [swapsOn, swapRecords],
   );
 
-  const contactOf = useMemo(
-    () => new Map(addressBook.map((entry) => [entry.address, entry.label] as const)),
-    [addressBook],
-  );
+  const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
 
   // Newest first. An address is numbered by when it was made, so its number
   // stays put as new ones arrive on top.

@@ -322,6 +322,10 @@ focus shows a ring on every control, and the app follows the system's
 
 - Save contacts per network (Mainnet / Testnet / Regtest) — the list filters by the active wallet's network
 - "All networks" switch to see everything at once, and an All / Zcash / Swap chains filter
+- Contacts are shared by every wallet. A contact that holds an address of the open wallet is listed in the other
+  wallets only
+- An address of the open wallet with a tag and a contact shows both names, as `tag / contact`
+- The address a swap makes is tagged in its own wallet, not in the shared book, and leaves with the wallet
 - Contacts on other chains too, with Swap To / Swap From — the chains that can be swapped with ZEC;
   an address on any other chain is refused by name
 - Search contacts by any part of a name, ZNS name, chain or address, in the book and in the picker that

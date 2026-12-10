@@ -31,7 +31,7 @@ import { SyncStatusType } from "./types/SyncStatusType";
 import { SendJsonToTypeType } from "./types/SendJsonToTypeType";
 import { SendProposeType } from "./types/SendProposeType";
 import { SendType } from "./types/SendType";
-import { WalletType } from "./types/WalletType";
+import { AddressTags, WalletType } from "./types/WalletType";
 
 import AppState from "./AppState";
 import type { SwapToType } from "./AppState";
@@ -73,5 +73,6 @@ export type {
   SendProposeType,
   SendType,
   SwapToType,
+  AddressTags,
   WalletType,
 };

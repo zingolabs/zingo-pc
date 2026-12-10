@@ -34,6 +34,7 @@ import { Card } from "../../ui/Card";
 import TextField, { FieldTone, TextArea } from "../../ui/TextField";
 import { useI18n } from "../../../i18n/i18n";
 import { useSwapAddresses } from "../../swap/useSwapAddresses";
+import { addressName } from "../../addressBook/AddressbookImpl";
 import type { FiatValue } from "../../../price/fiatCurrencies";
 import { useDiscreet } from "../../common/useDiscreet";
 
@@ -105,7 +106,7 @@ const ToAddrBox = ({
   addAddressBookEntry,
 }: ToAddrBoxProps) => {
   const context = useContext(ContextApp);
-  const { addressBook } = context;
+  const { addressBook, addressesUnified, addressesTransparent } = context;
   const { t } = useI18n();
   const { hide } = useDiscreet();
 
@@ -158,9 +159,11 @@ const ToAddrBox = ({
         (ab: AddressBookEntryClass) =>
           ab.chain === serverChainName &&
           (ab.swapChain ?? ZEC_SWAP_CHAIN) === ZEC_SWAP_CHAIN &&
-          !swapAddresses.has(ab.address),
+          !ab.own &&
+          !swapAddresses.has(ab.address) &&
+          ![...addressesUnified, ...addressesTransparent].some((a) => a.encoded_address === ab.address),
       ),
-    [addressBook, serverChainName, swapAddresses],
+    [addressBook, serverChainName, swapAddresses, addressesUnified, addressesTransparent],
   );
   // Wrap the setter so every local change is mirrored to the parent state.
   const setZnsAlias = (alias: string) => {
@@ -306,10 +309,8 @@ const ToAddrBox = ({
   // otherwise the badge briefly shows "Contact: …" and then flips to "ZNS: …".
   const getContactLabel = (addr: string): string | null => {
     if (!addr || isZnsAlias(addr)) return null;
-    const entry: AddressBookEntryClass | undefined = addressBook.find(
-      (ab: AddressBookEntryClass) => ab.address === addr && ab.chain === serverChainName,
-    );
-    return entry ? entry.label : null;
+    const onChain = addressBook.filter((ab: AddressBookEntryClass) => ab.chain === serverChainName);
+    return addressName(onChain, addr) || null;
   };
   const contactLabel = getContactLabel(toLocal);
   // A contact saved before contacts stored the address still holds the alias,

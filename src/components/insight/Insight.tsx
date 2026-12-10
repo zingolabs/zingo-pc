@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ContextApp } from "../../context/ContextAppState";
+import { addressNames } from "../addressBook/AddressbookImpl";
 import { native } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
 import routes from "../../constants/routes.json";
@@ -77,7 +78,7 @@ const Insight = () => {
     };
   }, []);
 
-  const contactOf = useMemo(() => new Map(addressBook.map((e) => [e.address, e.label] as const)), [addressBook]);
+  const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
 
   const rows: Row[] = useMemo(() => {
     if (!totals) return [];
