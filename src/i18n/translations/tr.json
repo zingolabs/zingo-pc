@@ -1262,5 +1262,30 @@
     "fail-title": "Koruma başarısız",
     "fail-text": "Koruma işlemi tamamlanamadı. Geçmiş'te görünmüyorsa şeffaf fonlarınız taşınmadı.",
     "try-again": "Tekrar dene"
+  },
+  "contacts": {
+    "picker-title": "{chain} kişileri",
+    "search": "Kişilerde ara",
+    "search-placeholder": "Ada veya adrese göre ara",
+    "picker-empty": "Henüz kayıtlı {chain} adresi yok. Bu ekrandan bir tane kaydedin, burada görünecek.",
+    "no-match": "Eşleşen kişi yok.",
+    "save-title": "Kişiyi kaydet",
+    "address": "{chain} adresi",
+    "name": "Ad",
+    "name-placeholder": "Bu kişiye ne ad verilsin"
+  },
+  "scanqr": {
+    "title": "QR kodu tara",
+    "use-image": "Görsel kullan",
+    "camera": "Kamera",
+    "choose-image": "Görsel seç",
+    "preview": "Kamera önizlemesi",
+    "hold": "Kodu kameranın önünde tutun.",
+    "default-camera": "Varsayılan kamera",
+    "camera-n": "Kamera {n}",
+    "drop-label": "QR kodlu bir görsel bırakın",
+    "reading": "Okunuyor…",
+    "drop-text": "Buraya bir görsel bırakın, ekran görüntüsü yapıştırın veya bir dosya seçin.",
+    "image-label": "QR kodlu görsel"
   }
 }

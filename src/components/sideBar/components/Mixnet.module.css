@@ -1,0 +1,91 @@
+.intro {
+  margin: 0 0 var(--space-12);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.titleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.verdictDetail {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-regular);
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.ok {
+  color: var(--fg-nym);
+}
+
+.warn {
+  color: var(--fg-warning);
+}
+
+.bad {
+  color: var(--fg-danger);
+}
+
+.muted {
+  color: var(--fg-muted);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.stepMark {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+}
+
+.stepValue {
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.fine {
+  margin: 0;
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  color: var(--fg-muted);
+}
+
+.detailsLink {
+  align-self: flex-start;
+}
+
+/* Technical details: prose, the last run, the counters and the journal, scrolling inside the modal. */
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  max-height: var(--mixnet-details-height);
+  overflow-y: auto;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.journal {
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}

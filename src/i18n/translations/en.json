@@ -1262,5 +1262,30 @@
     "fail-title": "Shielding failed",
     "fail-text": "The shielding transaction could not be completed. If it does not appear in History, your transparent funds were not moved.",
     "try-again": "Try again"
+  },
+  "contacts": {
+    "picker-title": "{chain} contacts",
+    "search": "Search contacts",
+    "search-placeholder": "Search by name or address",
+    "picker-empty": "No {chain} addresses saved yet. Save one from this screen and it will appear here.",
+    "no-match": "No contacts match that.",
+    "save-title": "Save contact",
+    "address": "{chain} address",
+    "name": "Name",
+    "name-placeholder": "What to call this contact"
+  },
+  "scanqr": {
+    "title": "Scan a QR code",
+    "use-image": "Use an image",
+    "camera": "Camera",
+    "choose-image": "Choose image",
+    "preview": "Camera preview",
+    "hold": "Hold the code in front of the camera.",
+    "default-camera": "Default camera",
+    "camera-n": "Camera {n}",
+    "drop-label": "Drop an image with a QR code",
+    "reading": "Reading…",
+    "drop-text": "Drop an image here, paste a screenshot, or choose a file.",
+    "image-label": "Image with a QR code"
   }
 }

@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import Modal from "react-modal";
-
-import swapStyles from "../swap/Swap.module.css";
-import cstyles from "./Common.module.css";
-import { Field } from "./DetailField";
+import { useI18n } from "../../i18n/i18n";
+import { Modal } from "../ui/Modal";
+import Button from "../ui/Button";
+import TextField from "../ui/TextField";
+import styles from "./ContactModals.module.css";
 
 type SaveContactProps = {
   /** The address being saved, shown so the user can see what they are naming. */
@@ -18,17 +18,8 @@ type SaveContactProps = {
 };
 
 /**
- * Asks for the name to file an address under.
- *
- * This was a `window.prompt`, which Electron does not implement: pressing save
- * threw `prompt() is not supported` and nothing reached the address book.
- *
- * Asking here rather than sending the user to the Address Book, which is what
- * both screens used to do. The swap form is local state, so leaving would
- * discard the amount, the address and the quote just to name a contact; Send's
- * form survives the trip, but arriving on another screen to answer one
- * question is a detour either way, and a contact should be saved the same way
- * wherever it is saved from.
+ * Asks for the name to file an address under, in place: leaving for the Address
+ * Book would drop the swap form's local state just to name a contact.
  */
 const SaveContact: React.FC<SaveContactProps> = ({
   address,
@@ -38,6 +29,7 @@ const SaveContact: React.FC<SaveContactProps> = ({
   closeModal,
   onSave,
 }) => {
+  const { t } = useI18n();
   const [label, setLabel] = useState<string>(initialLabel ?? "");
   const trimmed = label.trim();
 
@@ -50,43 +42,32 @@ const SaveContact: React.FC<SaveContactProps> = ({
   return (
     <Modal
       isOpen={modalIsOpen}
-      onRequestClose={closeModal}
-      className={swapStyles.narrowmodal}
-      overlayClassName={cstyles.modalOverlay}
+      onClose={closeModal}
+      title={t("contacts.save-title")}
+      footer={
+        <>
+          <Button variant="quiet" onClick={closeModal}>
+            {t("cancel")}
+          </Button>
+          <Button variant="primary" disabled={!trimmed} onClick={save}>
+            {t("save")}
+          </Button>
+        </>
+      }
     >
-      <div className={cstyles.verticalflex}>
-        <div className={`${cstyles.center} ${cstyles.xlarge} ${cstyles.padtopsmall}`}>Save contact</div>
-
-        <Field label={`${chainLabel} address`} value={address} />
-
-        <div className={cstyles.padtopsmall}>
-          <div className={cstyles.sublight}>Name</div>
-          <div className={cstyles.fieldrow}>
-            <input
-              autoFocus
-              // The label above is a sibling, not a `<label for>`, so the field
-              // had no accessible name of its own.
-              aria-label="Name"
-              className={cstyles.fieldinput}
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              // Enter saves, since the field is the only thing to fill in.
-              onKeyDown={(e) => {
-                if (e.key === "Enter") save();
-              }}
-              placeholder="What to call this contact"
-            />
-          </div>
-        </div>
-
-        <div className={`${cstyles.horizontalflex} ${cstyles.margintoplarge}`} style={{ justifyContent: "center" }}>
-          <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-            Cancel
-          </button>
-          <button type="button" className={cstyles.primarybutton} disabled={!trimmed} onClick={save}>
-            Save
-          </button>
-        </div>
+      <div className={styles.fields}>
+        <TextField label={t("contacts.address", { chain: chainLabel })} value={address} readOnly mono />
+        <TextField
+          autoFocus
+          label={t("contacts.name")}
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          // Enter saves, since the name is the only thing to fill in.
+          onKeyDown={(e) => {
+            if (e.key === "Enter") save();
+          }}
+          placeholder={t("contacts.name-placeholder")}
+        />
       </div>
     </Modal>
   );

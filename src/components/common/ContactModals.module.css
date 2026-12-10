@@ -1,0 +1,27 @@
+/* The picker's contacts scroll under the search, the modal's head and foot staying put. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: var(--contact-picker-height);
+  margin-top: var(--space-12);
+  overflow-y: auto;
+}
+
+.address {
+  font-family: var(--font-mono);
+}
+
+.empty {
+  padding: var(--space-20) var(--space-8);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+  text-align: center;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}

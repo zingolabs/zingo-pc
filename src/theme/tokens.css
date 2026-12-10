@@ -169,6 +169,10 @@
   --full-screen-wide-width: 460px;
   --modal-wide-width: 520px;
   --server-list-height: 140px;
+  --server-modal-list-height: 260px;
+  --contact-picker-height: 320px;
+  --scan-preview-height: 320px;
+  --mixnet-details-height: 420px;
   --sync-all-list-height: 260px;
   --modal-large-width: 580px;
   --migration-pool-size: 96px;

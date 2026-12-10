@@ -1262,5 +1262,30 @@
     "fail-title": "A blindagem falhou",
     "fail-text": "Não foi possível concluir a transação de blindagem. Se ela não aparecer no Histórico, seus fundos transparentes não foram movidos.",
     "try-again": "Tentar novamente"
+  },
+  "contacts": {
+    "picker-title": "Contatos de {chain}",
+    "search": "Buscar contatos",
+    "search-placeholder": "Buscar por nome ou endereço",
+    "picker-empty": "Ainda não há endereços de {chain} salvos. Salve um nesta tela e ele aparecerá aqui.",
+    "no-match": "Nenhum contato corresponde.",
+    "save-title": "Salvar contato",
+    "address": "Endereço de {chain}",
+    "name": "Nome",
+    "name-placeholder": "Como chamar este contato"
+  },
+  "scanqr": {
+    "title": "Escanear um código QR",
+    "use-image": "Usar uma imagem",
+    "camera": "Câmera",
+    "choose-image": "Escolher imagem",
+    "preview": "Visualização da câmera",
+    "hold": "Segure o código na frente da câmera.",
+    "default-camera": "Câmera padrão",
+    "camera-n": "Câmera {n}",
+    "drop-label": "Solte uma imagem com um código QR",
+    "reading": "Lendo…",
+    "drop-text": "Solte uma imagem aqui, cole uma captura de tela ou escolha um arquivo.",
+    "image-label": "Imagem com um código QR"
   }
 }
