@@ -8,6 +8,7 @@ import {
   LockIcon,
   RefreshCwIcon,
   SlidersHorizontalIcon,
+  WalletIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { isFlatpak, isSandboxed } from "../../electronBridge";
@@ -21,16 +22,18 @@ import SecurityTab from "./SecurityTab";
 import SyncTab from "./SyncTab";
 import ImportTab from "./ImportTab";
 import ToolsTab from "./ToolsTab";
+import WalletTab from "./WalletTab";
 import AboutTab from "./AboutTab";
 import styles from "./Settings.module.css";
 
-export type SettingsTab = "general" | "explorers" | "security" | "sync" | "import" | "tools" | "about";
+export type SettingsTab = "general" | "wallet" | "explorers" | "security" | "sync" | "import" | "tools" | "about";
 
 /** What the application menu hands over when it opens a tab. */
 type SettingsState = { tab?: SettingsTab; pickFolder?: boolean } | null;
 
 const TABS: { id: SettingsTab; icon: LucideIcon }[] = [
   { id: "general", icon: SlidersHorizontalIcon },
+  { id: "wallet", icon: WalletIcon },
   { id: "explorers", icon: GlobeIcon },
   { id: "security", icon: LockIcon },
   { id: "sync", icon: RefreshCwIcon },
@@ -90,6 +93,7 @@ const Settings = () => {
           aria-labelledby={`settings-tab-${tab}`}
         >
           {tab === "general" && <GeneralTab />}
+          {tab === "wallet" && <WalletTab />}
           {tab === "explorers" && <ExplorersTab />}
           {tab === "security" && <SecurityTab />}
           {tab === "sync" && <SyncTab />}

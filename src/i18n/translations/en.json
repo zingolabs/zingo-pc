@@ -459,7 +459,8 @@
       "sync": "Background Sync",
       "import": "Import Data",
       "tools": "Tools & Insight",
-      "about": "About & Help"
+      "about": "About & Help",
+      "wallet": "Wallet"
     },
     "general-sub": "Language, fiat currency, Nym mixnet and desktop environment.",
     "preferences": "Preferences",
@@ -536,7 +537,7 @@
     "apply-restart": "Apply & Restart",
     "importing": "Importing…",
     "tools-title": "Tools & Financial Insight",
-    "tools-sub": "Direct access to wallet utilities, also in the application menu.",
+    "tools-sub": "Utilities that are not about one wallet, also in the application menu.",
     "payuri-title": "Pay a Payment Link (Pay URI)",
     "payuri-tip": "zcash: links opened from your system go straight into Send. Pay URI is for pasting one by hand and reviewing it before sending.",
     "payuri-desc": "Paste a zcash: payment link to fill in Send (several recipients supported).",
@@ -572,7 +573,18 @@
     "migration-open": "Open Migration",
     "backup-title": "Back up seed phrase",
     "backup-desc": "Write down your recovery words and verify 3 of them so you can restore this wallet on any device.",
-    "backup-open": "Back up seed"
+    "backup-open": "Back up seed",
+    "wallet-title": "This wallet",
+    "wallet-sub": "What acts on {name}, the open wallet. Also in the Wallet menu.",
+    "wallet-settings-title": "Wallet settings",
+    "wallet-settings-desc": "Name, server and performance of this wallet.",
+    "wallet-settings-open": "Open settings",
+    "rescan-title": "Rescan wallet",
+    "rescan-desc": "Fetch every transaction again from the wallet's birthday. Funds stay safe.",
+    "rescan-open": "Rescan",
+    "delete-title": "Delete wallet",
+    "delete-desc": "Remove this wallet from Zingo PC. Back up its seed phrase first.",
+    "delete-open": "Delete wallet"
   },
   "addressbook": {
     "title": "Address Book",
@@ -636,7 +648,19 @@
     "view-only": "View only",
     "switch": "Switch wallet",
     "no-match": "No wallet matches",
-    "settings": "Wallet settings"
+    "settings": "Wallet settings",
+    "options": "Options for {name}",
+    "rename": "Rename",
+    "seed": "Seed phrase / viewing key",
+    "viewing-key": "Viewing key",
+    "rescan": "Rescan wallet",
+    "delete": "Delete wallet",
+    "rename-title": "Rename wallet",
+    "rename-label": "Wallet name",
+    "rename-save": "Save name",
+    "switch-first-title": "Switch to {name} first?",
+    "switch-first-body": "{action} works on the open wallet. Zingo PC will first switch to {name}, closing the one open now, and then open {action}.",
+    "switch-first-go": "Switch and continue"
   },
   "dashboard": {
     "title": "Dashboard",

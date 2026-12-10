@@ -119,6 +119,11 @@ const ALLOWED_RECEIVE = new Set([
   "mixnet-status",
   "mixnet-settings",
   "insight",
+  "shield",
+  "opensettings",
+  "language",
+  "backupseed",
+  "migration",
 ]);
 
 // Allowed IPC channels that renderer → main can invoke/send.

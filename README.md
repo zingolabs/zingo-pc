@@ -150,7 +150,9 @@ focus shows a ring on every control, and the app follows the system's
 - Looks ten transparent addresses past the last one used, so funds sent to an address you skipped are
   found rather than left behind the first gap
 - Multi-wallet support — manage several wallets in the same install; the wallet switcher at the top of the
-  sidebar lists them by network, filters them once there are more than six, and adds a new one
+  sidebar (`Ctrl+K`, `⌘K` on macOS) lists them by network, filters them once there are more than six, and adds
+  a new one. Each wallet's `⋯` menu renames it, or opens its settings, seed phrase / viewing key, rescan or
+  delete; for a wallet that is not open, a confirmation says it will be switched to first
 - The sidebar folds to icons from the button in its header or with `Ctrl+Shift+B` (`⌘⇧B` on macOS),
   for that session only
 - Multi-network — Mainnet, Testnet and Regtest; the network is chosen when the wallet is created and
@@ -165,7 +167,7 @@ focus shows a ring on every control, and the app follows the system's
 - Seed phrase / UFVK viewer: nothing is read until the system confirms it is you; the words show as
   numbered chips and are never copyable, the viewing key and the birthday are
 - Per-wallet performance profiles
-- Rescan from the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
+- Rescan from Settings → Wallet, the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
   wallet's ranges, with a legend that highlights one state at a time
 - Dashboard: total balance with its fiat value, a _Pools_ drawer with each pool and the total, confirmed, pending
   and spendable figures, the last five transactions with filters (received, sent, swaps, memos), and the
@@ -203,7 +205,7 @@ focus shows a ring on every control, and the app follows the system's
   from Receive
 - Scan a payment QR in Send — from an image (file, drag and drop, or a pasted screenshot) or the camera;
   decoded on the device, never stored or sent
-- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (`Ctrl+P`)
+- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (`Ctrl+Shift+P`)
   takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
   with each swap folded into one row; a send to several recipients is one row. The detail opens beside the
@@ -309,7 +311,7 @@ focus shows a ring on every control, and the app follows the system's
 **Ironwood migration**
 
 - Guided migration of Orchard funds to Ironwood, with progress on the dashboard. It opens from the
-  dashboard banner or Settings → Tools → Open Migration
+  dashboard banner, Settings → Wallet → Open Migration or the Wallet menu
 - Three choices: Migrate now (one run, the amount visible as it crosses), Private scheduled (standard
   amounts sent in block-height windows, ZIP 318), or Do not migrate for now
 - The private plan has a pace (Fast, Balanced, Slow): how many parts share each window, so how many
@@ -352,9 +354,14 @@ focus shows a ring on every control, and the app follows the system's
 
 - One Settings screen, at the foot of the sidebar, with a tab for each group: General (language,
   currency, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
-  Background Sync, Import Data (Mac App Store and Flatpak only), Tools & Insight (Pay URI, seed phrase /
-  viewing key, seed backup, Financial Insight, Orchard → Ironwood migration, Nym Doctor) and About & Help (version, license, updates outside the Mac
-  App Store, bug reports). The application menu's Settings items open the matching tab
+  Wallet (for the open wallet: seed phrase / viewing key, seed backup, wallet settings, rescan,
+  Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
+  Tools & Insight (Pay URI, Financial Insight, Nym Doctor) and About & Help (version, license, updates
+  outside the Mac App Store, bug reports). Opens with `Ctrl+,` (`⌘,` on macOS)
+- The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab, plus Add new
+  Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
+  the menu. Its shortcuts are `Ctrl+Shift+letter` (`⌘⇧letter` on macOS), so copy, paste, select all, undo
+  and redo stay with the text fields; File holds only Quit (`Ctrl+Q`) on Windows and Linux
 - The interface language (English, Spanish, Portuguese, Russian, Turkish) is picked in Settings → General
 
 **Block explorers**
@@ -468,7 +475,7 @@ background, while you keep using the one in front of you.
 - By itself, ten seconds after the app has opened its wallet, and again
   15 minutes after each run ends. The time is counted from the end, so a long
   run is never overlapped by the next one
-- When you ask, from Wallet → Sync all Wallets (`Ctrl+Y`), after a
+- When you ask, from Wallet → Sync all Wallets (`Ctrl+Shift+Y`), after a
   confirmation that says what it will do
 - Settings → Background Sync (`Ctrl+B`) turns the automatic runs off, and
   counts down to the next one while they are on. Turned off, a run only starts

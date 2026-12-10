@@ -49,7 +49,7 @@ const Sidebar = require("./Sidebar").default;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { SyncAllContext } = require("../../syncAll");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { runMenuAction } = require("./menuBridge");
+const { runMenuAction, runAfterSwitch, takeAfterSwitch } = require("./menuBridge");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const PayURIModalMock = require("./components/PayURIModal").default as jest.Mock;
 
@@ -332,6 +332,45 @@ describe("Sidebar", () => {
         await getListener("rescan")?.({});
       });
       expect(doRescan).toHaveBeenCalled();
+    });
+
+    it("Tests that an action kept for a wallet runs once that wallet is open", async () => {
+      const doRescan = jest.fn();
+      runAfterSwitch(1, "rescan");
+      render(
+        <Sidebar doRescan={doRescan} navigateToLoadingScreenChangingWallet={jest.fn()} setBlockExplorer={jest.fn()} />,
+        { contextOverrides: { currentWallet: makeWallet() } },
+      );
+      await waitFor(() => expect(doRescan).toHaveBeenCalledTimes(1));
+    });
+
+    it("Tests that an action kept for another wallet is dropped when a different one opens", async () => {
+      const doRescan = jest.fn();
+      runAfterSwitch(7, "rescan");
+      render(
+        <Sidebar doRescan={doRescan} navigateToLoadingScreenChangingWallet={jest.fn()} setBlockExplorer={jest.fn()} />,
+        { contextOverrides: { currentWallet: makeWallet() } },
+      );
+      expect(takeAfterSwitch(7)).toBeNull();
+      expect(doRescan).not.toHaveBeenCalled();
+    });
+
+    it("Tests that the menu's Back up Seed Phrase opens the backup, and not for a viewing-key wallet", async () => {
+      const openErrorModal = jest.fn();
+      renderSidebar({ openErrorModal });
+      await act(async () => {
+        await getListener("backupseed")?.({});
+      });
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SEEDBACKUP);
+      cleanup();
+      mockNavigate.mockReset();
+      installIpcCapture();
+      renderSidebar({ openErrorModal, readOnly: true });
+      await act(async () => {
+        await getListener("backupseed")?.({});
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(openErrorModal).toHaveBeenCalledWith("Back up seed phrase", expect.any(String));
     });
 
     it("'rescan' shows error without a current wallet", async () => {

@@ -16,7 +16,7 @@ type PayURIModalProps = {
   onSubmit: (uri: string) => Promise<string>;
 };
 
-/** Ctrl+P: a pasted zcash: request or address, loaded into Send for review. */
+/** Pay URI (Ctrl+Shift+P): a pasted zcash: request or address, loaded into Send for review. */
 const PayURIModal = ({ isOpen, initialValue = "", onClose, onSubmit }: PayURIModalProps) => {
   const { t } = useI18n();
   const { readOnly, currentWallet } = useContext(ContextApp);

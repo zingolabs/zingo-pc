@@ -366,6 +366,8 @@ const AppRoutes: React.FC = () => {
       navigateRef.current(routes.SETTINGS, { state: { tab, ...more } });
     const subscriptions = [ipcRenderer.on("appsecurity", () => openSettings("security"))];
     subscriptions.push(ipcRenderer.on("syncall-settings", () => openSettings("sync")));
+    subscriptions.push(ipcRenderer.on("opensettings", () => openSettings("general")));
+    subscriptions.push(ipcRenderer.on("language", () => openSettings("general")));
 
     // Change wallet folder location — main process handles the dialog, picker, and restart.
     // Not while every wallet is being synced: the run is reading that folder.
@@ -548,6 +550,18 @@ const AppRoutes: React.FC = () => {
       navigateToLoadingScreenChangingWallet();
     },
     [currentWallet, openErrorModal, setCurrentWallet, setWallets, navigateToLoadingScreenChangingWallet],
+  );
+
+  // Only the name changes, so the wallet is not reopened, open or not.
+  const renameWallet = useCallback(
+    async (id: number, alias: string) => {
+      const stored: WalletType | undefined = wallets.find((w) => w.id === id);
+      if (!stored) return;
+      await ipcRenderer.invoke("wallets:update", { ...stored, alias });
+      if (currentWallet?.id === id) setCurrentWallet({ ...currentWallet, alias });
+      setWallets(await ipcRenderer.invoke("wallets:all"));
+    },
+    [wallets, currentWallet, setCurrentWallet, setWallets],
   );
 
   // Hand the choice of server back to the wallet.
@@ -782,6 +796,18 @@ const AppRoutes: React.FC = () => {
   const [shieldModalOpen, setShieldModalOpen] = useState<boolean>(false);
   const handleShieldButton = useCallback(() => setShieldModalOpen(true), []);
 
+  // The menu's Shield: only a wallet that is open and can spend.
+  const shieldReadyRef = useRef<boolean>(false);
+  shieldReadyRef.current = !!currentWallet?.id && !currentWalletOpenError && !readOnly;
+  useEffect(
+    () =>
+      ipcRenderer.on("shield", () => {
+        if (shieldReadyRef.current) setShieldModalOpen(true);
+        else openErrorModal("Shield", "There is not an active Wallet that can spend to perform the action.");
+      }),
+    [openErrorModal],
+  );
+
   const runRPCRescan = useCallback(() => {
     openConfirmModal(
       "Rescan Wallet",
@@ -980,6 +1006,7 @@ const AppRoutes: React.FC = () => {
               <Sidebar
                 doRescan={runRPCRescan}
                 navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
+                renameWallet={renameWallet}
               />
             )}
 

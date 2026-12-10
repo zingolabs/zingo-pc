@@ -9,6 +9,7 @@ import {
   ServerSelectionEnum,
 } from "../appstate";
 import { ipcRenderer } from "../../electronBridge";
+import { MenuAction, onMenuAction, takeAfterSwitch } from "../sideBar/menuBridge";
 
 jest.mock("../../electronBridge");
 
@@ -42,21 +43,21 @@ beforeEach(() => {
 
 describe("WalletSwitcher", () => {
   it("renders nothing with no wallet", () => {
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: null },
     });
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("renders nothing while a wallet is still loading", () => {
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: {} as WalletType },
     });
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("shows the current wallet with its network", () => {
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: main, wallets: [main] },
     });
     expect(screen.getByText("Main wallet")).toBeInTheDocument();
@@ -64,7 +65,7 @@ describe("WalletSwitcher", () => {
   });
 
   it("groups the wallets by network", () => {
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: main, wallets: [test, second, main] },
     });
     open();
@@ -72,14 +73,15 @@ describe("WalletSwitcher", () => {
     const testnet = screen.getByRole("group", { name: "Testnet" });
     const names = within(mainnet)
       .getAllByRole("button")
+      .filter((b) => !b.getAttribute("aria-label")?.startsWith("Options for"))
       .map((b) => b.textContent);
     expect(names[0]).toMatch(/Main wallet/);
     expect(names[1]).toMatch(/Savings/);
-    expect(within(testnet).getByRole("button", { name: /Test wallet/ })).toBeInTheDocument();
+    expect(within(testnet).getByRole("button", { name: /^Test wallet/ })).toBeInTheDocument();
   });
 
   it("marks the current wallet", () => {
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: main, wallets: [main, second] },
     });
     open();
@@ -89,11 +91,11 @@ describe("WalletSwitcher", () => {
   it("saves the chosen wallet and reopens", async () => {
     const reopen = jest.fn();
     const openErrorModal = jest.fn();
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={reopen} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={reopen} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: main, wallets: [main, second], openErrorModal },
     });
     open();
-    fireEvent.click(screen.getByRole("button", { name: /Savings/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Savings/ }));
     await waitFor(() => expect(reopen).toHaveBeenCalledTimes(1));
     expect(openErrorModal).toHaveBeenCalledWith("Change Wallet", expect.any(String));
     expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", { key: "currentwalletid", value: 3 });
@@ -101,17 +103,17 @@ describe("WalletSwitcher", () => {
 
   it("does nothing when the current wallet is chosen again", () => {
     const reopen = jest.fn();
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={reopen} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={reopen} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: main, wallets: [main, second] },
     });
     open();
-    fireEvent.click(screen.getByRole("button", { name: /Main wallet/, current: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Main wallet/, current: true }));
     expect(reopen).not.toHaveBeenCalled();
     expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("saveSettings", expect.anything());
   });
 
   it("goes to add a wallet", () => {
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: main, wallets: [main] },
     });
     open();
@@ -121,17 +123,17 @@ describe("WalletSwitcher", () => {
 
   it("offers a filter only past six wallets", () => {
     const many = Array.from({ length: 7 }, (_, i) => makeWallet(i + 1, `Wallet ${i + 1}`, main.chain_name));
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: many[0], wallets: many },
     });
     open();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "7" } });
-    expect(screen.getByRole("button", { name: /Wallet 7/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Wallet 2/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Wallet 7/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Wallet 2/ })).not.toBeInTheDocument();
   });
 
   it("has no filter with few wallets", () => {
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
       contextOverrides: { currentWallet: main, wallets: [main, second] },
     });
     open();
@@ -139,10 +141,81 @@ describe("WalletSwitcher", () => {
   });
 
   it("names itself on the rail", () => {
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} compact />, {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} compact />, {
       contextOverrides: { currentWallet: main, wallets: [main] },
     });
     expect(screen.getByRole("button", { name: /Main wallet/ })).toHaveAttribute("title", "Main wallet");
     expect(screen.queryByText("Main wallet")).not.toBeInTheDocument();
+  });
+
+  it("Tests that a wallet's menu runs an action at once on the open wallet", () => {
+    const seen: MenuAction[] = [];
+    const stop = onMenuAction((a) => seen.push(a));
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
+      contextOverrides: { currentWallet: main, wallets: [main, second] },
+    });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Options for Main wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rescan wallet" }));
+    stop();
+    expect(seen).toEqual(["rescan"]);
+  });
+
+  it("Tests that an action on another wallet asks first, then switches and keeps the action for it", async () => {
+    const reopen = jest.fn();
+    const openConfirmModal = jest.fn();
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={reopen} renameWallet={jest.fn()} />, {
+      contextOverrides: { currentWallet: main, wallets: [main, second], openConfirmModal },
+    });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Options for Savings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete wallet" }));
+    expect(openConfirmModal).toHaveBeenCalledWith(
+      "Switch to Savings first?",
+      expect.stringContaining("first switch to Savings"),
+      expect.any(Function),
+      undefined,
+      { label: "Switch and continue" },
+    );
+    expect(reopen).not.toHaveBeenCalled();
+    openConfirmModal.mock.calls[0][2]();
+    await waitFor(() => expect(reopen).toHaveBeenCalledTimes(1));
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", { key: "currentwalletid", value: 3 });
+    expect(takeAfterSwitch(3)).toBe("deletewallet");
+  });
+
+  it("Tests that a viewing-key wallet's menu offers its viewing key, not a seed", () => {
+    const vk = { ...second, creationType: CreationTypeEnum.Ufvk };
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
+      contextOverrides: { currentWallet: main, wallets: [main, vk] },
+    });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Options for Savings" }));
+    expect(screen.getByRole("button", { name: "Viewing key" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Seed phrase/ })).not.toBeInTheDocument();
+  });
+
+  it("Tests that any wallet can be renamed without switching to it", async () => {
+    const renameWallet = jest.fn().mockResolvedValue(undefined);
+    const reopen = jest.fn();
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={reopen} renameWallet={renameWallet} />, {
+      contextOverrides: { currentWallet: main, wallets: [main, second] },
+    });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Options for Savings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    const field = await screen.findByRole("textbox", { name: "Wallet name" });
+    fireEvent.change(field, { target: { value: "Vault" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+    await waitFor(() => expect(renameWallet).toHaveBeenCalledWith(3, "Vault"));
+    expect(reopen).not.toHaveBeenCalled();
+  });
+
+  it("Tests that Ctrl+K opens the list", () => {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
+      contextOverrides: { currentWallet: main, wallets: [main, second] },
+    });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("group", { name: "Wallets" })).toBeInTheDocument();
   });
 });

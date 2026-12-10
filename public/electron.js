@@ -186,6 +186,92 @@ class MenuBuilder {
     return menu;
   }
 
+  // The Wallet, Settings and Help menus are the same on every system and
+  // mirror Settings, so nothing lives only here. Shortcuts take Shift with
+  // Ctrl (Cmd on macOS), leaving the editing ones (copy, paste, select all,
+  // undo, redo) to the text fields.
+  walletMenu() {
+    const send = (channel) => () => this.mainWindow.webContents.send(channel);
+    return {
+      label: "&Wallet",
+      submenu: [
+        { label: "&Add new Wallet", accelerator: "CommandOrControl+Shift+N", click: send("addnewwallet") },
+        { type: "separator" },
+        { label: "Wallet &Seed Phrase / Viewing Key", accelerator: "CommandOrControl+Shift+K", click: send("seed") },
+        { label: "&Back up Seed Phrase", click: send("backupseed") },
+        { label: "&Wallet Settings", accelerator: "CommandOrControl+Shift+W", click: send("settingswallet") },
+        { label: "&Rescan Wallet", accelerator: "CommandOrControl+Shift+R", click: send("rescan") },
+        { label: "Orchard → Ironwood &Migration", click: send("migration") },
+        { label: "&Delete Wallet", accelerator: "CommandOrControl+Shift+D", click: send("deletewallet") },
+        { type: "separator" },
+        { label: "&Pay URI", accelerator: "CommandOrControl+Shift+P", click: send("payuri") },
+        { label: "S&hield", accelerator: "CommandOrControl+Shift+H", click: send("shield") },
+        {
+          label: "S&ync all Wallets",
+          icon: syncAllMenuIcon,
+          accelerator: "CommandOrControl+Shift+Y",
+          click: send("syncallwallets"),
+        },
+        { label: "Financial &Insight", accelerator: "CommandOrControl+Shift+F", click: send("insight") },
+      ],
+    };
+  }
+
+  settingsMenu(withOpen) {
+    const send = (channel) => () => this.mainWindow.webContents.send(channel);
+    return {
+      label: "&Settings",
+      submenu: [
+        // On macOS this one sits in the application menu, where the system puts it.
+        ...(withOpen
+          ? [{ label: "&Settings…", accelerator: "CommandOrControl+,", click: send("opensettings") }, { type: "separator" }]
+          : []),
+        { label: "Select &Currency", click: send("fiatcurrency") },
+        { label: "&Language", click: send("language") },
+        { label: "&Nym Mixnet", accelerator: "CommandOrControl+Shift+M", click: send("mixnet-settings") },
+        {
+          label: "Change &Wallets Folder Location…",
+          visible: process.mas === true,
+          click: send("change-wallet-dir"),
+        },
+        { type: "separator" },
+        { label: "Block &Explorers", accelerator: "CommandOrControl+Shift+E", click: send("blockexplorer") },
+        { label: "App &Security", accelerator: "CommandOrControl+Shift+S", click: send("appsecurity") },
+        { label: "&Background Sync", accelerator: "CommandOrControl+B", click: send("syncall-settings") },
+        {
+          label: "&Import Data from Another Installation…",
+          visible: process.mas === true || !!process.env.FLATPAK_ID,
+          click: send("import-data"),
+        },
+      ],
+    };
+  }
+
+  helpMenu() {
+    return {
+      label: "&Help",
+      submenu: [
+        { label: "&About Zingo PC", click: () => this.mainWindow.webContents.send("about") },
+        { type: "separator" },
+        {
+          // The App Store build updates through the App Store, and pointing at
+          // another channel is what guideline 2.4.5(vii) forbids.
+          label: "Check github.com for updates",
+          visible: process.mas !== true,
+          click() {
+            shell.openExternal("https://github.com/zingolabs/zingo-pc/releases");
+          },
+        },
+        {
+          label: "Report a bug…",
+          click() {
+            shell.openExternal("https://github.com/zingolabs/zingo-pc/issues");
+          },
+        },
+      ],
+    };
+  }
+
   buildDarwinTemplate() {
     const { mainWindow } = this;
 
@@ -200,6 +286,14 @@ class MenuBuilder {
           },
         },
         { type: "separator" },
+        {
+          label: "Settings…",
+          accelerator: "Command+,",
+          click: () => {
+            mainWindow.webContents.send("opensettings");
+          },
+        },
+        { type: "separator" },
         { label: "Services", submenu: [] },
         { type: "separator" },
         {
@@ -208,8 +302,9 @@ class MenuBuilder {
           selector: "hide:",
         },
         {
+          // The system's own shortcut, which leaves Cmd+Shift+H to Shield.
           label: "Hide Others",
-          accelerator: "Command+Shift+H",
+          accelerator: "Command+Alt+H",
           selector: "hideOtherApplications:",
         },
         { label: "Show All", selector: "unhideAllApplications:" },
@@ -239,126 +334,6 @@ class MenuBuilder {
         },
       ],
     };
-    const subMenuWallet = {
-      label: "Wallet",
-      submenu: [
-        {
-          label: "&Add new Wallet",
-          accelerator: "Ctrl+A",
-          click: () => {
-            mainWindow.webContents.send("addnewwallet");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "Wallet &Seed Phrase / Viewing Key",
-          accelerator: "Ctrl+S",
-          click: () => {
-            mainWindow.webContents.send("seed");
-          },
-        },
-        {
-          label: "&Rescan Wallet",
-          accelerator: "Ctrl+R",
-          click: () => {
-            mainWindow.webContents.send("rescan");
-          },
-        },
-        {
-          label: "&Wallet Settings",
-          accelerator: "Ctrl+W",
-          click: () => {
-            mainWindow.webContents.send("settingswallet");
-          },
-        },
-        {
-          label: "&Delete Wallet",
-          accelerator: "Ctrl+D",
-          click: () => {
-            mainWindow.webContents.send("deletewallet");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "&Pay URI",
-          accelerator: "Ctrl+P",
-          click: () => {
-            mainWindow.webContents.send("payuri");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "S&ync all Wallets",
-          icon: syncAllMenuIcon,
-          accelerator: "Ctrl+Y",
-          click: () => {
-            mainWindow.webContents.send("syncallwallets");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "Financial &Insight",
-          accelerator: "Ctrl+I",
-          click: () => {
-            mainWindow.webContents.send("insight");
-          },
-        },
-      ],
-    };
-    const subMenuSettings = {
-      label: "Settings",
-      submenu: [
-        {
-          label: "Select Block &Explorer",
-          accelerator: "Ctrl+E",
-          click: () => {
-            mainWindow.webContents.send("blockexplorer");
-          },
-        },
-        {
-          label: "Select &Currency",
-          click: () => {
-            mainWindow.webContents.send("fiatcurrency");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "App &Security",
-          accelerator: "Ctrl+Shift+S",
-          click: () => {
-            mainWindow.webContents.send("appsecurity");
-          },
-        },
-        {
-          label: "&Background Sync",
-          accelerator: "Ctrl+B",
-          click: () => {
-            mainWindow.webContents.send("syncall-settings");
-          },
-        },
-        {
-          label: "&Nym Mixnet",
-          accelerator: "Ctrl+N",
-          click: () => {
-            mainWindow.webContents.send("mixnet-settings");
-          },
-        },
-        {
-          label: "Change &Wallets Folder Location…",
-          visible: process.mas === true,
-          click: () => {
-            mainWindow.webContents.send("change-wallet-dir");
-          },
-        },
-        {
-          label: "&Import Data from Another Installation…",
-          visible: process.mas === true || !!process.env.FLATPAK_ID,
-          click: () => {
-            mainWindow.webContents.send("import-data");
-          },
-        },
-      ],
-    };
     const subMenuWindow = {
       label: "Window",
       submenu: [
@@ -372,185 +347,25 @@ class MenuBuilder {
         { label: "Bring All to Front", selector: "arrangeInFront:" },
       ],
     };
-    const subMenuHelp = {
-      label: "Help",
-      submenu: [
-        {
-          // The App Store build updates through the App Store, and pointing at
-          // another channel is what guideline 2.4.5(vii) forbids.
-          label: "Check github.com for updates",
-          visible: process.mas !== true,
-          click() {
-            shell.openExternal("https://github.com/zingolabs/zingo-pc");
-          },
-        },
-        {
-          label: "File a bug...",
-          click() {
-            shell.openExternal("https://github.com/zingolabs/zingo-pc/issues");
-          },
-        },
-      ],
-    };
 
-    return [subMenuAbout, subMenuEdit, subMenuWallet, subMenuSettings, subMenuWindow, subMenuHelp];
+    return [
+      subMenuAbout,
+      subMenuEdit,
+      this.walletMenu(),
+      this.settingsMenu(false),
+      subMenuWindow,
+      this.helpMenu(),
+    ];
   }
 
   buildDefaultTemplate() {
-    const { mainWindow } = this;
-
-    const templateDefault = [
-      {
-        label: "&File",
-        submenu: [
-          {
-            label: "&Pay URI",
-            accelerator: "Ctrl+P",
-            click: () => {
-              mainWindow.webContents.send("payuri");
-            },
-          },
-          {
-            label: "&Close",
-            accelerator: "Ctrl+C",
-            click: () => {
-              mainWindow.close();
-            },
-          },
-        ],
-      },
-      {
-        label: "&Wallet",
-        submenu: [
-          {
-            label: "&Add new Wallet",
-            accelerator: "Ctrl+A",
-            click: () => {
-              mainWindow.webContents.send("addnewwallet");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "Wallet &Seed Phrase / Viewing Key",
-            accelerator: "Ctrl+S",
-            click: () => {
-              mainWindow.webContents.send("seed");
-            },
-          },
-          {
-            label: "&Rescan Wallet",
-            accelerator: "Ctrl+R",
-            click: () => {
-              mainWindow.webContents.send("rescan");
-            },
-          },
-          {
-            label: "&Wallet Settings",
-            accelerator: "Ctrl+W",
-            click: () => {
-              mainWindow.webContents.send("settingswallet");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "&Delete Wallet",
-            accelerator: "Ctrl+D",
-            click: () => {
-              mainWindow.webContents.send("deletewallet");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "S&ync all Wallets",
-            icon: syncAllMenuIcon,
-            accelerator: "Ctrl+Y",
-            click: () => {
-              mainWindow.webContents.send("syncallwallets");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "Financial &Insight",
-            accelerator: "Ctrl+I",
-            click: () => {
-              mainWindow.webContents.send("insight");
-            },
-          },
-        ],
-      },
-      {
-        label: "&Settings",
-        submenu: [
-          {
-            label: "Select Block &Explorer",
-            accelerator: "Ctrl+E",
-            click: () => {
-              mainWindow.webContents.send("blockexplorer");
-            },
-          },
-          {
-            label: "Select &Currency",
-            click: () => {
-              mainWindow.webContents.send("fiatcurrency");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "App &Security",
-            accelerator: "Ctrl+Shift+S",
-            click: () => {
-              mainWindow.webContents.send("appsecurity");
-            },
-          },
-          {
-            label: "&Background Sync",
-            accelerator: "Ctrl+B",
-            click: () => {
-              mainWindow.webContents.send("syncall-settings");
-            },
-          },
-          {
-            label: "&Nym Mixnet",
-            accelerator: "Ctrl+N",
-            click: () => {
-              mainWindow.webContents.send("mixnet-settings");
-            },
-          },
-          {
-            label: "&Import Data from Another Installation…",
-            visible: !!process.env.FLATPAK_ID,
-            click: () => {
-              mainWindow.webContents.send("import-data");
-            },
-          },
-        ],
-      },
-      {
-        label: "Help",
-        submenu: [
-          {
-            label: "About Zingo PC",
-            click: () => {
-              mainWindow.webContents.send("about");
-            },
-          },
-          {
-            label: "Check github.com for updates",
-            click() {
-              shell.openExternal("https://github.com/zingolabs/zingo-pc/releases");
-            },
-          },
-          {
-            label: "File a bug...",
-            click() {
-              shell.openExternal("https://github.com/zingolabs/zingo-pc/issues");
-            },
-          },
-        ],
-      },
+    return [
+      // Alt+F4 closes the window as the system does; Ctrl+Q quits.
+      { label: "&File", submenu: [{ label: "&Quit", accelerator: "Ctrl+Q", role: "quit" }] },
+      this.walletMenu(),
+      this.settingsMenu(true),
+      this.helpMenu(),
     ];
-
-    return templateDefault;
   }
 }
 

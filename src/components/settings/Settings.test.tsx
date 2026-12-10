@@ -257,20 +257,42 @@ describe("Settings", () => {
     });
   });
 
+  describe("Wallet", () => {
+    it("Tests that each action on the open wallet opens what the Wallet menu opens", () => {
+      renderSettings({ tab: "wallet" });
+      ["Show seed", "Back up seed", "Open settings", "Rescan", "Open Migration", "Delete wallet"].forEach((name) =>
+        fireEvent.click(screen.getByRole("button", { name })),
+      );
+      expect(mockRunMenuAction.mock.calls.map((c) => c[0])).toEqual([
+        "seed",
+        "backupseed",
+        "settingswallet",
+        "rescan",
+        "migration",
+        "deletewallet",
+      ]);
+    });
+
+    it("Tests that a viewing-key wallet gets its viewing key and no backup or migration", () => {
+      renderSettings({ tab: "wallet", overrides: { readOnly: true } });
+      expect(screen.getByRole("button", { name: "Show viewing key" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Back up seed" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Open Migration" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("Tools", () => {
     it("Tests that each tool opens what the menu opens", () => {
       renderSettings({ tab: "tools" });
       fireEvent.click(screen.getByRole("button", { name: "Open Pay URI" }));
-      fireEvent.click(screen.getByRole("button", { name: "Show seed" }));
       fireEvent.click(screen.getByRole("button", { name: "Open Insight" }));
       fireEvent.click(screen.getByRole("button", { name: "Run Nym Doctor" }));
-      expect(mockRunMenuAction.mock.calls.map((c) => c[0])).toEqual(["payuri", "seed", "insight", "mixnet-settings"]);
+      expect(mockRunMenuAction.mock.calls.map((c) => c[0])).toEqual(["payuri", "insight", "mixnet-settings"]);
     });
 
-    it("Tests that a viewing-key wallet gets its viewing key and no Pay URI", () => {
+    it("Tests that a viewing-key wallet gets no Pay URI", () => {
       renderSettings({ tab: "tools", overrides: { readOnly: true } });
       expect(screen.queryByRole("button", { name: "Open Pay URI" })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Show viewing key" })).toBeInTheDocument();
     });
   });
 

@@ -459,7 +459,8 @@
       "sync": "Sincronización",
       "import": "Importar datos",
       "tools": "Herramientas",
-      "about": "Acerca de y ayuda"
+      "about": "Acerca de y ayuda",
+      "wallet": "Billetera"
     },
     "general-sub": "Idioma, moneda fiat, mixnet Nym y entorno de escritorio.",
     "preferences": "Preferencias",
@@ -535,8 +536,8 @@
     "import-skip": "Omitir",
     "apply-restart": "Aplicar y reiniciar",
     "importing": "Importando…",
-    "tools-title": "Herramientas y análisis financiero",
-    "tools-sub": "Acceso directo a las utilidades de la wallet, también en el menú de la aplicación.",
+    "tools-title": "Herramientas e Insight financiero",
+    "tools-sub": "Utilidades que no son de una billetera concreta, también en el menú de la aplicación.",
     "payuri-title": "Pagar un enlace de pago (Pay URI)",
     "payuri-tip": "Los enlaces zcash: abiertos desde tu sistema van directos a Enviar. Pay URI sirve para pegar uno a mano y revisarlo antes de enviar.",
     "payuri-desc": "Pega un enlace de pago zcash: para rellenar Enviar (admite varios destinatarios).",
@@ -572,7 +573,18 @@
     "migration-open": "Abrir Migración",
     "backup-title": "Copia de la frase semilla",
     "backup-desc": "Anota tus palabras de recuperación y verifica 3 de ellas para poder restaurar esta cartera en cualquier dispositivo.",
-    "backup-open": "Hacer copia"
+    "backup-open": "Hacer copia",
+    "wallet-title": "Esta billetera",
+    "wallet-sub": "Lo que actúa sobre {name}, la billetera abierta. También en el menú Wallet.",
+    "wallet-settings-title": "Ajustes de la billetera",
+    "wallet-settings-desc": "Nombre, servidor y rendimiento de esta billetera.",
+    "wallet-settings-open": "Abrir ajustes",
+    "rescan-title": "Reescanear la billetera",
+    "rescan-desc": "Vuelve a traer todas las transacciones desde el nacimiento de la billetera. Los fondos no corren riesgo.",
+    "rescan-open": "Reescanear",
+    "delete-title": "Borrar la billetera",
+    "delete-desc": "Quita esta billetera de Zingo PC. Guarda antes su frase semilla.",
+    "delete-open": "Borrar billetera"
   },
   "addressbook": {
     "title": "Libreta de Direcciones",
@@ -636,7 +648,19 @@
     "view-only": "Solo lectura",
     "switch": "Cambiar de billetera",
     "no-match": "Ninguna billetera coincide",
-    "settings": "Ajustes de la billetera"
+    "settings": "Ajustes de la billetera",
+    "options": "Opciones de {name}",
+    "rename": "Renombrar",
+    "seed": "Frase semilla / clave de visualización",
+    "viewing-key": "Clave de visualización",
+    "rescan": "Reescanear la billetera",
+    "delete": "Borrar la billetera",
+    "rename-title": "Renombrar la billetera",
+    "rename-label": "Nombre de la billetera",
+    "rename-save": "Guardar nombre",
+    "switch-first-title": "¿Cambiar antes a {name}?",
+    "switch-first-body": "{action} actúa sobre la billetera abierta. Zingo PC primero cambiará a {name}, cerrando la que está abierta ahora, y después abrirá {action}.",
+    "switch-first-go": "Cambiar y continuar"
   },
   "dashboard": {
     "title": "Panel",
