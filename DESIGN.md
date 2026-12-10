@@ -124,7 +124,7 @@ sizes:
   controlHeight: "38px"
   controlHeightSm: "32px"
   contentMax: "1120px"
-  sidebarWidth: "236px"
+  sidebarWidth: "260px"
   sidebarRailWidth: "68px"
   canvasPadY: "20px"
   canvasPadX: "24px"
