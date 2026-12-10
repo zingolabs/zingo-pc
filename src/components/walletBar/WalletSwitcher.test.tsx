@@ -10,6 +10,8 @@ import {
 } from "../appstate";
 import { ipcRenderer } from "../../electronBridge";
 import { MenuAction, onMenuAction, takeAfterSwitch } from "../sideBar/menuBridge";
+import { SyncAllContext } from "../../syncAll";
+import { TotalBalanceClass } from "../appstate";
 
 jest.mock("../../electronBridge");
 
@@ -97,7 +99,7 @@ describe("WalletSwitcher", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: /^Savings/ }));
     await waitFor(() => expect(reopen).toHaveBeenCalledTimes(1));
-    expect(openErrorModal).toHaveBeenCalledWith("Change Wallet", expect.any(String));
+    expect(openErrorModal).not.toHaveBeenCalled();
     expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", { key: "currentwalletid", value: 3 });
   });
 
@@ -217,5 +219,18 @@ describe("WalletSwitcher", () => {
     });
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(screen.getByRole("group", { name: "Wallets" })).toBeInTheDocument();
+  });
+
+  it("Tests that the open wallet shows its balance and another its last Sync all result", () => {
+    const totalBalance = Object.assign(new TotalBalanceClass(), { totalOrchardBalance: 1.5 });
+    render(
+      <SyncAllContext.Provider value={{ progress: { 3: { kind: "synced" } } } as never}>
+        <WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />
+      </SyncAllContext.Provider>,
+      { contextOverrides: { currentWallet: main, wallets: [main, second], totalBalance } },
+    );
+    open();
+    expect(screen.getByRole("button", { name: /^Main wallet/, current: true })).toHaveTextContent(/1\.5/);
+    expect(screen.getByRole("button", { name: /^Savings/ })).toHaveTextContent("Synced");
   });
 });

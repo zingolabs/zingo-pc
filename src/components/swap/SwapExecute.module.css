@@ -198,7 +198,7 @@
 .qrFrame {
   padding: 6px;
   border-radius: var(--radius-sm);
-  background: #ffffff;
+  background: var(--bg-qr-paper);
   line-height: 0;
 }
 

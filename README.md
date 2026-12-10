@@ -151,7 +151,7 @@ focus shows a ring on every control, and the app follows the system's
   found rather than left behind the first gap
 - Multi-wallet support — manage several wallets in the same install; the wallet switcher at the top of the
   sidebar (`Ctrl+K`, `⌘K` on macOS) lists them by network, filters them once there are more than six, and adds
-  a new one. Each wallet's `⋯` menu renames it, or opens its settings, seed phrase / viewing key, rescan or
+  a new one. The open wallet shows its balance; the others how their last Sync all went. Each wallet's `⋯` menu renames it, or opens its settings, seed phrase / viewing key, rescan or
   delete; for a wallet that is not open, a confirmation says it will be switched to first
 - The sidebar folds to icons from the button in its header or with `Ctrl+Shift+B` (`⌘⇧B` on macOS),
   for that session only
@@ -160,7 +160,8 @@ focus shows a ring on every control, and the app follows the system's
 - Add wallet: create one from a fresh BIP-39 seed, restore from a seed phrase, import a Unified Full Viewing Key
   (read-only mode) or open a .dat file already in the wallets folder; each with its network, birthday,
   performance level and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
-  only). Wallet settings test a new server for up to 15 s before the wallet reopens on it
+  only). A custom server can be tried first with _Test server_, which asks it for its info without touching
+  the wallet. Wallet settings test a new server for up to 15 s before the wallet reopens on it
 - Seed backup: a wallet created here asks, from a Dashboard notice, to write its words down and type
   three of them back; the check can be repeated from the seed dialog (_Verify again_). Wallets restored
   from a seed, and those from before the check, are not asked

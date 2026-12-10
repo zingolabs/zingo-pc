@@ -660,7 +660,11 @@
     "rename-save": "Guardar nombre",
     "switch-first-title": "¿Cambiar antes a {name}?",
     "switch-first-body": "{action} actúa sobre la billetera abierta. Zingo PC primero cambiará a {name}, cerrando la que está abierta ahora, y después abrirá {action}.",
-    "switch-first-go": "Cambiar y continuar"
+    "switch-first-go": "Cambiar y continuar",
+    "row-syncing": "Sincronizando…",
+    "row-syncing-percent": "Sincronizando {percent}%",
+    "row-synced": "Sincronizada",
+    "row-failed": "Falló la sincronización"
   },
   "dashboard": {
     "title": "Panel",

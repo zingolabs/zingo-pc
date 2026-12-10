@@ -15,7 +15,11 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
-import { CreationTypeEnum, ServerChainNameEnum, WalletType } from "../appstate";
+import { CreationTypeEnum, ServerChainNameEnum, TotalBalanceClass, WalletType } from "../appstate";
+import { SyncAllContext } from "../../syncAll";
+import { useDiscreet } from "../common/useDiscreet";
+import { contactTone } from "../addressBook/contactKind";
+import Utils from "../../utils/utils";
 import { ipcRenderer } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
 import routes from "../../constants/routes.json";
@@ -55,7 +59,9 @@ const WalletSwitcher = ({
   renameWallet,
   compact = false,
 }: WalletSwitcherProps) => {
-  const { currentWallet, wallets, readOnly, openErrorModal, openConfirmModal } = useContext(ContextApp);
+  const { currentWallet, wallets, readOnly, openConfirmModal, totalBalance, info } = useContext(ContextApp);
+  const syncAll = useContext(SyncAllContext);
+  const { hide } = useDiscreet();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -120,9 +126,25 @@ const WalletSwitcher = ({
   const choose = async (w: WalletType) => {
     setOpen(false);
     if (w.id === currentWallet.id) return;
-    openErrorModal("Change Wallet", "Opening the new active Wallet selected");
     await ipcRenderer.invoke("saveSettings", { key: "currentwalletid", value: w.id });
     navigateToLoadingScreenChangingWallet();
+  };
+
+  // Only the open wallet's balance is known; the others say how their last
+  // Sync all went, or how they were made when it has not reached them.
+  const rowSub = (w: WalletType): string => {
+    if (w.id === currentWallet.id) {
+      return hide(`${Utils.maxPrecisionTrimmed(TotalBalanceClass.total(totalBalance))} ${info.currencyName}`);
+    }
+    const state = syncAll.progress[w.id];
+    if (state?.kind === "syncing") {
+      return state.percent === null
+        ? t("wallets.row-syncing")
+        : t("wallets.row-syncing-percent", { percent: state.percent.toFixed(0) });
+    }
+    if (state?.kind === "synced") return t("wallets.row-synced");
+    if (state?.kind === "failed") return t("wallets.row-failed");
+    return w.creationType;
   };
 
   // Those actions work on the open wallet. On another one the user is asked
@@ -156,7 +178,7 @@ const WalletSwitcher = ({
         title={compact ? currentWallet.alias : undefined}
         onClick={() => setOpen((o) => !o)}
       >
-        <Avatar tone={2} name={currentWallet.alias} />
+        <Avatar tone={contactTone(currentWallet.alias)} name={currentWallet.alias} />
         {!compact && (
           <>
             <span className={styles.meta}>
@@ -209,8 +231,19 @@ const WalletSwitcher = ({
                           aria-current={w.id === currentWallet.id ? "true" : undefined}
                           onClick={() => choose(w)}
                         >
-                          <span className={styles.optionName}>{w.alias}</span>
-                          <span className={styles.optionSub}>{w.creationType}</span>
+                          <Avatar tone={contactTone(w.alias)} name={w.alias} />
+                          <span className={styles.optionText}>
+                            <span className={styles.optionName}>{w.alias}</span>
+                            <span className={styles.optionSub}>
+                              {rowSub(w)}
+                              {w.creationType === CreationTypeEnum.Ufvk && (
+                                <span className={styles.viewOnly}>
+                                  <Icon icon={SnowflakeIcon} size="sm" />
+                                  {t("wallets.view-only")}
+                                </span>
+                              )}
+                            </span>
+                          </span>
                           {w.id === currentWallet.id && <Icon icon={CheckIcon} size="md" className={styles.check} />}
                         </button>
                         <button

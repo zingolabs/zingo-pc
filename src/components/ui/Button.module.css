@@ -60,9 +60,13 @@
 }
 
 .primary:disabled,
-.nym:disabled,
-.danger:disabled {
+.nym:disabled {
   background: var(--bg-accent-disabled);
+}
+
+.danger:disabled {
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
 }
 
 .secondary {

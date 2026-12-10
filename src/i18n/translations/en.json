@@ -660,7 +660,11 @@
     "rename-save": "Save name",
     "switch-first-title": "Switch to {name} first?",
     "switch-first-body": "{action} works on the open wallet. Zingo PC will first switch to {name}, closing the one open now, and then open {action}.",
-    "switch-first-go": "Switch and continue"
+    "switch-first-go": "Switch and continue",
+    "row-syncing": "Syncing…",
+    "row-syncing-percent": "Syncing {percent}%",
+    "row-synced": "Synced",
+    "row-failed": "Sync failed"
   },
   "dashboard": {
     "title": "Dashboard",

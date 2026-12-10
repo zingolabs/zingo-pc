@@ -660,7 +660,11 @@
     "rename-save": "Salvar nome",
     "switch-first-title": "Mudar antes para {name}?",
     "switch-first-body": "{action} atua sobre a carteira aberta. O Zingo PC primeiro vai mudar para {name}, fechando a que está aberta agora, e depois abrirá {action}.",
-    "switch-first-go": "Mudar e continuar"
+    "switch-first-go": "Mudar e continuar",
+    "row-syncing": "Sincronizando…",
+    "row-syncing-percent": "Sincronizando {percent}%",
+    "row-synced": "Sincronizada",
+    "row-failed": "A sincronização falhou"
   },
   "dashboard": {
     "title": "Painel",

@@ -660,7 +660,11 @@
     "rename-save": "Сохранить имя",
     "switch-first-title": "Сначала переключиться на {name}?",
     "switch-first-body": "{action} работает с открытым кошельком. Zingo PC сначала переключится на {name}, закрыв текущий, а затем откроет {action}.",
-    "switch-first-go": "Переключить и продолжить"
+    "switch-first-go": "Переключить и продолжить",
+    "row-syncing": "Синхронизация…",
+    "row-syncing-percent": "Синхронизация {percent}%",
+    "row-synced": "Синхронизирован",
+    "row-failed": "Ошибка синхронизации"
   },
   "dashboard": {
     "title": "Панель",

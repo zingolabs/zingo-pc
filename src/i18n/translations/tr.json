@@ -660,7 +660,11 @@
     "rename-save": "Adı kaydet",
     "switch-first-title": "Önce {name} cüzdanına geçilsin mi?",
     "switch-first-body": "{action} açık cüzdan üzerinde çalışır. Zingo PC önce açık olanı kapatıp {name} cüzdanına geçecek, sonra {action} açılacak.",
-    "switch-first-go": "Geç ve devam et"
+    "switch-first-go": "Geç ve devam et",
+    "row-syncing": "Eşitleniyor…",
+    "row-syncing-percent": "Eşitleniyor %{percent}",
+    "row-synced": "Eşitlendi",
+    "row-failed": "Eşitleme başarısız"
   },
   "dashboard": {
     "title": "Panel",
