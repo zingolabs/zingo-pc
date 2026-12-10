@@ -459,7 +459,8 @@
       "sync": "Arka Plan Eşitleme",
       "import": "Veri Aktar",
       "tools": "Araçlar",
-      "about": "Hakkında ve Yardım"
+      "about": "Hakkında ve Yardım",
+      "wallet": "Cüzdan"
     },
     "general-sub": "Dil, itibari para birimi, Nym mixnet ve masaüstü ortamı.",
     "preferences": "Tercihler",
@@ -536,7 +537,7 @@
     "apply-restart": "Uygula ve yeniden başlat",
     "importing": "Aktarılıyor…",
     "tools-title": "Araçlar ve Finansal Analiz",
-    "tools-sub": "Cüzdan araçlarına doğrudan erişim; uygulama menüsünde de bulunur.",
+    "tools-sub": "Tek bir cüzdana ait olmayan araçlar, uygulama menüsünde de var.",
     "payuri-title": "Ödeme bağlantısı öde (Pay URI)",
     "payuri-tip": "Sisteminizden açılan zcash: bağlantıları doğrudan Gönder'e gider. Pay URI, birini elle yapıştırıp göndermeden önce incelemek içindir.",
     "payuri-desc": "Gönder'i doldurmak için bir zcash: ödeme bağlantısı yapıştırın (birden çok alıcı desteklenir).",
@@ -572,7 +573,18 @@
     "migration-open": "Geçişi Aç",
     "backup-title": "Kurtarma ifadesini yedekle",
     "backup-desc": "Kurtarma kelimelerinizi yazın ve bu cüzdanı herhangi bir cihazda geri yükleyebilmek için 3 tanesini doğrulayın.",
-    "backup-open": "Yedekle"
+    "backup-open": "Yedekle",
+    "wallet-title": "Bu cüzdan",
+    "wallet-sub": "Açık cüzdan {name} üzerinde işlemler. Wallet menüsünde de var.",
+    "wallet-settings-title": "Cüzdan ayarları",
+    "wallet-settings-desc": "Bu cüzdanın adı, sunucusu ve performansı.",
+    "wallet-settings-open": "Ayarları aç",
+    "rescan-title": "Cüzdanı yeniden tara",
+    "rescan-desc": "Tüm işlemleri cüzdanın doğum bloğundan yeniden alır. Fonlar güvende kalır.",
+    "rescan-open": "Yeniden tara",
+    "delete-title": "Cüzdanı sil",
+    "delete-desc": "Bu cüzdanı Zingo PC'den kaldırır. Önce kurtarma ifadesini yedekleyin.",
+    "delete-open": "Cüzdanı sil"
   },
   "addressbook": {
     "title": "Adres Defteri",
@@ -636,7 +648,23 @@
     "view-only": "Yalnızca görüntüleme",
     "switch": "Cüzdan değiştir",
     "no-match": "Eşleşen cüzdan yok",
-    "settings": "Cüzdan ayarları"
+    "settings": "Cüzdan ayarları",
+    "options": "{name} seçenekleri",
+    "rename": "Yeniden adlandır",
+    "seed": "Kurtarma ifadesi / görüntüleme anahtarı",
+    "viewing-key": "Görüntüleme anahtarı",
+    "rescan": "Cüzdanı yeniden tara",
+    "delete": "Cüzdanı sil",
+    "rename-title": "Cüzdanı yeniden adlandır",
+    "rename-label": "Cüzdan adı",
+    "rename-save": "Adı kaydet",
+    "switch-first-title": "Önce {name} cüzdanına geçilsin mi?",
+    "switch-first-body": "{action} açık cüzdan üzerinde çalışır. Zingo PC önce açık olanı kapatıp {name} cüzdanına geçecek, sonra {action} açılacak.",
+    "switch-first-go": "Geç ve devam et",
+    "row-syncing": "Eşitleniyor…",
+    "row-syncing-percent": "Eşitleniyor %{percent}",
+    "row-synced": "Eşitlendi",
+    "row-failed": "Eşitleme başarısız"
   },
   "dashboard": {
     "title": "Panel",

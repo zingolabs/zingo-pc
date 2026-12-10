@@ -4,7 +4,6 @@ import {
   ArrowRightLeftIcon,
   ArrowUpRightIcon,
   Clock3Icon,
-  LayersIcon,
   type LucideIcon,
   RepeatIcon,
   ShieldCheckIcon,
@@ -18,6 +17,10 @@ import { formatWhen } from "../../../utils/dates";
 import { StatusPill } from "../../ui/Badge";
 import Icon from "../../ui/Icon";
 import ProviderIcon from "../../swap/ProviderIcon";
+import TokenLogo from "../../swap/TokenLogo";
+import { assetLogoEntry } from "../../swap/swapAssets";
+import type { SwapAssetType } from "../../../swap/types/SwapAssetType";
+import { TxMigrationIcon } from "../../ui/txIcons";
 import { isMemoOnly, transferState, transferStateKey, transferTitleKey } from "../transferText";
 import styles from "./TransferTable.module.css";
 import { useDiscreet } from "../../common/useDiscreet";
@@ -41,7 +44,7 @@ export const KIND_ICON: Record<ValueTransferKindEnum, LucideIcon> = {
   [ValueTransferKindEnum.memoToSelf]: RepeatIcon,
   [ValueTransferKindEnum.sendToSelf]: RepeatIcon,
   [ValueTransferKindEnum.rejection]: ArrowUpRightIcon,
-  [ValueTransferKindEnum.migration]: LayersIcon,
+  [ValueTransferKindEnum.migration]: TxMigrationIcon,
 };
 
 export const POOL_FG: Record<ValueTransferPoolEnum, string> = {
@@ -96,10 +99,12 @@ type TransferRowProps = {
   onOpen?: () => void;
   /** The row whose detail is open. */
   active?: boolean;
+  /** A swap's other asset, the one that is not ZEC, when its record is at hand. */
+  swapAsset?: SwapAssetType;
 };
 
 /** A transfer in the Dashboard's list and in History, swaps included. */
-const TransferRow = ({ item, contact, onOpen, active = false }: TransferRowProps) => {
+const TransferRow = ({ item, contact, onOpen, active = false, swapAsset }: TransferRowProps) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
@@ -116,7 +121,7 @@ const TransferRow = ({ item, contact, onOpen, active = false }: TransferRowProps
   const amount: number = itemAmount(item);
   const pools: ValueTransferPoolEnum[] =
     (vt.type === ValueTransferKindEnum.received ? vt.poolsReceived : vt.poolsSentFrom) ?? [];
-  const icon: LucideIcon = state === "pending" && !isSwap ? Clock3Icon : (KIND_ICON[vt.type] ?? ArrowUpRightIcon);
+  const icon: LucideIcon = state === "pending" ? Clock3Icon : (KIND_ICON[vt.type] ?? ArrowUpRightIcon);
   const hasMemo: boolean = !!vt.memos?.some((m) => !!m);
   const sub: string = isSwap
     ? vt.swapProvider
@@ -137,11 +142,15 @@ const TransferRow = ({ item, contact, onOpen, active = false }: TransferRowProps
         <div className={styles.typeCell}>
           <span className={`${styles.txIcon} ${state === "failed" ? styles.txIconDanger : ""}`}>
             <Icon icon={icon} size="md" />
-            {/* Who ran the swap: telling swaps apart by provider is the first
-                thing a list of them is read for. */}
+            {/* The other asset of the swap; its provider is named under the title.
+                Without its record, the provider's mark stands in. */}
             {isSwap && (
               <span className={styles.txIconBadge}>
-                <ProviderIcon provider={vt.swapProvider} size={14} decorative />
+                {swapAsset ? (
+                  <TokenLogo token={assetLogoEntry(swapAsset)} size={14} surfaceColor="var(--bg-surface)" />
+                ) : (
+                  <ProviderIcon provider={vt.swapProvider} size={14} decorative />
+                )}
               </span>
             )}
           </span>

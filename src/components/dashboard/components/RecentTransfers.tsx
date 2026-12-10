@@ -1,5 +1,8 @@
 import React, { useContext, useMemo, useState } from "react";
 import { ContextApp } from "../../../context/ContextAppState";
+import { useSwapRecords } from "../../../context/ContextSwapService";
+import type { SwapAssetType } from "../../../swap/types/SwapAssetType";
+import { otherAsset } from "../../swap/swapAssets";
 import { addressNames } from "../../addressBook/AddressbookImpl";
 import { useValueTransfersWithSwaps } from "../../../context/ContextSwapService";
 import { ValueTransferClass, ValueTransferKindEnum } from "../../appstate";
@@ -43,6 +46,14 @@ const RecentTransfers = ({ navigateToHistory }: RecentTransfersProps) => {
 
   // Swaps moved the user's money too, so they belong here as in History.
   const transfers = useValueTransfersWithSwaps(valueTransfers);
+  const swapRecords = useSwapRecords();
+  const swapAssetOf = useMemo(() => {
+    const byId = new Map(swapRecords.map((record) => [record.recordId, record]));
+    return (vt: ValueTransferClass): SwapAssetType | undefined => {
+      const record = vt.swapRecordId ? byId.get(vt.swapRecordId) : undefined;
+      return record ? otherAsset(record) : undefined;
+    };
+  }, [swapRecords]);
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
   const shown = useMemo(() => transfers.filter((vt) => matches(vt, filter)).slice(0, SHOWN), [transfers, filter]);
 
@@ -92,6 +103,7 @@ const RecentTransfers = ({ navigateToHistory }: RecentTransfersProps) => {
                   key={`${vt.txid}-${index}`}
                   item={{ key: `${vt.txid}-${index}`, vt }}
                   contact={vt.address ? contactOf.get(vt.address) : undefined}
+                  swapAsset={swapAssetOf(vt)}
                 />
               ))}
             </tbody>

@@ -15,6 +15,8 @@ import { useSwapRecords, useValueTransfersWithSwaps } from "../../context/Contex
 import { swapGroupOf, swapTxidIndex } from "../../swap";
 import SwapDetailModal from "../swap/SwapDetailModal";
 import type { SwapRecordType } from "../../swap";
+import type { SwapAssetType } from "../../swap/types/SwapAssetType";
+import { otherAsset } from "../swap/swapAssets";
 import routes from "../../constants/routes.json";
 import { useI18n } from "../../i18n/i18n";
 import Screen from "../ui/Screen";
@@ -85,16 +87,21 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const grouping = hasSwaps && groupBySwap;
   const swapIndex = useMemo(() => swapTxidIndex(swapRecords), [swapRecords]);
 
+  const swapsById = useMemo(() => new Map(swapRecords.map((record) => [record.recordId, record])), [swapRecords]);
+  const swapAssetOf = (vt: ValueTransferClass): SwapAssetType | undefined => {
+    const record = vt.swapRecordId ? swapsById.get(vt.swapRecordId) : undefined;
+    return record ? otherAsset(record) : undefined;
+  };
+
   // Built once per list rather than once per keystroke: the text a row can be
   // matched on does not change while the user types.
   const searchTexts = useMemo(() => {
-    const swapsById = new Map(swapRecords.map((record) => [record.recordId, record]));
     return mergedValueTransfers.map((vt: ValueTransferClass) => {
       const record = vt.swapRecordId ? swapsById.get(vt.swapRecordId) : undefined;
       const own = valueTransferSearchText(vt, vt.address ? contactOf.get(vt.address) : undefined);
       return record ? `${own} ${swapRecordSearchText(record)}` : own;
     });
-  }, [mergedValueTransfers, contactOf, swapRecords]);
+  }, [mergedValueTransfers, contactOf, swapsById]);
 
   // Searched and filtered before the page is cut, so both reach the whole
   // history rather than the rows already loaded.
@@ -183,6 +190,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
         contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}
         active={item.key === openKey}
         onOpen={() => setOpenKey(item.key)}
+        swapAsset={swapAssetOf(item.vt)}
       />,
     );
   }
