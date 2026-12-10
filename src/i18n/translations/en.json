@@ -996,7 +996,11 @@
     "err-file": "Enter the filename of an existing .dat file in your wallets folder.",
     "err-birthday": "Birthday block is required. If you don't know it, {floor} is safe.",
     "err-birthday-low": "The birthday must be at least {floor} (the network activation height).",
-    "err-birthday-high": "The birthday {birthday} is past the current block height ({tip}). A birthday cannot be in the future — check for a mistyped digit."
+    "err-birthday-high": "The birthday {birthday} is past the current block height ({tip}). A birthday cannot be in the future — check for a mistyped digit.",
+    "remove-title": "Remove from list",
+    "remove": "Remove",
+    "remove-text-before": "Remove",
+    "remove-text-after": "from Zingo PC's list? Its file is not on this computer, so nothing else changes."
   },
   "payuri": {
     "title": "Pay URI (ZIP-321)",

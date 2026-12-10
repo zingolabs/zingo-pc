@@ -262,7 +262,11 @@ describe("AddNewWallet delete", () => {
   // file there are no keys to read, so the delete only takes the list entry.
   it("Tests that the entry leaves the list when the wallet file is missing", async () => {
     (native.wallet_exists as jest.Mock).mockResolvedValue(false);
-    await confirmDelete(CreationTypeEnum.Seed);
+    openDelete(CreationTypeEnum.Seed);
+    // Only the entry can go, and the dialog says so.
+    expect(await screen.findByRole("heading", { name: "Remove from list" })).toBeInTheDocument();
+    expect(screen.getByText(/Its file is not on this computer/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(ipcRenderer.invoke).toHaveBeenCalledWith("wallets:remove", 1));
     await waitFor(() => expect(baseProps.setCurrentWallet).toHaveBeenCalledWith(null));

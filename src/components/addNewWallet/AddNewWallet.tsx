@@ -115,6 +115,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   // Delete: whether a swap of this wallet still has a deposit the provider has
   // not settled. Asked when the dialog opens, so the warning is in it.
   const [inflight, setInflight] = useState<boolean>(false);
+  /** Delete of a wallet whose file is gone: only its entry can go, so the dialog says Remove from list. */
+  const [missing, setMissing] = useState<boolean>(false);
 
   const isSubmittingRef = useRef(false);
 
@@ -170,6 +172,28 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       dropped = true;
     };
   }, [mode, swapService]);
+
+  useEffect(() => {
+    if (mode !== "delete" || !currentWallet) return;
+    let dropped = false;
+    native
+      .wallet_exists(
+        currentWallet.uri,
+        currentWallet.chain_name,
+        currentWallet.performanceLevel,
+        3,
+        currentWallet.fileName,
+      )
+      .then((exists: boolean) => {
+        if (!dropped) setMissing(!exists);
+      })
+      .catch((e: unknown) => console.error(`Delete Wallet: could not check the wallet file ${e}`));
+    return () => {
+      dropped = true;
+    };
+    // Asked once, for the wallet the dialog opened on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
   const activationHeight = {
     main: 419200,
@@ -776,7 +800,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       </Button>
       {mode === "delete" ? (
         <Button variant="danger" busy={busy} onClick={submitAction}>
-          {t("addwallet.delete")}
+          {missing ? t("addwallet.remove") : t("addwallet.delete")}
         </Button>
       ) : (
         <Button variant="primary" busy={busy && saveState === "idle"} disabled={working} onClick={submitAction}>
@@ -835,15 +859,26 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   if (mode === "delete") {
     const keepsItsRecords: boolean = currentWallet?.creationType === CreationTypeEnum.File;
     return (
-      <Modal isOpen onClose={closeModal} dismissible={!busy} title={t("addwallet.delete-title")} footer={footer}>
-        {inflight && (
+      <Modal
+        isOpen
+        onClose={closeModal}
+        dismissible={!busy}
+        title={missing ? t("addwallet.remove-title") : t("addwallet.delete-title")}
+        footer={footer}
+      >
+        {inflight && !missing && (
           <AlertBanner tone="danger" title={t("addwallet.swap-inflight")}>
             {keepsItsRecords ? t("addwallet.swap-inflight-file") : t("addwallet.swap-inflight-seed")}
           </AlertBanner>
         )}
         <p className={styles.text}>
-          {t("addwallet.delete-text-before")} <strong className={styles.strong}>{currentWallet?.alias}</strong>{" "}
-          {keepsItsRecords ? t("addwallet.delete-text-file") : t("addwallet.delete-text-after")}
+          {missing ? t("addwallet.remove-text-before") : t("addwallet.delete-text-before")}{" "}
+          <strong className={styles.strong}>{currentWallet?.alias}</strong>{" "}
+          {missing
+            ? t("addwallet.remove-text-after")
+            : keepsItsRecords
+              ? t("addwallet.delete-text-file")
+              : t("addwallet.delete-text-after")}
         </p>
         {errorBanner}
       </Modal>

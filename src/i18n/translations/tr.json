@@ -996,7 +996,11 @@
     "err-file": "Cüzdan klasörünüzdeki mevcut bir .dat dosyasının adını girin.",
     "err-birthday": "Doğum bloğu zorunludur. Bilmiyorsanız {floor} güvenlidir.",
     "err-birthday-low": "Doğum bloğu en az {floor} olmalı (ağın etkinleşme yüksekliği).",
-    "err-birthday-high": "Doğum bloğu {birthday}, mevcut yükseklikten ({tip}) ileride. Gelecekte olamaz — yanlış yazılmış bir rakam olup olmadığına bakın."
+    "err-birthday-high": "Doğum bloğu {birthday}, mevcut yükseklikten ({tip}) ileride. Gelecekte olamaz — yanlış yazılmış bir rakam olup olmadığına bakın.",
+    "remove-title": "Listeden kaldır",
+    "remove": "Kaldır",
+    "remove-text-before": "Zingo PC listesinden",
+    "remove-text-after": "kaldırılsın mı? Dosyası bu bilgisayarda değil, başka hiçbir şey değişmez."
   },
   "payuri": {
     "title": "URI ile öde (ZIP-321)",
