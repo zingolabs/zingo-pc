@@ -424,3 +424,11 @@ button.row:hover {
   min-width: 0;
   word-break: break-all;
 }
+
+/* A shortened value already fits; breaking it would leave its last characters alone on a line. */
+.copyInlineShort {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+}

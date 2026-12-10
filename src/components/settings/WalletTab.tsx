@@ -9,7 +9,8 @@ import { SectionHead, SettingRow } from "./parts";
 /** What acts on the open wallet, the same the application menu's Wallet menu opens. */
 const WalletTab = () => {
   const { t } = useI18n();
-  const { readOnly, currentWallet } = useContext(ContextApp);
+  const { readOnly, currentWallet, info } = useContext(ContextApp);
+  const migratable: boolean = info.orchardMigratable > 0 || info.migrationInProgress;
 
   return (
     <>
@@ -48,8 +49,9 @@ const WalletTab = () => {
           {t("settings.rescan-open")}
         </Button>
       </SettingRow>
-      {/* A viewing-key wallet cannot spend, so it cannot migrate. */}
-      {!readOnly && (
+      {/* A viewing-key wallet cannot spend, so it cannot migrate; offered, like
+          the Dashboard banner, only with legacy Orchard to move or a migration running. */}
+      {!readOnly && migratable && (
         <SettingRow title={t("settings.migration-title")} subtitle={t("settings.migration-desc")}>
           <Button variant="secondary" size="small" icon={LayersIcon} onClick={() => runMenuAction("migration")}>
             {t("settings.migration-open")}

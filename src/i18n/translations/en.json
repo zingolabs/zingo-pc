@@ -551,9 +551,6 @@
     "insight-title": "Financial Insight",
     "insight-desc": "Charts of sent amounts, number of sends and memo bytes.",
     "insight-open": "Open Insight",
-    "doctor-title": "Nym Doctor diagnostics",
-    "doctor-desc": "Check each step of the mixnet tunnel and your server through Nym, with a copyable report.",
-    "doctor-open": "Run Nym Doctor",
     "about-title": "About Zingo PC & Help",
     "about-sub": "Open-source Zcash desktop wallet built by Zingo Labs.",
     "license": "License",
@@ -584,7 +581,8 @@
     "rescan-open": "Rescan",
     "delete-title": "Delete wallet",
     "delete-desc": "Remove this wallet from Zingo PC. Back up its seed phrase first.",
-    "delete-open": "Delete wallet"
+    "delete-open": "Delete wallet",
+    "require-auth-desc-dialog": "Without system authentication, sending funds asks you to confirm in a dialog. Opening Zingo PC is not locked."
   },
   "addressbook": {
     "title": "Address Book",

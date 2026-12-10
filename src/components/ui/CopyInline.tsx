@@ -27,7 +27,9 @@ const CopyInline = ({ value, display, label, mono }: CopyInlineProps) => {
       aria-label={label}
       onClick={() => copy(value)}
     >
-      <span className={styles.copyInlineText}>{copied ? t("sendscreen.copied") : (display ?? value)}</span>
+      <span className={`${styles.copyInlineText} ${display !== undefined ? styles.copyInlineShort : ""}`}>
+        {copied ? t("sendscreen.copied") : (display ?? value)}
+      </span>
       <Icon icon={CopyIcon} size="sm" />
     </button>
   );

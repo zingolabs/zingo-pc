@@ -20,9 +20,10 @@ import styles from "./Dashboard.module.css";
 type DashboardProps = {
   navigateToHistory: () => void;
   doRescan: () => void;
+  resumeSwapDeposit?: (opReturnTxId?: string) => Promise<string[]>;
 };
 
-const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory, doRescan }) => {
+const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory, doRescan, resumeSwapDeposit }) => {
   const { t } = useI18n();
   const { info, fetchError, syncingStatus, currentWallet, currentWalletOpenError, verificationProgress, readOnly } =
     useContext(ContextApp);
@@ -99,7 +100,14 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory, doRescan }) =>
             migrationBusy={info.migrationInProgress || drain !== null}
             scanning={!scanIsComplete}
             poolsOpenByDefault={layout.poolsOpen}
-            headerEnd={<CustomizePopover layout={layout} onChange={setLayout} readOnly={readOnly} />}
+            headerEnd={
+              <CustomizePopover
+                layout={layout}
+                onChange={setLayout}
+                readOnly={readOnly}
+                chain={currentWallet?.chain_name}
+              />
+            }
           />
           {!!fetchError?.error && (
             <AlertBanner tone="danger">{`${fetchError.command}: ${fetchError.error}`}</AlertBanner>
@@ -116,7 +124,9 @@ const Dashboard: React.FC<DashboardProps> = ({ navigateToHistory, doRescan }) =>
           )}
           {(layout.transfers || !!right) && (
             <div className={`${styles.bottomGrid} ${layout.transfers && right ? "" : styles.bottomSingle}`}>
-              {layout.transfers && <RecentTransfers navigateToHistory={navigateToHistory} />}
+              {layout.transfers && (
+                <RecentTransfers navigateToHistory={navigateToHistory} resumeSwapDeposit={resumeSwapDeposit} />
+              )}
               {right}
             </div>
           )}

@@ -551,9 +551,6 @@
     "insight-title": "Análise financeira",
     "insight-desc": "Gráficos de valores enviados, número de envios e bytes de memo.",
     "insight-open": "Abrir análise",
-    "doctor-title": "Diagnóstico Nym Doctor",
-    "doctor-desc": "Verifica cada etapa do túnel da mixnet e seu servidor via Nym, com um relatório copiável.",
-    "doctor-open": "Abrir Nym Doctor",
     "about-title": "Sobre o Zingo PC e ajuda",
     "about-sub": "Carteira desktop de Zcash de código aberto, feita pela Zingo Labs.",
     "license": "Licença",
@@ -584,7 +581,8 @@
     "rescan-open": "Reescanear",
     "delete-title": "Excluir a carteira",
     "delete-desc": "Remove esta carteira do Zingo PC. Faça antes o backup da frase semente.",
-    "delete-open": "Excluir carteira"
+    "delete-open": "Excluir carteira",
+    "require-auth-desc-dialog": "Sem autenticação do sistema, enviar fundos pede que você confirme numa caixa de diálogo. Abrir o Zingo PC não é bloqueado."
   },
   "addressbook": {
     "title": "Address Book",

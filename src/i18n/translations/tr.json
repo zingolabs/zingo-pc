@@ -551,9 +551,6 @@
     "insight-title": "Finansal Analiz",
     "insight-desc": "Gönderilen tutarlar, gönderim sayısı ve not baytları grafikleri.",
     "insight-open": "Analizi aç",
-    "doctor-title": "Nym Doctor tanılama",
-    "doctor-desc": "Mixnet tünelinin her adımını ve sunucunuzu Nym üzerinden denetler; kopyalanabilir bir rapor verir.",
-    "doctor-open": "Nym Doctor'u aç",
     "about-title": "Zingo PC Hakkında ve Yardım",
     "about-sub": "Zingo Labs'ın açık kaynaklı Zcash masaüstü cüzdanı.",
     "license": "Lisans",
@@ -584,7 +581,8 @@
     "rescan-open": "Yeniden tara",
     "delete-title": "Cüzdanı sil",
     "delete-desc": "Bu cüzdanı Zingo PC'den kaldırır. Önce kurtarma ifadesini yedekleyin.",
-    "delete-open": "Cüzdanı sil"
+    "delete-open": "Cüzdanı sil",
+    "require-auth-desc-dialog": "Sistem kimlik doğrulaması olmadan, fon göndermek bir iletişim kutusunda onay ister. Zingo PC açılışta kilitlenmez."
   },
   "addressbook": {
     "title": "Adres Defteri",
