@@ -268,7 +268,7 @@
     "unreachable-body": "Takaslar sağlayıcıyla internet üzerinden konuşur ve bu istek ulaşmadı.",
     "retrying": "Yeniden deneniyor…",
     "read-only": "Takas bir yatırım öder ve bu harcama yetkisi gerektirir. Bu cüzdan yalnızca görüntüleme anahtarıyla açıldı.",
-    "mainnet-only": "Takaslar yalnızca mainnet'te çalışır ve bağlı bir cüzdan gerektirir.",
+    "mainnet-only": "Takaslar yalnızca mainnet'te çalışır. Bu cüzdan başka bir ağda.",
     "carried-routes": "{names}: önceki bir fiyattan, son yenilemede gelmedi.",
     "carried-until": "{time} saatine kadar geçerli.",
     "dropped-route": "{provider} artık bu takas için fiyat vermiyor. Bir rota seçin.",
@@ -428,7 +428,11 @@
     "detail-remove-unpaid": "Bu takas henüz ödenmedi. Kaldırmak onu yalnızca burada unutur; yatırmayı sonra gönderirseniz bu cüzdan onu artık izlemez. Devam edilsin mi?",
     "detail-remove-paid": "Bu, takası geçmişinizden kaldırır. İşlemlerin kendisi zincirde kalır. Devam edilsin mi?",
     "detail-looking": "Ödemeniz aranıyor.",
-    "detail-not-seen": "Ödemenizi henüz algılamadık. Bu takasın adresine tam olarak {amount} {coin} gönderdiğinizi kontrol edin."
+    "detail-not-seen": "Ödemenizi henüz algılamadık. Bu takasın adresine tam olarak {amount} {coin} gönderdiğinizi kontrol edin.",
+    "starting": "Takaslar hazırlanıyor…",
+    "start-failed": "Takaslar başlatılamadı",
+    "start-failed-text": "Bu cüzdanın takas geçmişi açılamadı. Tekrar deneyin; hata sürerse cüzdanı yeniden açın.",
+    "start-retry": "Tekrar dene"
   },
   "messages": {
     "title": "Mesajlar",

@@ -268,7 +268,7 @@
     "unreachable-body": "Swaps talk to the provider over the internet, and this request did not get through.",
     "retrying": "Retrying…",
     "read-only": "A swap pays a deposit, which needs spend authority. This wallet was opened with a viewing key only.",
-    "mainnet-only": "Swaps run on mainnet only, and need a connected wallet.",
+    "mainnet-only": "Swaps run on mainnet only. This wallet is on another network.",
     "carried-routes": "{names}: from an earlier quote, not in the last refresh.",
     "carried-until": "It is valid until {time}.",
     "dropped-route": "{provider} is no longer quoting this swap. Choose a route.",
@@ -428,7 +428,11 @@
     "detail-remove-unpaid": "This swap has not been paid yet. Removing it only forgets it here — if you do send the deposit later, this wallet will no longer track it. Continue?",
     "detail-remove-paid": "This removes the swap from your history. The transactions themselves stay on-chain. Continue?",
     "detail-looking": "Looking for your payment.",
-    "detail-not-seen": "We haven’t detected your payment yet. Check that you sent exactly {amount} {coin} to the address of this swap."
+    "detail-not-seen": "We haven’t detected your payment yet. Check that you sent exactly {amount} {coin} to the address of this swap.",
+    "starting": "Preparing swaps…",
+    "start-failed": "Swaps could not start",
+    "start-failed-text": "This wallet's swap history could not be opened. Try again; if it keeps failing, reopen the wallet.",
+    "start-retry": "Try again"
   },
   "messages": {
     "title": "Messages",

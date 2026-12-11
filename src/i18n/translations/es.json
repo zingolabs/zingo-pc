@@ -268,7 +268,7 @@
     "unreachable-body": "Los intercambios hablan con el proveedor por internet, y esta petición no llegó.",
     "retrying": "Reintentando…",
     "read-only": "Un intercambio paga un depósito, y eso necesita poder gastar. Esta wallet se abrió solo con una clave de visualización.",
-    "mainnet-only": "Los intercambios solo funcionan en mainnet y necesitan una wallet conectada.",
+    "mainnet-only": "Los intercambios solo funcionan en mainnet. Esta cartera está en otra red.",
     "carried-routes": "{names}: de un precio anterior, no vino en la última actualización.",
     "carried-until": "Vale hasta las {time}.",
     "dropped-route": "{provider} ya no da precio para este intercambio. Elige una ruta.",
@@ -428,7 +428,11 @@
     "detail-remove-unpaid": "Este swap aún no se ha pagado. Eliminarlo solo lo olvida aquí: si envías el depósito más tarde, esta cartera ya no lo seguirá. ¿Continuar?",
     "detail-remove-paid": "Esto elimina el swap de tu historial. Las transacciones siguen en la cadena. ¿Continuar?",
     "detail-looking": "Buscando tu pago.",
-    "detail-not-seen": "Aún no hemos detectado tu pago. Comprueba que enviaste exactamente {amount} {coin} a la dirección de este swap."
+    "detail-not-seen": "Aún no hemos detectado tu pago. Comprueba que enviaste exactamente {amount} {coin} a la dirección de este swap.",
+    "starting": "Preparando los intercambios…",
+    "start-failed": "Los intercambios no pudieron iniciarse",
+    "start-failed-text": "No se pudo abrir el historial de intercambios de esta cartera. Inténtalo de nuevo; si sigue fallando, vuelve a abrir la cartera.",
+    "start-retry": "Reintentar"
   },
   "messages": {
     "title": "Mensajes",

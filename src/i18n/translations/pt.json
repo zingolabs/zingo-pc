@@ -268,7 +268,7 @@
     "unreachable-body": "As trocas falam com o provedor pela internet, e esta solicitação não chegou.",
     "retrying": "Tentando de novo…",
     "read-only": "Uma troca paga um depósito, o que exige poder de gasto. Esta carteira foi aberta só com uma chave de visualização.",
-    "mainnet-only": "As trocas só funcionam na mainnet e precisam de uma carteira conectada.",
+    "mainnet-only": "As trocas só funcionam na mainnet. Esta carteira está em outra rede.",
     "carried-routes": "{names}: de uma cotação anterior, não veio na última atualização.",
     "carried-until": "Vale até {time}.",
     "dropped-route": "{provider} não está mais cotando esta troca. Escolha uma rota.",
@@ -428,7 +428,11 @@
     "detail-remove-unpaid": "Este swap ainda não foi pago. Removê-lo só o esquece aqui — se você enviar o depósito depois, esta carteira não o acompanhará mais. Continuar?",
     "detail-remove-paid": "Isto remove o swap do seu histórico. As transações continuam na blockchain. Continuar?",
     "detail-looking": "Procurando seu pagamento.",
-    "detail-not-seen": "Ainda não detectamos seu pagamento. Verifique se você enviou exatamente {amount} {coin} para o endereço deste swap."
+    "detail-not-seen": "Ainda não detectamos seu pagamento. Verifique se você enviou exatamente {amount} {coin} para o endereço deste swap.",
+    "starting": "Preparando as trocas…",
+    "start-failed": "Não foi possível iniciar as trocas",
+    "start-failed-text": "Não foi possível abrir o histórico de trocas desta carteira. Tente novamente; se continuar falhando, reabra a carteira.",
+    "start-retry": "Tentar novamente"
   },
   "messages": {
     "title": "Mensagens",
