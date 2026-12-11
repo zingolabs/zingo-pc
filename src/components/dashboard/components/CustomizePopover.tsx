@@ -6,16 +6,18 @@ import Icon from "../../ui/Icon";
 import Button from "../../ui/Button";
 import { DashboardLayout, DEFAULT_LAYOUT, isDefaultLayout, RIGHT_SLOTS, RightSlot } from "../dashboardLayout";
 import styles from "../Dashboard.module.css";
+import { effectiveSlot } from "./QuickPanels";
 
 type CustomizePopoverProps = {
   layout: DashboardLayout;
   onChange: (layout: DashboardLayout) => void;
-  /** A view-only wallet cannot send or swap, so those panels are not offered. */
+  /** Panels this wallet cannot use, as effectiveSlot decides, are not offered. */
   readOnly: boolean;
+  chain: string | undefined;
 };
 
 /** Which modules the Dashboard shows and what sits in its right column; saved as it changes. */
-const CustomizePopover = ({ layout, onChange, readOnly }: CustomizePopoverProps) => {
+const CustomizePopover = ({ layout, onChange, readOnly, chain }: CustomizePopoverProps) => {
   const { t } = useI18n();
   const [open, setOpen] = useState<boolean>(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -43,7 +45,8 @@ const CustomizePopover = ({ layout, onChange, readOnly }: CustomizePopoverProps)
     { key: "syncBar", label: t("dashboard.customize-sync") },
     { key: "transfers", label: t("dashboard.customize-transfers") },
   ];
-  const offDisabled = (slot: RightSlot) => readOnly && (slot === "send" || slot === "swap");
+  const offDisabled = (slot: RightSlot) => effectiveSlot(slot, readOnly, chain) !== slot;
+  const shown = effectiveSlot(layout.rightSlot, readOnly, chain);
   const customized = !isDefaultLayout(layout);
 
   return (
@@ -81,9 +84,9 @@ const CustomizePopover = ({ layout, onChange, readOnly }: CustomizePopoverProps)
                 <button
                   key={slot}
                   type="button"
-                  aria-pressed={layout.rightSlot === slot}
+                  aria-pressed={shown === slot}
                   disabled={offDisabled(slot)}
-                  className={`${styles.slotOption} ${layout.rightSlot === slot ? styles.slotActive : ""}`}
+                  className={`${styles.slotOption} ${shown === slot ? styles.slotActive : ""}`}
                   onClick={() => set({ rightSlot: slot })}
                 >
                   <span>{t(`dashboard.slot-${slot}`)}</span>

@@ -1,6 +1,7 @@
 import { ChainNameEnum } from "./enums/ChainNameEnum";
 import { SWAP_ADDRESS_CHAINS, nearAccountNeedsConfirm } from "./addressValidators";
 import { validateAddressForChain } from "./validateAddressForChain";
+import { isZnsAlias } from "../utils/zns";
 
 /**
  * The chains an address could plausibly belong to, for the address-book / swap
@@ -18,6 +19,11 @@ export async function possibleChainsForAddress(address: string, zcashChain: Chai
   const addr = address.trim();
   if (!addr) {
     return [...SWAP_ADDRESS_CHAINS];
+  }
+  // A ZNS name (`alice.zcash`) is a Zcash contact, resolved later; it is not
+  // a Zcash address, and it is a valid NEAR account name.
+  if (isZnsAlias(addr)) {
+    return ["ZEC"];
   }
   const checks = await Promise.all(
     SWAP_ADDRESS_CHAINS.map(async (chain) => ({

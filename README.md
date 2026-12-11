@@ -173,9 +173,9 @@ focus shows a ring on every control, and the app follows the system's
 - Dashboard: total balance with its fiat value, a _Pools_ drawer with each pool and the total, confirmed, pending
   and spendable figures, the last five transactions with filters (received, sent, swaps, memos), and the
   server card. _Customize_ (saved) opens the pools on arrival, hides the sync bar or the transactions, and
-  puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact, amount and memo, opened
-  in Send) or Quick Swap (the other asset, the way round and the amount, opened in Swap) in the right
-  column, or nothing
+  puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact or a typed address, amount
+  and memo, opened in Send; pressing the contact again drops it) or Quick Swap (the other asset, the way round and the amount, opened in Swap) in the right
+  column, or nothing (Quick Swap only on mainnet). A transaction in the list opens its detail as in History
 - Every other wallet kept close to the tip too: they are synced in the background, one after another, when
   the app starts and every 15 minutes, while the app stays in use — see [Syncing every wallet](#syncing-every-wallet)
 - A birthday below Sapling activation, which never synced, is raised to activation on restore or on opening
@@ -197,7 +197,7 @@ focus shows a ring on every control, and the app follows the system's
   mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves. A failure says where it
   stopped (creating, sending, rejected by the network, or expired later) and is never retried
 - Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen in Settings → General
-  or from the fiat value on the Dashboard, searchable, with the currencies of the system's regions
+  or from the fiat value on the Dashboard (ZEC only: testnet and regtest coins have no price), searchable, with the currencies of the system's regions
   first. A first install starts in the currency of the system's region. Past transactions keep their USD
   value and show it in USD only
 - Any amount can be typed in the chosen currency instead of ZEC — in Send, in a payment request and in a
@@ -219,7 +219,7 @@ focus shows a ring on every control, and the app follows the system's
 - Receive lists the addresses of each kind (Unified, Transparent, Swaps) beside the open one, each named
   by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
   New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)
-- Financial Insight — amounts sent (with the network fees), number of sends and memo bytes per recipient, as a donut and bars; contacts show by name, hover shows the exact value and share, and discreet mode masks the amounts
+- Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts and the chart's axis
 - A start screen that lists the steps of opening the wallet, says which one is slow when startup takes too long, shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
 
 **Servers**
@@ -265,6 +265,8 @@ focus shows a ring on every control, and the app follows the system's
 **Swaps**
 
 - Swap ZEC to and from assets on other chains through SwapKit (NEAR Intents, Maya, THORChain and Flashnet)
+- Mainnet only. While swaps start the screen says so, and a start that failed (the wallet's swap history
+  could not be opened) offers Try again
 - Routes compared side by side beside the swap, refreshed every 20 seconds: what arrives, the guaranteed
   minimum, time, fee, cost against the market rate and who holds the deposit; the providers with no route
   stay listed with their reason. Slippage tolerance from presets or a custom value, and the slippage realised
@@ -312,7 +314,8 @@ focus shows a ring on every control, and the app follows the system's
 **Ironwood migration**
 
 - Guided migration of Orchard funds to Ironwood, with progress on the dashboard. It opens from the
-  dashboard banner, Settings → Wallet → Open Migration or the Wallet menu
+  dashboard banner, Settings → Wallet → Open Migration (shown while there is legacy Orchard to move or a
+  migration running) or the Wallet menu
 - Three choices: Migrate now (one run, the amount visible as it crosses), Private scheduled (standard
   amounts sent in block-height windows, ZIP 318), or Do not migrate for now
 - The private plan has a pace (Fast, Balanced, Slow): how many parts share each window, so how many
@@ -357,7 +360,7 @@ focus shows a ring on every control, and the app follows the system's
   currency, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
   Wallet (for the open wallet: seed phrase / viewing key, seed backup, wallet settings, rescan,
   Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
-  Tools & Insight (Pay URI, Financial Insight, Nym Doctor) and About & Help (version, license, updates
+  Tools & Insight (Pay URI, Financial Insight; Nym Doctor is in the Nym panel under General) and About & Help (version, license, updates
   outside the Mac App Store, bug reports). Opens with `Ctrl+,` (`⌘,` on macOS)
 - The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab, plus Add new
   Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
@@ -379,7 +382,8 @@ focus shows a ring on every control, and the app follows the system's
   process, every npm package runs in its own LavaMoat Compartment with only the globals its policy
   grants, and dependency install scripts run only when allowlisted — see [Hardened JavaScript](#hardened-javascript)
 - Optional device authentication for opening the wallet (a lock screen with Unlock, before anything else opens) and signing sends, switched in Settings → App
-  Security (turning it off asks the system first):
+  Security (turning it off asks the system first). Where the system has no authentication set up, the
+  switch still works: sends then ask in a confirmation dialog, and opening the app is not locked:
   - macOS: Touch ID
   - Windows: Windows Hello
   - Linux (`.deb`): polkit
@@ -569,13 +573,13 @@ If another app holds the camera, the dialog says so. There is no camera on the m
 
 ---
 
-**Q: "Require device authentication" is greyed out on Linux**
+**Q: "Require device authentication" only shows a confirmation dialog on Linux**
 
 A: Device authentication on Linux relies on [polkit](https://www.freedesktop.org/software/polkit/docs/latest/) and a policy file that must be installed at the system level. This is only supported by the `.deb` package, which installs the policy automatically via its post-install script.
 
-If you are running the **AppImage**, device authentication is not available and the option will remain disabled. Use the `.deb` package instead if you need this feature.
+If you are running the **AppImage**, system authentication is not available: the option stays usable, and sends ask in a confirmation dialog instead, but opening the app is not locked. Use the `.deb` package instead if you need the system prompt.
 
-If you installed the `.deb` package and the option is still greyed out, verify the policy file is in place:
+If you installed the `.deb` package and it still only shows the dialog, verify the policy file is in place:
 
 ```bash
 ls /usr/share/polkit-1/actions/co.zingo.pc.policy

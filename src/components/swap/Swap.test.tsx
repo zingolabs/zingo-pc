@@ -32,8 +32,10 @@ jest.mock("../common/ScanQrModal", () => ({
 
 // The screen's catalog comes from the swap service, one per direction.
 let mockService: unknown = null;
+let mockStatus: { status: string; retry: jest.Mock } = { status: "ready", retry: jest.fn() };
 jest.mock("../../context/ContextSwapService", () => ({
   useSwapService: () => mockService,
+  useSwapServiceStatus: () => mockStatus,
 }));
 
 beforeAll(() => {
@@ -51,6 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   mockService = null;
+  mockStatus = { status: "ready", retry: jest.fn() };
 });
 
 const asset = (chain: string, symbol: string, chainId: string): TokenEntryType => ({
@@ -61,6 +64,48 @@ const asset = (chain: string, symbol: string, chainId: string): TokenEntryType =
   symbol,
   name: symbol,
   decimals: 8,
+});
+
+const NoService: React.FC<{ chain: ServerChainNameEnum }> = ({ chain }) => (
+  <StaticI18n>
+    <MemoryRouter>
+      <ContextApp.Provider
+        value={{ ...defaultAppState, currentWallet: { chain_name: chain } as never, readOnly: false }}
+      >
+        <Swap
+          sendSwapDeposit={jest.fn()}
+          resumeSwapDeposit={jest.fn()}
+          addAddressBookEntry={jest.fn()}
+          tagSwapAddress={jest.fn()}
+        />
+      </ContextApp.Provider>
+    </MemoryRouter>
+  </StaticI18n>
+);
+
+// With no service the screen says why: off mainnet, still starting, or failed.
+describe("Swap without its service", () => {
+  it("Tests that a testnet wallet is told swaps are mainnet only", () => {
+    mockStatus = { status: "off", retry: jest.fn() };
+    render(<NoService chain={ServerChainNameEnum.testChainName} />);
+    expect(screen.getByText(/mainnet only/)).toBeInTheDocument();
+  });
+
+  it("Tests that a mainnet wallet sees swaps preparing while the service starts", () => {
+    mockStatus = { status: "starting", retry: jest.fn() };
+    render(<NoService chain={ServerChainNameEnum.mainChainName} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Preparing swaps…");
+    expect(screen.queryByText(/mainnet only/)).not.toBeInTheDocument();
+  });
+
+  it("Tests that a failed start says so and can be retried", () => {
+    const retry = jest.fn();
+    mockStatus = { status: "failed", retry };
+    render(<NoService chain={ServerChainNameEnum.mainChainName} />);
+    expect(screen.getByText("Swaps could not start")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalled();
+  });
 });
 
 // Both catalogs lead with BTC, the screen's default, so a catalog that lands

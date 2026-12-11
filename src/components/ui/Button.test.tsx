@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { SendIcon, XIcon } from "lucide-react";
 import Button from "./Button";
 import IconButton from "./IconButton";
+import Chip from "./Chip";
 
 describe("Button", () => {
   it("Tests that a click runs the action when the button is enabled", async () => {
@@ -50,6 +51,21 @@ describe("IconButton", () => {
     const button = screen.getByRole("button", { name: "Close" });
     expect(button).toHaveAttribute("title", "Close");
     await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Chip", () => {
+  it("Tests that a chip says whether it is on and runs its action when clicked", async () => {
+    const onClick = jest.fn();
+    render(
+      <Chip selected={false} onClick={onClick}>
+        3M
+      </Chip>,
+    );
+    const chip = screen.getByRole("button", { name: "3M" });
+    expect(chip).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(chip);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

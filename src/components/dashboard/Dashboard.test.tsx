@@ -133,11 +133,18 @@ describe("Dashboard", () => {
     it("filters by kind and says when nothing matches", () => {
       const received = Object.assign(makeVT(5, 9), { type: ValueTransferKindEnum.received });
       renderDash({ valueTransfers: [makeVT(5, 1), received] });
-      fireEvent.click(screen.getByRole("button", { name: "Received" }));
+      // A row is a button too, named by its kind.
+      fireEvent.click(screen.getByRole("button", { name: "Received", pressed: false }));
       expect(screen.getAllByRole("row")).toHaveLength(1 + 1);
       expect(screen.getByText("+9 ZEC")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Memos" }));
       expect(screen.getByText("No transactions match this filter.")).toBeInTheDocument();
+    });
+
+    it("opens a transaction's detail from its row", () => {
+      renderDash({ valueTransfers: [makeVT(5, 1)] });
+      fireEvent.click(screen.getAllByRole("row")[1]);
+      expect(screen.getByRole("dialog", { name: "Transaction Details" })).toBeInTheDocument();
     });
 
     // The pill says it failed; the figure is struck, never red.
@@ -169,6 +176,11 @@ describe("Dashboard", () => {
   it("hides ZEC Price when currency is not ZEC", () => {
     renderDash({ info: makeInfo({ currencyName: "" }) });
     expect(screen.queryByText("ZEC Price")).not.toBeInTheDocument();
+  });
+
+  it("offers no fiat currency for a coin without a price", () => {
+    renderDash({ info: makeInfo({ currencyName: "TAZ" }) });
+    expect(screen.queryByTitle("Change fiat currency")).not.toBeInTheDocument();
   });
 
   it("shields the transparent balance from the balance card", async () => {

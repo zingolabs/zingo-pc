@@ -97,10 +97,6 @@ export const QuickSend = () => {
   const [memo, setMemo] = useState<string>("");
   const picked = contacts.find((c) => c.address === address);
 
-  useEffect(() => {
-    if (!address && contacts.length > 0) setAddress(contacts[0].address);
-  }, [address, contacts]);
-
   const open = () => {
     const value = Number(amount);
     const target = new ZcashURITarget(address, Number.isFinite(value) && value > 0 ? value : undefined, undefined);
@@ -125,7 +121,7 @@ export const QuickSend = () => {
                 type="button"
                 aria-pressed={c.address === address}
                 className={`${styles.miniContact} ${c.address === address ? styles.miniContactActive : ""}`}
-                onClick={() => setAddress(c.address)}
+                onClick={() => setAddress(c.address === address ? "" : c.address)}
               >
                 <Avatar tone={contactTone(c.label)} name={c.label} />
                 <span className={styles.ellipsis}>{c.label}</span>
@@ -135,7 +131,7 @@ export const QuickSend = () => {
         )}
         {picked ? (
           <div className={styles.widgetLabel}>
-            <span>{t("dashboard.quick-to", { name: picked.label })}</span>
+            <span className={styles.ellipsis}>{t("dashboard.quick-to", { name: picked.label })}</span>
             <span className={styles.ellipsis}>{shorten(picked.address)}</span>
           </div>
         ) : (

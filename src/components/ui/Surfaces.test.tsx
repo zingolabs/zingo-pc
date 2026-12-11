@@ -88,6 +88,12 @@ describe("Avatar", () => {
     expect(screen.getByTestId("avatar")).toHaveClass("avatar", "toneDanger");
     expect(screen.getByText("ETH")).toBeInTheDocument();
   });
+
+  it("Tests that an avatar shows its text as written when it has one", () => {
+    render(<Avatar tone="warning" text="+3" name="Others" size="medium" testId="avatar" />);
+    expect(screen.getByTestId("avatar")).toHaveTextContent("+3");
+    expect(screen.getByTestId("avatar")).toHaveClass("toneWarning", "avatarMedium");
+  });
 });
 
 describe("ListRow", () => {

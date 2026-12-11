@@ -814,6 +814,15 @@
   font-weight: var(--weight-semibold);
 }
 
+/* A long contact or ZNS name gives way; the shortened address stays whole. */
+.widgetLabel > * {
+  min-width: 0;
+}
+
+.widgetLabel > :last-child {
+  flex-shrink: 0;
+}
+
 .swapBox {
   display: flex;
   align-items: center;

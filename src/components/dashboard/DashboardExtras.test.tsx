@@ -164,7 +164,10 @@ describe("Dashboard extras", () => {
       addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
     });
     pickSlot(/^Quick Send/);
+    expect(screen.getByRole("textbox", { name: "Zcash address" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
     expect(screen.getByText("To (Alice)")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Zcash address" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "ZEC amount" }), { target: { value: "0.5" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Encrypted memo (optional)" }), { target: { value: "hi" } });
     fireEvent.click(screen.getByRole("button", { name: "Open in Send →" }));
@@ -172,6 +175,17 @@ describe("Dashboard extras", () => {
       expect.objectContaining({ address: "u1alice", amount: 0.5, memoString: "hi" }),
     );
     expect(mockNavigate).toHaveBeenCalledWith(routes.SEND);
+  });
+
+  it("Tests that Quick Send drops the picked contact when it is pressed again", () => {
+    renderDash({
+      addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
+    });
+    pickSlot(/^Quick Send/);
+    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
+    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: true }));
+    expect(screen.queryByText("To (Alice)")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Zcash address" })).toHaveValue("");
   });
 
   it("Tests that Quick Swap opens Swap on the asset, way round and amount", async () => {
@@ -200,6 +214,14 @@ describe("Dashboard extras", () => {
     const dialog = screen.getByRole("dialog", { name: "Customize Dashboard" });
     expect(within(dialog).getByRole("button", { name: /^Quick Send/ })).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: /^Quick Swap/ })).toBeDisabled();
+  });
+
+  it("Tests that a testnet wallet is not offered Quick Swap", () => {
+    renderDash({ currentWallet: { ...wallet, chain_name: ServerChainNameEnum.testChainName } });
+    openCustomize();
+    const dialog = screen.getByRole("dialog", { name: "Customize Dashboard" });
+    expect(within(dialog).getByRole("button", { name: /^Quick Swap/ })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: /^Quick Send/ })).toBeEnabled();
   });
 
   it("Tests that a saved layout with an unknown value keeps the rest", () => {

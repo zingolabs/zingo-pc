@@ -192,10 +192,13 @@ const BalanceCard = ({
             {discreet ? `${MASK}${MASK.slice(0, 2)}` : Utils.maxPrecisionTrimmed(total)}
             <span className={styles.unit}>{currency}</span>
           </div>
-          <button type="button" className={styles.fiat} onClick={onFiat} title={t("dashboard.change-fiat")}>
-            {discreet ? `${MASK} ${fiat.currency}` : Utils.getZecToFiatString(fiat, total)}
-            <Icon icon={ChevronDownIcon} size="sm" />
-          </button>
+          {/* TAZ and regtest coins have no price. */}
+          {currency === "ZEC" && (
+            <button type="button" className={styles.fiat} onClick={onFiat} title={t("dashboard.change-fiat")}>
+              {discreet ? `${MASK} ${fiat.currency}` : Utils.getZecToFiatString(fiat, total)}
+              <Icon icon={ChevronDownIcon} size="sm" />
+            </button>
+          )}
         </div>
 
         <div className={styles.actions}>
@@ -277,7 +280,7 @@ const BalanceCard = ({
                   >
                     {zec(p.total)}
                   </span>
-                  <span className={styles.muted}>{fiatOf(p.total)}</span>
+                  {currency === "ZEC" && <span className={styles.muted}>{fiatOf(p.total)}</span>}
                 </span>
                 <span className={`${styles.muted} ${p.total - p.confirmed > 0 ? "" : styles.hidden}`}>
                   {t("dashboard.pool-pending", { amount: zec(Math.max(0, p.total - p.confirmed)) })}

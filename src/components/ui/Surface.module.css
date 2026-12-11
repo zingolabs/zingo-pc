@@ -219,6 +219,12 @@ button.row:hover {
   font-weight: var(--weight-bold);
 }
 
+.avatarMedium {
+  width: var(--avatar-medium-size);
+  height: var(--avatar-medium-size);
+  font-size: var(--text-body);
+}
+
 .avatarLarge {
   width: var(--space-48);
   height: var(--space-48);
@@ -373,6 +379,13 @@ button.row:hover {
   padding: var(--canvas-pad-y) var(--canvas-pad-x) var(--canvas-pad-x);
 }
 
+.screenHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
 .screenTitle {
   margin: 0;
   font-size: var(--text-lg);
@@ -410,4 +423,12 @@ button.row:hover {
 .copyInlineText {
   min-width: 0;
   word-break: break-all;
+}
+
+/* A shortened value already fits; breaking it would leave its last characters alone on a line. */
+.copyInlineShort {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
 }
