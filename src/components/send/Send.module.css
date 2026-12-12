@@ -199,15 +199,21 @@
 
 .amountFoot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-8);
+  gap: var(--space-4) var(--space-8);
   margin-top: var(--space-8);
   padding-top: var(--space-8);
   border-top: 1px solid var(--border-subtle);
   font-size: var(--text-xs);
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* Each item stays whole: when both don't fit, the fee moves to its own line. */
+.amountFoot > * {
+  white-space: nowrap;
 }
 
 .maxButton {
