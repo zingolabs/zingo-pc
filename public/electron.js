@@ -50,7 +50,6 @@ const {
   shell,
   ipcMain,
   dialog,
-  nativeImage,
   session,
   clipboard,
   net,
@@ -130,13 +129,6 @@ setInterval(() => {
   } catch (_) {}
 }, LOOP_TICK_MS).unref();
 
-// The one entry in the menu that is marked out. The system draws the menu, so
-// an entry's text cannot be given a colour; an icon is what it can carry. The
-// file sits beside this script in both the source tree and the build, and an
-// `@2x` beside it is picked up for dense displays. Missing, it loads as an
-// empty image and the entry simply has no icon.
-const syncAllMenuIcon = nativeImage.createFromPath(path.join(__dirname, "menu-sync-all.png"));
-
 class MenuBuilder {
   mainWindow;
 
@@ -206,12 +198,7 @@ class MenuBuilder {
         { type: "separator" },
         { label: "&Pay URI", accelerator: "CommandOrControl+Shift+P", click: send("payuri") },
         { label: "S&hield", accelerator: "CommandOrControl+Shift+H", click: send("shield") },
-        {
-          label: "S&ync all Wallets",
-          icon: syncAllMenuIcon,
-          accelerator: "CommandOrControl+Shift+Y",
-          click: send("syncallwallets"),
-        },
+        { label: "S&ync all Wallets", accelerator: "CommandOrControl+Shift+Y", click: send("syncallwallets") },
         { label: "Financial &Insight", accelerator: "CommandOrControl+Shift+F", click: send("insight") },
       ],
     };
