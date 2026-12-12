@@ -125,7 +125,7 @@ sizes:
   controlHeightSm: "32px"
   contentMax: "1120px"
   sidebarWidth: "260px"
-  walletPanelWidth: "320px"
+  walletPanelWidth: "360px"
   sidebarRailWidth: "68px"
   canvasPadY: "20px"
   canvasPadX: "24px"
