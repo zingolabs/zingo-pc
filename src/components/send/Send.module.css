@@ -268,7 +268,13 @@
   min-width: 0;
 }
 
+/* The memo fills the height the amount card sets beside it. */
+.memoColumn > :first-child {
+  flex: 1;
+}
+
 .memoInput {
+  flex: 1 0 auto;
   resize: vertical;
 }
 
