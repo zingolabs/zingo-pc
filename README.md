@@ -366,7 +366,8 @@ focus shows a ring on every control, and the app follows the system's
 - The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab, plus Add new
   Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
   the menu. Its shortcuts are `Ctrl+Shift+letter` (`⌘⇧letter` on macOS), so copy, paste, select all, undo
-  and redo stay with the text fields; File holds only Quit (`Ctrl+Q`) on Windows and Linux
+  and redo stay with the text fields; File holds only Quit (`Ctrl+Q`) on Windows and Linux. The menu, the
+  right-click menus included, follows the interface language, and opens in it from launch
 - The interface language (English, Spanish, Portuguese, Russian, Turkish) is picked in Settings → General
 
 **Block explorers**

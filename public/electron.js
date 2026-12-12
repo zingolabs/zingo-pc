@@ -129,11 +129,89 @@ setInterval(() => {
   } catch (_) {}
 }, LOOP_TICK_MS).unref();
 
+// The application menu's labels. The renderer holds the translations and
+// sends these in the chosen language over `menu:labels`; this English copy of
+// the same keys (src/i18n/menuLabels.ts) is the fallback. The last labels
+// received are kept, so the next launch opens the menu in that language.
+const MENU_EN = {
+  file: "&File",
+  quit: "&Quit",
+  wallet: "&Wallet",
+  "add-wallet": "&Add new Wallet",
+  seed: "Wallet &Seed Phrase / Viewing Key",
+  "backup-seed": "&Back up Seed Phrase",
+  "wallet-settings": "&Wallet Settings",
+  rescan: "&Rescan Wallet",
+  migration: "Orchard → Ironwood &Migration",
+  "delete-wallet": "&Delete Wallet",
+  "pay-uri": "&Pay URI",
+  shield: "S&hield",
+  "sync-all": "S&ync all Wallets",
+  insight: "Financial &Insight",
+  settings: "&Settings",
+  "open-settings": "&Settings…",
+  currency: "Select &Currency",
+  language: "&Language",
+  nym: "&Nym Mixnet",
+  "wallets-folder": "Change &Wallets Folder Location…",
+  explorers: "Block &Explorers",
+  security: "App &Security",
+  "background-sync": "&Background Sync",
+  "import-data": "&Import Data from Another Installation…",
+  help: "&Help",
+  about: "&About Zingo PC",
+  "check-updates": "Check github.com for updates",
+  "report-bug": "Report a bug…",
+  services: "Services",
+  hide: "Hide Zingo PC",
+  "hide-others": "Hide Others",
+  "show-all": "Show All",
+  edit: "&Edit",
+  undo: "Undo",
+  redo: "Redo",
+  cut: "Cut",
+  copy: "Copy",
+  paste: "Paste",
+  "select-all": "Select All",
+  window: "Window",
+  minimize: "Minimize",
+  close: "Close",
+  "bring-all-front": "Bring All to Front",
+};
+const MENU_LABEL_MAX = 120;
+
+/** The known keys of `raw` whose values are short strings; anything else is dropped. */
+function cleanMenuLabels(raw) {
+  const clean = {};
+  if (!raw || typeof raw !== "object") return clean;
+  for (const key of Object.keys(MENU_EN)) {
+    const value = raw[key];
+    if (typeof value === "string" && value.trim() !== "" && value.length <= MENU_LABEL_MAX) clean[key] = value;
+  }
+  return clean;
+}
+
+let menuLabels = { ...MENU_EN };
+const L = (key) => menuLabels[key] ?? MENU_EN[key];
+let menuBuilder = null;
+
+ipcMain.handle("menu:labels", (_e, raw) => {
+  const received = cleanMenuLabels(raw);
+  const next = { ...MENU_EN, ...received };
+  if (JSON.stringify(next) === JSON.stringify(menuLabels)) return { applied: false };
+  menuLabels = next;
+  settings.setSync("menuLabels", received);
+  if (menuBuilder) menuBuilder.buildMenu();
+  return { applied: true };
+});
+
 class MenuBuilder {
   mainWindow;
 
   constructor(mainWindow) {
     this.mainWindow = mainWindow;
+    // Built when they open, so a change of language reaches them too.
+    this.mainWindow.webContents.on("context-menu", (_e, props) => this.popupContextMenu(props));
   }
 
   buildMenu() {
@@ -141,41 +219,40 @@ class MenuBuilder {
 
     const menu = Menu.buildFromTemplate(template);
     Menu.setApplicationMenu(menu);
-
-    const selectionMenu = Menu.buildFromTemplate([{ role: "copy" }, { type: "separator" }, { role: "selectall" }]);
-
-    const inputMenu = Menu.buildFromTemplate([
-      { role: "undo" },
-      { role: "redo" },
-      { type: "separator" },
-      { role: "cut" },
-      { role: "copy" },
-      { role: "paste" },
-      { type: "separator" },
-      { role: "selectall" },
-    ]);
-
-    this.mainWindow.webContents.on("context-menu", (_e, props) => {
-      const { selectionText, isEditable } = props;
-      if (isEditable) {
-        inputMenu.popup(this.mainWindow);
-      } else if (selectionText && selectionText.trim() !== "") {
-        selectionMenu.popup(this.mainWindow);
-      } else if (process.env.NODE_ENV === "development" || process.env.DEBUG_PROD === "true") {
-        const { x, y } = props;
-
-        Menu.buildFromTemplate([
-          {
-            label: "Inspect element",
-            click: () => {
-              this.mainWindow.inspectElement(x, y);
-            },
-          },
-        ]).popup(this.mainWindow);
-      }
-    });
-
     return menu;
+  }
+
+  popupContextMenu(props) {
+    const { selectionText, isEditable } = props;
+    if (isEditable) {
+      Menu.buildFromTemplate([
+        { role: "undo", label: L("undo") },
+        { role: "redo", label: L("redo") },
+        { type: "separator" },
+        { role: "cut", label: L("cut") },
+        { role: "copy", label: L("copy") },
+        { role: "paste", label: L("paste") },
+        { type: "separator" },
+        { role: "selectall", label: L("select-all") },
+      ]).popup(this.mainWindow);
+    } else if (selectionText && selectionText.trim() !== "") {
+      Menu.buildFromTemplate([
+        { role: "copy", label: L("copy") },
+        { type: "separator" },
+        { role: "selectall", label: L("select-all") },
+      ]).popup(this.mainWindow);
+    } else if (process.env.NODE_ENV === "development" || process.env.DEBUG_PROD === "true") {
+      const { x, y } = props;
+
+      Menu.buildFromTemplate([
+        {
+          label: "Inspect element",
+          click: () => {
+            this.mainWindow.inspectElement(x, y);
+          },
+        },
+      ]).popup(this.mainWindow);
+    }
   }
 
   // The Wallet, Settings and Help menus are the same on every system and
@@ -185,21 +262,21 @@ class MenuBuilder {
   walletMenu() {
     const send = (channel) => () => this.mainWindow.webContents.send(channel);
     return {
-      label: "&Wallet",
+      label: L("wallet"),
       submenu: [
-        { label: "&Add new Wallet", accelerator: "CommandOrControl+Shift+N", click: send("addnewwallet") },
+        { label: L("add-wallet"), accelerator: "CommandOrControl+Shift+N", click: send("addnewwallet") },
         { type: "separator" },
-        { label: "Wallet &Seed Phrase / Viewing Key", accelerator: "CommandOrControl+Shift+K", click: send("seed") },
-        { label: "&Back up Seed Phrase", click: send("backupseed") },
-        { label: "&Wallet Settings", accelerator: "CommandOrControl+Shift+W", click: send("settingswallet") },
-        { label: "&Rescan Wallet", accelerator: "CommandOrControl+Shift+R", click: send("rescan") },
-        { label: "Orchard → Ironwood &Migration", click: send("migration") },
-        { label: "&Delete Wallet", accelerator: "CommandOrControl+Shift+D", click: send("deletewallet") },
+        { label: L("seed"), accelerator: "CommandOrControl+Shift+K", click: send("seed") },
+        { label: L("backup-seed"), click: send("backupseed") },
+        { label: L("wallet-settings"), accelerator: "CommandOrControl+Shift+W", click: send("settingswallet") },
+        { label: L("rescan"), accelerator: "CommandOrControl+Shift+R", click: send("rescan") },
+        { label: L("migration"), click: send("migration") },
+        { label: L("delete-wallet"), accelerator: "CommandOrControl+Shift+D", click: send("deletewallet") },
         { type: "separator" },
-        { label: "&Pay URI", accelerator: "CommandOrControl+Shift+P", click: send("payuri") },
-        { label: "S&hield", accelerator: "CommandOrControl+Shift+H", click: send("shield") },
-        { label: "S&ync all Wallets", accelerator: "CommandOrControl+Shift+Y", click: send("syncallwallets") },
-        { label: "Financial &Insight", accelerator: "CommandOrControl+Shift+F", click: send("insight") },
+        { label: L("pay-uri"), accelerator: "CommandOrControl+Shift+P", click: send("payuri") },
+        { label: L("shield"), accelerator: "CommandOrControl+Shift+H", click: send("shield") },
+        { label: L("sync-all"), accelerator: "CommandOrControl+Shift+Y", click: send("syncallwallets") },
+        { label: L("insight"), accelerator: "CommandOrControl+Shift+F", click: send("insight") },
       ],
     };
   }
@@ -207,26 +284,26 @@ class MenuBuilder {
   settingsMenu(withOpen) {
     const send = (channel) => () => this.mainWindow.webContents.send(channel);
     return {
-      label: "&Settings",
+      label: L("settings"),
       submenu: [
         // On macOS this one sits in the application menu, where the system puts it.
         ...(withOpen
-          ? [{ label: "&Settings…", accelerator: "CommandOrControl+,", click: send("opensettings") }, { type: "separator" }]
+          ? [{ label: L("open-settings"), accelerator: "CommandOrControl+,", click: send("opensettings") }, { type: "separator" }]
           : []),
-        { label: "Select &Currency", click: send("fiatcurrency") },
-        { label: "&Language", click: send("language") },
-        { label: "&Nym Mixnet", accelerator: "CommandOrControl+Shift+M", click: send("mixnet-settings") },
+        { label: L("currency"), click: send("fiatcurrency") },
+        { label: L("language"), click: send("language") },
+        { label: L("nym"), accelerator: "CommandOrControl+Shift+M", click: send("mixnet-settings") },
         {
-          label: "Change &Wallets Folder Location…",
+          label: L("wallets-folder"),
           visible: process.mas === true,
           click: send("change-wallet-dir"),
         },
         { type: "separator" },
-        { label: "Block &Explorers", accelerator: "CommandOrControl+Shift+E", click: send("blockexplorer") },
-        { label: "App &Security", accelerator: "CommandOrControl+Shift+S", click: send("appsecurity") },
-        { label: "&Background Sync", accelerator: "CommandOrControl+B", click: send("syncall-settings") },
+        { label: L("explorers"), accelerator: "CommandOrControl+Shift+E", click: send("blockexplorer") },
+        { label: L("security"), accelerator: "CommandOrControl+Shift+S", click: send("appsecurity") },
+        { label: L("background-sync"), accelerator: "CommandOrControl+B", click: send("syncall-settings") },
         {
-          label: "&Import Data from Another Installation…",
+          label: L("import-data"),
           visible: process.mas === true || !!process.env.FLATPAK_ID,
           click: send("import-data"),
         },
@@ -236,21 +313,21 @@ class MenuBuilder {
 
   helpMenu() {
     return {
-      label: "&Help",
+      label: L("help"),
       submenu: [
-        { label: "&About Zingo PC", click: () => this.mainWindow.webContents.send("about") },
+        { label: L("about"), click: () => this.mainWindow.webContents.send("about") },
         { type: "separator" },
         {
           // The App Store build updates through the App Store, and pointing at
           // another channel is what guideline 2.4.5(vii) forbids.
-          label: "Check github.com for updates",
+          label: L("check-updates"),
           visible: process.mas !== true,
           click() {
             shell.openExternal("https://github.com/zingolabs/zingo-pc/releases");
           },
         },
         {
-          label: "Report a bug…",
+          label: L("report-bug"),
           click() {
             shell.openExternal("https://github.com/zingolabs/zingo-pc/issues");
           },
@@ -266,7 +343,7 @@ class MenuBuilder {
       label: "Zingo PC",
       submenu: [
         {
-          label: "About Zingo PC",
+          label: L("about"),
           selector: "orderFrontStandardAboutPanel:",
           click: () => {
             mainWindow.webContents.send("about");
@@ -274,30 +351,30 @@ class MenuBuilder {
         },
         { type: "separator" },
         {
-          label: "Settings…",
+          label: L("open-settings"),
           accelerator: "Command+,",
           click: () => {
             mainWindow.webContents.send("opensettings");
           },
         },
         { type: "separator" },
-        { label: "Services", submenu: [] },
+        { label: L("services"), submenu: [] },
         { type: "separator" },
         {
-          label: "Hide Zingo PC",
+          label: L("hide"),
           accelerator: "Command+H",
           selector: "hide:",
         },
         {
           // The system's own shortcut, which leaves Cmd+Shift+H to Shield.
-          label: "Hide Others",
+          label: L("hide-others"),
           accelerator: "Command+Alt+H",
           selector: "hideOtherApplications:",
         },
-        { label: "Show All", selector: "unhideAllApplications:" },
+        { label: L("show-all"), selector: "unhideAllApplications:" },
         { type: "separator" },
         {
-          label: "Quit",
+          label: L("quit"),
           accelerator: "Command+Q",
           click: () => {
             app.quit();
@@ -306,32 +383,32 @@ class MenuBuilder {
       ],
     };
     const subMenuEdit = {
-      label: "Edit",
+      label: L("edit"),
       submenu: [
-        { label: "Undo", accelerator: "Command+Z", selector: "undo:" },
-        { label: "Redo", accelerator: "Shift+Command+Z", selector: "redo:" },
+        { label: L("undo"), accelerator: "Command+Z", selector: "undo:" },
+        { label: L("redo"), accelerator: "Shift+Command+Z", selector: "redo:" },
         { type: "separator" },
-        { label: "Cut", accelerator: "Command+X", selector: "cut:" },
-        { label: "Copy", accelerator: "Command+C", selector: "copy:" },
-        { label: "Paste", accelerator: "Command+V", selector: "paste:" },
+        { label: L("cut"), accelerator: "Command+X", selector: "cut:" },
+        { label: L("copy"), accelerator: "Command+C", selector: "copy:" },
+        { label: L("paste"), accelerator: "Command+V", selector: "paste:" },
         {
-          label: "Select All",
+          label: L("select-all"),
           accelerator: "Command+A",
           selector: "selectAll:",
         },
       ],
     };
     const subMenuWindow = {
-      label: "Window",
+      label: L("window"),
       submenu: [
         {
-          label: "Minimize",
+          label: L("minimize"),
           accelerator: "Command+M",
           selector: "performMiniaturize:",
         },
-        { label: "Close", accelerator: "Command+W", selector: "performClose:" },
+        { label: L("close"), accelerator: "Command+W", selector: "performClose:" },
         { type: "separator" },
-        { label: "Bring All to Front", selector: "arrangeInFront:" },
+        { label: L("bring-all-front"), selector: "arrangeInFront:" },
       ],
     };
 
@@ -348,7 +425,7 @@ class MenuBuilder {
   buildDefaultTemplate() {
     return [
       // Alt+F4 closes the window as the system does; Ctrl+Q quits.
-      { label: "&File", submenu: [{ label: "&Quit", accelerator: "Ctrl+Q", role: "quit" }] },
+      { label: L("file"), submenu: [{ label: L("quit"), accelerator: "Ctrl+Q", role: "quit" }] },
       this.walletMenu(),
       this.settingsMenu(true),
       this.helpMenu(),
@@ -3107,7 +3184,8 @@ function createWindow() {
     });
   }
 
-  const menuBuilder = new MenuBuilder(mainWindow);
+  menuLabels = { ...MENU_EN, ...cleanMenuLabels(settings.getSync("menuLabels")) };
+  menuBuilder = new MenuBuilder(mainWindow);
   menuBuilder.buildMenu();
 
   if (sandboxDisabled) {
