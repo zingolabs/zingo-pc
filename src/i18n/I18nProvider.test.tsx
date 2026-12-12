@@ -66,6 +66,23 @@ describe("I18nProvider", () => {
     await waitFor(() => expect(screen.getByTestId("language").textContent).toBe("es"));
     expect(screen.getByTestId("missing").textContent).toBe("fallback");
   });
+
+  const menuSends = () =>
+    (ipcRenderer.invoke as jest.Mock).mock.calls.filter(([channel]) => channel === "menu:labels").map(([, l]) => l);
+
+  it("Tests that the menu gets its labels in the saved language, not the system's guess", async () => {
+    mount("es");
+    await waitFor(() => expect(menuSends()).toHaveLength(1));
+    expect(menuSends()[0]).toMatchObject({ settings: "&Parámetros", copy: "Copiar" });
+  });
+
+  it("Tests that switching language sends the menu its labels again", async () => {
+    mount("en");
+    await waitFor(() => expect(menuSends()).toHaveLength(1));
+    await act(async () => screen.getByText("switch").click());
+    await waitFor(() => expect(menuSends()).toHaveLength(2));
+    expect(menuSends()[1]).toMatchObject({ settings: "&Ayarlar", quit: "Çı&kış" });
+  });
 });
 
 describe("placeholders", () => {
