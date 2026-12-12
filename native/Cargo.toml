@@ -270,9 +270,18 @@ crate-type = ["cdylib"]
 # pins. It brings `fetch_over_mixnet` (zingolib #3140), an HTTPS GET through the
 # tunnel that the fiat price uses for CoinGecko and Coinbase. zingolib moved its
 # crates under `crates/`, and `zingo-netutils` became `zl-netutils`.
-zingolib = { git = "https://github.com/zingolabs/zingolib", rev = "846ae80a36629b04dbc2e0a04d2867779d249693", features = ["nym", "perspective"] }
-pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "846ae80a36629b04dbc2e0a04d2867779d249693" }
-zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "846ae80a36629b04dbc2e0a04d2867779d249693" }
+#
+# This bump (846ae80a -> 2e639c63) is again the commit zingo-mobile's Binding
+# Layer pins. Outputs stay spendable while a newly mined block waits to be
+# scanned (#3311). A sync asks for every transaction of a wallet
+# transaction's block. Step one of a TEX or OP_RETURN send is the value
+# transfer kind `tex-deshield`. The `nym-proxy` binary binds exactly the one
+# `--exit` it is given, so main draws one exit instead of a clutch to race.
+# The mixnet state `previously_proven_this_epoch` is gone. A node's refusal in
+# its reply reads `code <n>: <message>`.
+zingolib = { git = "https://github.com/zingolabs/zingolib", rev = "2e639c63f853059febf88cd0afe0c4b2877d98aa", features = ["nym", "perspective"] }
+pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "2e639c63f853059febf88cd0afe0c4b2877d98aa" }
+zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "2e639c63f853059febf88cd0afe0c4b2877d98aa" }
 # The txid list zingolib's transmit_calculated takes; the version zingolib uses.
 nonempty = "0.11.0"
 

@@ -15,7 +15,8 @@ describe("a draw's deadline", () => {
     expect(drawVerdict({ ...unproven, hasAddress: false, attachAgeMs: null })).toBe("wait");
   });
 
-  it.each(["ready", "previously_proven_this_epoch"])("leaves a proven draw alone (%s)", (walletMode) => {
+  it("leaves a proven draw alone", () => {
+    const walletMode = "ready";
     expect(drawVerdict({ ...unproven, walletMode })).toBe("settled");
   });
 

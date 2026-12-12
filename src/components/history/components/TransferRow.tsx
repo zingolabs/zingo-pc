@@ -43,6 +43,7 @@ export const KIND_ICON: Record<ValueTransferKindEnum, LucideIcon> = {
   [ValueTransferKindEnum.swap]: ArrowRightLeftIcon,
   [ValueTransferKindEnum.memoToSelf]: RepeatIcon,
   [ValueTransferKindEnum.sendToSelf]: RepeatIcon,
+  [ValueTransferKindEnum.texDeshield]: RepeatIcon,
   [ValueTransferKindEnum.rejection]: ArrowUpRightIcon,
   [ValueTransferKindEnum.migration]: TxMigrationIcon,
 };

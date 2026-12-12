@@ -184,7 +184,8 @@
     "reply-own": "Endereço desta carteira",
     "save-contact": "Salvar contato",
     "remove-action": "Remover",
-    "remove-ask": "Remover esta transação do histórico?"
+    "remove-ask": "Remover esta transação do histórico?",
+    "kind-tex-step": "Primeira etapa TEX"
   },
   "swap": {
     "title": "Swap",

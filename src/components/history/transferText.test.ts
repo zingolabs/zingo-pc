@@ -16,6 +16,8 @@ describe("transferTitleKey", () => {
     [{ type: ValueTransferKindEnum.received, confirmations: 0 }, "history.kind-receiving"],
     [{ type: ValueTransferKindEnum.shield, confirmations: 4 }, "history.kind-shield"],
     [{ type: ValueTransferKindEnum.memoToSelf, confirmations: 0 }, "history.kind-self-sending"],
+    [{ type: ValueTransferKindEnum.texDeshield, confirmations: 0 }, "history.kind-self-sending"],
+    [{ type: ValueTransferKindEnum.texDeshield, confirmations: 1 }, "history.kind-tex-step"],
     [{ type: ValueTransferKindEnum.migration, confirmations: 1 }, "history.kind-migration"],
     [{ type: ValueTransferKindEnum.swap, swapStatus: "COMPLETED" }, "history.swap-done"],
     [
