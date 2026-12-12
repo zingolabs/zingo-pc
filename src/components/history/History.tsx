@@ -116,7 +116,8 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
         case "received":
           return vt.type === ValueTransferKindEnum.received;
         case "sent":
-          return vt.type === ValueTransferKindEnum.sent;
+          // A TEX send's first step is part of that send.
+          return vt.type === ValueTransferKindEnum.sent || vt.type === ValueTransferKindEnum.texDeshield;
         case "swap":
           return isSwap || swapLeg;
         case "shield":

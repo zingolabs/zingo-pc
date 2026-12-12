@@ -209,7 +209,8 @@ focus shows a ring on every control, and the app follows the system's
 - `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (`Ctrl+Shift+P`)
   takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
-  with each swap folded into one row; a send to several recipients is one row. The detail opens beside the
+  with each swap folded into one row; a send to several recipients is one row; the first step of a TEX or
+  OP_RETURN send reads TEX first step and counts under sent. The detail opens beside the
   list and steps through it with the arrow keys. History is searchable by address, contact name, memo or
   transaction id
 - Messages: every memo sent or received, newest first under its month, filtered by received or sent and
@@ -402,7 +403,8 @@ focus shows a ring on every control, and the app follows the system's
 
 ## The Nym mixnet
 
-Zingo PC bundles `nym-proxy` and starts it with the app. What the mixnet covers
+Zingo PC bundles `nym-proxy` and starts it with the app, on one Exit Node drawn at random from the Nym
+directory; a start that fails or stalls draws again. What the mixnet covers
 is the two surfaces zingolib judged highest-linkage (its ADR 0011): sending a
 payment, and fetching the price. Syncing is not one of them.
 

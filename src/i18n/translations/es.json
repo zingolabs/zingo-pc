@@ -184,7 +184,8 @@
     "reply-own": "Dirección de esta billetera",
     "save-contact": "Guardar contacto",
     "remove-action": "Eliminar",
-    "remove-ask": "¿Eliminar esta transacción del historial?"
+    "remove-ask": "¿Eliminar esta transacción del historial?",
+    "kind-tex-step": "Primer paso TEX"
   },
   "swap": {
     "title": "Swap",

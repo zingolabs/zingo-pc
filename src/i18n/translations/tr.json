@@ -184,7 +184,8 @@
     "reply-own": "Bu cüzdanın adresi",
     "save-contact": "Kişiyi kaydet",
     "remove-action": "Kaldır",
-    "remove-ask": "Bu işlem geçmişten kaldırılsın mı?"
+    "remove-ask": "Bu işlem geçmişten kaldırılsın mı?",
+    "kind-tex-step": "TEX ilk adımı"
   },
   "swap": {
     "title": "Takas",

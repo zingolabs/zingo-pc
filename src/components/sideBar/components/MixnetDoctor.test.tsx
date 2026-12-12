@@ -54,7 +54,7 @@ const state: DoctorState = {
   doctorProgress: null,
   journal: [
     { at: 1_800_000_000_000, level: "error", source: "proxy", text: "nym-proxy: every exit failed" },
-    { at: 1_800_000_001_000, level: "info", source: "proxy", text: "racing a clutch of 4 exits" },
+    { at: 1_800_000_001_000, level: "info", source: "proxy", text: "binding the drawn exit" },
   ],
 };
 
@@ -122,7 +122,7 @@ test("the details open in their own screen, with the figures, the journal and tw
 
   expect(screen.getByText(/872 exits/)).toBeInTheDocument();
   const journal = screen.getByTestId("mixnet-doctor-journal");
-  expect(within(journal).getAllByText(/proxy:/)[0]).toHaveTextContent("racing a clutch of 4 exits");
+  expect(within(journal).getAllByText(/proxy:/)[0]).toHaveTextContent("binding the drawn exit");
 
   fireEvent.click(screen.getByRole("button", { name: "Copy report" }));
   expect((clipboard.writeText as jest.Mock).mock.calls[0][0]).toContain("nym-proxy: every exit failed");

@@ -69,7 +69,7 @@ const { BOOTSTRAP_DEADLINE_MS, drawVerdict } = require("./mixnetDraw");
 const {
   createJournal,
   dialLocalProxy,
-  drawClutch,
+  drawExit,
   parseDiscovery,
   probeThroughTunnel,
   withoutCutLegs,
@@ -1856,12 +1856,10 @@ function discoverMixnetExits() {
   return { child, done };
 }
 
-// Drawing the clutch here rather than leaving it to the proxy is what makes the
-// bootstrap observable. Started bare, nym-proxy races the same exits with its
-// narration wired to nothing, so nothing arrives between the spawn and either the
-// address or an exit up to two minutes later. It also splits "the directory did
-// not answer" from "no exit could be reached". zingolib's own spawned path does the
-// same two steps.
+// Discovery first, then one drawn exit: nym-proxy binds exactly the `--exit` it
+// is given and refuses a spawn without one. Asking the directory here also splits
+// "the directory did not answer" from "the exit could not be reached".
+// zingolib's own spawned path does the same two steps.
 function spawnProxy() {
   if (mixnet.child || mixnet.discovery) return;
   mixnet.narration = null;
@@ -1879,7 +1877,7 @@ function spawnProxy() {
     mixnet.discovery = null;
     if (outcome.ok) {
       noteMixnet("info", "proxy", `the directory listed ${outcome.exits.length} exits in ${outcome.millis} ms`);
-      launchProxy(drawClutch(outcome.exits));
+      launchProxy(drawExit(outcome.exits));
       return;
     }
     console.error("[mixnet] discovery failed:", outcome.error);
@@ -1895,12 +1893,11 @@ function spawnProxy() {
   });
 }
 
-function launchProxy(clutch) {
-  const args = clutch.flatMap((exit) => ["--exit", exit]);
-  const child = spawnChild(nymProxyPath(), args, { stdio: ["pipe", "pipe", "pipe"] });
+function launchProxy(exit) {
+  const child = spawnChild(nymProxyPath(), ["--exit", exit], { stdio: ["pipe", "pipe", "pipe"] });
   mixnet.child = child;
   mixnetStats.proxyPid = child.pid ?? null;
-  noteMixnet("info", "proxy", `spawned nym-proxy (pid ${child.pid ?? "?"}) over ${clutch.length} exits`);
+  noteMixnet("info", "proxy", `spawned nym-proxy (pid ${child.pid ?? "?"}) on exit ${shortExit(exit)}`);
 
   let buf = "";
   child.stdout.on("data", (chunk) => {
@@ -1928,8 +1925,8 @@ function launchProxy(clutch) {
   child.stderr.on("data", (c) => {
     const text = c.toString().trim();
     console.error(`[mixnet] ${text}`);
-    // Startup failures are reported only here, and they carry the typed record of
-    // every exit the race tried. An exit code alone says nothing about any of it.
+    // Startup failures are reported only here, with the typed record of the bind:
+    // its stage, the exit and the cause. An exit code alone says nothing of it.
     if (text) {
       mixnetStats.lastStderr = text;
       noteMixnet("error", "proxy", text);
@@ -2035,7 +2032,7 @@ let lastWalletMode = null;
 function noteWalletMode(wallet) {
   const mode = wallet ? wallet.mode : null;
   if (mode === lastWalletMode) return;
-  const earned = (mode === "ready" || mode === "previously_proven_this_epoch") && mixnetStats.attachStartedAt;
+  const earned = mode === "ready" && mixnetStats.attachStartedAt;
   if (earned) {
     mixnetStats.lastAttachMs = Date.now() - mixnetStats.attachStartedAt;
     mixnetStats.attachStartedAt = null;

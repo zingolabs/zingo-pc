@@ -184,7 +184,8 @@
     "reply-own": "This wallet's address",
     "save-contact": "Save contact",
     "remove-action": "Remove",
-    "remove-ask": "Remove this transaction from history?"
+    "remove-ask": "Remove this transaction from history?",
+    "kind-tex-step": "TEX first step"
   },
   "swap": {
     "title": "Swap",
