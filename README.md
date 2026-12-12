@@ -209,7 +209,8 @@ focus shows a ring on every control, and the app follows the system's
 - `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (`Ctrl+Shift+P`)
   takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
-  with each swap folded into one row; a send to several recipients is one row; the first step of a TEX or
+  with each swap folded into one row, which opens the swap with its wallet transactions (and its full
+  detail from there); a send to several recipients is one row; the first step of a TEX or
   OP_RETURN send reads TEX first step and counts under sent. The detail opens beside the
   list and steps through it with the arrow keys. History is searchable by address, contact name, memo or
   transaction id

@@ -272,11 +272,28 @@ describe("History grouped by swap", () => {
     expect(order()).toEqual(["Refund", "Deposit", "Hop", "Swap refunded"]);
   });
 
-  // Its fields are the record's, not zingolib's.
-  it("opens a swap in its own detail", () => {
+  // The grouped row opens a summary that lists its wallet transactions, oldest first.
+  it("opens a swap's summary with its wallet transactions", () => {
     mockSwapRecords = [swapRecord];
     render(<History />, { contextOverrides: context() });
     fireEvent.click(screen.getByText("Swap refunded"));
+
+    const drawer = screen.getByRole("dialog", { name: "Transaction Details" });
+    const section = within(drawer).getByText("Wallet transactions").parentElement as HTMLElement;
+    const legs = within(section)
+      .getAllByText(/ · /)
+      .map((el) => el.textContent?.split(" · ")[0]);
+    expect(legs).toEqual(["Sent", "Sent", "Received"]);
+    expect(screen.queryByText(/^Swap detail/)).not.toBeInTheDocument();
+  });
+
+  // Its fields are the record's, not zingolib's.
+  it("opens the swap's full detail from its summary", () => {
+    mockSwapRecords = [swapRecord];
+    render(<History />, { contextOverrides: context() });
+    fireEvent.click(screen.getByText("Swap refunded"));
+    fireEvent.click(screen.getByRole("button", { name: "View swap details" }));
+
     expect(screen.getByText("Swap detail rec-out 2/2")).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Transaction Details" })).not.toBeInTheDocument();
   });

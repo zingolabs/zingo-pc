@@ -185,7 +185,10 @@
     "save-contact": "Save contact",
     "remove-action": "Remove",
     "remove-ask": "Remove this transaction from history?",
-    "kind-tex-step": "TEX first step"
+    "kind-tex-step": "TEX first step",
+    "swap-result": "Result",
+    "wallet-transactions": "Wallet transactions",
+    "view-swap-details": "View swap details"
   },
   "swap": {
     "title": "Swap",
@@ -433,7 +436,8 @@
     "starting": "Preparing swaps…",
     "start-failed": "Swaps could not start",
     "start-failed-text": "This wallet's swap history could not be opened. Try again; if it keeps failing, reopen the wallet.",
-    "start-retry": "Try again"
+    "start-retry": "Try again",
+    "route": "Route"
   },
   "messages": {
     "title": "Messages",

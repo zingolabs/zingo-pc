@@ -5,6 +5,7 @@ import styles from "./History.module.css";
 import tableStyles from "./components/TransferTable.module.css";
 import { ValueTransferClass, ValueTransferKindEnum } from "../appstate";
 import TransferRow, { TransferTableHead, type TransferItem } from "./components/TransferRow";
+import SwapDrawer from "./components/SwapDrawer";
 import TransferDrawer from "./components/TransferDrawer";
 import { matchesAllWords } from "../../utils/textSearch";
 import { formatMonth } from "../../utils/dates";
@@ -78,6 +79,8 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const [groupBySwap, setGroupBySwap] = useState<boolean>(true);
   const [shownCount, setShownCount] = useState<number>(PAGE);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  /** A swap row opens its summary first; this is its full detail, asked for from there. */
+  const [swapDetail, setSwapDetail] = useState<boolean>(false);
 
   const swapRecords = useSwapRecords();
   const mergedValueTransfers = useValueTransfersWithSwaps(valueTransfers);
@@ -143,7 +146,10 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
       ? swapRecords.find((r) => r.recordId === openItem.vt.swapRecordId)
       : undefined;
 
-  const close = useCallback(() => setOpenKey(null), []);
+  const close = useCallback(() => {
+    setOpenKey(null);
+    setSwapDetail(false);
+  }, []);
 
   /** Steps the open detail to its neighbour in the list on screen, swap or transfer. */
   const move = useCallback(
@@ -190,7 +196,10 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
         item={item}
         contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}
         active={item.key === openKey}
-        onOpen={() => setOpenKey(item.key)}
+        onOpen={() => {
+          setSwapDetail(false);
+          setOpenKey(item.key);
+        }}
         swapAsset={swapAssetOf(item.vt)}
       />,
     );
@@ -278,7 +287,19 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
         )}
       </Card>
 
-      {!!openItem && !!openSwap && (
+      {!!openItem && !!openSwap && !swapDetail && (
+        <SwapDrawer
+          vt={openItem.vt}
+          record={openSwap}
+          index={openIndex}
+          length={shown.length}
+          move={move}
+          onClose={close}
+          onViewDetails={() => setSwapDetail(true)}
+        />
+      )}
+
+      {!!openItem && !!openSwap && swapDetail && (
         <SwapDetailModal
           record={openSwap}
           index={openIndex}

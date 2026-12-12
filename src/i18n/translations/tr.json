@@ -185,7 +185,10 @@
     "save-contact": "Kişiyi kaydet",
     "remove-action": "Kaldır",
     "remove-ask": "Bu işlem geçmişten kaldırılsın mı?",
-    "kind-tex-step": "TEX ilk adımı"
+    "kind-tex-step": "TEX ilk adımı",
+    "swap-result": "Sonuç",
+    "wallet-transactions": "Cüzdan işlemleri",
+    "view-swap-details": "Takas ayrıntılarını gör"
   },
   "swap": {
     "title": "Takas",
@@ -433,7 +436,8 @@
     "starting": "Takaslar hazırlanıyor…",
     "start-failed": "Takaslar başlatılamadı",
     "start-failed-text": "Bu cüzdanın takas geçmişi açılamadı. Tekrar deneyin; hata sürerse cüzdanı yeniden açın.",
-    "start-retry": "Tekrar dene"
+    "start-retry": "Tekrar dene",
+    "route": "Rota"
   },
   "messages": {
     "title": "Mesajlar",

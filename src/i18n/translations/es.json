@@ -185,7 +185,10 @@
     "save-contact": "Guardar contacto",
     "remove-action": "Eliminar",
     "remove-ask": "¿Eliminar esta transacción del historial?",
-    "kind-tex-step": "Primer paso TEX"
+    "kind-tex-step": "Primer paso TEX",
+    "swap-result": "Resultado",
+    "wallet-transactions": "Transacciones de la billetera",
+    "view-swap-details": "Ver detalles del swap"
   },
   "swap": {
     "title": "Swap",
@@ -433,7 +436,8 @@
     "starting": "Preparando los intercambios…",
     "start-failed": "Los intercambios no pudieron iniciarse",
     "start-failed-text": "No se pudo abrir el historial de intercambios de esta billetera. Inténtalo de nuevo; si sigue fallando, vuelve a abrir la billetera.",
-    "start-retry": "Reintentar"
+    "start-retry": "Reintentar",
+    "route": "Ruta"
   },
   "messages": {
     "title": "Mensajes",

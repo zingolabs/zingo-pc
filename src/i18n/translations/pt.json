@@ -185,7 +185,10 @@
     "save-contact": "Salvar contato",
     "remove-action": "Remover",
     "remove-ask": "Remover esta transação do histórico?",
-    "kind-tex-step": "Primeira etapa TEX"
+    "kind-tex-step": "Primeira etapa TEX",
+    "swap-result": "Resultado",
+    "wallet-transactions": "Transações da carteira",
+    "view-swap-details": "Ver detalhes do swap"
   },
   "swap": {
     "title": "Swap",
@@ -433,7 +436,8 @@
     "starting": "Preparando as trocas…",
     "start-failed": "Não foi possível iniciar as trocas",
     "start-failed-text": "Não foi possível abrir o histórico de trocas desta carteira. Tente novamente; se continuar falhando, reabra a carteira.",
-    "start-retry": "Tentar novamente"
+    "start-retry": "Tentar novamente",
+    "route": "Rota"
   },
   "messages": {
     "title": "Mensagens",
