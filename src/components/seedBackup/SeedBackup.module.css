@@ -77,10 +77,15 @@
 
 .words {
   list-style: none;
-  margin: 0;
   padding: 0;
   display: grid;
   gap: var(--space-8);
+}
+
+/* With no specificity, so a dialog's space between blocks still reaches the grid;
+   it only has to beat the list's own browser margin. */
+:where(.words) {
+  margin: 0;
 }
 
 .words3 {
