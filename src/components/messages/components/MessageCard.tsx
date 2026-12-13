@@ -10,7 +10,7 @@ import { useCopy } from "../../common/useCopy";
 import { StatusPill } from "../../ui/Badge";
 import CopyInline from "../../ui/CopyInline";
 import Icon from "../../ui/Icon";
-import { isMemoOnly, splitReplyTo, transferState } from "../../history/transferText";
+import { splitReplyTo, transferState } from "../../history/transferText";
 import { amountSign, shorten } from "../../history/components/TransferRow";
 import { useDiscreet } from "../../common/useDiscreet";
 
@@ -63,18 +63,16 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = 
         </span>
         <span className={styles.when}>{vt.time ? formatWhen(vt.time, language, t) : ""}</span>
         {failed && <StatusPill tone="danger">{t("messages.failed")}</StatusPill>}
-        {!isMemoOnly(vt) && (
-          <span className={styles.amount}>
-            <span className={`${styles.zec} ${incoming ? styles.incoming : ""}`}>
-              {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(vt.amount)} ${info.currencyName}`)}
-            </span>
-            {pastFiat && (
-              <span className={styles.fiat} title={t("history.usd-at-time")}>
-                {hide(Utils.getZecToUsdString(vt.zec_price || 0, vt.amount))}
-              </span>
-            )}
+        <span className={styles.amount}>
+          <span className={`${styles.zec} ${incoming ? styles.incoming : ""}`}>
+            {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(vt.amount)} ${info.currencyName}`)}
           </span>
-        )}
+          {pastFiat && (
+            <span className={styles.fiat} title={t("history.usd-at-time")}>
+              {hide(Utils.getZecToUsdString(vt.zec_price || 0, vt.amount))}
+            </span>
+          )}
+        </span>
       </div>
 
       <div className={styles.body}>{memo}</div>

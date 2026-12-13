@@ -139,7 +139,6 @@
     "load-more": "Cargar más · quedan {n}",
     "recipients": "Destinatarios ({n})",
     "internal-move": "Movimiento interno",
-    "no-funds": "Sin fondos",
     "usd-at-time": "Valor en USD en el momento de la transacción",
     "kind-sent": "Enviado",
     "kind-sending": "Enviando…",

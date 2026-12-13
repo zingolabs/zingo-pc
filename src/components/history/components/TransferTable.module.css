@@ -208,11 +208,6 @@ button.txName {
   text-decoration: line-through;
 }
 
-.txNoFunds {
-  font-weight: var(--weight-regular);
-  color: var(--fg-muted);
-}
-
 .txUsd {
   font-size: var(--text-xs);
   color: var(--fg-muted);

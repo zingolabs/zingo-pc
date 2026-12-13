@@ -139,7 +139,6 @@
     "load-more": "Load more · {n} remaining",
     "recipients": "Recipients ({n})",
     "internal-move": "Internal move",
-    "no-funds": "No funds",
     "usd-at-time": "Value in USD at the time of the transaction",
     "kind-sent": "Sent",
     "kind-sending": "Sending…",

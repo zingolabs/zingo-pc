@@ -91,11 +91,6 @@
   letter-spacing: 0;
 }
 
-.heroNoFunds {
-  color: var(--fg-muted);
-  font-size: var(--text-lg);
-}
-
 .positive {
   color: var(--fg-accent);
 }

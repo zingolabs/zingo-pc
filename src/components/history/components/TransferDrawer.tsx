@@ -28,7 +28,7 @@ import AlertBanner from "../../ui/AlertBanner";
 import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
-import { isMemoOnly, splitReplyTo, transferState, transferStateKey, transferTitleKey } from "../transferText";
+import { splitReplyTo, transferState, transferStateKey, transferTitleKey } from "../transferText";
 import { amountSign, itemAmount, KIND_ICON, POOL_FG, POOL_KEY, shorten, type TransferItem } from "./TransferRow";
 import styles from "../History.module.css";
 import { useDiscreet } from "../../common/useDiscreet";
@@ -234,19 +234,15 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
           <Icon icon={KIND_ICON[vt.type]} size="token-lg" />
         </div>
         <div className={styles.heroKind}>{t(transferTitleKey(vt))}</div>
-        {isMemoOnly(vt) ? (
-          <div className={`${styles.heroAmount} ${styles.heroNoFunds}`}>{t("history.no-funds")}</div>
-        ) : (
-          <div
-            className={`${styles.heroAmount} ${
-              state === "failed" ? styles.struck : vt.type === ValueTransferKindEnum.received ? styles.positive : ""
-            }`}
-          >
-            {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(amount)}`)}
-            <small>{info.currencyName}</small>
-          </div>
-        )}
-        {pastFiat && !isMemoOnly(vt) && (
+        <div
+          className={`${styles.heroAmount} ${
+            state === "failed" ? styles.struck : vt.type === ValueTransferKindEnum.received ? styles.positive : ""
+          }`}
+        >
+          {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(amount)}`)}
+          <small>{info.currencyName}</small>
+        </div>
+        {pastFiat && (
           <div className={styles.heroFiat} title={t("history.usd-at-time")}>
             {hide(Utils.getZecToUsdString(price, amount))}
           </div>
