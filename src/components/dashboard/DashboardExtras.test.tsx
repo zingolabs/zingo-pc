@@ -139,6 +139,7 @@ describe("Dashboard extras", () => {
     expect(screen.queryByTestId("sync-headline")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(screen.getByTestId("sync-headline")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
   });
 
   it("Tests that the pools open on arrival when Customize says so", async () => {
