@@ -171,6 +171,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
           move={move}
           onClose={close}
           onViewDetails={() => setSwapDetail(true)}
+          contactOf={contactOf}
         />
       )}
 

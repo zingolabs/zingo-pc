@@ -1,5 +1,5 @@
-import React, { useContext, useEffect, useMemo } from "react";
-import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
+import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon } from "lucide-react";
 
 import { ContextApp } from "../../../context/ContextAppState";
 import { useI18n } from "../../../i18n/i18n";
@@ -14,9 +14,11 @@ import SwapRecordHero from "../../swap/SwapRecordHero";
 import { StatusPill } from "../../ui/Badge";
 import Button from "../../ui/Button";
 import { DetailList, DetailRow } from "../../ui/DetailList";
+import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
 import { Drawer } from "../../ui/Modal";
 import { transferState, transferStateKey, transferTitleKey } from "../transferText";
+import TransferDrawer from "./TransferDrawer";
 import { amountSign } from "./TransferRow";
 import styles from "../History.module.css";
 
@@ -31,23 +33,37 @@ type SwapDrawerProps = {
   onClose: () => void;
   /** Opens the swap's full detail. */
   onViewDetails: () => void;
+  /** Addresses saved as contacts, by address. */
+  contactOf: ReadonlyMap<string, string>;
 };
 
 /** A grouped swap's row opened: the swap, and the transactions it made in this wallet. */
-const SwapDrawer: React.FC<SwapDrawerProps> = ({ vt, record, index, length, move, onClose, onViewDetails }) => {
+const SwapDrawer: React.FC<SwapDrawerProps> = ({
+  vt,
+  record,
+  index,
+  length,
+  move,
+  onClose,
+  onViewDetails,
+  contactOf,
+}) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
   const { valueTransfers, info } = useContext(ContextApp);
+  /** The wallet transaction opened from the list below, which the arrows then step through. */
+  const [legIndex, setLegIndex] = useState<number | null>(null);
 
   // The arrow keys step the list while a detail is open, as the buttons do.
   useEffect(() => {
+    if (legIndex !== null) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowUp") move(-1);
       else if (event.key === "ArrowDown") move(1);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [move]);
+  }, [move, legIndex]);
 
   /** Oldest first, the order the swap happened in. */
   const legs: ValueTransferClass[] = useMemo(() => {
@@ -56,6 +72,20 @@ const SwapDrawer: React.FC<SwapDrawerProps> = ({ vt, record, index, length, move
       .filter((leg) => leg.type !== ValueTransferKindEnum.swap && txids.has(leg.txid))
       .sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
   }, [valueTransfers, record]);
+
+  const leg: ValueTransferClass | undefined = legIndex === null ? undefined : legs[legIndex];
+  if (leg && legIndex !== null) {
+    return (
+      <TransferDrawer
+        item={{ key: `${leg.txid}-${legIndex}`, vt: leg }}
+        index={legIndex}
+        length={legs.length}
+        move={(delta) => setLegIndex(Math.min(legs.length - 1, Math.max(0, legIndex + delta)))}
+        onClose={() => setLegIndex(null)}
+        contactOf={contactOf}
+      />
+    );
+  }
 
   const state = transferState(vt);
   const sellSymbol = record.sellAsset.ticker ?? record.sellAsset.chain ?? record.sellAsset.symbol;
@@ -109,11 +139,16 @@ const SwapDrawer: React.FC<SwapDrawerProps> = ({ vt, record, index, length, move
         <div className={styles.section}>
           <div className={styles.sectionTitle}>{t("history.wallet-transactions")}</div>
           <DetailList>
-            {legs.map((leg, i) => (
+            {legs.map((one, i) => (
               <DetailRow
-                key={`${leg.txid}-${i}`}
-                label={`${t(transferTitleKey(leg))}${leg.time ? ` · ${formatWhen(leg.time, language, t)}` : ""}`}
-                value={hide(`${amountSign(leg)}${Utils.maxPrecisionTrimmed(leg.amount)} ${info.currencyName}`)}
+                key={`${one.txid}-${i}`}
+                label={
+                  <button type="button" className={styles.copyInline} onClick={() => setLegIndex(i)}>
+                    {`${t(transferTitleKey(one))}${one.time ? ` · ${formatWhen(one.time, language, t)}` : ""}`}
+                    <Icon icon={ChevronRightIcon} size="sm" />
+                  </button>
+                }
+                value={hide(`${amountSign(one)}${Utils.maxPrecisionTrimmed(one.amount)} ${info.currencyName}`)}
               />
             ))}
           </DetailList>

@@ -296,6 +296,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
           move={move}
           onClose={close}
           onViewDetails={() => setSwapDetail(true)}
+          contactOf={contactOf}
         />
       )}
 
