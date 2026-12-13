@@ -49,6 +49,50 @@
   background: var(--bg-muted-subtle);
 }
 
+/* Received since the screen was last open: lit, then faded out by FRESH_MS (freshRows.ts). */
+.fresh > td {
+  animation: freshRow 5s var(--ease-in) forwards;
+}
+
+.fresh > td:first-child {
+  animation-name: freshRowLead;
+}
+
+@keyframes freshRow {
+  0%,
+  80% {
+    background-color: var(--bg-accent-subtle);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes freshRowLead {
+  0%,
+  80% {
+    background-color: var(--bg-accent-subtle);
+    box-shadow: inset 3px 0 0 var(--border-accent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 3px 0 0 transparent;
+  }
+}
+
+/* Lit for the whole time, then gone at once. */
+@media (prefers-reduced-motion: reduce) {
+  .fresh > td {
+    animation-name: none;
+    background-color: var(--bg-accent-subtle);
+  }
+
+  .fresh > td:first-child {
+    animation-name: none;
+    box-shadow: inset 3px 0 0 var(--border-accent);
+  }
+}
+
 /* A month heading its transfers, in History. */
 .month td {
   padding: var(--space-16) var(--space-8) var(--space-4);

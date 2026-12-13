@@ -102,10 +102,12 @@ type TransferRowProps = {
   active?: boolean;
   /** A swap's other asset, the one that is not ZEC, when its record is at hand. */
   swapAsset?: SwapAssetType;
+  /** Received since History was last open: lit for a moment. */
+  fresh?: boolean;
 };
 
 /** A transfer in the Dashboard's list and in History, swaps included. */
-const TransferRow = ({ item, contact, onOpen, active = false, swapAsset }: TransferRowProps) => {
+const TransferRow = ({ item, contact, onOpen, active = false, swapAsset, fresh = false }: TransferRowProps) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
@@ -138,7 +140,10 @@ const TransferRow = ({ item, contact, onOpen, active = false, swapAsset }: Trans
             : shorten(vt.txid)));
 
   return (
-    <tr className={`${onOpen ? styles.clickable : ""} ${active ? styles.active : ""}`} onClick={onOpen}>
+    <tr
+      className={`${onOpen ? styles.clickable : ""} ${active ? styles.active : ""} ${fresh ? styles.fresh : ""}`}
+      onClick={onOpen}
+    >
       <td>
         <div className={styles.typeCell}>
           <span className={`${styles.txIcon} ${state === "failed" ? styles.txIconDanger : ""}`}>

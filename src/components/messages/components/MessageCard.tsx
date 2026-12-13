@@ -19,10 +19,12 @@ type MessageCardProps = {
   /** The name the address is saved under, if it is. */
   contact?: string;
   onOpen: () => void;
+  /** Received since Messages was last open: lit for a moment. */
+  fresh?: boolean;
 };
 
 /** One memo in the feed; pressing it opens its transfer. */
-const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen }) => {
+const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = false }) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
@@ -43,7 +45,7 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen }) => {
     <article
       role="button"
       tabIndex={0}
-      className={`${styles.card} ${failed ? styles.failed : ""}`}
+      className={`${styles.card} ${failed ? styles.failed : ""} ${fresh ? styles.fresh : ""}`}
       title={t("messages.open-hint")}
       onClick={onOpen}
       onKeyDown={(e) => {

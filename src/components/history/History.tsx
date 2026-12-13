@@ -4,6 +4,7 @@ import { HistoryIcon, SearchXIcon } from "lucide-react";
 import styles from "./History.module.css";
 import tableStyles from "./components/TransferTable.module.css";
 import { ValueTransferClass, ValueTransferKindEnum } from "../appstate";
+import { useFreshTxids } from "../sideBar/freshRows";
 import TransferRow, { TransferTableHead, type TransferItem } from "./components/TransferRow";
 import SwapDrawer from "./components/SwapDrawer";
 import TransferDrawer from "./components/TransferDrawer";
@@ -83,6 +84,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const [swapDetail, setSwapDetail] = useState<boolean>(false);
 
   const swapRecords = useSwapRecords();
+  const freshTxids = useFreshTxids("history");
   const mergedValueTransfers = useValueTransfersWithSwaps(valueTransfers);
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
 
@@ -201,6 +203,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
           setOpenKey(item.key);
         }}
         swapAsset={swapAssetOf(item.vt)}
+        fresh={freshTxids.has(item.vt.txid)}
       />,
     );
   }
