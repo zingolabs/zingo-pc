@@ -52,6 +52,13 @@ describe("application menu labels", () => {
     expect(electronSource).toContain('ipcMain.handle("menu:labels"');
   });
 
+  it("Tests that the renderer may show or hide the Migration entry, hidden until it does", () => {
+    expect(preloadSource).toContain('"menu:migration",');
+    expect(electronSource).toContain('ipcMain.handle("menu:migration"');
+    expect(electronSource).toContain("let menuMigration = false;");
+    expect(electronSource).toContain('{ label: L("migration"), visible: menuMigration,');
+  });
+
   it("Tests that the labels are gathered in the language asked for", () => {
     const i18n = makeI18n();
     const labels = menuLabelsFor((key, options) => i18n.t(key, { ...options, locale: "es" }));

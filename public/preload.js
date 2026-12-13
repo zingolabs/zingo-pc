@@ -129,6 +129,7 @@ const ALLOWED_RECEIVE = new Set([
 // Allowed IPC channels that renderer → main can invoke/send.
 const ALLOWED_INVOKE = new Set([
   "menu:labels",
+  "menu:migration",
   "loadSettings",
   "saveSettings",
   "wallets:all",

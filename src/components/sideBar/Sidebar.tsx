@@ -23,6 +23,7 @@ import { ironwoodReady } from "../../constants/ironwood";
 import { SeedPhraseModal } from "../seedBackup";
 
 import { ipcRenderer } from "../../electronBridge";
+import { migrationOffered } from "../orchardMigration/migrationOffered";
 import {
   ArrowRightLeftIcon,
   BookUserIcon,
@@ -150,6 +151,13 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   useEffect(() => {
     readOnlyRef.current = readOnly;
   }, [readOnly]);
+  // The menu's Migration entry follows the open wallet.
+  const migrationInMenu: boolean = !currentWalletOpenError && migrationOffered(info, readOnly);
+  useEffect(() => {
+    ipcRenderer
+      .invoke("menu:migration", migrationInMenu)
+      .catch((error: unknown) => console.log(`Sidebar: menu:migration failed: ${error}`));
+  }, [migrationInMenu]);
   useEffect(() => {
     birthdayRef.current = birthday;
   }, [birthday]);

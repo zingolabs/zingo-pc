@@ -513,3 +513,26 @@ describe("Sidebar", () => {
     });
   });
 });
+
+describe("Sidebar — the menu's Migration entry", () => {
+  const migrationSent = () =>
+    mockInvoke.mock.calls.filter(([channel]) => channel === "menu:migration").map(([, v]) => v);
+  const withOrchard = () => Object.assign(new InfoClass(), { orchardMigratable: 0.5 });
+
+  it("Tests that the entry shows only with Orchard to move or a migration running, and never read-only", () => {
+    renderSidebar();
+    expect(migrationSent().at(-1)).toBe(false);
+    cleanup();
+
+    renderSidebar({ info: withOrchard() });
+    expect(migrationSent().at(-1)).toBe(true);
+    cleanup();
+
+    renderSidebar({ info: Object.assign(new InfoClass(), { migrationInProgress: true }) });
+    expect(migrationSent().at(-1)).toBe(true);
+    cleanup();
+
+    renderSidebar({ info: withOrchard(), readOnly: true });
+    expect(migrationSent().at(-1)).toBe(false);
+  });
+});

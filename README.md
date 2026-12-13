@@ -317,8 +317,8 @@ focus shows a ring on every control, and the app follows the system's
 **Ironwood migration**
 
 - Guided migration of Orchard funds to Ironwood, with progress on the dashboard. It opens from the
-  dashboard banner, Settings → Wallet → Open Migration (shown while there is legacy Orchard to move or a
-  migration running) or the Wallet menu
+  dashboard banner, Settings → Wallet → Open Migration or the Wallet menu. Both show only on a wallet that
+  can spend, while there is legacy Orchard to move or a migration running or just finished
 - Three choices: Migrate now (one run, the amount visible as it crosses), Private scheduled (standard
   amounts sent in block-height windows, ZIP 318), or Do not migrate for now
 - The private plan has a pace (Fast, Balanced, Slow): how many parts share each window, so how many

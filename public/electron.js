@@ -195,6 +195,18 @@ let menuLabels = { ...MENU_EN };
 const L = (key) => menuLabels[key] ?? MENU_EN[key];
 let menuBuilder = null;
 
+// Shown while the open wallet has something to migrate or a migration to
+// follow; the renderer says which, over `menu:migration`.
+let menuMigration = false;
+
+ipcMain.handle("menu:migration", (_e, shown) => {
+  const next = shown === true;
+  if (next === menuMigration) return { applied: false };
+  menuMigration = next;
+  if (menuBuilder) menuBuilder.buildMenu();
+  return { applied: true };
+});
+
 ipcMain.handle("menu:labels", (_e, raw) => {
   const received = cleanMenuLabels(raw);
   const next = { ...MENU_EN, ...received };
@@ -270,7 +282,7 @@ class MenuBuilder {
         { label: L("backup-seed"), click: send("backupseed") },
         { label: L("wallet-settings"), accelerator: "CommandOrControl+Shift+W", click: send("settingswallet") },
         { label: L("rescan"), accelerator: "CommandOrControl+Shift+R", click: send("rescan") },
-        { label: L("migration"), click: send("migration") },
+        { label: L("migration"), visible: menuMigration, click: send("migration") },
         { label: L("delete-wallet"), accelerator: "CommandOrControl+Shift+D", click: send("deletewallet") },
         { type: "separator" },
         { label: L("pay-uri"), accelerator: "CommandOrControl+Shift+P", click: send("payuri") },
