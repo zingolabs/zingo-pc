@@ -25,13 +25,12 @@ import { ContextApp } from "../../context/ContextAppState";
 import { native } from "../../electronBridge";
 import { useShieldState } from "../shieldBalance/ShieldBalance";
 import { recipientsToSendManyJSON } from "./components/getSendManyJSON";
-import { ArrowRightIcon, PlusIcon, RouteIcon } from "lucide-react";
+import { ArrowRightIcon, ChevronDownIcon, ChevronUpIcon, PlusIcon, RouteIcon } from "lucide-react";
 import Icon from "../ui/Icon";
 import Screen from "../ui/Screen";
 import { Card } from "../ui/Card";
 import Button from "../ui/Button";
 import { Badge } from "../ui/Badge";
-import Avatar from "../ui/Avatar";
 import InfoTip from "../ui/InfoTip";
 import AlertBanner from "../ui/AlertBanner";
 import { useI18n } from "../../i18n/i18n";
@@ -158,6 +157,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   const shield = useShieldState();
 
   const [modalIsOpen, setModalIsOpen] = useState<boolean>(false);
+  const [privacyOpen, setPrivacyOpen] = useState<boolean>(false);
   // The ZNS names of the recipients, looked up again on the way to the
   // confirmation, and what that lookup found.
   const [checkingNames, setCheckingNames] = useState<boolean>(false);
@@ -504,6 +504,9 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     const kind: AddressKindEnum | undefined = rowStatuses[r.id]?.addressKind;
     return kind === AddressKindEnum.transparent || kind === AddressKindEnum.tex;
   }).length;
+  const shieldedRecipients: number =
+    rows.filter((r: ToAddrClass) => rowStatuses[r.id]?.addressKind !== undefined).length - transparentRecipients;
+  const mixedPrivacy: boolean = transparentRecipients > 0 && shieldedRecipients > 0;
 
   // One line for what stops the batch as a whole. A row's own problem stays on
   // the row; this is for the ones no single row is to blame for.
@@ -679,128 +682,171 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
           </button>
         </div>
 
-        <Card as="div" className={styles.summary}>
-          <div className={styles.summaryHead}>
-            <div className={styles.summaryTitle}>{t("sendscreen.available-to-send")}</div>
-            {showClear && (
-              <Button variant="quiet" size="small" onClick={requestClear}>
-                {t("sendscreen.clear")}
-              </Button>
-            )}
-          </div>
-
-          <div className={styles.from}>
-            <div className={styles.fromWallet}>
-              <Avatar tone={2} name={currentWallet?.alias} />
+        <div className={styles.side}>
+          <Card as="div" className={styles.summary}>
+            <div className={styles.summaryHead}>
+              <div className={styles.summaryTitle}>{t("sendscreen.available-to-send")}</div>
               <span className={styles.fromName}>{currentWallet?.alias}</span>
             </div>
-            <div className={styles.fromAmount}>
-              <span data-testid="send-spendable">
-                {hide(Utils.maxPrecisionTrimmed(totalAmountAvailable))}{" "}
-                <span className={styles.fromUnit}>{info.currencyName}</span>
-              </span>
-              {!!tooltip && <InfoTip label={t("dashboard.pending")}>{tooltip}</InfoTip>}
-            </div>
-            <div className={styles.fromSub}>
-              {fromFiat ? `${fromFiat} · ${t("sendscreen.spendable-shielded")}` : t("sendscreen.spendable-shielded")}
-            </div>
-          </div>
 
-          {/* Transparent funds cannot be paid out from here: they are shielded
+            <div className={styles.from}>
+              <div className={styles.fromAmount}>
+                <span data-testid="send-spendable">
+                  {hide(Utils.maxPrecisionTrimmed(totalAmountAvailable))}{" "}
+                  <span className={styles.fromUnit}>{info.currencyName}</span>
+                </span>
+                {!!tooltip && <InfoTip label={t("dashboard.pending")}>{tooltip}</InfoTip>}
+              </div>
+              <div className={styles.fromSub}>
+                {fromFiat ? `${fromFiat} · ${t("sendscreen.spendable-shielded")}` : t("sendscreen.spendable-shielded")}
+              </div>
+            </div>
+
+            {/* Transparent funds cannot be paid out from here: they are shielded
               into this same wallet first. */}
-          {shield.worthQuoting && (
-            <div className={styles.noteWarn}>
-              {t("sendscreen.transparent-note", { amount: zec(shield.confirmedTransparent) })}{" "}
-              <button
-                type="button"
-                className={styles.noteAction}
-                disabled={!shield.canShield}
-                title={shield.priced ? t("dashboard.shield-fee", { fee: zec(shield.shieldFee) }) : undefined}
-                onClick={shield.handleShieldButton}
-              >
-                {t("sendscreen.shield-it")}
-              </button>
-              {!shield.canShield && <div>{shield.heldBack}</div>}
-            </div>
-          )}
+            {shield.worthQuoting && (
+              <div className={styles.noteWarn}>
+                {t("sendscreen.transparent-note", { amount: zec(shield.confirmedTransparent) })}{" "}
+                <button
+                  type="button"
+                  className={styles.noteAction}
+                  disabled={!shield.canShield}
+                  title={shield.priced ? t("dashboard.shield-fee", { fee: zec(shield.shieldFee) }) : undefined}
+                  onClick={shield.handleShieldButton}
+                >
+                  {t("sendscreen.shield-it")}
+                </button>
+                {!shield.canShield && <div>{shield.heldBack}</div>}
+              </div>
+            )}
+          </Card>
 
-          <div className={styles.rows}>
-            <div className={styles.row}>
-              <span className={styles.rowKey}>
-                {rows.length === 1
-                  ? t("sendscreen.recipients-one")
-                  : t("sendscreen.recipients-many", { n: rows.length })}
-              </span>
-              <span className={styles.rowValue}>
-                {zec(totalAmount)}
-                {!!fiatOf(totalAmount) && <span className={styles.rowSub}>{fiatOf(totalAmount)}</span>}
-              </span>
+          <Card as="div" className={styles.summary}>
+            <div className={`${styles.summaryHead} ${styles.summaryHeadRule}`}>
+              <div className={styles.summaryTitle}>{t("sendscreen.summary")}</div>
+              {showClear && (
+                <Button variant="quiet" size="small" onClick={requestClear}>
+                  {t("sendscreen.clear")}
+                </Button>
+              )}
             </div>
-            <div className={styles.row}>
-              <span className={styles.rowKey}>{t("send.network-fee")}</span>
-              <span className={styles.rowValue} data-testid="send-fee">
-                {priced ? (
-                  zec(sendFee)
-                ) : pricing ? (
-                  <span className={styles.feeSkeleton} aria-label={t("sendscreen.calculating-fee")} />
-                ) : (
-                  "—"
-                )}
-              </span>
-            </div>
-            {anyKnownAddress && (
+
+            <div className={styles.rows}>
               <div className={styles.row}>
-                <span className={styles.rowKey}>{t("sendscreen.privacy")}</span>
+                <span className={styles.rowKey}>
+                  {rows.length === 1
+                    ? t("sendscreen.recipients-one")
+                    : t("sendscreen.recipients-many", { n: rows.length })}
+                </span>
                 <span className={styles.rowValue}>
-                  {transparentRecipients > 0 ? (
-                    <Badge tone="transparent">{t("sendscreen.public-recipient")}</Badge>
+                  {zec(totalAmount)}
+                  {!!fiatOf(totalAmount) && <span className={styles.rowSub}>{fiatOf(totalAmount)}</span>}
+                </span>
+              </div>
+              <div className={styles.row}>
+                <span className={styles.rowKey}>{t("send.network-fee")}</span>
+                <span className={styles.rowValue} data-testid="send-fee">
+                  {priced ? (
+                    zec(sendFee)
+                  ) : pricing ? (
+                    <span className={styles.feeSkeleton} aria-label={t("sendscreen.calculating-fee")} />
                   ) : (
-                    <Badge tone="accent">{t("sendscreen.fully-shielded")}</Badge>
+                    "—"
                   )}
                 </span>
               </div>
-            )}
-            <div className={`${styles.row} ${styles.rowTotal}`}>
-              <span className={styles.rowKey}>{t("send.total")}</span>
-              <span className={styles.rowValue}>
-                {priced ? zec(totalWithFee) : `— ${info.currencyName}`}
-                {priced && !!fiatOf(totalWithFee) && <span className={styles.rowSub}>{fiatOf(totalWithFee)}</span>}
-              </span>
-            </div>
-          </div>
-
-          {/* Always shown: only two of its four states are a problem, and the
-              other two are just the route the send will take. */}
-          <div className={`${styles.route} ${routeClass}`}>
-            <Icon icon={RouteIcon} size="sm" />
-            <span>{describeSendRoute(mixnetView)}</span>
-          </div>
-
-          <Button
-            variant={nymOn ? "nym" : "primary"}
-            className={styles.reviewButton}
-            disabled={!canSend || mixnetView.sendBlocked}
-            busy={checkingNames}
-            onClick={openModal}
-          >
-            {checkingNames ? t("sendscreen.checking-names") : t("sendscreen.review-send")}
-            {!checkingNames && <Icon icon={ArrowRightIcon} size="md" />}
-          </Button>
-
-          {/* What stops the batch as a whole, and what the batch says about
-              itself. A row's own problem stays on the row. */}
-          {(!!batchError || !!emptyRecipientsHint || transparentRecipients >= 2 || pricing || shield.anyPending) && (
-            <div className={styles.reasons}>
-              {!!batchError && <div className={styles.reasonErr}>{batchError}</div>}
-              {!!emptyRecipientsHint && <div className={styles.reasonWarn}>{emptyRecipientsHint}</div>}
-              {transparentRecipients >= 2 && (
-                <div className={styles.reasonWarn}>{t("sendscreen.linked", { n: transparentRecipients })}</div>
+              {anyKnownAddress && mixedPrivacy ? (
+                <div className={styles.privacy}>
+                  <button
+                    type="button"
+                    className={`${styles.row} ${styles.privacyToggle}`}
+                    aria-expanded={privacyOpen}
+                    onClick={() => setPrivacyOpen(!privacyOpen)}
+                  >
+                    <span className={styles.rowKey}>{t("sendscreen.privacy")}</span>
+                    <span className={styles.privacyValue}>
+                      <Badge tone="transparent">{t("sendscreen.privacy-mixed", { n: transparentRecipients })}</Badge>
+                      <Icon icon={privacyOpen ? ChevronUpIcon : ChevronDownIcon} size="sm" />
+                    </span>
+                  </button>
+                  {privacyOpen && (
+                    <div className={styles.privacyDetails}>
+                      <div className={styles.privacyLine}>
+                        <span className={styles.privacyShielded}>
+                          {shieldedRecipients === 1
+                            ? t("sendscreen.privacy-shielded-one")
+                            : t("sendscreen.privacy-shielded", { n: shieldedRecipients })}
+                        </span>
+                        <span>{t("sendscreen.privacy-shielded-sub")}</span>
+                      </div>
+                      <div className={styles.privacyLine}>
+                        <span className={styles.privacyTransparent}>
+                          {transparentRecipients === 1
+                            ? t("sendscreen.privacy-transparent-one")
+                            : t("sendscreen.privacy-transparent", { n: transparentRecipients })}
+                        </span>
+                        <span>{t("sendscreen.privacy-transparent-sub")}</span>
+                      </div>
+                      <p className={styles.privacyNote}>{t("sendscreen.privacy-mixed-note")}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                anyKnownAddress && (
+                  <div className={styles.row}>
+                    <span className={styles.rowKey}>{t("sendscreen.privacy")}</span>
+                    <span className={styles.rowValue}>
+                      {transparentRecipients > 0 ? (
+                        <Badge tone="transparent">{t("sendscreen.public-recipient")}</Badge>
+                      ) : (
+                        <Badge tone="accent">{t("sendscreen.fully-shielded")}</Badge>
+                      )}
+                    </span>
+                  </div>
+                )
               )}
-              {pricing && !batchError && <div>{t("sendscreen.calculating-fee")}</div>}
-              {shield.anyPending && <div>{t("dashboard.pending-warning")}</div>}
+              <div className={`${styles.row} ${styles.rowTotal}`}>
+                <span className={styles.rowKey}>{t("send.total")}</span>
+                <span className={styles.rowValue}>
+                  {priced ? zec(totalWithFee) : `— ${info.currencyName}`}
+                  {priced && !!fiatOf(totalWithFee) && <span className={styles.rowSub}>{fiatOf(totalWithFee)}</span>}
+                </span>
+              </div>
             </div>
-          )}
-        </Card>
+
+            {/* Always shown: only two of its four states are a problem, and the
+              other two are just the route the send will take. */}
+            <div className={`${styles.route} ${routeClass}`}>
+              <Icon icon={RouteIcon} size="sm" />
+              <span>{describeSendRoute(mixnetView)}</span>
+            </div>
+
+            <Button
+              variant={nymOn ? "nym" : "primary"}
+              className={styles.reviewButton}
+              disabled={!canSend || mixnetView.sendBlocked}
+              busy={checkingNames}
+              onClick={openModal}
+            >
+              {checkingNames ? t("sendscreen.checking-names") : t("sendscreen.review-send")}
+              {!checkingNames && <Icon icon={ArrowRightIcon} size="md" />}
+            </Button>
+
+            {/* What stops the batch as a whole, and what the batch says about
+              itself. A row's own problem stays on the row. */}
+            {(!!batchError || !!emptyRecipientsHint || transparentRecipients >= 2 || pricing || shield.anyPending) && (
+              <div className={styles.reasons}>
+                {!!batchError && <div className={styles.reasonErr}>{batchError}</div>}
+                {!!emptyRecipientsHint && <div className={styles.reasonWarn}>{emptyRecipientsHint}</div>}
+                {transparentRecipients >= 2 && (
+                  <div className={styles.reasonWarn}>{t("sendscreen.linked", { n: transparentRecipients })}</div>
+                )}
+                {pricing && !batchError && <div>{t("sendscreen.calculating-fee")}</div>}
+                {shield.anyPending && <div>{t("dashboard.pending-warning")}</div>}
+              </div>
+            )}
+          </Card>
+        </div>
       </div>
     </Screen>
   );

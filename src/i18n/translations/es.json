@@ -911,7 +911,16 @@
     "status": "Estado",
     "zns-saved": "Guardada en contactos",
     "zns-now": "Apunta ahora a",
-    "zns-changed-note": "El pago va a la nueva dirección y el contacto la seguirá. Comprueba este cambio con {name} antes de confirmar."
+    "zns-changed-note": "El pago va a la nueva dirección y el contacto la seguirá. Comprueba este cambio con {name} antes de confirmar.",
+    "summary": "Resumen del envío",
+    "privacy-mixed": "Mixta · {n} público",
+    "privacy-shielded": "{n} destinatarios blindados",
+    "privacy-shielded-sub": "Importe y memo cifrados",
+    "privacy-transparent": "{n} destinatarios transparentes",
+    "privacy-transparent-sub": "Dirección e importe públicos",
+    "privacy-mixed-note": "Los pagos blindados siguen privados, pero las salidas transparentes quedan visibles en la blockchain.",
+    "privacy-shielded-one": "1 destinatario blindado",
+    "privacy-transparent-one": "1 destinatario transparente"
   },
   "insight": {
     "title": "Resumen financiero",

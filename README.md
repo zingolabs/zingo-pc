@@ -193,8 +193,9 @@ focus shows a ring on every control, and the app follows the system's
 - Shielding of the transparent balance, reviewed first: what moves into Ironwood, the fee and the route,
   then the shield running and its transactions (or why it failed, with Try again)
 - Multi-send — up to 10 recipients in one transaction. The one being edited stays open and the others fold to
-  a line. Beside them, a summary shows the spendable shielded balance, each figure of the send (recipients,
-  network fee, privacy, total) and the route it will take
+  a line. Beside them, one card shows the spendable shielded balance and another sums up the send (recipients,
+  network fee, privacy, total, the route it will take) with _Clear_. A batch mixing shielded and transparent
+  recipients folds its privacy into one line that opens to what each side shows
 - A send is followed after it is confirmed: Creating, through Nym (or to the server with Nym off), in the
   mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves. A failure says where it
   stopped (creating, sending, rejected by the network, or expired later) and is never retried

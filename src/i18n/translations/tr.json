@@ -911,7 +911,16 @@
     "status": "Durum",
     "zns-saved": "Kişilerde kayıtlı",
     "zns-now": "Şimdi gösterdiği",
-    "zns-changed-note": "Ödeme yeni adrese gider ve kişi de onu izler. Onaylamadan önce bu değişikliği {name} ile kontrol et."
+    "zns-changed-note": "Ödeme yeni adrese gider ve kişi de onu izler. Onaylamadan önce bu değişikliği {name} ile kontrol et.",
+    "summary": "Gönderim özeti",
+    "privacy-mixed": "Karışık · {n} herkese açık",
+    "privacy-shielded": "{n} korumalı alıcı",
+    "privacy-shielded-sub": "Tutar ve not şifreli",
+    "privacy-transparent": "{n} şeffaf alıcı",
+    "privacy-transparent-sub": "Adres ve tutar herkese açık",
+    "privacy-mixed-note": "Korumalı ödemeler gizli kalır, ancak şeffaf çıktılar blokzincirde görünür.",
+    "privacy-shielded-one": "1 korumalı alıcı",
+    "privacy-transparent-one": "1 şeffaf alıcı"
   },
   "insight": {
     "title": "Finansal Özet",
