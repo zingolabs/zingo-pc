@@ -1,5 +1,6 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useUnseenCount } from "./useUnseenCount";
 import styles from "./Sidebar.module.css";
 import cstyles from "../common/Common.module.css";
 import routes from "../../constants/routes.json";
@@ -17,10 +18,12 @@ import IconButton from "../ui/IconButton";
 import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
-import { onMenuAction } from "./menuBridge";
+import { onMenuAction, runMenuAction, takeAfterSwitch } from "./menuBridge";
+import { ironwoodReady } from "../../constants/ironwood";
 import { SeedPhraseModal } from "../seedBackup";
 
 import { ipcRenderer } from "../../electronBridge";
+import { migrationOffered } from "../orchardMigration/migrationOffered";
 import {
   ArrowRightLeftIcon,
   BookUserIcon,
@@ -41,6 +44,7 @@ import type { LucideIcon } from "lucide-react";
 type SidebarProps = {
   doRescan: () => void;
   navigateToLoadingScreenChangingWallet: () => void;
+  renameWallet: (id: number, alias: string) => Promise<void>;
 };
 
 type StatusTone = "ok" | "warn" | "err";
@@ -76,7 +80,7 @@ function mixnetIndicator(view: MixnetView): {
   }
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChangingWallet }) => {
+const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChangingWallet, renameWallet }) => {
   const { t } = useI18n();
   /** Collapsed to icons; for this session only. */
   const [rail, setRail] = useState<boolean>(false);
@@ -94,9 +98,6 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   const location = useLocation();
   const context = useContext(ContextApp);
   const {
-    info,
-    verificationProgress,
-    syncingStatus,
     readOnly,
     birthday,
     setSendTo,
@@ -106,8 +107,15 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
     wallets,
     mixnetView,
     messages,
+    valueTransfers,
+    info,
   } = context;
-  const memoCount: number = messages.filter((vt) => !!vt.memos && vt.memos.join("") !== "").length;
+  /** Counted only once the wallet is open: the lists empty while one loads. */
+  const badgeWallet =
+    currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING ? currentWallet.id : undefined;
+  const memos = useMemo(() => messages.filter((vt) => !!vt.memos && vt.memos.join("") !== ""), [messages]);
+  const newMemos = useUnseenCount("messages", badgeWallet, memos, location.pathname === routes.MESSAGES);
+  const newTransfers = useUnseenCount("history", badgeWallet, valueTransfers, location.pathname === routes.HISTORY);
   const mixnetInd = mixnetIndicator(mixnetView);
 
   const [payURIModalIsOpen, setPayURIModalIsOpen] = useState<boolean>(false);
@@ -125,34 +133,11 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   const readOnlyRef = useRef<boolean>(false);
   const birthdayRef = useRef<number>(birthday);
   const doRescanRef = useRef<() => void>(doRescan);
+  const infoRef = useRef(info);
+  infoRef.current = info;
   const payURIRef = useRef<(uri: string) => Promise<void>>(async () => {});
   // Stores a zcash: URI that arrived via IPC before the wallet was ready.
   const pendingUriRef = useRef<string | null>(null);
-
-  let stateSync: string = "";
-  let progress: string = "";
-  if (info.latestBlock) {
-    if (syncingStatus.stopped) {
-      // No session is running and none is being started: the heights below are
-      // the last a session reached, and the tick beside them would be claiming
-      // the wallet is level with a chain it has stopped following.
-      stateSync = "STOPPED";
-    } else if (verificationProgress) {
-      if (verificationProgress === 100) {
-        stateSync = "CONNECTED";
-        progress = "100";
-      } else {
-        stateSync = "SYNCING";
-        progress = verificationProgress.toString();
-      }
-    } else {
-      // no verification progress fetched
-      stateSync = "CONNECTING";
-    }
-  } else {
-    // no server latest block
-    stateSync = "DISCONNECTED";
-  }
 
   useEffect(() => {
     currentWalletRef.current = currentWallet;
@@ -166,6 +151,13 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   useEffect(() => {
     readOnlyRef.current = readOnly;
   }, [readOnly]);
+  // The menu's Migration entry follows the open wallet.
+  const migrationInMenu: boolean = !currentWalletOpenError && migrationOffered(info, readOnly);
+  useEffect(() => {
+    ipcRenderer
+      .invoke("menu:migration", migrationInMenu)
+      .catch((error: unknown) => console.log(`Sidebar: menu:migration failed: ${error}`));
+  }, [migrationInMenu]);
   useEffect(() => {
     birthdayRef.current = birthday;
   }, [birthday]);
@@ -251,7 +243,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
 
     const payuri = (_event: any, uri: string) => {
       if (!uri) {
-        // Manual path (menu / Ctrl+P): open modal so the user can type the URI.
+        // Manual path (menu / Ctrl+Shift+P): open modal so the user can type the URI.
         openPayURIModal("");
         return;
       }
@@ -347,6 +339,32 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       setMixnetModalIsOpen(true);
     };
 
+    // A viewing-key wallet has no seed to write down and cannot spend, so it cannot migrate.
+    const spendingWallet = (title: string): boolean => {
+      if (!currentWalletRef.current || !!currentWalletOpenErrorRef.current) {
+        openErrorModal(title, "There is not an active Wallet to perform the action.");
+        return false;
+      }
+      if (readOnlyRef.current) {
+        openErrorModal(title, "This is a watch-only wallet. It cannot perform this action.");
+        return false;
+      }
+      return true;
+    };
+
+    const backupseed = (_event: any) => {
+      if (spendingWallet("Back up seed phrase")) navigate(routes.SEEDBACKUP);
+    };
+
+    // Before NU6.3 the wizard only simulates.
+    const migration = (_event: any) => {
+      if (!spendingWallet("Ironwood migration")) return;
+      const { nu63ActivationHeight, walletHeight } = infoRef.current;
+      navigate(routes.MIGRATION, {
+        state: ironwoodReady(nu63ActivationHeight, walletHeight) ? {} : { simulation: true },
+      });
+    };
+
     const subscriptions = [
       ipcRenderer.on("about", about),
       ipcRenderer.on("payuri", payuri),
@@ -360,6 +378,8 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       ipcRenderer.on("deletewallet", deletewallet),
       ipcRenderer.on("mixnet-settings", mixnetsettings),
       ipcRenderer.on("insight", insight),
+      ipcRenderer.on("backupseed", backupseed),
+      ipcRenderer.on("migration", migration),
     ];
 
     // The same actions, started from a screen: Settings' tools.
@@ -370,12 +390,26 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       "mixnet-settings": mixnetsettings,
       insight,
       syncallwallets,
+      rescan,
+      settingswallet,
+      deletewallet,
+      backupseed,
+      migration,
     };
     subscriptions.push(onMenuAction((action) => fromScreens[action](null)));
 
     return () => subscriptions.forEach((cancel) => cancel());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // An action asked for on another wallet runs once the switch has opened it,
+  // or failed to: deleting a wallet that will not open is still possible.
+  const landedWallet = location.pathname !== routes.LOADING ? currentWallet?.id : undefined;
+  useEffect(() => {
+    if (landedWallet === undefined) return;
+    const action = takeAfterSwitch(landedWallet);
+    if (action) runMenuAction(action);
+  }, [landedWallet]);
 
   const openPayURIModal = (defaultValue: string | null) => {
     setPayURIModalInputValue(defaultValue || "");
@@ -420,26 +454,6 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   // Keep the ref pointing at the latest closure so the IPC handler never goes stale.
   payURIRef.current = payURIFromLink;
 
-  const syncLine: { tone: StatusTone; title: React.ReactNode; detail?: React.ReactNode } | undefined =
-    stateSync === "CONNECTED"
-      ? {
-          tone: info.latestBlock === info.walletHeight ? "ok" : "warn",
-          title: info.walletHeight,
-          detail:
-            info.latestBlock > info.walletHeight
-              ? `(${info.latestBlock - info.walletHeight} blocks behind)`
-              : undefined,
-        }
-      : stateSync === "STOPPED"
-        ? { tone: "warn", title: "Not syncing", detail: info.walletHeight }
-        : stateSync === "SYNCING"
-          ? { tone: "warn", title: "Syncing", detail: `${progress}%` }
-          : stateSync === "DISCONNECTED"
-            ? { tone: "err", title: "Not Connected" }
-            : stateSync === "CONNECTING"
-              ? { tone: "warn", title: "Connecting..." }
-              : undefined;
-
   const walletReady = currentWallet !== null && !currentWalletOpenError;
 
   return (
@@ -462,6 +476,10 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             setSeedModalIsOpen(false);
             navigate(routes.SEEDBACKUP, { state: { step: "confirm" } });
           }}
+          onBackUp={() => {
+            setSeedModalIsOpen(false);
+            navigate(routes.SEEDBACKUP);
+          }}
         />
       )}
 
@@ -482,7 +500,11 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
         />
       </div>
 
-      <WalletSwitcher compact={rail} navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet} />
+      <WalletSwitcher
+        compact={rail}
+        navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
+        renameWallet={renameWallet}
+      />
 
       <nav className={styles.nav}>
         <SidebarMenuItem
@@ -529,6 +551,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             currentRoute={location.pathname}
             iconname={ListIcon}
             compact={rail}
+            badge={newTransfers}
           />
         )}
         {walletReady && (
@@ -538,7 +561,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             currentRoute={location.pathname}
             iconname={MessagesSquareIcon}
             compact={rail}
-            badge={memoCount}
+            badge={newMemos}
           />
         )}
         <SidebarMenuItem
@@ -551,20 +574,6 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       </nav>
 
       <div className={styles.bottom}>
-        {syncLine && (
-          <div
-            className={`${styles.status} ${toneClass[syncLine.tone]}`}
-            title={rail ? String(syncLine.title) : undefined}
-          >
-            <span className={styles.dot} aria-hidden="true" />
-            {!rail && (
-              <span className={styles.statusText}>
-                <span className={styles.statusTitle}>{syncLine.title}</span>
-                {syncLine.detail !== undefined && <span className={styles.statusSub}>{syncLine.detail}</span>}
-              </span>
-            )}
-          </div>
-        )}
         {/* The health of a server this wallet never reached is not a fact worth asserting. */}
         {!!currentWallet?.id && !currentWalletOpenError && <ServerHealthLine compact={rail} />}
         {currentWallet && (

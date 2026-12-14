@@ -1,0 +1,9 @@
+/* The question under the title: plain prose, as the prototype's Delete contact. */
+.message {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

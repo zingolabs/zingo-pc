@@ -2052,7 +2052,7 @@ dependencies = [
 [[package]]
 name = "pepper-sync"
 version = "0.7.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=846ae80a36629b04dbc2e0a04d2867779d249693#846ae80a36629b04dbc2e0a04d2867779d249693"
+source = "git+https://github.com/zingolabs/zingolib?rev=2e639c63f853059febf88cd0afe0c4b2877d98aa#2e639c63f853059febf88cd0afe0c4b2877d98aa"
 dependencies = [
  "bip32",
  "crossbeam-channel",
@@ -3014,7 +3014,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -4170,7 +4170,7 @@ dependencies = [
 [[package]]
 name = "zingolib"
 version = "8.0.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=846ae80a36629b04dbc2e0a04d2867779d249693#846ae80a36629b04dbc2e0a04d2867779d249693"
+source = "git+https://github.com/zingolabs/zingolib?rev=2e639c63f853059febf88cd0afe0c4b2877d98aa#2e639c63f853059febf88cd0afe0c4b2877d98aa"
 dependencies = [
  "bech32",
  "bip0039",
@@ -4279,7 +4279,7 @@ dependencies = [
 [[package]]
 name = "zl-common"
 version = "0.1.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=846ae80a36629b04dbc2e0a04d2867779d249693#846ae80a36629b04dbc2e0a04d2867779d249693"
+source = "git+https://github.com/zingolabs/zingolib?rev=2e639c63f853059febf88cd0afe0c4b2877d98aa#2e639c63f853059febf88cd0afe0c4b2877d98aa"
 dependencies = [
  "bip0039",
  "bip32",
@@ -4309,7 +4309,7 @@ dependencies = [
 [[package]]
 name = "zl-file-format"
 version = "0.1.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=846ae80a36629b04dbc2e0a04d2867779d249693#846ae80a36629b04dbc2e0a04d2867779d249693"
+source = "git+https://github.com/zingolabs/zingolib?rev=2e639c63f853059febf88cd0afe0c4b2877d98aa#2e639c63f853059febf88cd0afe0c4b2877d98aa"
 dependencies = [
  "append-only-vec",
  "bip0039",
@@ -4340,7 +4340,7 @@ dependencies = [
 [[package]]
 name = "zl-netutils"
 version = "7.0.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=846ae80a36629b04dbc2e0a04d2867779d249693#846ae80a36629b04dbc2e0a04d2867779d249693"
+source = "git+https://github.com/zingolabs/zingolib?rev=2e639c63f853059febf88cd0afe0c4b2877d98aa#2e639c63f853059febf88cd0afe0c4b2877d98aa"
 dependencies = [
  "hickory-resolver",
  "http",

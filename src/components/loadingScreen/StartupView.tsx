@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleAlertIcon, CopyIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, CheckIcon, CopyIcon, PlusIcon } from "lucide-react";
 import { WalletType } from "../appstate";
 import { useI18n } from "../../i18n/i18n";
 import routes from "../../constants/routes.json";
@@ -94,8 +94,13 @@ const StartupView = (props: StartupViewProps) => {
           <DetailRow label={t("startup.version")} value={APP_VERSION} mono />
         </DetailList>
         <div>
-          <Button variant="secondary" size="small" icon={CopyIcon} onClick={() => copy(report)}>
-            {copied ? t("sendscreen.copied") : t("startup.copy-error")}
+          <Button
+            variant="secondary"
+            size="small"
+            icon={copied ? CheckIcon : CopyIcon}
+            onClick={() => copy(report, t("txtcopied"))}
+          >
+            {t("startup.copy-error")}
           </Button>
         </div>
       </FullScreen>

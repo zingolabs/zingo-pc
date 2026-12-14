@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { ContextApp, defaultAppState } from "./context/ContextAppState";
 import { AppState } from "./components/appstate";
 import { StaticI18n } from "./i18n/i18n";
+import { SnackbarHost } from "./components/ui/Snackbar";
 
 type CustomRenderOptions = RenderOptions & {
   contextOverrides?: Partial<AppState>;
@@ -19,6 +20,7 @@ const customRender = (ui: ReactElement, options: CustomRenderOptions = {}) => {
       <MemoryRouter initialEntries={[initialRoute]}>
         <ContextApp.Provider value={value}>{children}</ContextApp.Provider>
       </MemoryRouter>
+      <SnackbarHost />
     </StaticI18n>
   );
 
