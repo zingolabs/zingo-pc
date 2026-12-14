@@ -63,21 +63,25 @@ export default class Utils {
                         ? "...Sending to self..."
                         : type === ValueTransferKindEnum.sendToSelf && confirmations > 0
                           ? "Send to self"
-                          : type === ValueTransferKindEnum.shield && confirmations === 0
-                            ? "...Shielding..."
-                            : type === ValueTransferKindEnum.shield && confirmations > 0
-                              ? "Shield"
-                              : type === ValueTransferKindEnum.rejection && confirmations === 0
-                                ? "...Sending..."
-                                : type === ValueTransferKindEnum.rejection && confirmations > 0
-                                  ? "Rejection"
-                                  : type === ValueTransferKindEnum.migration && confirmations === 0
-                                    ? "...Migrating..."
-                                    : type === ValueTransferKindEnum.migration && confirmations > 0
-                                      ? "Migration"
-                                      : type === ValueTransferKindEnum.swap
-                                        ? "Swap"
-                                        : "";
+                          : type === ValueTransferKindEnum.texDeshield && confirmations === 0
+                            ? "...Sending to self..."
+                            : type === ValueTransferKindEnum.texDeshield && confirmations > 0
+                              ? "TEX first step"
+                              : type === ValueTransferKindEnum.shield && confirmations === 0
+                                ? "...Shielding..."
+                                : type === ValueTransferKindEnum.shield && confirmations > 0
+                                  ? "Shield"
+                                  : type === ValueTransferKindEnum.rejection && confirmations === 0
+                                    ? "...Sending..."
+                                    : type === ValueTransferKindEnum.rejection && confirmations > 0
+                                      ? "Rejection"
+                                      : type === ValueTransferKindEnum.migration && confirmations === 0
+                                        ? "...Migrating..."
+                                        : type === ValueTransferKindEnum.migration && confirmations > 0
+                                          ? "Migration"
+                                          : type === ValueTransferKindEnum.swap
+                                            ? "Swap"
+                                            : "";
   }
 
   /**

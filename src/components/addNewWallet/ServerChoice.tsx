@@ -6,6 +6,7 @@ import Utils from "../../utils/utils";
 import { Badge } from "../ui/Badge";
 import { Segmented } from "../ui/Segmented";
 import TextField from "../ui/TextField";
+import CustomServerTest from "../serverHealthLine/CustomServerTest";
 import styles from "./AddNewWallet.module.css";
 
 type ServerChoiceProps = {
@@ -25,6 +26,8 @@ type ServerChoiceProps = {
   onAuto: () => void;
   onList: (uri: string) => void;
   onCustom: (uri: string) => void;
+  /** The server the open wallet uses now, so the test can say a typed URI is it. */
+  currentUri?: string;
 };
 
 /** How the wallet picks its server: Auto, one from the list with its round trip, or a typed URI. */
@@ -41,6 +44,7 @@ const ServerChoice = ({
   onAuto,
   onList,
   onCustom,
+  currentUri,
 }: ServerChoiceProps) => {
   const { t } = useI18n();
   const listed = servers.filter((s) => s.chain_name === chain);
@@ -148,6 +152,9 @@ const ServerChoice = ({
           onChange={(e) => onCustom(e.target.value)}
           help={customHelp}
         />
+      )}
+      {mode === ServerSelectionEnum.custom && (
+        <CustomServerTest key={customServer} uri={customServer} chainName={chain} currentUri={currentUri ?? ""} />
       )}
     </div>
   );
