@@ -79,7 +79,7 @@ const renderDetail = (overrides: Partial<SwapRecordType> = {}) =>
   );
 
 /** Opens the technical half, which a plain view keeps folded away. */
-const openAdvanced = () => fireEvent.click(screen.getByRole("button", { name: /advanced/i }));
+const openExplorers = () => fireEvent.click(screen.getByRole("button", { name: /explorers/i }));
 
 /**
  * A swap that ended badly has to say so on the screen the user opens to find
@@ -150,21 +150,23 @@ describe("SwapDetailModal provider", () => {
 });
 
 describe("SwapDetailModal amounts", () => {
-  const hero = (line: string) => screen.getByText((_, el) => el?.tagName === "DIV" && el.textContent === line);
-
   it("Tests that the amount reads as an estimate when the swap is still under way.", () => {
     renderDetail();
-    expect(hero("0.007 ZEC → ≈ 7.77 USDC")).not.toHaveStyle({ textDecoration: "line-through" });
+    expect(screen.getByText("Swap ZEC to USDC")).toBeInTheDocument();
+    expect(screen.getByText("−0.007")).not.toHaveClass("heroStruck");
+    expect(screen.getByText("≈ 7.77")).not.toHaveClass("heroStruck");
   });
 
   it("Tests that the amount reads as received when the swap is completed.", () => {
     renderDetail({ status: SwapStatusEnum.Completed, actualReceiveAmount: "7.75" });
-    expect(hero("0.007 ZEC → +7.75 USDC")).toBeInTheDocument();
+    expect(screen.getByText("Swapped ZEC to USDC")).toBeInTheDocument();
+    expect(screen.getByText("+7.75")).toHaveClass("heroPos");
   });
 
   it("Tests that the amounts are crossed out when the swap failed.", () => {
     renderDetail({ status: SwapStatusEnum.Failed });
-    expect(hero("0.007 ZEC → ≈ 7.77 USDC")).toHaveStyle({ textDecoration: "line-through" });
+    expect(screen.getByText("−0.007")).toHaveClass("heroStruck");
+    expect(screen.getByText("≈ 7.77")).toHaveClass("heroStruck");
   });
 });
 
@@ -177,7 +179,7 @@ describe("SwapDetailModal slippage", () => {
       realizedSlippageBps: -6,
     });
 
-    openAdvanced();
+    openExplorers();
 
     expect(screen.getByText("Slippage tolerance")).toBeInTheDocument();
     expect(screen.getByText("1%")).toBeInTheDocument();
@@ -187,7 +189,7 @@ describe("SwapDetailModal slippage", () => {
   it("shows both tolerances when the provider applied another", () => {
     renderDetail({ requestedSlippageBps: 100, slippageToleranceBps: 200 });
 
-    openAdvanced();
+    openExplorers();
 
     expect(screen.getByText("2% (1% requested)")).toBeInTheDocument();
   });
@@ -195,7 +197,7 @@ describe("SwapDetailModal slippage", () => {
   it("shows nothing for a record made before either was kept", () => {
     renderDetail();
 
-    openAdvanced();
+    openExplorers();
 
     expect(screen.queryByText("Slippage tolerance")).not.toBeInTheDocument();
     expect(screen.queryByText("Actual slippage")).not.toBeInTheDocument();
@@ -240,7 +242,7 @@ describe("SwapDetailModal ending", () => {
 });
 
 // The link a wallet user wants is the transaction this wallet made; the rest
-// describe the route the provider took, and are one press away under Advanced.
+// describe the route the provider took, and are one press away under Explorers.
 describe("SwapDetailModal trackers", () => {
   const withLegs = () => (
     <SwapDetailModal
@@ -273,7 +275,7 @@ describe("SwapDetailModal trackers", () => {
   it("gives each transaction its own link", () => {
     render(withLegs(), { contextOverrides: { currentWallet: { chain_name: "main" } as never } });
 
-    openAdvanced();
+    openExplorers();
 
     // The deposit, the hop that fed it and the delivery on Solana.
     expect(screen.getAllByRole("button", { name: /View transaction/ })).toHaveLength(3);
@@ -282,7 +284,7 @@ describe("SwapDetailModal trackers", () => {
   it("keeps the swap’s own trackers, which belong to no one transaction", () => {
     render(withLegs(), { contextOverrides: { currentWallet: { chain_name: "main" } as never } });
 
-    openAdvanced();
+    openExplorers();
 
     const trackers = within(screen.getByRole("group", { name: "Trackers" }));
     expect(trackers.getByRole("button", { name: /SwapKit Explorer/ })).toBeInTheDocument();
@@ -308,7 +310,7 @@ describe("SwapDetailModal deposit address link", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { shell } = require("../../electronBridge");
     renderDetail({ ...unpaid, status: SwapStatusEnum.Expired });
-    openAdvanced();
+    openExplorers();
 
     fireEvent.click(viewAddress() as HTMLElement);
     expect(shell.openExternal).toHaveBeenCalledWith("https://mempool.space/address/bc1qdeposit");
@@ -316,18 +318,18 @@ describe("SwapDetailModal deposit address link", () => {
 
   it("gives way to the transaction once a deposit was seen", () => {
     renderDetail({ ...unpaid, status: SwapStatusEnum.Failed, observedDepositTxHash: "aa11".repeat(16) });
-    openAdvanced();
+    openExplorers();
     expect(viewAddress()).not.toBeInTheDocument();
   });
 
   it("has nothing to offer on Zcash", () => {
     renderDetail({ status: SwapStatusEnum.Expired });
-    openAdvanced();
+    openExplorers();
     expect(viewAddress()).not.toBeInTheDocument();
   });
 });
 
-describe("SwapDetailModal advanced half", () => {
+describe("SwapDetailModal explorers half", () => {
   // A swap that went through leaves a page of ids, addresses and hashes. The
   // person who made it came to see that it went through.
   it("opens on the swap itself, with the record of how it ran folded away", () => {
@@ -342,7 +344,7 @@ describe("SwapDetailModal advanced half", () => {
   it("hands the whole record over on one press", () => {
     renderDetail({ status: SwapStatusEnum.Completed, routeId: "route-1", providerOrderId: "order-9" });
 
-    openAdvanced();
+    openExplorers();
 
     expect(screen.getByText("route-1")).toBeInTheDocument();
     expect(screen.getByText("order-9")).toBeInTheDocument();
@@ -351,7 +353,7 @@ describe("SwapDetailModal advanced half", () => {
 
 describe("SwapDetailModal refund", () => {
   // What became of the money was spread over three places: the reason here, the
-  // hash among the transactions under Advanced, the link among the trackers.
+  // hash among the transactions under Explorers, the link among the trackers.
   const refunded = () =>
     renderDetail({
       status: SwapStatusEnum.Refunded,
@@ -366,14 +368,13 @@ describe("SwapDetailModal refund", () => {
     expect(screen.getByRole("button", { name: /View transaction/ })).toBeInTheDocument();
   });
 
-  it("does not list the refund again under Advanced", () => {
+  it("does not list the refund again under Explorers", () => {
     refunded();
 
-    openAdvanced();
+    openExplorers();
 
     // Once on the screen, under the Refund heading, not again among the hashes.
-    // Folded to its ends, as every code is.
-    expect(screen.getAllByText("dd44dd44dd44...dd44dd44dd44")).toHaveLength(1);
+    expect(screen.getAllByTitle("dd44".repeat(16))).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /Refund explorer/ })).not.toBeInTheDocument();
   });
 });
@@ -472,7 +473,7 @@ describe("SwapDetailModal unpaid purchase", () => {
     mockSwapService = { markDepositSent, backfillFinishedRecord: jest.fn(async () => undefined) };
     renderDetail(purchase());
 
-    fireEvent.click(screen.getByRole("button", { name: /^i sent it$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /i've sent the deposit/i }));
     fireEvent.click(screen.getByRole("button", { name: /yes, i sent it/i }));
 
     await waitFor(() => expect(markDepositSent).toHaveBeenCalledWith({ recordId: "rec-1" }));
@@ -495,7 +496,7 @@ describe("SwapDetailModal unpaid purchase", () => {
         renderDetail(purchase({ provider, status: SwapStatusEnum.Expired }));
 
         expect(screen.getByText(/didn.t find your deposit/i)).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+        openExplorers();
         expect(screen.getByText("Your address")).toBeInTheDocument();
         expect(screen.getByText("Deposit address")).toBeInTheDocument();
       });
@@ -562,9 +563,9 @@ describe("SwapDetailModal swap more", () => {
     return setSwapTo;
   };
 
-  it("Tests that Swap More fills a sale with its coin and destination and no amount when pressed.", () => {
+  it("Tests that Swap more fills a sale with its coin and destination and no amount when pressed.", () => {
     const setSwapTo = open({});
-    fireEvent.click(screen.getByRole("button", { name: "Swap More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Swap more" }));
     expect(setSwapTo).toHaveBeenCalledWith({
       address: "SoLdestination",
       swapChain: "SOL",
@@ -573,7 +574,7 @@ describe("SwapDetailModal swap more", () => {
     });
   });
 
-  it("Tests that Swap More fills a purchase with its coin and refund address and no amount when pressed.", () => {
+  it("Tests that Swap more fills a purchase with its coin and refund address and no amount when pressed.", () => {
     const setSwapTo = open({
       direction: SwapDirectionEnum.Inbound,
       sellAsset: BTC,
@@ -581,7 +582,7 @@ describe("SwapDetailModal swap more", () => {
       sourceAddress: "bc1qrefund",
       destinationAddress: "u1wallet",
     });
-    fireEvent.click(screen.getByRole("button", { name: "Swap More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Swap more" }));
     expect(setSwapTo).toHaveBeenCalledWith({
       address: "bc1qrefund",
       swapChain: "BTC",
@@ -590,8 +591,44 @@ describe("SwapDetailModal swap more", () => {
     });
   });
 
-  it("Tests that Swap More is absent when the wallet is read-only.", () => {
+  it("Tests that Swap more is absent when the wallet is read-only.", () => {
     open({}, true);
-    expect(screen.queryByRole("button", { name: "Swap More" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Swap more" })).toBeNull();
+  });
+});
+
+describe("SwapDetailModal fees", () => {
+  it("Tests that the fee breakdown opens under the total when pressed.", () => {
+    renderDetail({
+      feesRaw: [{ type: "liquidity", amount: "0.01", asset: "SOL.USDC" }],
+      totalFeesInReceiveAsset: "0.01",
+    } as Partial<SwapRecordType>);
+
+    expect(screen.queryByText(/Liquidity/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /fee breakdown/i }));
+    expect(screen.getByText(/Liquidity/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /hide breakdown/i })).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("SwapDetailModal stepper", () => {
+  it("Tests that the arrow keys step the list when pressed.", () => {
+    const moveDetail = jest.fn();
+    render(
+      <SwapDetailModal
+        record={record()}
+        index={1}
+        length={3}
+        moveDetail={moveDetail}
+        modalIsOpen
+        closeModal={jest.fn()}
+        onRemove={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    fireEvent.click(screen.getByRole("button", { name: "Previous transaction" }));
+    expect(moveDetail.mock.calls).toEqual([[1], [-1]]);
   });
 });

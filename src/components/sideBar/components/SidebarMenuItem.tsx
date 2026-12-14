@@ -14,9 +14,19 @@ type SidebarMenuItemProps = {
   qualifier?: string;
   /** The collapsed rail: the icon alone, the name moves to the tooltip and the accessible name. */
   compact?: boolean;
+  /** A count at the end of the line, hidden in the rail: how many memos Messages holds. */
+  badge?: number;
 };
 
-const SidebarMenuItem = ({ name, routeName, currentRoute, iconname, qualifier, compact }: SidebarMenuItemProps) => {
+const SidebarMenuItem = ({
+  name,
+  routeName,
+  currentRoute,
+  iconname,
+  qualifier,
+  compact,
+  badge,
+}: SidebarMenuItemProps) => {
   const isActive: boolean =
     (currentRoute.endsWith("app.html") && routeName === routes.HOME) || currentRoute === routeName;
 
@@ -39,6 +49,7 @@ const SidebarMenuItem = ({ name, routeName, currentRoute, iconname, qualifier, c
           {!!qualifier && <span className={styles.qualifier}>{qualifier}</span>}
         </span>
       )}
+      {!compact && !!badge && <span className={styles.badge}>{badge}</span>}
     </Link>
   );
 };
