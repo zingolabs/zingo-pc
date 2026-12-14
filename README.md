@@ -150,19 +150,37 @@ focus shows a ring on every control, and the app follows the system's
 - Looks ten transparent addresses past the last one used, so funds sent to an address you skipped are
   found rather than left behind the first gap
 - Multi-wallet support — manage several wallets in the same install; the wallet switcher at the top of the
-  sidebar lists them by network, filters them once there are more than six, and adds a new one
+  sidebar (`Ctrl+K`, `⌘K` on macOS) lists them by network, filters them once there are more than six, and adds
+  a new one. The open wallet shows its balance; the others how their last Sync all went. Each wallet's `⋯` menu renames it, or opens its settings, seed phrase / viewing key, rescan or
+  delete; for a wallet that is not open, a confirmation says it will be switched to first
 - The sidebar folds to icons from the button in its header or with `Ctrl+Shift+B` (`⌘⇧B` on macOS),
   for that session only
 - Multi-network — Mainnet, Testnet and Regtest; the network is chosen when the wallet is created and
   fixed from then on, so several wallets can sit on different networks side by side
-- Create from a fresh BIP-39 seed, restore from seed, or import from a Unified Full Viewing Key (read-only mode)
-- Wallet seed phrase / UFVK backup viewer
+- Add wallet: create one from a fresh BIP-39 seed, restore from a seed phrase, import a Unified Full Viewing Key
+  (read-only mode) or open a .dat file already in the wallets folder; each with its network, birthday,
+  performance level and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
+  only). A custom server can be tried first with _Test server_, which asks it for its info without touching
+  the wallet. Wallet settings test a new server for up to 15 s before the wallet reopens on it
+- Seed backup: a wallet created here asks, from a Dashboard notice, to write its words down and type
+  three of them back; the check can be repeated from the seed dialog (_Verify again_). Wallets restored
+  from a seed, and those from before the check, are not asked
+- Seed phrase / UFVK viewer: nothing is read until the system confirms it is you. A strip tells whether
+  the seed is backed up (or offers _Back up_); the words show as numbered chips, veiled until _Show words_,
+  and are never copyable; the birthday and the viewing key sit on one line each with a copy button. A
+  view-only wallet shows its viewing key as a veiled QR with _Copy_ and _Show_
 - Per-wallet performance profiles
-- Rescan from the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
+- Rescan from Settings → Wallet, the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
   wallet's ranges, with a legend that highlights one state at a time
-- Dashboard: total balance with its fiat value, a _Pools_ drawer with each pool and the total, confirmed, pending
-  and spendable figures, the last five transactions with filters (received, sent, swaps, memos), and the
-  server card
+- Dashboard: total balance with its fiat value, a _Pools_ drawer (the distribution bar
+  with each pool's share, then one card per pool with its total, what is spendable or confirmed, what is
+  still confirming, and its action: Shield on Transparent, Migrate or Simulate on legacy Orchard; empty pools
+  dimmed; four cards fall to two by two in a narrow window), the last five transactions with filters (received, sent, swaps, memos), and the
+  server card. _Customize_ (saved) opens the pools on arrival, hides the sync bar or the transactions, and
+  puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact, a typed address or a Zcash
+  name, amount and memo, checked, priced and confirmed in place with the Send screen's own checks and
+  confirmation; _Full Send_ opens that screen with what is typed; pressing the contact again drops it) or Quick Swap (the other asset, the way round and the amount, opened in Swap) in the right
+  column, or nothing (Quick Swap only on mainnet). A transaction in the list opens its detail as in History
 - Every other wallet kept close to the tip too: they are synced in the background, one after another, when
   the app starts and every 15 minutes, while the app stays in use — see [Syncing every wallet](#syncing-every-wallet)
 - A birthday below Sapling activation, which never synced, is raised to activation on restore or on opening
@@ -175,15 +193,17 @@ focus shows a ring on every control, and the app follows the system's
 - Full Zcash address support — Unified, Sapling, Transparent and TEX
 - Shielded transactions by default (Ironwood / Sapling)
 - Encrypted memos
-- One-click shielding of the transparent balance
+- Shielding of the transparent balance, reviewed first: what moves into Ironwood, the fee and the route,
+  then the shield running and its transactions (or why it failed, with Try again)
 - Multi-send — up to 10 recipients in one transaction. The one being edited stays open and the others fold to
-  a line. Beside them, a summary shows the spendable shielded balance, each figure of the send (recipients,
-  network fee, privacy, total) and the route it will take
+  a line. Beside them, one card shows the spendable shielded balance and another sums up the send (recipients,
+  network fee, privacy, total, the route it will take) with _Clear_. A batch mixing shielded and transparent
+  recipients folds its privacy into one line that opens to what each side shows
 - A send is followed after it is confirmed: Creating, through Nym (or to the server with Nym off), in the
   mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves. A failure says where it
   stopped (creating, sending, rejected by the network, or expired later) and is never retried
-- Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen under Settings →
-  Select Currency or from the fiat value on the Dashboard, with the currencies of the system's regions
+- Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen in Settings → General
+  or from the fiat value on the Dashboard (ZEC only: testnet and regtest coins have no price), searchable, with the currencies of the system's regions
   first. A first install starts in the currency of the system's region. Past transactions keep their USD
   value and show it in USD only
 - Any amount can be typed in the chosen currency instead of ZEC — in Send, in a payment request and in a
@@ -192,15 +212,28 @@ focus shows a ring on every control, and the app follows the system's
   from Receive
 - Scan a payment QR in Send — from an image (file, drag and drop, or a pasted screenshot) or the camera;
   decoded on the device, never stored or sent
-- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients)
+- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (`Ctrl+Shift+P`)
+  takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
-  with each swap folded into one row; a send to several recipients is one row. The detail opens beside the
-  list and steps through it with the arrow keys. A separate Messages view lists the transfers carrying memos;
-  both are searchable by address, contact name, memo or transaction id
+  with each swap folded into one row, which opens the swap with its wallet transactions (each opens its own
+  detail) and the swap's full detail from there; a send to several recipients is one row; the first step of a TEX or
+  OP_RETURN send reads TEX first step and counts under sent. The detail opens beside the
+  list and steps through it with the arrow keys. As in mobile, a send to a contact heads with the contact; a send
+  to someone else's address offers Save contact, then Send more once saved; the block explorer is in the footer,
+  and a failed send offers Try again (Send filled with its address, amount and memo) and Remove. History is searchable by address, contact name, memo or
+  transaction id
+- Messages: every memo sent or received, newest first under its month, filtered by received or sent and
+  searchable by its text, address or contact name; each memo copies with a click and opens its transfer.
+  The sidebar counts the memos received since Messages was last open, and History the transfers received
+  since History was last open; opening the screen clears the count and lights those rows in green
+  for 5 seconds, as it does a transfer that arrives while the screen is open
 - Receive lists the addresses of each kind (Unified, Transparent, Swaps) beside the open one, each named
-  by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
+  by its tag, its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
+  The open address takes a tag of its own (_Add tag_ / _Edit tag_, kept with the wallet), and _Verify an address_
+  asks the wallet whether a pasted address or payment URI is one of its own.
   New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)
-- Financial Insight — amounts sent, number of sends and memo bytes, charted per destination address
+- Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts and the chart's axis
+- A start screen that lists the steps of opening the wallet, says which one is slow when startup takes too long, shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
 
 **Servers**
 
@@ -215,8 +248,10 @@ focus shows a ring on every control, and the app follows the system's
   is unreachable
 - Health indicator next to the active server — green while it answers, amber after an occasional
   failure, red after three in a row or when it answers but cannot serve this wallet. Clicking it
-  offers the next step for the current mode: switch server (Auto), pick from the list (List), or
-  open the wallet settings (Custom)
+  opens the Server panel at the wallet's mode: Auto switches to another server or races for the fastest,
+  List picks from the registry timed from here, Custom takes a typed URI, tests it first if asked (its network, block and
+  answer time, read straight from the server without touching the wallet) or leads to the wallet settings;
+  diagnostics copy from any tab
 - A server that stops being published, or that we retire, moves the wallet back to Auto rather than
   leaving it on a dead URI
 - "Try Again" on the wallet-open error screen, to retry without changing any settings
@@ -225,27 +260,37 @@ focus shows a ring on every control, and the app follows the system's
 
 **Privacy**
 
+- Discreet mode, from the eye on the Dashboard or Settings → App Security: ZEC and fiat amounts are masked
+  on the Dashboard, History, Messages, the transfer details and the available balance in Send and Swap,
+  until the app restarts
 - Nym mixnet transport for sending a payment and for the price lookup, with a status indicator in
-  the sidebar and an on/off control under Settings → Nym Mixnet. Syncing is not covered; what rides
+  the sidebar and an on/off control under Settings → General → Manage Nym (or the Nym Mixnet menu item). Syncing is not covered; what rides
   it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)
 - ZEC price is fetched over the mixnet only; while the transport is not ready the USD figures read
   `USD --` rather than falling back to clearnet
 - Sending fails closed: a payment goes out over the mixnet, or not at all, unless the mixnet has been
   switched off deliberately. Shielding the transparent balance is a payment by another name and waits
   the same way
-- Nym Doctor, in the Nym Mixnet panel: diagnoses the transport and the server through the tunnel, with a
-  report to copy. Its journal is kept in memory and is gone with the session
+- Nym Mixnet panel: tunnel status, what travels over it (broadcasts, the price) and what never does
+  (swaps), turn on / off for the session, and Nym Doctor, which diagnoses the transport and the server
+  through the tunnel, with a report to copy. Its journal is kept in memory and is gone with the session
 
 **Swaps**
 
 - Swap ZEC to and from assets on other chains through SwapKit (NEAR Intents, Maya, THORChain and Flashnet)
+- Mainnet only. While swaps start the screen says so, and a start that failed (the wallet's swap history
+  could not be opened) offers Try again
 - Routes compared side by side beside the swap, refreshed every 20 seconds: what arrives, the guaranteed
   minimum, time, fee, cost against the market rate and who holds the deposit; the providers with no route
   stay listed with their reason. Slippage tolerance from presets or a custom value, and the slippage realised
 - Both sides of a swap show their value in the chosen currency: ZEC at the live price, the other asset at
   its quoted price. A completed swap keeps its USD values, shown only while the currency is USD
 - Swap status and history, with links to each chain's explorer and refund tracking. A completed swap
-  shows the value sent and the fees charged, and Swap More starts a new one the same way
+  shows the value sent and the fees charged, each fee itemised under the total, and Swap more starts a
+  new one the same way. Explorers opens the record of how the swap ran: ids, route addresses and every
+  transaction with its explorer
+- Asset picker grouped by coin: popular coins first, a coin on several networks asks for the network
+  with a wrong-network warning, and a search finds coins by name or ticker and every coin on a network
 - When no route is offered, each provider's own reason is given (a minimum to reach, a provider that
   cannot price the pair right now), and a route already quoted is kept while it is still valid
 - A provider that refuses to start a swap it has just quoted is set aside, with its reason, until the
@@ -273,25 +318,41 @@ focus shows a ring on every control, and the app follows the system's
 - When SwapKit refuses the unified address, the swap goes ahead with the transparent one
 - An expired purchase is still watched for a late payment: Maya and THORChain swap it if the price holds
   and refund it if it moved; on other providers it is refunded rather than lost
-- The addresses made for swaps have their own tab in Receive, Swaps
+- The addresses made for swaps have their own tab in Receive, Swaps; like the Swap screen, it is absent
+  on viewing-key wallets and off mainnet
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
-- Swap traffic goes over clearnet, not the mixnet: see [docs/swap-privacy.md](docs/swap-privacy.md)
+- Swap traffic goes over clearnet, not the mixnet, through the system proxy when one is set; a request that
+  cannot get through says why (the network error, or no answer within the deadline): see [docs/swap-privacy.md](docs/swap-privacy.md)
 
 **Ironwood migration**
 
-- Guided migration of Orchard funds to Ironwood, with progress on the dashboard
-- Immediate migration for the straightforward case, and a scheduled, batched migration that spreads
-  the transfer over time when privacy calls for it
+- Guided migration of Orchard funds to Ironwood, with progress on the dashboard. It opens from the
+  dashboard banner, Settings → Wallet → Open Migration or the Wallet menu. Both show only on a wallet that
+  can spend, while there is legacy Orchard to move or a migration running or just finished
+- Three choices: Migrate now (one run, the amount visible as it crosses), Private scheduled (standard
+  amounts sent in block-height windows, ZIP 318), or Do not migrate for now
+- The private plan has a pace (Fast, Balanced, Slow): how many parts share each window, so how many
+  batches the move takes. The schedule lists every batch with its state; a batch missed while the
+  app was closed is sent from its row, after a notice of what sending it late reveals
+- Migrate now ends with the transactions it made, each to copy or open in the block explorer
+- Before NU6.3 activates the wizard runs as a simulation: it shows the plan, sends nothing
 
 **Address book**
 
 - Save contacts per network (Mainnet / Testnet / Regtest) — the list filters by the active wallet's network
-- "Show contacts from all networks" toggle to see everything at once
+- "All networks" switch to see everything at once, and an All / Zcash / Swap chains filter
+- Contacts are shared by every wallet. A contact that holds an address of the open wallet is listed in the other
+  wallets only
+- An address of the open wallet with a tag and a contact shows both names, as `tag / contact`
+- The address a swap makes is tagged in its own wallet, not in the shared book, and leaves with the wallet
 - Contacts on other chains too, with Swap To / Swap From — the chains that can be swapped with ZEC;
   an address on any other chain is refused by name
-- Search contacts by any part of a name or an address, in the book and in the picker that fills an
-  address field
+- Search contacts by any part of a name, ZNS name, chain or address, in the book and in the picker that
+  fills an address field
+- Each contact shows its main action (Send, or Swap for another chain); the rest (Swap From, Copy address,
+  Show QR, Edit, Delete) sit in its `⋯` menu, which a right-click on the row opens too
+- Edit a contact in place, and delete one after confirming
 - Scan a QR into the address field, for any asset, with the chain chosen when the code's payment link
   names it
 - Save a contact from Send, Swap or a transaction's detail without leaving the screen
@@ -309,11 +370,27 @@ focus shows a ring on every control, and the app follows the system's
   payment goes to the new address, which the contact then keeps. A name nobody holds any more stops
   the send. The Address Book shows the name next to the contact (`ZNS: alice.zec`)
 
+**Settings**
+
+- One Settings screen, at the foot of the sidebar, with a tab for each group: General (language,
+  currency, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
+  Wallet (for the open wallet: seed phrase / viewing key, seed backup, wallet settings, rescan,
+  Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
+  Tools & Insight (Pay URI, Financial Insight; Nym Doctor is in the Nym panel under General) and About & Help (version, license, updates
+  outside the Mac App Store, bug reports). Opens with `Ctrl+,` (`⌘,` on macOS)
+- The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab except the seed backup, which
+  its seed dialog and the Dashboard notice offer, plus Add new Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
+  the menu. Its shortcuts are `Ctrl+Shift+letter` (`⌘⇧letter` on macOS), so copy, paste, select all, undo
+  and redo stay with the text fields; File holds only Quit (`Ctrl+Q`) on Windows and Linux. The menu, the
+  right-click menus included, follows the interface language, and opens in it from launch
+- The interface language (English, Spanish, Portuguese, Russian, Turkish) is picked in Settings → General
+
 **Block explorers**
 
 - User-selectable per-network explorer for transactions and addresses
   (Zcashexplorer, ZecBlock, ZecBlock Private, ShieldedScan, Zexplorer, or a custom URL). ZecBlock Private
-  looks a transaction up inside the browser page, on Mainnet only. On Testnet it opens ZecBlock
+  looks a transaction up inside the browser page, on Mainnet only. On Testnet it opens ZecBlock. Chosen in
+  Settings → Block Explorers and kept with Save
 
 **Security**
 
@@ -321,7 +398,9 @@ focus shows a ring on every control, and the app follows the system's
 - Hardened JavaScript: SES lockdown freezes the language intrinsics in the renderer and in the main
   process, every npm package runs in its own LavaMoat Compartment with only the globals its policy
   grants, and dependency install scripts run only when allowlisted — see [Hardened JavaScript](#hardened-javascript)
-- Optional device authentication for opening the wallet and signing sends:
+- Optional device authentication for opening the wallet (a lock screen with Unlock, before anything else opens) and signing sends, switched in Settings → App
+  Security (turning it off asks the system first). Where the system has no authentication set up, the
+  switch still works: sends then ask in a confirmation dialog, and opening the app is not locked:
   - macOS: Touch ID
   - Windows: Windows Hello
   - Linux (`.deb`): polkit
@@ -332,15 +411,16 @@ focus shows a ring on every control, and the app follows the system's
 
 - DMG ↔ MAS first-launch migration assistant (macOS) — imports wallets, address book, settings and swap history from a previous DMG install
 - deb/AppImage → Flatpak first-launch migration (Linux) — the same, without copying the wallet files, which the Flatpak reads where they are
-- Manual "Import data from another installation" from the Settings menu (MAS / Flatpak), with per-item Replace / Merge / Skip choices
+- Manual "Import data from another installation" in Settings → Import Data or the Settings menu (MAS / Flatpak), with per-item Replace / Merge / Skip choices
 - Swap history moves with the rest. Each wallet's records are encrypted with a key derived from that wallet, so they travel with it — to another installation, another machine, or out of a backup. Records left by a version that encrypted them per installation are converted the next time their wallet is opened; until then they can only be read where they were written, and an import that cannot read them says so and leaves them there
-- "Change wallets folder location" from the Settings menu (MAS)
+- "Change wallets folder location" in Settings → General, which shows the current folder, or the Settings menu (MAS)
 
 ---
 
 ## The Nym mixnet
 
-Zingo PC bundles `nym-proxy` and starts it with the app. What the mixnet covers
+Zingo PC bundles `nym-proxy` and starts it with the app, on one Exit Node drawn at random from the Nym
+directory; a start that fails or stalls draws again. What the mixnet covers
 is the two surfaces zingolib judged highest-linkage (its ADR 0011): sending a
 payment, and fetching the price. Syncing is not one of them.
 
@@ -398,8 +478,8 @@ than falling back — losing the transport is not consent to clearnet. That cove
 shielding and a swap deposit too: the screens hold their buttons back and say
 what they are waiting for, instead of letting the wallet refuse afterwards.
 
-**Turning it on and off.** The sidebar carries the current state, and Settings →
-Nym Mixnet turns the transport off and on. Switching it off also puts that
+**Turning it on and off.** The sidebar carries the current state, and the Nym
+Mixnet screen (from the sidebar, Settings → General or the Settings menu) turns the transport off and on. Switching it off also puts that
 session's payments on clearnet, which is the one way a payment travels that way:
 by being asked for. The choice is deliberately not saved, so the next launch
 starts on the mixnet again.
@@ -418,11 +498,11 @@ background, while you keep using the one in front of you.
 - By itself, ten seconds after the app has opened its wallet, and again
   15 minutes after each run ends. The time is counted from the end, so a long
   run is never overlapped by the next one
-- When you ask, from Wallet → Sync all Wallets (`Ctrl+Y`), after a
+- When you ask, from Wallet → Sync all Wallets (`Ctrl+Shift+Y`), after a
   confirmation that says what it will do
 - Settings → Background Sync (`Ctrl+B`) turns the automatic runs off, and
   counts down to the next one while they are on. Turned off, a run only starts
-  from the Wallet menu
+  from the Wallet menu or that tab's Sync all now
 
 **What a run does**
 
@@ -430,10 +510,12 @@ background, while you keep using the one in front of you.
   first, then Testnet, then Regtest. Each syncs from its own server — the one
   you chose for it, or for an Auto wallet the fastest of the published ones
 - A thin line above every screen says how many wallets are
-  done and which one is being synced; _Details_ opens the list of every wallet
-  with its state
-- From that list you can skip the wallet being synced, or cancel the whole run.
-  Either way what has been scanned is kept
+  done and which one is being synced; _Details_ opens the Sync all dialog: every
+  wallet with its state, the open one first, and the automatic-run setting
+- From that dialog you can skip the wallet being synced, or cancel the whole
+  run after a second press that says what cancelling gives up. Either way what
+  has been scanned is kept. _Keep in background_ closes the dialog and the run
+  goes on
 - A wallet that cannot be synced is passed over with the reason and the server
   it failed on, and the run carries on with the next. The same goes to the log
 - An automatic run that ends with nothing to report puts its line away by
@@ -486,6 +568,8 @@ your Zingo wallet files: `~/.zcash/` is also zcashd's folder (`wallet.dat`, `blo
 - **The wallet is gone from the list:** older versions removed a wallet whose file they could not
   find. After copying, add it back with "Restore Wallet from an existent DAT file", using the file
   name. Its alias and server need setting again; nothing in the wallet itself is lost.
+- **The file is gone for good:** "Delete wallet" on that error opens "Remove from list", which takes the
+  wallet out of the list. With no file there is nothing on disk to delete, and its swap records are kept.
 
 ---
 
@@ -507,13 +591,13 @@ If another app holds the camera, the dialog says so. There is no camera on the m
 
 ---
 
-**Q: "Require device authentication" is greyed out on Linux**
+**Q: "Require device authentication" only shows a confirmation dialog on Linux**
 
 A: Device authentication on Linux relies on [polkit](https://www.freedesktop.org/software/polkit/docs/latest/) and a policy file that must be installed at the system level. This is only supported by the `.deb` package, which installs the policy automatically via its post-install script.
 
-If you are running the **AppImage**, device authentication is not available and the option will remain disabled. Use the `.deb` package instead if you need this feature.
+If you are running the **AppImage**, system authentication is not available: the option stays usable, and sends ask in a confirmation dialog instead, but opening the app is not locked. Use the `.deb` package instead if you need the system prompt.
 
-If you installed the `.deb` package and the option is still greyed out, verify the policy file is in place:
+If you installed the `.deb` package and it still only shows the dialog, verify the policy file is in place:
 
 ```bash
 ls /usr/share/polkit-1/actions/co.zingo.pc.policy
@@ -577,7 +661,7 @@ In order of preference:
 
 A: Expected, and it comes from **Mixnet Mode**. Zingo PC bundles the `nym-proxy` binary, which starts with the app. So that its own lookups cannot be intercepted or redirected by whatever DNS your network hands out, the Nym client resolves the hostnames it needs (its API and gateways) through a fixed group of encrypted resolvers instead of the system one: Quad9 and Cloudflare over DNS-over-TLS (port 853) and DNS-over-HTTPS (port 443). This happens once per launch, as the mixnet goes from "Connecting" to "Ready" — which is why the warning is tied to opening the wallet.
 
-Antivirus products that inspect HTTPS traffic cannot decrypt those connections, so they report that the site "may not be displayed correctly". Only hostname lookups travel over them; no wallet data is involved. To confirm, open the **Nym Mixnet** panel in the sidebar and press "Disable" — the connections stop for that session. Note the choice is deliberately not saved: the mixnet re-enables on the next launch, and so does the warning.
+Antivirus products that inspect HTTPS traffic cannot decrypt those connections, so they report that the site "may not be displayed correctly". Only hostname lookups travel over them; no wallet data is involved. To confirm, open the **Nym Mixnet** panel in the sidebar and press "Turn off for this session" — the connections stop for that session. Note the choice is deliberately not saved: the mixnet re-enables on the next launch, and so does the warning.
 
 The fix is to allowlist those two hosts in your antivirus. Do not turn off Mixnet Mode just to silence it — that is what hides your IP from the indexer when you send.
 

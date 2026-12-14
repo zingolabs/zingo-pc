@@ -3,7 +3,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import styles from "./Swap.module.css";
 import { ContextApp } from "../../context/ContextAppState";
 import { ServerChainNameEnum, ValueTransferPoolEnum } from "../appstate";
-import { useSwapService } from "../../context/ContextSwapService";
+import { useSwapService, useSwapServiceStatus } from "../../context/ContextSwapService";
 import Utils from "../../utils/utils";
 import { describeSendRoute } from "../../rpc/components/mixnetPresenter";
 import { native } from "../../electronBridge";
@@ -82,6 +82,7 @@ import TextField from "../ui/TextField";
 import { POOL_FG, POOL_KEY } from "../history/components/TransferRow";
 import { useI18n } from "../../i18n/i18n";
 import { formatClock } from "../../utils/dates";
+import { useDiscreet } from "../common/useDiscreet";
 
 /** SwapKit's default slippage tolerance, in basis points. */
 const DEFAULT_SLIPPAGE_BPS = 100;
@@ -117,6 +118,7 @@ const DEFAULT_TOKEN_IDENTIFIER = "BTC.BTC";
  */
 type SwapProps = {
   addAddressBookEntry: (label: string, address: string, chain: ServerChainNameEnum, swapChain?: string) => void;
+  tagSwapAddress: (label: string, address: string) => void;
   sendSwapDeposit: (args: {
     depositAddress: string;
     amountAtomic: number;
@@ -128,7 +130,7 @@ type SwapProps = {
   resumeSwapDeposit: (opReturnTxId?: string) => Promise<string[]>;
 };
 
-const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddressBookEntry }) => {
+const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddressBookEntry, tagSwapAddress }) => {
   const {
     totalBalance,
     currentWallet,
@@ -143,7 +145,9 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     openConfirmModal,
   } = useContext(ContextApp);
   const swapService = useSwapService();
+  const swapStatus = useSwapServiceStatus();
   const { t, language } = useI18n();
+  const { hide } = useDiscreet();
 
   const [direction, setDirection] = useState<SwapDirectionEnum>(() =>
     (totalBalance?.totalSpendableBalance ?? 0) > 0 ? SwapDirectionEnum.Outbound : SwapDirectionEnum.Inbound,
@@ -432,10 +436,11 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     if (tokensDirection !== swapToState.direction) return;
     if (counterpartyChain.toUpperCase() !== swapToState.swapChain.toUpperCase()) return;
     if (swapToState.amount) setAmount(swapToState.amount);
-    if (swapToState.direction === SwapDirectionEnum.Outbound) {
+    // The Dashboard's Quick Swap hands over the asset and amount alone, no address.
+    if (swapToState.address && swapToState.direction === SwapDirectionEnum.Outbound) {
       setDestinationAddress(swapToState.address);
       setDestinationAddressTouched(true);
-    } else {
+    } else if (swapToState.address) {
       setRefundAddress(swapToState.address);
       setRefundAddressTouched(true);
     }
@@ -906,12 +911,34 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     requestQuote();
   }, [nowMs, refreshedAtMs, routes, reviewing, quoting, rateLimited, requestQuote]);
 
-  // The sidebar hides its entry in both cases, so reaching this is a direct
-  // navigation. Saying which condition fails beats an empty form.
+  // The sidebar hides its entry for a viewing-key wallet and off mainnet, so
+  // those are reached by direct navigation. On mainnet the service is also
+  // null while it starts, or after its start failed: neither is "mainnet only".
   if (readOnly || !swapService) {
+    const offMainnet = currentWallet?.chain_name !== ServerChainNameEnum.mainChainName;
     return (
       <Screen title={t("swap.title")}>
-        <Card>{readOnly ? t("swap.read-only") : t("swap.mainnet-only")}</Card>
+        {readOnly ? (
+          <Card>{t("swap.read-only")}</Card>
+        ) : offMainnet ? (
+          <Card>{t("swap.mainnet-only")}</Card>
+        ) : swapStatus.status === "failed" ? (
+          <AlertBanner
+            tone="danger"
+            title={t("swap.start-failed")}
+            action={
+              <Button variant="secondary" size="small" onClick={swapStatus.retry}>
+                {t("swap.start-retry")}
+              </Button>
+            }
+          >
+            {t("swap.start-failed-text")}
+          </AlertBanner>
+        ) : (
+          <Card>
+            <span role="status">{t("swap.starting")}</span>
+          </Card>
+        )}
       </Screen>
     );
   }
@@ -1108,10 +1135,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
                     aria-label={t("swap.max-title")}
                     onClick={() => setAmount(Utils.maxPrecisionTrimmed(maxSpendableForSwap))}
                   >
-                    {t("swap.available")}{" "}
-                    <b>
-                      {Utils.maxPrecisionTrimmed(spendable)} {info.currencyName}
-                    </b>
+                    {t("swap.available")} <b>{hide(`${Utils.maxPrecisionTrimmed(spendable)} ${info.currencyName}`)}</b>
                   </button>
                 ) : (
                   t("swap.external-wallet", { chain: chainName })
@@ -1417,7 +1441,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
           direction={direction}
           sendSwapDeposit={sendSwapDeposit}
           resumeSwapDeposit={resumeSwapDeposit}
-          addAddressBookEntry={addAddressBookEntry}
+          tagSwapAddress={tagSwapAddress}
           contactLabel={activeContactLabel}
           warnings={reviewed.warnings}
           onHideNearWarning={() => nearWarning.setHidden(true)}
