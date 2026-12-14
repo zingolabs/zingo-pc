@@ -831,6 +831,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         onAuto={chooseAutomatic}
         onList={chooseList}
         onCustom={chooseCustom}
+        currentUri={mode === "settings" ? currentWallet?.uri : undefined}
       />
     ) : null;
 

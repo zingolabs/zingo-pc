@@ -165,6 +165,13 @@ describe("AddNewWallet server picker", () => {
     expect(screen.getByText("Regtest wallets need a custom lightwalletd URI.")).toBeInTheDocument();
     expect(screen.getByLabelText("Custom server URI")).toBeInTheDocument();
   });
+
+  it("Tests that a custom server can be tested before the wallet is created", async () => {
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    fireEvent.click(await screen.findByRole("button", { name: "Regtest" }));
+    fireEvent.change(screen.getByLabelText("Custom server URI"), { target: { value: "http://127.0.0.1:9067" } });
+    expect(screen.getByRole("button", { name: "Test server" })).toBeInTheDocument();
+  });
 });
 
 describe("AddNewWallet automatic server", () => {

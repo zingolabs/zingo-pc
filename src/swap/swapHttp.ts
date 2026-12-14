@@ -25,12 +25,26 @@ export type SwapHttpResponse = {
  * `Response`, which is why this returns a small shape instead of pretending to
  * be `fetch`. Those are the only parts of a response the callers read.
  */
-export function swapHttpRequest(args: {
+export async function swapHttpRequest(args: {
   url: string;
   method: "GET" | "POST";
   headers?: Record<string, string>;
   body?: string;
   timeoutMs: number;
 }): Promise<SwapHttpResponse> {
-  return ipcRenderer.invoke("swapHttp:request", args);
+  try {
+    return await ipcRenderer.invoke("swapHttp:request", args);
+  } catch (error) {
+    throw new Error(transportReason(error));
+  }
+}
+
+/**
+ * Main's reason without the wrapping Electron adds to every IPC rejection
+ * ("Error invoking remote method 'swapHttp:request': Error: "), which says
+ * nothing about the network.
+ */
+export function transportReason(error: unknown): string {
+  const message: string = error instanceof Error ? error.message : String(error);
+  return message.replace(/^Error invoking remote method '[^']+': (?:[A-Za-z]*Error: )?/, "");
 }

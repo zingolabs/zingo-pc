@@ -103,7 +103,7 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
           </Button>
           {offerReport && (
             <Button variant="quiet" onClick={doctor.copyReport}>
-              {doctor.copied ? "Copied" : "Copy report"}
+              Copy report
             </Button>
           )}
           {offerServer && (

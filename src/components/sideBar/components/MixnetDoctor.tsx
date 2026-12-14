@@ -129,7 +129,7 @@ export function useMixnetDoctor(): MixnetDoctorHandle {
 
   const copyReport = () => {
     if (!state) return;
-    copy(doctorReport(state, run, stale));
+    copy(doctorReport(state, run, stale), "Report copied to clipboard");
   };
 
   const legs = current ?? (running ? (state?.doctorProgress ?? {}) : null);
@@ -193,7 +193,7 @@ export const DoctorTechnicalDetails = ({
       footer={
         <>
           <Button variant="quiet" onClick={doctor.copyReport}>
-            {doctor.copied ? "Copied" : "Copy report"}
+            Copy report
           </Button>
           <Button variant="primary" onClick={closeModal}>
             Close
