@@ -15,6 +15,7 @@ declare global {
     electronAPI: {
       native: RendererNativeAPI;
       isSandboxed: boolean;
+      isFlatpak: boolean;
       clipboard: {
         writeText: (text: string) => void;
       };

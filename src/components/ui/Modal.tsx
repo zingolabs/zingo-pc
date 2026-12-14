@@ -11,12 +11,18 @@ const CLOSE_MS = 200;
 type OverlayProps = {
   isOpen: boolean;
   onClose: () => void;
-  title: React.ReactNode;
+  /** Absent in a state that heads itself, as the send progress: then `label` names the dialog. */
+  title?: React.ReactNode;
+  label?: string;
+  /** In the head, where a title would sit, when there is none: a detail's stepper. */
+  headStart?: React.ReactNode;
   children: React.ReactNode;
   /** The actions: quiet Cancel first, the main action last. */
   footer?: React.ReactNode;
   /** Escape and a click on the scrim close it; off while an action runs. */
   dismissible?: boolean;
+  /** wide: a form with side-by-side fields, as Add wallet; large: a wizard with art, as the migration. */
+  size?: "regular" | "wide" | "large";
 };
 
 const Overlay = ({
@@ -24,9 +30,12 @@ const Overlay = ({
   isOpen,
   onClose,
   title,
+  label,
+  headStart,
   children,
   footer,
   dismissible = true,
+  size = "regular",
 }: OverlayProps & { side: "center" | "right" }) => {
   const { t } = useI18n();
   const titleId = useId();
@@ -37,24 +46,34 @@ const Overlay = ({
       closeTimeoutMS={CLOSE_MS}
       shouldCloseOnEsc={dismissible}
       shouldCloseOnOverlayClick={dismissible}
-      aria={{ labelledby: titleId }}
+      aria={title ? { labelledby: titleId } : undefined}
+      contentLabel={title ? undefined : label}
       overlayClassName={{
         base: `${styles.scrim} ${side === "center" ? styles.center : styles.right}`,
         afterOpen: styles.scrimOpen,
         beforeClose: styles.scrimClosing,
       }}
       className={{
-        base: side === "center" ? styles.modal : styles.drawer,
+        base:
+          side === "center"
+            ? `${styles.modal} ${size === "wide" ? styles.modalWide : size === "large" ? styles.modalLarge : ""}`
+            : styles.drawer,
         afterOpen: styles.panelOpen,
         beforeClose: "",
       }}
     >
-      <div className={styles.head}>
-        <h2 id={titleId} className={styles.title}>
-          {title}
-        </h2>
-        {dismissible && <IconButton icon={XIcon} label={t("close")} onClick={onClose} />}
-      </div>
+      {(title || headStart || dismissible) && (
+        <div className={styles.head}>
+          {title ? (
+            <h2 id={titleId} className={styles.title}>
+              {title}
+            </h2>
+          ) : (
+            (headStart ?? <span />)
+          )}
+          {dismissible && <IconButton icon={XIcon} label={t("close")} onClick={onClose} />}
+        </div>
+      )}
       <div className={styles.body}>{children}</div>
       {footer && <div className={styles.foot}>{footer}</div>}
     </ReactModal>
