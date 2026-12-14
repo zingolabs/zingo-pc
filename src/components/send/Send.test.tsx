@@ -526,6 +526,23 @@ describe("Send", () => {
       reportRow(1, { valid: true, addressKind: AddressKindEnum.unified });
       expect(screen.queryByText(/publicly linked/)).not.toBeInTheDocument();
     });
+
+    it("folds what a mixed batch shows into the privacy row until it is opened", () => {
+      render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
+        contextOverrides: {
+          sendPageState: stateWith({ to: "t1a", amount: 1 }, { to: "u1b", amount: 1 }, { to: "u1c", amount: 1 }),
+        },
+      });
+      reportRow(0, { valid: true, addressKind: AddressKindEnum.transparent });
+      reportRow(1, { valid: true, addressKind: AddressKindEnum.unified });
+      reportRow(2, { valid: true, addressKind: AddressKindEnum.unified });
+      const toggle = screen.getByRole("button", { name: /Mixed · 1 public/ });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByText("2 shielded recipients")).not.toBeInTheDocument();
+      fireEvent.click(toggle);
+      expect(screen.getByText("2 shielded recipients")).toBeInTheDocument();
+      expect(screen.getByText("1 transparent recipient")).toBeInTheDocument();
+    });
   });
 
   describe("fee", () => {

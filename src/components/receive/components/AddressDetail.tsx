@@ -1,6 +1,6 @@
 import React, { useContext, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
-import { ArrowLeftRightIcon, CopyIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+import { ArrowLeftRightIcon, CheckIcon, CopyIcon, SquareArrowOutUpRightIcon, TagIcon } from "lucide-react";
 
 import styles from "../Receive.module.css";
 import Utils from "../../../utils/utils";
@@ -12,6 +12,8 @@ import { composeQrWithTitle, downloadQrCanvas, qrFileName } from "../../common/d
 import { Card } from "../../ui/Card";
 import { Badge } from "../../ui/Badge";
 import Button from "../../ui/Button";
+import TextField from "../../ui/TextField";
+import { showSnackbar } from "../../ui/Snackbar";
 import PaymentRequestModal from "./PaymentRequestModal";
 
 export type AddressKind = "unified" | "transparent" | "swaps";
@@ -42,10 +44,21 @@ type AddressDetailProps = {
    * and a note when something about it is missing.
    */
   swap?: { onView?: () => void; note?: string };
+  /** This wallet's own tag for the address, and how to change it; an empty label removes it. */
+  tag?: { label: string; onSave: (label: string) => void };
 };
 
 /** The open address in Receive: its QR, the address to copy, and what can be done with it. */
-const AddressDetail: React.FC<AddressDetailProps> = ({ address, kind, name, sub, receivers, currencyName, swap }) => {
+const AddressDetail: React.FC<AddressDetailProps> = ({
+  address,
+  kind,
+  name,
+  sub,
+  receivers,
+  currencyName,
+  swap,
+  tag,
+}) => {
   const { t } = useI18n();
   const {
     currentWallet,
@@ -56,6 +69,7 @@ const AddressDetail: React.FC<AddressDetailProps> = ({ address, kind, name, sub,
   } = useContext(ContextApp);
   const { copied, copy } = useCopy(1500);
   const [paymentRequestOpen, setPaymentRequestOpen] = useState<boolean>(false);
+  const [tagDraft, setTagDraft] = useState<string | null>(null);
   // This address's own canvas: looked up in the document, the first canvas on
   // the screen was saved whichever address was open.
   const qrCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -68,7 +82,14 @@ const AddressDetail: React.FC<AddressDetailProps> = ({ address, kind, name, sub,
     <Card className={styles.detail} aria-label={name}>
       <div className={styles.detailTop}>
         <div className={styles.detailHeading}>
-          <div className={styles.detailName}>{name}</div>
+          <div className={styles.detailNameRow}>
+            <div className={styles.detailName}>{name}</div>
+            {!!tag && tagDraft === null && (
+              <Button variant="secondary" size="small" icon={TagIcon} onClick={() => setTagDraft(tag.label)}>
+                {tag.label ? t("receive.edit-tag") : t("receive.add-tag")}
+              </Button>
+            )}
+          </div>
           <div className={styles.detailSub}>{sub}</div>
         </div>
         <div className={styles.chips}>
@@ -80,6 +101,35 @@ const AddressDetail: React.FC<AddressDetailProps> = ({ address, kind, name, sub,
           ))}
         </div>
       </div>
+
+      {!!tag && tagDraft !== null && (
+        <form
+          className={styles.tagEditor}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const label: string = tagDraft.trim();
+            tag.onSave(label);
+            setTagDraft(null);
+            if (label) showSnackbar(t("receive.tag-saved", { tag: label }));
+          }}
+        >
+          <TextField
+            autoFocus
+            aria-label={t("receive.add-tag")}
+            placeholder={t("receive.tag-placeholder")}
+            help={t("receive.tag-sub")}
+            value={tagDraft}
+            onChange={(e) => setTagDraft(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && setTagDraft(null)}
+          />
+          <Button variant="primary" size="small" type="submit">
+            {t("save")}
+          </Button>
+          <Button variant="quiet" size="small" onClick={() => setTagDraft(null)}>
+            {t("cancel")}
+          </Button>
+        </form>
+      )}
 
       <div className={styles.detailBody}>
         <div>
@@ -133,8 +183,12 @@ const AddressDetail: React.FC<AddressDetailProps> = ({ address, kind, name, sub,
           {!!swap?.note && <div className={styles.noteWarn}>{swap.note}</div>}
 
           <div className={styles.actions}>
-            <Button variant="primary" icon={CopyIcon} disabled={copied} onClick={() => copy(address)}>
-              {copied ? t("sendscreen.copied") : t("receive.copy-address-button")}
+            <Button
+              variant="primary"
+              icon={copied ? CheckIcon : CopyIcon}
+              onClick={() => copy(address, t("history.addresscopied"))}
+            >
+              {t("receive.copy-address-button")}
             </Button>
             {kind !== "swaps" && (
               <Button variant="secondary" onClick={() => setPaymentRequestOpen(true)}>
