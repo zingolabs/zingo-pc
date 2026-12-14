@@ -58,19 +58,25 @@ type ScreenOptions = { openWalletId?: number; confirm?: boolean };
  */
 const renderScreen = (deps: SyncAllDeps = fakeDeps(), { openWalletId, confirm }: ScreenOptions = {}) => {
   const onClose = jest.fn();
-  const held: { run: SyncAllRun | null; showScreen: (show: boolean) => void } = { run: null, showScreen: () => {} };
+  const held: {
+    run: SyncAllRun | null;
+    showScreen: (show: boolean) => void;
+    scheduleNext: (at: number | null) => void;
+  } = { run: null, showScreen: () => {}, scheduleNext: () => {} };
   const makeDeps = () => deps;
 
   const Harness: React.FC = () => {
     const core = useSyncAllRun(openWalletId, makeDeps);
     const [autoEnabled, setAutoEnabled] = React.useState<boolean>(true);
+    const [nextAutoRunAt, setNextAutoRunAt] = React.useState<number | null>(null);
     const run: SyncAllRun = React.useMemo(
-      () => ({ ...core, autoEnabled, setAutoEnabled, nextAutoRunAt: null }),
-      [core, autoEnabled, setAutoEnabled],
+      () => ({ ...core, autoEnabled, setAutoEnabled, nextAutoRunAt }),
+      [core, autoEnabled, setAutoEnabled, nextAutoRunAt],
     );
     const [shown, setShown] = React.useState<boolean>(true);
     held.run = run;
     held.showScreen = setShown;
+    held.scheduleNext = setNextAutoRunAt;
     return (
       <SyncAllContext.Provider value={run}>{shown && <SyncAllWallets onClose={onClose} />}</SyncAllContext.Provider>
     );
@@ -104,6 +110,17 @@ beforeEach(() => {
 });
 
 describe("SyncAllWallets", () => {
+  // The next run is scheduled from the moment one ends, which is later than the
+  // dialog last read the clock: 15 minutes must not read as 16.
+  it("counts the next automatic run from the moment it was scheduled", () => {
+    const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+    const { held } = renderScreen();
+    now.mockReturnValue(1_020_000);
+    act(() => held.scheduleNext(1_020_000 + 15 * 60 * 1000));
+    expect(screen.getByText(/next in 15 min/)).toBeInTheDocument();
+    now.mockRestore();
+  });
+
   // With no run there is still something to show: the wallets a run would take.
   it("lists the wallets a run would take when there is no run", () => {
     renderScreen();

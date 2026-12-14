@@ -46,7 +46,7 @@ jest.mock("../../context/ContextSwapService", () => ({
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Dashboard = require("./Dashboard").default;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { ipcRenderer } = require("../../electronBridge");
+const { ipcRenderer, native } = require("../../electronBridge");
 
 const info = Object.assign(new InfoClass(), {
   serverUri: "https://lightd.example",
@@ -67,13 +67,20 @@ const sent = new ValueTransferClass(
 );
 
 /** The Dashboard with a live discreet switch, as Routes holds it. */
+const mockSendTransaction = jest.fn();
+
 const Harness = ({ overrides }: { overrides: Record<string, unknown> }) => {
   const [discreet, setDiscreet] = useState<boolean>(false);
   return (
     <ContextApp.Consumer>
       {(base) => (
         <ContextApp.Provider value={{ ...base, ...overrides, discreet, setDiscreet } as any}>
-          <Dashboard navigateToHistory={jest.fn()} doRescan={jest.fn()} />
+          <Dashboard
+            navigateToHistory={jest.fn()}
+            doRescan={jest.fn()}
+            sendTransaction={mockSendTransaction}
+            followZnsAlias={jest.fn()}
+          />
         </ContextApp.Provider>
       )}
     </ContextApp.Consumer>
@@ -139,6 +146,7 @@ describe("Dashboard extras", () => {
     expect(screen.queryByTestId("sync-headline")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(screen.getByTestId("sync-headline")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
   });
 
   it("Tests that the pools open on arrival when Customize says so", async () => {
@@ -157,21 +165,75 @@ describe("Dashboard extras", () => {
     expect(screen.getByText("u1abcdef…stuvwxyz")).toBeInTheDocument();
   });
 
-  it("Tests that Quick Send opens Send with the contact, amount and memo", () => {
+  it("Tests that Full Send opens Send with the contact, amount and memo typed in Quick Send", () => {
     const setSendTo = jest.fn();
     renderDash({
       setSendTo,
       addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
     });
     pickSlot(/^Quick Send/);
+    expect(screen.getByRole("textbox", { name: "Zcash address" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
     expect(screen.getByText("To (Alice)")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Zcash address" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "ZEC amount" }), { target: { value: "0.5" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Encrypted memo (optional)" }), { target: { value: "hi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Open in Send →" }));
+    fireEvent.click(screen.getByRole("button", { name: "Full Send →" }));
     expect(setSendTo).toHaveBeenCalledWith(
       expect.objectContaining({ address: "u1alice", amount: 0.5, memoString: "hi" }),
     );
     expect(mockNavigate).toHaveBeenCalledWith(routes.SEND);
+  });
+
+  it("Tests that Quick Send prices the send and opens the confirmation here when it is ready", async () => {
+    native.parse_address.mockResolvedValue(
+      JSON.stringify({ status: "success", address_kind: "unified", chain_name: ServerChainNameEnum.mainChainName }),
+    );
+    native.get_spendable_balance_with_address.mockResolvedValue(JSON.stringify({ spendable_balance: 2 * 10 ** 8 }));
+    native.send.mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+    renderDash({
+      mixnetView: {
+        ...jest.requireActual("../../rpc/components/mixnetPresenter").UNKNOWN_MIXNET_VIEW,
+        sendBlocked: false,
+      },
+      addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
+    });
+    pickSlot(/^Quick Send/);
+    const review = screen.getByRole("button", { name: "Review & send" });
+    expect(review).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
+    fireEvent.change(screen.getByRole("textbox", { name: "ZEC amount" }), { target: { value: "0.5" } });
+    expect(await screen.findByText("Network fee 0.0001 ZEC · Total 0.5001 ZEC")).toBeInTheDocument();
+    await waitFor(() => expect(review).toBeEnabled());
+    fireEvent.click(review);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalledWith(routes.SEND);
+  });
+
+  it("Tests that Quick Send says what is wrong when the amount is over what can be spent", async () => {
+    native.parse_address.mockResolvedValue(
+      JSON.stringify({ status: "success", address_kind: "unified", chain_name: ServerChainNameEnum.mainChainName }),
+    );
+    native.get_spendable_balance_with_address.mockResolvedValue(JSON.stringify({ spendable_balance: 1 * 10 ** 8 }));
+    renderDash({
+      addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
+    });
+    pickSlot(/^Quick Send/);
+    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
+    fireEvent.change(screen.getByRole("textbox", { name: "ZEC amount" }), { target: { value: "5" } });
+    expect(await screen.findByText("Amount Exceeds Balance")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Review & send" })).toBeDisabled();
+  });
+
+  it("Tests that Quick Send drops the picked contact when it is pressed again", () => {
+    renderDash({
+      addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
+    });
+    pickSlot(/^Quick Send/);
+    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
+    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: true }));
+    expect(screen.queryByText("To (Alice)")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Zcash address" })).toHaveValue("");
   });
 
   it("Tests that Quick Swap opens Swap on the asset, way round and amount", async () => {
@@ -200,6 +262,14 @@ describe("Dashboard extras", () => {
     const dialog = screen.getByRole("dialog", { name: "Customize Dashboard" });
     expect(within(dialog).getByRole("button", { name: /^Quick Send/ })).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: /^Quick Swap/ })).toBeDisabled();
+  });
+
+  it("Tests that a testnet wallet is not offered Quick Swap", () => {
+    renderDash({ currentWallet: { ...wallet, chain_name: ServerChainNameEnum.testChainName } });
+    openCustomize();
+    const dialog = screen.getByRole("dialog", { name: "Customize Dashboard" });
+    expect(within(dialog).getByRole("button", { name: /^Quick Swap/ })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: /^Quick Send/ })).toBeEnabled();
   });
 
   it("Tests that a saved layout with an unknown value keeps the rest", () => {
