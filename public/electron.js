@@ -1055,6 +1055,25 @@ const SWAP_HTTP_HOSTS = new Set([
 ]);
 const SWAP_HTTP_MAX_TIMEOUT_MS = 30000;
 
+// Electron's `net.fetch` rather than Node's: it goes through Chromium's network
+// stack, so it takes the system proxy and the system certificate store, as the
+// browser does. Node's fetch takes neither, and timed out on networks that
+// reach SwapKit only through a proxy.
+
+/**
+ * A failed request as one line the renderer can show. IPC carries only an
+ * error's message, so the cause (where Node and Chromium put the network
+ * reason, `UND_ERR_CONNECT_TIMEOUT`, `ERR_PROXY_CONNECTION_FAILED`…) goes into
+ * it; our own deadline is said as that.
+ */
+function fetchFailure(error, timedOut, deadlineMs) {
+  if (timedOut) return new Error(`no answer within ${Math.round(deadlineMs / 1000)} s`);
+  const cause = error?.cause;
+  const detail = cause ? (cause.code ?? cause.message) : undefined;
+  const message = error?.message ?? String(error);
+  return new Error(detail && !message.includes(detail) ? `${message} (${detail})` : message);
+}
+
 ipcMain.handle("swapHttp:request", async (_e, request) => {
   const { url, method, headers, body, timeoutMs } = request ?? {};
 
@@ -1075,7 +1094,7 @@ ipcMain.handle("swapHttp:request", async (_e, request) => {
   const deadline = Math.min(Number(timeoutMs) || SWAP_HTTP_MAX_TIMEOUT_MS, SWAP_HTTP_MAX_TIMEOUT_MS);
   const timer = setTimeout(() => controller.abort(), deadline);
   try {
-    const response = await fetch(url, {
+    const response = await net.fetch(url, {
       method: method === "POST" ? "POST" : "GET",
       signal: controller.signal,
       headers: headers ?? {},
@@ -1086,6 +1105,8 @@ ipcMain.handle("swapHttp:request", async (_e, request) => {
     // `Retry-After` is the one header the swap layer reads: how long SwapKit
     // asks to be left alone after turning the app's key away for its quota.
     return { ok: response.ok, status: response.status, text, retryAfter: response.headers.get("retry-after") };
+  } catch (error) {
+    throw fetchFailure(error, controller.signal.aborted, deadline);
   } finally {
     clearTimeout(timer);
   }
@@ -1283,7 +1304,7 @@ ipcMain.handle("swapLogo:get", async (_e, url) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SWAP_LOGO_TIMEOUT_MS);
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await net.fetch(url, { signal: controller.signal });
     const contentType = response.headers.get("content-type") ?? "";
     if (!response.ok || !contentType.startsWith("image/")) {
       // SwapKit's CDN lists logos that 404. Remembering the refusal keeps the

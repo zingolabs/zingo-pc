@@ -319,7 +319,8 @@ focus shows a ring on every control, and the app follows the system's
   on viewing-key wallets and off mainnet
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
-- Swap traffic goes over clearnet, not the mixnet: see [docs/swap-privacy.md](docs/swap-privacy.md)
+- Swap traffic goes over clearnet, not the mixnet, through the system proxy when one is set; a request that
+  cannot get through says why (the network error, or no answer within the deadline): see [docs/swap-privacy.md](docs/swap-privacy.md)
 
 **Ironwood migration**
 
