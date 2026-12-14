@@ -100,7 +100,16 @@
       "memo-transparent": "A transparent address cannot receive a memo",
       "memo-long": "The memo is longer than {max} bytes",
       "title-long": "The title is longer than {max} characters"
-    }
+    },
+    "verification-success": "This address belongs to this wallet. It’s safe to receive here.",
+    "verification-failure": "This address isn’t from this wallet. Don’t use it to receive.",
+    "add-tag": "Add tag",
+    "tag-placeholder": "For example: Shop, Salary",
+    "edit-tag": "Edit tag",
+    "tag-sub": "Only you see it. It helps you remember who has this address.",
+    "verify-title": "Verify an address",
+    "verify-sub": "Paste an address to check that it belongs to this wallet.",
+    "tag-saved": "Tag \"{tag}\" saved for this address"
   },
   "history": {
     "title": "History",
@@ -1430,5 +1439,6 @@
   "txtcopied": "Text copied to clipboard",
   "seednotice": {
     "button": "Back up"
-  }
+  },
+  "verify": "Verify"
 }

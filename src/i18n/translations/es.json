@@ -100,7 +100,16 @@
       "memo-transparent": "Una dirección transparente no puede recibir un memo",
       "memo-long": "El memo supera los {max} bytes",
       "title-long": "El título supera los {max} caracteres"
-    }
+    },
+    "verification-success": "Esta dirección es de esta billetera. Puedes recibir en ella con seguridad.",
+    "verification-failure": "Esta dirección no es de esta billetera. No la uses para recibir.",
+    "add-tag": "Añadir etiqueta",
+    "tag-placeholder": "Por ejemplo: Tienda, Nómina",
+    "edit-tag": "Editar etiqueta",
+    "tag-sub": "Solo la ves tú. Te ayuda a recordar quién tiene esta dirección.",
+    "verify-title": "Verificar una dirección",
+    "verify-sub": "Pega una dirección para comprobar que es de esta billetera.",
+    "tag-saved": "Etiqueta \"{tag}\" guardada para esta dirección"
   },
   "history": {
     "title": "Histórico",
@@ -1430,5 +1439,6 @@
   "txtcopied": "Texto copiado al portapapeles",
   "seednotice": {
     "button": "Respaldar"
-  }
+  },
+  "verify": "Verificar"
 }

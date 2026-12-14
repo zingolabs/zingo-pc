@@ -225,7 +225,9 @@ focus shows a ring on every control, and the app follows the system's
   since History was last open; opening the screen clears the count and lights those rows in green
   for 5 seconds, as it does a transfer that arrives while the screen is open
 - Receive lists the addresses of each kind (Unified, Transparent, Swaps) beside the open one, each named
-  by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
+  by its tag, its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
+  The open address takes a tag of its own (_Add tag_ / _Edit tag_, kept with the wallet), and _Verify an address_
+  asks the wallet whether a pasted address or payment URI is one of its own.
   New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)
 - Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts and the chart's axis
 - A start screen that lists the steps of opening the wallet, says which one is slow when startup takes too long, shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none

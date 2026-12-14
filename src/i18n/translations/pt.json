@@ -100,7 +100,16 @@
       "memo-transparent": "Um endereço transparente não pode receber memo",
       "memo-long": "O memo passa de {max} bytes",
       "title-long": "O título passa de {max} caracteres"
-    }
+    },
+    "verification-success": "Este endereço é desta carteira. Pode receber nele com segurança.",
+    "verification-failure": "Este endereço não é desta carteira. Não o use para receber.",
+    "add-tag": "Adicionar etiqueta",
+    "tag-placeholder": "Por exemplo: Loja, Salário",
+    "edit-tag": "Editar etiqueta",
+    "tag-sub": "Só você vê. Ajuda a lembrar quem tem este endereço.",
+    "verify-title": "Verificar um endereço",
+    "verify-sub": "Cole um endereço para conferir se é desta carteira.",
+    "tag-saved": "Etiqueta \"{tag}\" salva para este endereço"
   },
   "history": {
     "title": "Histórico",
@@ -1430,5 +1439,6 @@
   "txtcopied": "Texto copiado para a área de transferência",
   "seednotice": {
     "button": "Fazer backup"
-  }
+  },
+  "verify": "Verificar"
 }

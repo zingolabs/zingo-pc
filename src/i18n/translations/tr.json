@@ -100,7 +100,16 @@
       "memo-transparent": "Şeffaf adres not alamaz",
       "memo-long": "Not {max} bayttan uzun",
       "title-long": "Başlık {max} karakterden uzun"
-    }
+    },
+    "verification-success": "Bu adres bu cüzdana ait. Güvenle alım yapabilirsiniz.",
+    "verification-failure": "Bu adres bu cüzdandan değil. Alım için kullanmayın.",
+    "add-tag": "Etiket ekle",
+    "tag-placeholder": "Örneğin: Mağaza, Maaş",
+    "edit-tag": "Etiketi düzenle",
+    "tag-sub": "Yalnızca siz görürsünüz. Bu adresin kimde olduğunu hatırlamanıza yardım eder.",
+    "verify-title": "Adresi doğrula",
+    "verify-sub": "Bu cüzdana ait olduğunu kontrol etmek için bir adres yapıştırın.",
+    "tag-saved": "\"{tag}\" etiketi bu adres için kaydedildi"
   },
   "history": {
     "title": "Geçmiş",
@@ -1430,5 +1439,6 @@
   "txtcopied": "Metin panoya kopyalandı",
   "seednotice": {
     "button": "Yedekle"
-  }
+  },
+  "verify": "Doğrula"
 }

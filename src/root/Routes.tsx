@@ -654,6 +654,17 @@ const AppRoutes: React.FC = () => {
     [changeAddressTags],
   );
 
+  /** Names one of the open wallet's addresses; an empty label removes its tag. */
+  const tagOwnAddress = useCallback(
+    (address: string, label: string) => {
+      changeAddressTags((tags) => {
+        const rest = Object.fromEntries(Object.entries(tags).filter(([a]) => a !== address));
+        return label ? { ...rest, [address]: { label } } : rest;
+      }).catch((err) => console.error("address tag write failed", err));
+    },
+    [changeAddressTags],
+  );
+
   /** Moves swap tags an older version kept in the shared book to the open wallet. */
   const claimSwapTags = useCallback(
     (entries: AddressBookEntryClass[]) => {
@@ -1028,7 +1039,7 @@ const AppRoutes: React.FC = () => {
                       />
                     }
                   />
-                  <Route path={routes.RECEIVE} element={<Receive />} />
+                  <Route path={routes.RECEIVE} element={<Receive tagOwnAddress={tagOwnAddress} />} />
                   <Route
                     path={routes.ADDRESSBOOK}
                     element={
