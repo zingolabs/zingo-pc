@@ -186,6 +186,13 @@
   min-width: 0;
 }
 
+.detailNameRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
 .detailName {
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
@@ -404,4 +411,48 @@
   color: var(--fg-muted);
   font-size: var(--text-xs);
   text-align: center;
+}
+
+/* This wallet's own name for the open address, edited in place. */
+.tagEditor {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+}
+
+.tagEditor > :first-child {
+  flex: 1;
+}
+
+.verifySub {
+  margin: 0 0 var(--space-12);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.verifyResult {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  border: 1px solid;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.verifyMine {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.verifyNotMine {
+  border-color: var(--border-danger);
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
 }

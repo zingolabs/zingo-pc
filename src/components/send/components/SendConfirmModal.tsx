@@ -661,7 +661,7 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
   // One press reveals the whole address and copies it, the gesture the
   // transfer detail and the address book already use.
   const [expandAddress, setExpandAddress] = useState<boolean>(false);
-  const { copied, copy } = useCopy(1500);
+  const { copy } = useCopy();
   const requestLine: string = [toaddr.label, toaddr.message].filter(Boolean).join(" / ");
   const memoText: string = `${toaddr.memo ?? ""}${toaddr.memoReplyTo ?? ""}`;
 
@@ -678,12 +678,11 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
             aria-label="Copy address"
             title={toaddr.to}
             onClick={() => {
-              copy(toaddr.to);
+              copy(toaddr.to, t("history.addresscopied"));
               setExpandAddress(true);
             }}
           >
             {expandAddress ? toaddr.to : Utils.trimToSmall(toaddr.to, 10)}
-            {copied && <span className={styles.copied}>{t("sendscreen.copied")}</span>}
           </button>
           {!!memoText && (
             <div className={styles.memo} title={memoText}>
@@ -733,7 +732,7 @@ type TxidListProps = {
 };
 
 /** The transactions a send made, each copied by a press and opened in the explorer. */
-const TxidList: React.FC<TxidListProps> = ({ txids, onOpen, status }) => {
+export const TxidList: React.FC<TxidListProps> = ({ txids, onOpen, status }) => {
   const { t } = useI18n();
   const { copied, copy } = useCopy(1500);
   const [copiedId, setCopiedId] = useState<string>("");
@@ -752,12 +751,12 @@ const TxidList: React.FC<TxidListProps> = ({ txids, onOpen, status }) => {
                   className={styles.copyInline}
                   aria-label={t("sendscreen.copy-txid")}
                   onClick={() => {
-                    copy(txid);
+                    copy(txid, t("history.txcopied"));
                     setCopiedId(txid);
                   }}
                 >
-                  {copied && copiedId === txid ? t("sendscreen.copied") : Utils.trimToSmall(txid, 8)}
-                  <Icon icon={CopyIcon} size="sm" />
+                  {Utils.trimToSmall(txid, 8)}
+                  <Icon icon={copied && copiedId === txid ? CheckIcon : CopyIcon} size="sm" />
                 </button>
                 {onOpen && (
                   <IconButton

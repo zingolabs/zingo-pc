@@ -86,10 +86,10 @@ describe("TransferRow", () => {
     expect(screen.getByText("USD --")).toBeInTheDocument();
   });
 
-  it("Tests that a sent row with 0 ZEC reads Memo sent with No funds", () => {
-    renderRow(makeVt({ amount: 0, memos: ["=:ETH.ETH:0xabc"] }));
+  it("Tests that a sent row with 0 ZEC reads Memo sent with its amount, unsigned", () => {
+    renderRow(makeVt({ amount: 0, memos: ["=:ETH.ETH:0xabc"] }), {}, { contextOverrides: { info: zecInfo } });
     expect(screen.getByText("Memo sent")).toBeInTheDocument();
-    expect(screen.getByText("No funds")).toBeInTheDocument();
+    expect(screen.getByText("0 ZEC")).toBeInTheDocument();
   });
 });
 
