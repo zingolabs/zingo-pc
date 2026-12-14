@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { CopyIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 
 import styles from "./SwapExecute.module.css";
 import {
@@ -126,11 +126,10 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
                   <Button
                     variant="quiet"
                     size="small"
-                    icon={CopyIcon}
-                    disabled={linkCopied}
-                    onClick={() => copy(paymentLink)}
+                    icon={linkCopied ? CheckIcon : CopyIcon}
+                    onClick={() => copy(paymentLink, t("linkcopied"))}
                   >
-                    {linkCopied ? t("sendscreen.copied") : t("swap.copy-payment-link")}
+                    {t("swap.copy-payment-link")}
                   </Button>
                   <Button variant="secondary" size="small" icon={SquareArrowOutUpRightIcon} onClick={openPaymentLink}>
                     {t("swap.open-in-wallet")}

@@ -51,8 +51,10 @@ import { hasDepositEvidence } from "../depositEvidence";
  *      still in flight.
  *   5. What a completed swap cost: the fees charged and the USD values of
  *      its input and output. Records stamped 4 show the quote's estimates.
+ *   6. The chain a refund's hash is on. NEAR Intents reports the refund as
+ *      its NEAR leg; records stamped 5 link that hash on the source chain.
  */
-export const TRACK_CAPTURE_VERSION = 5;
+export const TRACK_CAPTURE_VERSION = 6;
 
 export function applyDefaultTrackUpdate(record: SwapRecordType, response: TrackResponseType): SwapRecordType {
   const nowMs = Date.now();
@@ -236,12 +238,14 @@ function pickProviderOrderId(response: TrackResponseType): string | undefined {
  */
 function refundInfoFrom(record: SwapRecordType, response: TrackResponseType) {
   const refundReason = pickRefundReason(response) ?? record.refundInfo?.refundReason;
-  const refundTxHash = pickRefundTxHash(response, record.sellAsset.chainId) ?? record.refundInfo?.refundTxHash;
+  const picked = pickRefundTxHash(response, record.sellAsset.chainId);
+  const refundTxHash = picked?.hash ?? record.refundInfo?.refundTxHash;
   if (refundReason === undefined && refundTxHash === undefined) return record.refundInfo;
   return {
     ...record.refundInfo,
     ...(refundReason !== undefined && { refundReason }),
     ...(refundTxHash !== undefined && { refundTxHash }),
+    ...(picked?.chainId !== undefined && { refundChainId: picked.chainId }),
   };
 }
 
@@ -265,14 +269,16 @@ function pickRefundReason(response: TrackResponseType): string | undefined {
  * then preferred among several, because the funds come back where they left
  * from.
  */
-function pickRefundTxHash(response: TrackResponseType, sellChainId: string): string | undefined {
+function pickRefundTxHash(
+  response: TrackResponseType,
+  sellChainId: string,
+): { hash: string; chainId?: string } | undefined {
   if (!response.legs) return undefined;
   const refunded = response.legs.filter((leg) => isRefundedLeg(leg.status) || isRefundedLeg(leg.trackingStatus));
-  const onSellChain = refunded.find(
-    (leg) => leg.chainId?.toLowerCase() === sellChainId.toLowerCase() && isRealLegHash(leg.hash),
-  );
-  if (onSellChain) return onSellChain.hash;
-  return refunded.find((leg) => isRealLegHash(leg.hash))?.hash;
+  const leg =
+    refunded.find((l) => l.chainId?.toLowerCase() === sellChainId.toLowerCase() && isRealLegHash(l.hash)) ??
+    refunded.find((l) => isRealLegHash(l.hash));
+  return leg ? { hash: leg.hash as string, chainId: leg.chainId } : undefined;
 }
 
 function isRefundedLeg(status: string | undefined): boolean {
