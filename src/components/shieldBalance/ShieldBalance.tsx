@@ -29,7 +29,27 @@ import cstyles from "../common/Common.module.css";
  * the refusal as an error, which reads like a fault in the shield rather than a
  * transport that is not up yet.
  */
-export function ShieldBalance() {
+export type ShieldState = {
+  /** Confirmed transparent funds, nothing pending, and a wallet that can spend. */
+  worthQuoting: boolean;
+  /** Priced, affordable, and the transport willing: the button does something. */
+  canShield: boolean;
+  /** Whether the fee came back and the funds cover it. */
+  priced: boolean;
+  shieldFee: number;
+  confirmedTransparent: number;
+  /** Why the button cannot shield, or where it will travel when it can. */
+  heldBack: string;
+  /** A transfer still under three confirmations: balances may change. */
+  anyPending: boolean;
+  handleShieldButton: () => void;
+};
+
+/**
+ * What the shield button needs: the fee, whether it can run, and why not.
+ * `quote` off holds the fee back: a quote proposes, and must not run beside the shield itself.
+ */
+export function useShieldState(quote: boolean = true): ShieldState {
   const {
     totalBalance,
     readOnly,
@@ -62,9 +82,11 @@ export function ShieldBalance() {
 
   const confirmedTransparent: number = totalBalance.confirmedTransparentBalance;
   const worthQuoting: boolean = confirmedTransparent > 0 && !readOnly && !anyPending;
+  const quoting: boolean = worthQuoting && quote;
 
   useEffect(() => {
-    if (!worthQuoting) {
+    if (!quoting) {
+      if (!quote) return;
       setShieldFee(0);
       return;
     }
@@ -76,9 +98,8 @@ export function ShieldBalance() {
     return () => {
       current = false;
     };
-  }, [worthQuoting, confirmedTransparent, caughtUp, calculateShieldFee]);
+  }, [quoting, quote, confirmedTransparent, caughtUp, calculateShieldFee]);
 
-  // Priced, affordable, and the transport willing: the button does something.
   const priced: boolean = confirmedTransparent >= shieldFee && shieldFee > 0;
   const canShield: boolean = worthQuoting && priced && !mixnetView.sendBlocked;
   // Why it cannot, when it cannot. The wallet's own words for a quote it will
@@ -86,6 +107,13 @@ export function ShieldBalance() {
   const heldBack: string = !priced
     ? `Shielding is not available right now${shieldQuoteReason ? `: ${shieldQuoteReason}` : "."}`
     : describeSendRoute(mixnetView);
+
+  return { worthQuoting, canShield, priced, shieldFee, confirmedTransparent, heldBack, anyPending, handleShieldButton };
+}
+
+/** The Shield Transparent Balance block of the screens not yet redesigned. */
+export function ShieldBalance() {
+  const { worthQuoting, canShield, priced, shieldFee, heldBack, anyPending, handleShieldButton } = useShieldState();
 
   return (
     <div className={cstyles.balancebox}>
