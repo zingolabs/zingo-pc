@@ -48,6 +48,11 @@
   color: var(--fg-accent);
 }
 
+.tileWarning {
+  background: var(--bg-warning-subtle);
+  color: var(--fg-warning);
+}
+
 .infoRows {
   list-style: none;
   margin: 0;
@@ -77,10 +82,15 @@
 
 .words {
   list-style: none;
-  margin: 0;
   padding: 0;
   display: grid;
   gap: var(--space-8);
+}
+
+/* With no specificity, so a dialog's space between blocks still reaches the grid;
+   it only has to beat the list's own browser margin. */
+:where(.words) {
+  margin: 0;
 }
 
 .words3 {
@@ -343,15 +353,28 @@
 
 /* ---- The seed dialog ---- */
 
-.backedUp {
+.status {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
   padding: var(--space-8) var(--space-12);
   border-radius: var(--radius-md);
-  background: var(--bg-canvas);
   border: 1px solid var(--border-subtle);
+}
+
+.statusOk {
+  background: var(--bg-accent-subtle);
+  border-color: var(--border-accent);
+}
+
+.statusWarn {
+  background: var(--bg-warning-subtle);
+  border-color: var(--border-warning);
+}
+
+.statusWarnTitle {
+  color: var(--fg-warning);
 }
 
 .backedUpWho {
@@ -368,16 +391,63 @@
   color: var(--fg-accent);
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-}
-
 .fieldLabel {
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
   font-weight: var(--weight-semibold);
   color: var(--fg-muted);
+}
+
+.footStart {
+  margin-right: auto;
+}
+
+/* A view-only wallet: its viewing key as a QR, veiled until shown. */
+.keyCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-20);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+}
+
+.keyQr {
+  position: relative;
+  padding: var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--bg-qr-paper);
+  line-height: 0;
+  overflow: hidden;
+}
+
+.keyQrVeiled {
+  filter: blur(8px);
+  opacity: 0.4;
+}
+
+.keyQrHidden {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-bold);
+  color: var(--fg-qr-ink);
+}
+
+.keyText {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--fg-default);
+}
+
+.keyActions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-8);
 }

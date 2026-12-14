@@ -4,7 +4,9 @@ import { HistoryIcon, SearchXIcon } from "lucide-react";
 import styles from "./History.module.css";
 import tableStyles from "./components/TransferTable.module.css";
 import { ValueTransferClass, ValueTransferKindEnum } from "../appstate";
+import { useFreshTxids } from "../sideBar/freshRows";
 import TransferRow, { TransferTableHead, type TransferItem } from "./components/TransferRow";
+import SwapDrawer from "./components/SwapDrawer";
 import TransferDrawer from "./components/TransferDrawer";
 import { matchesAllWords } from "../../utils/textSearch";
 import { formatMonth } from "../../utils/dates";
@@ -15,6 +17,8 @@ import { useSwapRecords, useValueTransfersWithSwaps } from "../../context/Contex
 import { swapGroupOf, swapTxidIndex } from "../../swap";
 import SwapDetailModal from "../swap/SwapDetailModal";
 import type { SwapRecordType } from "../../swap";
+import type { SwapAssetType } from "../../swap/types/SwapAssetType";
+import { otherAsset } from "../swap/swapAssets";
 import routes from "../../constants/routes.json";
 import { useI18n } from "../../i18n/i18n";
 import Screen from "../ui/Screen";
@@ -76,8 +80,11 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const [groupBySwap, setGroupBySwap] = useState<boolean>(true);
   const [shownCount, setShownCount] = useState<number>(PAGE);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  /** A swap row opens its summary first; this is its full detail, asked for from there. */
+  const [swapDetail, setSwapDetail] = useState<boolean>(false);
 
   const swapRecords = useSwapRecords();
+  const freshTxids = useFreshTxids("history");
   const mergedValueTransfers = useValueTransfersWithSwaps(valueTransfers);
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
 
@@ -85,16 +92,21 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const grouping = hasSwaps && groupBySwap;
   const swapIndex = useMemo(() => swapTxidIndex(swapRecords), [swapRecords]);
 
+  const swapsById = useMemo(() => new Map(swapRecords.map((record) => [record.recordId, record])), [swapRecords]);
+  const swapAssetOf = (vt: ValueTransferClass): SwapAssetType | undefined => {
+    const record = vt.swapRecordId ? swapsById.get(vt.swapRecordId) : undefined;
+    return record ? otherAsset(record) : undefined;
+  };
+
   // Built once per list rather than once per keystroke: the text a row can be
   // matched on does not change while the user types.
   const searchTexts = useMemo(() => {
-    const swapsById = new Map(swapRecords.map((record) => [record.recordId, record]));
     return mergedValueTransfers.map((vt: ValueTransferClass) => {
       const record = vt.swapRecordId ? swapsById.get(vt.swapRecordId) : undefined;
       const own = valueTransferSearchText(vt, vt.address ? contactOf.get(vt.address) : undefined);
       return record ? `${own} ${swapRecordSearchText(record)}` : own;
     });
-  }, [mergedValueTransfers, contactOf, swapRecords]);
+  }, [mergedValueTransfers, contactOf, swapsById]);
 
   // Searched and filtered before the page is cut, so both reach the whole
   // history rather than the rows already loaded.
@@ -109,7 +121,8 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
         case "received":
           return vt.type === ValueTransferKindEnum.received;
         case "sent":
-          return vt.type === ValueTransferKindEnum.sent;
+          // A TEX send's first step is part of that send.
+          return vt.type === ValueTransferKindEnum.sent || vt.type === ValueTransferKindEnum.texDeshield;
         case "swap":
           return isSwap || swapLeg;
         case "shield":
@@ -135,7 +148,10 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
       ? swapRecords.find((r) => r.recordId === openItem.vt.swapRecordId)
       : undefined;
 
-  const close = useCallback(() => setOpenKey(null), []);
+  const close = useCallback(() => {
+    setOpenKey(null);
+    setSwapDetail(false);
+  }, []);
 
   /** Steps the open detail to its neighbour in the list on screen, swap or transfer. */
   const move = useCallback(
@@ -182,7 +198,12 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
         item={item}
         contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}
         active={item.key === openKey}
-        onOpen={() => setOpenKey(item.key)}
+        onOpen={() => {
+          setSwapDetail(false);
+          setOpenKey(item.key);
+        }}
+        swapAsset={swapAssetOf(item.vt)}
+        fresh={freshTxids.has(item.vt.txid)}
       />,
     );
   }
@@ -269,7 +290,20 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
         )}
       </Card>
 
-      {!!openItem && !!openSwap && (
+      {!!openItem && !!openSwap && !swapDetail && (
+        <SwapDrawer
+          vt={openItem.vt}
+          record={openSwap}
+          index={openIndex}
+          length={shown.length}
+          move={move}
+          onClose={close}
+          onViewDetails={() => setSwapDetail(true)}
+          contactOf={contactOf}
+        />
+      )}
+
+      {!!openItem && !!openSwap && swapDetail && (
         <SwapDetailModal
           record={openSwap}
           index={openIndex}

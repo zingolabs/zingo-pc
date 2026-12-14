@@ -366,6 +366,8 @@ const AppRoutes: React.FC = () => {
       navigateRef.current(routes.SETTINGS, { state: { tab, ...more } });
     const subscriptions = [ipcRenderer.on("appsecurity", () => openSettings("security"))];
     subscriptions.push(ipcRenderer.on("syncall-settings", () => openSettings("sync")));
+    subscriptions.push(ipcRenderer.on("opensettings", () => openSettings("general")));
+    subscriptions.push(ipcRenderer.on("language", () => openSettings("general")));
 
     // Change wallet folder location — main process handles the dialog, picker, and restart.
     // Not while every wallet is being synced: the run is reading that folder.
@@ -550,6 +552,18 @@ const AppRoutes: React.FC = () => {
     [currentWallet, openErrorModal, setCurrentWallet, setWallets, navigateToLoadingScreenChangingWallet],
   );
 
+  // Only the name changes, so the wallet is not reopened, open or not.
+  const renameWallet = useCallback(
+    async (id: number, alias: string) => {
+      const stored: WalletType | undefined = wallets.find((w) => w.id === id);
+      if (!stored) return;
+      await ipcRenderer.invoke("wallets:update", { ...stored, alias });
+      if (currentWallet?.id === id) setCurrentWallet({ ...currentWallet, alias });
+      setWallets(await ipcRenderer.invoke("wallets:all"));
+    },
+    [wallets, currentWallet, setCurrentWallet, setWallets],
+  );
+
   // Hand the choice of server back to the wallet.
   //
   // The mode changes and the server does not. Auto means "you may move me",
@@ -636,6 +650,17 @@ const AppRoutes: React.FC = () => {
       changeAddressTags((tags) => ({ ...tags, [address]: { label } })).catch((err) =>
         console.error("swap tag write failed", err),
       );
+    },
+    [changeAddressTags],
+  );
+
+  /** Names one of the open wallet's addresses; an empty label removes its tag. */
+  const tagOwnAddress = useCallback(
+    (address: string, label: string) => {
+      changeAddressTags((tags) => {
+        const rest = Object.fromEntries(Object.entries(tags).filter(([a]) => a !== address));
+        return label ? { ...rest, [address]: { label } } : rest;
+      }).catch((err) => console.error("address tag write failed", err));
     },
     [changeAddressTags],
   );
@@ -781,6 +806,18 @@ const AppRoutes: React.FC = () => {
 
   const [shieldModalOpen, setShieldModalOpen] = useState<boolean>(false);
   const handleShieldButton = useCallback(() => setShieldModalOpen(true), []);
+
+  // The menu's Shield: only a wallet that is open and can spend.
+  const shieldReadyRef = useRef<boolean>(false);
+  shieldReadyRef.current = !!currentWallet?.id && !currentWalletOpenError && !readOnly;
+  useEffect(
+    () =>
+      ipcRenderer.on("shield", () => {
+        if (shieldReadyRef.current) setShieldModalOpen(true);
+        else openErrorModal("Shield", "There is not an active Wallet that can spend to perform the action.");
+      }),
+    [openErrorModal],
+  );
 
   const runRPCRescan = useCallback(() => {
     openConfirmModal(
@@ -980,6 +1017,7 @@ const AppRoutes: React.FC = () => {
               <Sidebar
                 doRescan={runRPCRescan}
                 navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
+                renameWallet={renameWallet}
               />
             )}
 
@@ -1001,7 +1039,7 @@ const AppRoutes: React.FC = () => {
                       />
                     }
                   />
-                  <Route path={routes.RECEIVE} element={<Receive />} />
+                  <Route path={routes.RECEIVE} element={<Receive tagOwnAddress={tagOwnAddress} />} />
                   <Route
                     path={routes.ADDRESSBOOK}
                     element={
@@ -1014,7 +1052,15 @@ const AppRoutes: React.FC = () => {
                   />
                   <Route
                     path={routes.DASHBOARD}
-                    element={<Dashboard navigateToHistory={navigateToHistory} doRescan={runRPCRescan} />}
+                    element={
+                      <Dashboard
+                        navigateToHistory={navigateToHistory}
+                        sendTransaction={runRPCSendTransaction}
+                        followZnsAlias={followZnsAlias}
+                        doRescan={runRPCRescan}
+                        resumeSwapDeposit={runRPCResumeSwapDeposit}
+                      />
+                    }
                   />
                   <Route path={routes.INSIGHT} element={<Insight />} />
                   <Route path={routes.HISTORY} element={<History resumeSwapDeposit={runRPCResumeSwapDeposit} />} />

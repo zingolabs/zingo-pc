@@ -50,7 +50,6 @@ const {
   shell,
   ipcMain,
   dialog,
-  nativeImage,
   session,
   clipboard,
   net,
@@ -69,7 +68,7 @@ const { BOOTSTRAP_DEADLINE_MS, drawVerdict } = require("./mixnetDraw");
 const {
   createJournal,
   dialLocalProxy,
-  drawClutch,
+  drawExit,
   parseDiscovery,
   probeThroughTunnel,
   withoutCutLegs,
@@ -130,18 +129,100 @@ setInterval(() => {
   } catch (_) {}
 }, LOOP_TICK_MS).unref();
 
-// The one entry in the menu that is marked out. The system draws the menu, so
-// an entry's text cannot be given a colour; an icon is what it can carry. The
-// file sits beside this script in both the source tree and the build, and an
-// `@2x` beside it is picked up for dense displays. Missing, it loads as an
-// empty image and the entry simply has no icon.
-const syncAllMenuIcon = nativeImage.createFromPath(path.join(__dirname, "menu-sync-all.png"));
+// The application menu's labels. The renderer holds the translations and
+// sends these in the chosen language over `menu:labels`; this English copy of
+// the same keys (src/i18n/menuLabels.ts) is the fallback. The last labels
+// received are kept, so the next launch opens the menu in that language.
+const MENU_EN = {
+  file: "&File",
+  quit: "&Quit",
+  wallet: "&Wallet",
+  "add-wallet": "&Add new Wallet",
+  seed: "Wallet &Seed Phrase / Viewing Key",
+  "wallet-settings": "&Wallet Settings",
+  rescan: "&Rescan Wallet",
+  migration: "Orchard → Ironwood &Migration",
+  "delete-wallet": "&Delete Wallet",
+  "pay-uri": "&Pay URI",
+  shield: "S&hield",
+  "sync-all": "S&ync all Wallets",
+  insight: "Financial &Insight",
+  settings: "&Settings",
+  "open-settings": "&Settings…",
+  currency: "Select &Currency",
+  language: "&Language",
+  nym: "&Nym Mixnet",
+  "wallets-folder": "Change &Wallets Folder Location…",
+  explorers: "Block &Explorers",
+  security: "App &Security",
+  "background-sync": "&Background Sync",
+  "import-data": "&Import Data from Another Installation…",
+  help: "&Help",
+  about: "&About Zingo PC",
+  "check-updates": "Check github.com for updates",
+  "report-bug": "Report a bug…",
+  services: "Services",
+  hide: "Hide Zingo PC",
+  "hide-others": "Hide Others",
+  "show-all": "Show All",
+  edit: "&Edit",
+  undo: "Undo",
+  redo: "Redo",
+  cut: "Cut",
+  copy: "Copy",
+  paste: "Paste",
+  "select-all": "Select All",
+  window: "Window",
+  minimize: "Minimize",
+  close: "Close",
+  "bring-all-front": "Bring All to Front",
+};
+const MENU_LABEL_MAX = 120;
+
+/** The known keys of `raw` whose values are short strings; anything else is dropped. */
+function cleanMenuLabels(raw) {
+  const clean = {};
+  if (!raw || typeof raw !== "object") return clean;
+  for (const key of Object.keys(MENU_EN)) {
+    const value = raw[key];
+    if (typeof value === "string" && value.trim() !== "" && value.length <= MENU_LABEL_MAX) clean[key] = value;
+  }
+  return clean;
+}
+
+let menuLabels = { ...MENU_EN };
+const L = (key) => menuLabels[key] ?? MENU_EN[key];
+let menuBuilder = null;
+
+// Shown while the open wallet has something to migrate or a migration to
+// follow; the renderer says which, over `menu:migration`.
+let menuMigration = false;
+
+ipcMain.handle("menu:migration", (_e, shown) => {
+  const next = shown === true;
+  if (next === menuMigration) return { applied: false };
+  menuMigration = next;
+  if (menuBuilder) menuBuilder.buildMenu();
+  return { applied: true };
+});
+
+ipcMain.handle("menu:labels", (_e, raw) => {
+  const received = cleanMenuLabels(raw);
+  const next = { ...MENU_EN, ...received };
+  if (JSON.stringify(next) === JSON.stringify(menuLabels)) return { applied: false };
+  menuLabels = next;
+  settings.setSync("menuLabels", received);
+  if (menuBuilder) menuBuilder.buildMenu();
+  return { applied: true };
+});
 
 class MenuBuilder {
   mainWindow;
 
   constructor(mainWindow) {
     this.mainWindow = mainWindow;
+    // Built when they open, so a change of language reaches them too.
+    this.mainWindow.webContents.on("context-menu", (_e, props) => this.popupContextMenu(props));
   }
 
   buildMenu() {
@@ -149,41 +230,120 @@ class MenuBuilder {
 
     const menu = Menu.buildFromTemplate(template);
     Menu.setApplicationMenu(menu);
-
-    const selectionMenu = Menu.buildFromTemplate([{ role: "copy" }, { type: "separator" }, { role: "selectall" }]);
-
-    const inputMenu = Menu.buildFromTemplate([
-      { role: "undo" },
-      { role: "redo" },
-      { type: "separator" },
-      { role: "cut" },
-      { role: "copy" },
-      { role: "paste" },
-      { type: "separator" },
-      { role: "selectall" },
-    ]);
-
-    this.mainWindow.webContents.on("context-menu", (_e, props) => {
-      const { selectionText, isEditable } = props;
-      if (isEditable) {
-        inputMenu.popup(this.mainWindow);
-      } else if (selectionText && selectionText.trim() !== "") {
-        selectionMenu.popup(this.mainWindow);
-      } else if (process.env.NODE_ENV === "development" || process.env.DEBUG_PROD === "true") {
-        const { x, y } = props;
-
-        Menu.buildFromTemplate([
-          {
-            label: "Inspect element",
-            click: () => {
-              this.mainWindow.inspectElement(x, y);
-            },
-          },
-        ]).popup(this.mainWindow);
-      }
-    });
-
     return menu;
+  }
+
+  popupContextMenu(props) {
+    const { selectionText, isEditable } = props;
+    if (isEditable) {
+      Menu.buildFromTemplate([
+        { role: "undo", label: L("undo") },
+        { role: "redo", label: L("redo") },
+        { type: "separator" },
+        { role: "cut", label: L("cut") },
+        { role: "copy", label: L("copy") },
+        { role: "paste", label: L("paste") },
+        { type: "separator" },
+        { role: "selectall", label: L("select-all") },
+      ]).popup(this.mainWindow);
+    } else if (selectionText && selectionText.trim() !== "") {
+      Menu.buildFromTemplate([
+        { role: "copy", label: L("copy") },
+        { type: "separator" },
+        { role: "selectall", label: L("select-all") },
+      ]).popup(this.mainWindow);
+    } else if (process.env.NODE_ENV === "development" || process.env.DEBUG_PROD === "true") {
+      const { x, y } = props;
+
+      Menu.buildFromTemplate([
+        {
+          label: "Inspect element",
+          click: () => {
+            this.mainWindow.inspectElement(x, y);
+          },
+        },
+      ]).popup(this.mainWindow);
+    }
+  }
+
+  // The Wallet, Settings and Help menus are the same on every system and
+  // mirror Settings, so nothing lives only here. Shortcuts take Shift with
+  // Ctrl (Cmd on macOS), leaving the editing ones (copy, paste, select all,
+  // undo, redo) to the text fields.
+  walletMenu() {
+    const send = (channel) => () => this.mainWindow.webContents.send(channel);
+    return {
+      label: L("wallet"),
+      submenu: [
+        { label: L("add-wallet"), accelerator: "CommandOrControl+Shift+N", click: send("addnewwallet") },
+        { type: "separator" },
+        { label: L("seed"), accelerator: "CommandOrControl+Shift+K", click: send("seed") },
+        { label: L("wallet-settings"), accelerator: "CommandOrControl+Shift+W", click: send("settingswallet") },
+        { label: L("rescan"), accelerator: "CommandOrControl+Shift+R", click: send("rescan") },
+        { label: L("migration"), visible: menuMigration, click: send("migration") },
+        { label: L("delete-wallet"), accelerator: "CommandOrControl+Shift+D", click: send("deletewallet") },
+        { type: "separator" },
+        { label: L("pay-uri"), accelerator: "CommandOrControl+Shift+P", click: send("payuri") },
+        { label: L("shield"), accelerator: "CommandOrControl+Shift+H", click: send("shield") },
+        { label: L("sync-all"), accelerator: "CommandOrControl+Shift+Y", click: send("syncallwallets") },
+        { label: L("insight"), accelerator: "CommandOrControl+Shift+F", click: send("insight") },
+      ],
+    };
+  }
+
+  settingsMenu(withOpen) {
+    const send = (channel) => () => this.mainWindow.webContents.send(channel);
+    return {
+      label: L("settings"),
+      submenu: [
+        // On macOS this one sits in the application menu, where the system puts it.
+        ...(withOpen
+          ? [{ label: L("open-settings"), accelerator: "CommandOrControl+,", click: send("opensettings") }, { type: "separator" }]
+          : []),
+        { label: L("currency"), click: send("fiatcurrency") },
+        { label: L("language"), click: send("language") },
+        { label: L("nym"), accelerator: "CommandOrControl+Shift+M", click: send("mixnet-settings") },
+        {
+          label: L("wallets-folder"),
+          visible: process.mas === true,
+          click: send("change-wallet-dir"),
+        },
+        { type: "separator" },
+        { label: L("explorers"), accelerator: "CommandOrControl+Shift+E", click: send("blockexplorer") },
+        { label: L("security"), accelerator: "CommandOrControl+Shift+S", click: send("appsecurity") },
+        { label: L("background-sync"), accelerator: "CommandOrControl+B", click: send("syncall-settings") },
+        {
+          label: L("import-data"),
+          visible: process.mas === true || !!process.env.FLATPAK_ID,
+          click: send("import-data"),
+        },
+      ],
+    };
+  }
+
+  helpMenu() {
+    return {
+      label: L("help"),
+      submenu: [
+        { label: L("about"), click: () => this.mainWindow.webContents.send("about") },
+        { type: "separator" },
+        {
+          // The App Store build updates through the App Store, and pointing at
+          // another channel is what guideline 2.4.5(vii) forbids.
+          label: L("check-updates"),
+          visible: process.mas !== true,
+          click() {
+            shell.openExternal("https://github.com/zingolabs/zingo-pc/releases");
+          },
+        },
+        {
+          label: L("report-bug"),
+          click() {
+            shell.openExternal("https://github.com/zingolabs/zingo-pc/issues");
+          },
+        },
+      ],
+    };
   }
 
   buildDarwinTemplate() {
@@ -193,29 +353,38 @@ class MenuBuilder {
       label: "Zingo PC",
       submenu: [
         {
-          label: "About Zingo PC",
+          label: L("about"),
           selector: "orderFrontStandardAboutPanel:",
           click: () => {
             mainWindow.webContents.send("about");
           },
         },
         { type: "separator" },
-        { label: "Services", submenu: [] },
+        {
+          label: L("open-settings"),
+          accelerator: "Command+,",
+          click: () => {
+            mainWindow.webContents.send("opensettings");
+          },
+        },
+        { type: "separator" },
+        { label: L("services"), submenu: [] },
         { type: "separator" },
         {
-          label: "Hide Zingo PC",
+          label: L("hide"),
           accelerator: "Command+H",
           selector: "hide:",
         },
         {
-          label: "Hide Others",
-          accelerator: "Command+Shift+H",
+          // The system's own shortcut, which leaves Cmd+Shift+H to Shield.
+          label: L("hide-others"),
+          accelerator: "Command+Alt+H",
           selector: "hideOtherApplications:",
         },
-        { label: "Show All", selector: "unhideAllApplications:" },
+        { label: L("show-all"), selector: "unhideAllApplications:" },
         { type: "separator" },
         {
-          label: "Quit",
+          label: L("quit"),
           accelerator: "Command+Q",
           click: () => {
             app.quit();
@@ -224,333 +393,53 @@ class MenuBuilder {
       ],
     };
     const subMenuEdit = {
-      label: "Edit",
+      label: L("edit"),
       submenu: [
-        { label: "Undo", accelerator: "Command+Z", selector: "undo:" },
-        { label: "Redo", accelerator: "Shift+Command+Z", selector: "redo:" },
+        { label: L("undo"), accelerator: "Command+Z", selector: "undo:" },
+        { label: L("redo"), accelerator: "Shift+Command+Z", selector: "redo:" },
         { type: "separator" },
-        { label: "Cut", accelerator: "Command+X", selector: "cut:" },
-        { label: "Copy", accelerator: "Command+C", selector: "copy:" },
-        { label: "Paste", accelerator: "Command+V", selector: "paste:" },
+        { label: L("cut"), accelerator: "Command+X", selector: "cut:" },
+        { label: L("copy"), accelerator: "Command+C", selector: "copy:" },
+        { label: L("paste"), accelerator: "Command+V", selector: "paste:" },
         {
-          label: "Select All",
+          label: L("select-all"),
           accelerator: "Command+A",
           selector: "selectAll:",
         },
       ],
     };
-    const subMenuWallet = {
-      label: "Wallet",
-      submenu: [
-        {
-          label: "&Add new Wallet",
-          accelerator: "Ctrl+A",
-          click: () => {
-            mainWindow.webContents.send("addnewwallet");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "Wallet &Seed Phrase / Viewing Key",
-          accelerator: "Ctrl+S",
-          click: () => {
-            mainWindow.webContents.send("seed");
-          },
-        },
-        {
-          label: "&Rescan Wallet",
-          accelerator: "Ctrl+R",
-          click: () => {
-            mainWindow.webContents.send("rescan");
-          },
-        },
-        {
-          label: "&Wallet Settings",
-          accelerator: "Ctrl+W",
-          click: () => {
-            mainWindow.webContents.send("settingswallet");
-          },
-        },
-        {
-          label: "&Delete Wallet",
-          accelerator: "Ctrl+D",
-          click: () => {
-            mainWindow.webContents.send("deletewallet");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "&Pay URI",
-          accelerator: "Ctrl+P",
-          click: () => {
-            mainWindow.webContents.send("payuri");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "S&ync all Wallets",
-          icon: syncAllMenuIcon,
-          accelerator: "Ctrl+Y",
-          click: () => {
-            mainWindow.webContents.send("syncallwallets");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "Financial &Insight",
-          accelerator: "Ctrl+I",
-          click: () => {
-            mainWindow.webContents.send("insight");
-          },
-        },
-      ],
-    };
-    const subMenuSettings = {
-      label: "Settings",
-      submenu: [
-        {
-          label: "Select Block &Explorer",
-          accelerator: "Ctrl+E",
-          click: () => {
-            mainWindow.webContents.send("blockexplorer");
-          },
-        },
-        {
-          label: "Select &Currency",
-          click: () => {
-            mainWindow.webContents.send("fiatcurrency");
-          },
-        },
-        { type: "separator" },
-        {
-          label: "App &Security",
-          accelerator: "Ctrl+Shift+S",
-          click: () => {
-            mainWindow.webContents.send("appsecurity");
-          },
-        },
-        {
-          label: "&Background Sync",
-          accelerator: "Ctrl+B",
-          click: () => {
-            mainWindow.webContents.send("syncall-settings");
-          },
-        },
-        {
-          label: "&Nym Mixnet",
-          accelerator: "Ctrl+N",
-          click: () => {
-            mainWindow.webContents.send("mixnet-settings");
-          },
-        },
-        {
-          label: "Change &Wallets Folder Location…",
-          visible: process.mas === true,
-          click: () => {
-            mainWindow.webContents.send("change-wallet-dir");
-          },
-        },
-        {
-          label: "&Import Data from Another Installation…",
-          visible: process.mas === true || !!process.env.FLATPAK_ID,
-          click: () => {
-            mainWindow.webContents.send("import-data");
-          },
-        },
-      ],
-    };
     const subMenuWindow = {
-      label: "Window",
+      label: L("window"),
       submenu: [
         {
-          label: "Minimize",
+          label: L("minimize"),
           accelerator: "Command+M",
           selector: "performMiniaturize:",
         },
-        { label: "Close", accelerator: "Command+W", selector: "performClose:" },
+        { label: L("close"), accelerator: "Command+W", selector: "performClose:" },
         { type: "separator" },
-        { label: "Bring All to Front", selector: "arrangeInFront:" },
-      ],
-    };
-    const subMenuHelp = {
-      label: "Help",
-      submenu: [
-        {
-          // The App Store build updates through the App Store, and pointing at
-          // another channel is what guideline 2.4.5(vii) forbids.
-          label: "Check github.com for updates",
-          visible: process.mas !== true,
-          click() {
-            shell.openExternal("https://github.com/zingolabs/zingo-pc");
-          },
-        },
-        {
-          label: "File a bug...",
-          click() {
-            shell.openExternal("https://github.com/zingolabs/zingo-pc/issues");
-          },
-        },
+        { label: L("bring-all-front"), selector: "arrangeInFront:" },
       ],
     };
 
-    return [subMenuAbout, subMenuEdit, subMenuWallet, subMenuSettings, subMenuWindow, subMenuHelp];
+    return [
+      subMenuAbout,
+      subMenuEdit,
+      this.walletMenu(),
+      this.settingsMenu(false),
+      subMenuWindow,
+      this.helpMenu(),
+    ];
   }
 
   buildDefaultTemplate() {
-    const { mainWindow } = this;
-
-    const templateDefault = [
-      {
-        label: "&File",
-        submenu: [
-          {
-            label: "&Pay URI",
-            accelerator: "Ctrl+P",
-            click: () => {
-              mainWindow.webContents.send("payuri");
-            },
-          },
-          {
-            label: "&Close",
-            accelerator: "Ctrl+C",
-            click: () => {
-              mainWindow.close();
-            },
-          },
-        ],
-      },
-      {
-        label: "&Wallet",
-        submenu: [
-          {
-            label: "&Add new Wallet",
-            accelerator: "Ctrl+A",
-            click: () => {
-              mainWindow.webContents.send("addnewwallet");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "Wallet &Seed Phrase / Viewing Key",
-            accelerator: "Ctrl+S",
-            click: () => {
-              mainWindow.webContents.send("seed");
-            },
-          },
-          {
-            label: "&Rescan Wallet",
-            accelerator: "Ctrl+R",
-            click: () => {
-              mainWindow.webContents.send("rescan");
-            },
-          },
-          {
-            label: "&Wallet Settings",
-            accelerator: "Ctrl+W",
-            click: () => {
-              mainWindow.webContents.send("settingswallet");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "&Delete Wallet",
-            accelerator: "Ctrl+D",
-            click: () => {
-              mainWindow.webContents.send("deletewallet");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "S&ync all Wallets",
-            icon: syncAllMenuIcon,
-            accelerator: "Ctrl+Y",
-            click: () => {
-              mainWindow.webContents.send("syncallwallets");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "Financial &Insight",
-            accelerator: "Ctrl+I",
-            click: () => {
-              mainWindow.webContents.send("insight");
-            },
-          },
-        ],
-      },
-      {
-        label: "&Settings",
-        submenu: [
-          {
-            label: "Select Block &Explorer",
-            accelerator: "Ctrl+E",
-            click: () => {
-              mainWindow.webContents.send("blockexplorer");
-            },
-          },
-          {
-            label: "Select &Currency",
-            click: () => {
-              mainWindow.webContents.send("fiatcurrency");
-            },
-          },
-          { type: "separator" },
-          {
-            label: "App &Security",
-            accelerator: "Ctrl+Shift+S",
-            click: () => {
-              mainWindow.webContents.send("appsecurity");
-            },
-          },
-          {
-            label: "&Background Sync",
-            accelerator: "Ctrl+B",
-            click: () => {
-              mainWindow.webContents.send("syncall-settings");
-            },
-          },
-          {
-            label: "&Nym Mixnet",
-            accelerator: "Ctrl+N",
-            click: () => {
-              mainWindow.webContents.send("mixnet-settings");
-            },
-          },
-          {
-            label: "&Import Data from Another Installation…",
-            visible: !!process.env.FLATPAK_ID,
-            click: () => {
-              mainWindow.webContents.send("import-data");
-            },
-          },
-        ],
-      },
-      {
-        label: "Help",
-        submenu: [
-          {
-            label: "About Zingo PC",
-            click: () => {
-              mainWindow.webContents.send("about");
-            },
-          },
-          {
-            label: "Check github.com for updates",
-            click() {
-              shell.openExternal("https://github.com/zingolabs/zingo-pc/releases");
-            },
-          },
-          {
-            label: "File a bug...",
-            click() {
-              shell.openExternal("https://github.com/zingolabs/zingo-pc/issues");
-            },
-          },
-        ],
-      },
+    return [
+      // Alt+F4 closes the window as the system does; Ctrl+Q quits.
+      { label: L("file"), submenu: [{ label: L("quit"), accelerator: "Ctrl+Q", role: "quit" }] },
+      this.walletMenu(),
+      this.settingsMenu(true),
+      this.helpMenu(),
     ];
-
-    return templateDefault;
   }
 }
 
@@ -1166,6 +1055,25 @@ const SWAP_HTTP_HOSTS = new Set([
 ]);
 const SWAP_HTTP_MAX_TIMEOUT_MS = 30000;
 
+// Electron's `net.fetch` rather than Node's: it goes through Chromium's network
+// stack, so it takes the system proxy and the system certificate store, as the
+// browser does. Node's fetch takes neither, and timed out on networks that
+// reach SwapKit only through a proxy.
+
+/**
+ * A failed request as one line the renderer can show. IPC carries only an
+ * error's message, so the cause (where Node and Chromium put the network
+ * reason, `UND_ERR_CONNECT_TIMEOUT`, `ERR_PROXY_CONNECTION_FAILED`…) goes into
+ * it; our own deadline is said as that.
+ */
+function fetchFailure(error, timedOut, deadlineMs) {
+  if (timedOut) return new Error(`no answer within ${Math.round(deadlineMs / 1000)} s`);
+  const cause = error?.cause;
+  const detail = cause ? (cause.code ?? cause.message) : undefined;
+  const message = error?.message ?? String(error);
+  return new Error(detail && !message.includes(detail) ? `${message} (${detail})` : message);
+}
+
 ipcMain.handle("swapHttp:request", async (_e, request) => {
   const { url, method, headers, body, timeoutMs } = request ?? {};
 
@@ -1186,7 +1094,7 @@ ipcMain.handle("swapHttp:request", async (_e, request) => {
   const deadline = Math.min(Number(timeoutMs) || SWAP_HTTP_MAX_TIMEOUT_MS, SWAP_HTTP_MAX_TIMEOUT_MS);
   const timer = setTimeout(() => controller.abort(), deadline);
   try {
-    const response = await fetch(url, {
+    const response = await net.fetch(url, {
       method: method === "POST" ? "POST" : "GET",
       signal: controller.signal,
       headers: headers ?? {},
@@ -1197,6 +1105,8 @@ ipcMain.handle("swapHttp:request", async (_e, request) => {
     // `Retry-After` is the one header the swap layer reads: how long SwapKit
     // asks to be left alone after turning the app's key away for its quota.
     return { ok: response.ok, status: response.status, text, retryAfter: response.headers.get("retry-after") };
+  } catch (error) {
+    throw fetchFailure(error, controller.signal.aborted, deadline);
   } finally {
     clearTimeout(timer);
   }
@@ -1394,7 +1304,7 @@ ipcMain.handle("swapLogo:get", async (_e, url) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SWAP_LOGO_TIMEOUT_MS);
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await net.fetch(url, { signal: controller.signal });
     const contentType = response.headers.get("content-type") ?? "";
     if (!response.ok || !contentType.startsWith("image/")) {
       // SwapKit's CDN lists logos that 404. Remembering the refusal keeps the
@@ -1675,6 +1585,9 @@ ipcMain.handle("native:get_lightd_info_server", (_e, server_uri) =>
   requireNative("get_lightd_info_server").get_lightd_info_server(server_uri),
 );
 ipcMain.handle("native:parse_address", (_e, address) => requireNative("parse_address").parse_address(address));
+ipcMain.handle("native:check_my_address", (_e, address) =>
+  requireNative("check_my_address").check_my_address(address),
+);
 ipcMain.handle("native:parse_ufvk", (_e, ufvk) => requireNative("parse_ufvk").parse_ufvk(ufvk));
 ipcMain.handle("native:get_messages", (_e, address) => requireNative("get_messages").get_messages(address));
 ipcMain.handle("native:zec_price_over_mixnet", async () => {
@@ -2041,12 +1954,10 @@ function discoverMixnetExits() {
   return { child, done };
 }
 
-// Drawing the clutch here rather than leaving it to the proxy is what makes the
-// bootstrap observable. Started bare, nym-proxy races the same exits with its
-// narration wired to nothing, so nothing arrives between the spawn and either the
-// address or an exit up to two minutes later. It also splits "the directory did
-// not answer" from "no exit could be reached". zingolib's own spawned path does the
-// same two steps.
+// Discovery first, then one drawn exit: nym-proxy binds exactly the `--exit` it
+// is given and refuses a spawn without one. Asking the directory here also splits
+// "the directory did not answer" from "the exit could not be reached".
+// zingolib's own spawned path does the same two steps.
 function spawnProxy() {
   if (mixnet.child || mixnet.discovery) return;
   mixnet.narration = null;
@@ -2064,7 +1975,7 @@ function spawnProxy() {
     mixnet.discovery = null;
     if (outcome.ok) {
       noteMixnet("info", "proxy", `the directory listed ${outcome.exits.length} exits in ${outcome.millis} ms`);
-      launchProxy(drawClutch(outcome.exits));
+      launchProxy(drawExit(outcome.exits));
       return;
     }
     console.error("[mixnet] discovery failed:", outcome.error);
@@ -2080,12 +1991,11 @@ function spawnProxy() {
   });
 }
 
-function launchProxy(clutch) {
-  const args = clutch.flatMap((exit) => ["--exit", exit]);
-  const child = spawnChild(nymProxyPath(), args, { stdio: ["pipe", "pipe", "pipe"] });
+function launchProxy(exit) {
+  const child = spawnChild(nymProxyPath(), ["--exit", exit], { stdio: ["pipe", "pipe", "pipe"] });
   mixnet.child = child;
   mixnetStats.proxyPid = child.pid ?? null;
-  noteMixnet("info", "proxy", `spawned nym-proxy (pid ${child.pid ?? "?"}) over ${clutch.length} exits`);
+  noteMixnet("info", "proxy", `spawned nym-proxy (pid ${child.pid ?? "?"}) on exit ${shortExit(exit)}`);
 
   let buf = "";
   child.stdout.on("data", (chunk) => {
@@ -2113,8 +2023,8 @@ function launchProxy(clutch) {
   child.stderr.on("data", (c) => {
     const text = c.toString().trim();
     console.error(`[mixnet] ${text}`);
-    // Startup failures are reported only here, and they carry the typed record of
-    // every exit the race tried. An exit code alone says nothing about any of it.
+    // Startup failures are reported only here, with the typed record of the bind:
+    // its stage, the exit and the cause. An exit code alone says nothing of it.
     if (text) {
       mixnetStats.lastStderr = text;
       noteMixnet("error", "proxy", text);
@@ -2220,7 +2130,7 @@ let lastWalletMode = null;
 function noteWalletMode(wallet) {
   const mode = wallet ? wallet.mode : null;
   if (mode === lastWalletMode) return;
-  const earned = (mode === "ready" || mode === "previously_proven_this_epoch") && mixnetStats.attachStartedAt;
+  const earned = mode === "ready" && mixnetStats.attachStartedAt;
   if (earned) {
     mixnetStats.lastAttachMs = Date.now() - mixnetStats.attachStartedAt;
     mixnetStats.attachStartedAt = null;
@@ -3308,7 +3218,8 @@ function createWindow() {
     });
   }
 
-  const menuBuilder = new MenuBuilder(mainWindow);
+  menuLabels = { ...MENU_EN, ...cleanMenuLabels(settings.getSync("menuLabels")) };
+  menuBuilder = new MenuBuilder(mainWindow);
   menuBuilder.buildMenu();
 
   if (sandboxDisabled) {
