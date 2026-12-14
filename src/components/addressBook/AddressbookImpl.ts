@@ -1,5 +1,5 @@
 import path from "path";
-import { AddressBookEntryClass, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../appstate";
+import { AddressBookEntryClass, AddressTags, ServerChainNameEnum, WalletType, ZEC_SWAP_CHAIN } from "../appstate";
 import Utils from "../../utils/utils";
 import {
   extractZnsName,
@@ -328,4 +328,40 @@ export default class AddressbookImpl {
       return [] as AddressBookEntryClass[];
     }
   }
+}
+
+/** The tags of the wallet `id`, as the wallet list holds them. */
+export async function readAddressTags(id: number): Promise<AddressTags> {
+  const found: WalletType[] = await ipcRenderer.invoke("wallets:get", id);
+  return found[0]?.addressTags ?? {};
+}
+
+/** Replaces the tags of the wallet `id` and resolves the tags written. */
+export async function writeAddressTags(id: number, tags: AddressTags): Promise<AddressTags> {
+  return ipcRenderer.invoke("wallets:setAddressTags", id, tags);
+}
+
+/** The book the screens read: the contacts, then the tags of the open wallet marked own. */
+export function bookWithTags(
+  contacts: AddressBookEntryClass[],
+  tags: AddressTags,
+  chain: ServerChainNameEnum,
+): AddressBookEntryClass[] {
+  const own = Object.entries(tags).map(([address, { label }]) =>
+    Object.assign(new AddressBookEntryClass(label, address, chain, ZEC_SWAP_CHAIN), { own: true }),
+  );
+  return [...contacts, ...own];
+}
+
+/** The name of an address: its tag and its contact joined by " / " when it has both. */
+/** Every named address with its name, as addressName gives it. */
+export function addressNames(book: AddressBookEntryClass[]): Map<string, string> {
+  return new Map(book.map((e) => [e.address, addressName(book, e.address)] as const));
+}
+
+export function addressName(book: AddressBookEntryClass[], address: string): string {
+  return [book.find((e) => e.own && e.address === address), book.find((e) => !e.own && e.address === address)]
+    .map((e) => e?.label ?? "")
+    .filter((label) => label.length > 0)
+    .join(" / ");
 }

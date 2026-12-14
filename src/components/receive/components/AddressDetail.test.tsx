@@ -46,7 +46,7 @@ describe("AddressDetail — a unified address", () => {
     renderDetail();
     fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
     expect(clipboard.writeText).toHaveBeenCalledWith(UA);
-    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Address copied to Clipboard");
   });
 
   // The address itself copies too, its ends in bold to compare.
@@ -127,5 +127,33 @@ describe("AddressDetail for an address a swap made", () => {
     expect(screen.getByText("This swap failed and was removed.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy address" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "View swap" })).not.toBeInTheDocument();
+  });
+});
+
+describe("AddressDetail — the wallet's own tag", () => {
+  it("offers no tag without a way to save one", () => {
+    renderDetail();
+    expect(screen.queryByRole("button", { name: "Add tag" })).not.toBeInTheDocument();
+  });
+
+  it("saves a tag typed in place, and says so", () => {
+    const onSave = jest.fn();
+    renderDetail({ tag: { label: "", onSave } });
+    fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Add tag" }), { target: { value: "  Salary " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith("Salary");
+    expect(screen.getByRole("status")).toHaveTextContent('Tag "Salary" saved for this address');
+    expect(screen.queryByRole("textbox", { name: "Add tag" })).not.toBeInTheDocument();
+  });
+
+  it("edits a tag it already has, and Cancel keeps it", () => {
+    const onSave = jest.fn();
+    renderDetail({ tag: { label: "Shop", onSave } });
+    fireEvent.click(screen.getByRole("button", { name: "Edit tag" }));
+    expect(screen.getByRole("textbox", { name: "Add tag" })).toHaveValue("Shop");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Edit tag" })).toBeInTheDocument();
   });
 });
