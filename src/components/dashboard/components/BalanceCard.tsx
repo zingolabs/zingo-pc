@@ -1,6 +1,16 @@
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDownIcon, EyeIcon, EyeOffIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ClockIcon,
+  EyeIcon,
+  EyeOffIcon,
+  InfoIcon,
+  SproutIcon,
+  TreeDeciduousIcon,
+  TreesIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { ContextApp } from "../../../context/ContextAppState";
 import { TotalBalanceClass } from "../../appstate";
 import { useI18n } from "../../../i18n/i18n";
@@ -22,17 +32,16 @@ type PoolKey = "ironwood" | "orchard" | "sapling" | "transparent";
 type Pool = {
   key: PoolKey;
   name: string;
-  tag: string;
-  tagTip?: string;
   total: number;
   confirmed: number;
 };
 
-const POOL_COLOR: Record<PoolKey, { fg: string; bg: string }> = {
-  ironwood: { fg: "var(--fg-ironwood)", bg: "var(--bg-ironwood)" },
-  orchard: { fg: "var(--fg-orchard)", bg: "var(--bg-orchard)" },
-  sapling: { fg: "var(--fg-sapling)", bg: "var(--bg-sapling)" },
-  transparent: { fg: "var(--fg-transparent)", bg: "var(--bg-transparent)" },
+/** Each pool's colours and icon, as mobile's Pools screen draws them. */
+const POOL_COLOR: Record<PoolKey, { fg: string; bg: string; icon: LucideIcon }> = {
+  ironwood: { fg: "var(--fg-ironwood)", bg: "var(--bg-ironwood)", icon: TreesIcon },
+  orchard: { fg: "var(--fg-orchard)", bg: "var(--bg-orchard)", icon: TreeDeciduousIcon },
+  sapling: { fg: "var(--fg-sapling)", bg: "var(--bg-sapling)", icon: SproutIcon },
+  transparent: { fg: "var(--fg-transparent)", bg: "var(--bg-transparent)", icon: EyeIcon },
 };
 
 /** The thinnest segment the distribution bar draws, in percent, so a small pool stays visible. */
@@ -46,8 +55,6 @@ type BalanceCardProps = {
   onFiat: () => void;
   /** An immediate or scheduled migration is running: the migrate offer stands down. */
   migrationBusy: boolean;
-  /** The scan has not finished: spendable is still moving. */
-  scanning: boolean;
   /** The pools drawer starts open: a Customize choice. */
   poolsOpenByDefault: boolean;
   /** At the end of the header: Customize. */
@@ -60,7 +67,6 @@ const BalanceCard = ({
   onSyncPill,
   onFiat,
   migrationBusy,
-  scanning,
   poolsOpenByDefault,
   headerEnd,
 }: BalanceCardProps) => {
@@ -79,8 +85,6 @@ const BalanceCard = ({
   const zec = (n: number): string => hide(`${Utils.maxPrecisionTrimmed(n)} ${currency}`);
   const fiatOf = (n: number): string => hide(Utils.getZecToFiatString(fiat, n));
   const total: number = TotalBalanceClass.total(totalBalance);
-  const confirmed: number = TotalBalanceClass.confirmedTotal(totalBalance);
-  const pending: number = Math.max(0, total - confirmed);
 
   // The Orchard balance is all dust when the drain plan can migrate nothing yet
   // has stranded value. -1 migratable means not checked yet, which is not dust.
@@ -90,7 +94,6 @@ const BalanceCard = ({
     orchardPool && {
       key: "ironwood" as const,
       name: t("pools.ironwood-title"),
-      tag: t("receive.group-shielded"),
       total: totalBalance.totalIronwoodBalance,
       confirmed: totalBalance.confirmedIronwoodBalance,
     },
@@ -98,22 +101,18 @@ const BalanceCard = ({
       totalBalance.totalOrchardBalance > 0 && {
         key: "orchard" as const,
         name: t("dashboard.orchard-legacy"),
-        tag: orchardIsDust ? t("dashboard.tag-dust") : t("dashboard.tag-migrate"),
-        tagTip: orchardIsDust ? t("dashboard.dust-tip") : undefined,
         total: totalBalance.totalOrchardBalance,
         confirmed: totalBalance.confirmedOrchardBalance,
       },
     saplingPool && {
       key: "sapling" as const,
       name: t("pools.sapling-title"),
-      tag: t("receive.group-shielded"),
       total: totalBalance.totalSaplingBalance,
       confirmed: totalBalance.confirmedSaplingBalance,
     },
     transparentPool && {
       key: "transparent" as const,
       name: t("pools.transparent-title"),
-      tag: t("receive.public"),
       total: totalBalance.totalTransparentBalance,
       confirmed: totalBalance.confirmedTransparentBalance,
     },
@@ -146,20 +145,66 @@ const BalanceCard = ({
   const toggleLit = (key: PoolKey) => setLit((k) => (k === key ? null : key));
   const litClass = (key: PoolKey): string => (lit === null ? "" : lit === key ? styles.lit : styles.dimmed);
 
-  const breakdown: { key: string; value: number; sub: string }[] = [
-    { key: t("pools.total"), value: total, sub: t("dashboard.all-pools") },
-    { key: t("pools.confirmed"), value: confirmed, sub: t("dashboard.three-confirmations") },
-    {
-      key: t("dashboard.pending"),
-      value: pending,
-      sub: pending > 0 ? t("dashboard.waiting-blocks") : t("dashboard.nothing-waiting"),
-    },
-    {
-      key: t("pools.spendable"),
-      value: totalBalance.totalSpendableBalance,
-      sub: scanning ? t("dashboard.updating-scan") : t("dashboard.shielded-confirmed"),
-    },
-  ];
+  /** What a pool card says under its figures, and the action that goes with it. */
+  const poolNote = (p: Pool): React.ReactNode => {
+    const note = (icon: LucideIcon, text: string, tone: "muted" | "warning", action?: React.ReactNode) => (
+      <span className={styles.poolNote}>
+        <span className={`${styles.poolNoteText} ${tone === "warning" ? styles.poolNoteWarn : ""}`}>
+          <Icon icon={icon} size="sm" />
+          <span>{text}</span>
+        </span>
+        {action}
+      </span>
+    );
+    if (p.key === "transparent") {
+      if (shield.worthQuoting) {
+        return note(
+          EyeIcon,
+          t("pools.transparent-shield"),
+          "muted",
+          <Button variant="primary" size="small" disabled={!shield.canShield} onClick={shield.handleShieldButton}>
+            {t("dashboard.shield-amount", { amount: zec(shield.confirmedTransparent) })}
+          </Button>,
+        );
+      }
+      if (p.confirmed > 0 && !shield.anyPending) return note(InfoIcon, t("pools.dust"), "muted");
+    }
+    if (p.key === "orchard") {
+      if (showMigrate) {
+        return note(
+          InfoIcon,
+          ready
+            ? t("dashboard.migrate-ready", { amount: zec(info.orchardMigratable) })
+            : t("dashboard.migrate-soon", {
+                block: nu63.toLocaleString(),
+                left: (nu63 - info.walletHeight).toLocaleString(),
+                amount: zec(info.orchardMigratable),
+              }),
+          "muted",
+          // Before activation the migration cannot run, but its plan can be previewed.
+          <Button
+            variant="primary"
+            size="small"
+            onClick={() => navigate(routes.MIGRATION, { replace: true, state: ready ? {} : { simulation: true } })}
+          >
+            {ready ? t("dashboard.migrate") : t("dashboard.simulate")}
+          </Button>,
+        );
+      }
+      if (orchardIsDust) return note(InfoIcon, t("pools.orchard-leftover"), "muted");
+    }
+    if (p.key !== "transparent" && p.total > p.confirmed) {
+      return note(
+        ClockIcon,
+        t("pools.confirming-short", { amount: zec(Math.max(0, p.total - p.confirmed)) }),
+        "warning",
+      );
+    }
+    return null;
+  };
+
+  /** A pool's share of the total, rounded for the legend. */
+  const share = (p: Pool): string => `${total > 0 ? Math.round((p.total / total) * 100) : 0}%`;
 
   return (
     <Card>
@@ -192,10 +237,13 @@ const BalanceCard = ({
             {discreet ? `${MASK}${MASK.slice(0, 2)}` : Utils.maxPrecisionTrimmed(total)}
             <span className={styles.unit}>{currency}</span>
           </div>
-          <button type="button" className={styles.fiat} onClick={onFiat} title={t("dashboard.change-fiat")}>
-            {discreet ? `${MASK} ${fiat.currency}` : Utils.getZecToFiatString(fiat, total)}
-            <Icon icon={ChevronDownIcon} size="sm" />
-          </button>
+          {/* TAZ and regtest coins have no price. */}
+          {currency === "ZEC" && (
+            <button type="button" className={styles.fiat} onClick={onFiat} title={t("dashboard.change-fiat")}>
+              {discreet ? `${MASK} ${fiat.currency}` : Utils.getZecToFiatString(fiat, total)}
+              <Icon icon={ChevronDownIcon} size="sm" />
+            </button>
+          )}
         </div>
 
         <div className={styles.actions}>
@@ -248,78 +296,59 @@ const BalanceCard = ({
             ))}
           </div>
 
-          <div className={styles.poolStrip}>
+          <div className={styles.distLegend}>
             {pools.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                className={`${styles.poolColumn} ${litClass(p.key)}`}
-                aria-pressed={lit === p.key}
-                onClick={() => toggleLit(p.key)}
-              >
-                <span className={styles.poolTop}>
-                  <span className={styles.poolName}>
-                    <span className={styles.dot} style={{ background: POOL_COLOR[p.key].fg }} />
-                    {p.name}
-                  </span>
-                  <span
-                    className={styles.poolTag}
-                    style={{ background: POOL_COLOR[p.key].bg, color: POOL_COLOR[p.key].fg }}
-                    title={p.tagTip}
-                  >
-                    {p.tag}
-                  </span>
-                </span>
-                <span className={styles.poolValueRow}>
-                  <span
-                    className={styles.poolValue}
-                    style={p.key === "transparent" && p.total > 0 ? { color: POOL_COLOR.transparent.fg } : undefined}
-                  >
-                    {zec(p.total)}
-                  </span>
-                  <span className={styles.muted}>{fiatOf(p.total)}</span>
-                </span>
-                <span className={`${styles.muted} ${p.total - p.confirmed > 0 ? "" : styles.hidden}`}>
-                  {t("dashboard.pool-pending", { amount: zec(Math.max(0, p.total - p.confirmed)) })}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className={styles.breakdown}>
-            {breakdown.map((b) => (
-              <div key={b.key} className={styles.breakdownCell}>
-                <div className={styles.breakdownKey}>{b.key}</div>
-                <div className={styles.breakdownValue}>{zec(b.value)}</div>
-                <div className={styles.muted}>{b.sub}</div>
-              </div>
-            ))}
-          </div>
-
-          {showMigrate && (
-            <div className={styles.migrate}>
-              <span className={styles.migrateText}>
-                <span className={styles.dot} style={{ background: POOL_COLOR.orchard.fg }} />
-                <span>
-                  {ready
-                    ? t("dashboard.migrate-ready", { amount: zec(info.orchardMigratable) })
-                    : t("dashboard.migrate-soon", {
-                        block: nu63.toLocaleString(),
-                        left: (nu63 - info.walletHeight).toLocaleString(),
-                        amount: zec(info.orchardMigratable),
-                      })}
-                </span>
+              <span key={p.key} className={styles.distLegendItem}>
+                <span className={styles.dot} style={{ background: POOL_COLOR[p.key].fg }} />
+                {p.name} {hide(share(p))}
               </span>
-              {/* Before activation the migration cannot run, but its plan can be previewed. */}
-              <Button
-                variant="primary"
-                size="small"
-                onClick={() => navigate(routes.MIGRATION, { replace: true, state: ready ? {} : { simulation: true } })}
-              >
-                {ready ? t("dashboard.migrate") : t("dashboard.simulate")}
-              </Button>
-            </div>
-          )}
+            ))}
+          </div>
+
+          {/* One row of cards; four fall to two by two where the drawer is narrow. */}
+          <div className={`${styles.poolCards} ${pools.length === 4 ? styles.poolCards4 : ""}`}>
+            {pools.map((p) => {
+              const shielded: boolean = p.key !== "transparent";
+              const settled: boolean = !(p.total > p.confirmed);
+              return (
+                <div
+                  key={p.key}
+                  className={`${styles.poolCard} ${p.total === 0 ? styles.poolCardEmpty : ""} ${litClass(p.key)}`}
+                >
+                  <button
+                    type="button"
+                    className={styles.poolCardHead}
+                    aria-pressed={lit === p.key}
+                    onClick={() => toggleLit(p.key)}
+                  >
+                    <span
+                      className={styles.poolTile}
+                      style={{ background: POOL_COLOR[p.key].bg, color: POOL_COLOR[p.key].fg }}
+                    >
+                      <Icon icon={POOL_COLOR[p.key].icon} size="md" />
+                    </span>
+                    <span className={styles.poolCardText}>
+                      <span className={styles.poolName}>{p.name}</span>
+                      <span className={styles.poolValue}>{zec(p.total)}</span>
+                      {currency === "ZEC" && p.total > 0 && <span className={styles.muted}>{fiatOf(p.total)}</span>}
+                      <span className={styles.muted}>
+                        {shielded ? t("pools.spendable") : t("pools.confirmed")}{" "}
+                        <span
+                          className={
+                            shielded ? (settled ? styles.poolReady : styles.poolConfirming) : styles.poolFigure
+                          }
+                          data-testid={`pool-${p.key}-ready`}
+                        >
+                          {zec(p.confirmed)}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                  {poolNote(p)}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

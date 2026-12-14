@@ -18,7 +18,6 @@ import {
   buildChainExplorerUrl,
   buildTrackerEntries,
   canRemoveSwap,
-  inputUsd,
   settledFeesUsd,
   describeRealizedSlippage,
   describeSlippageTolerance,
@@ -51,10 +50,9 @@ import IconButton from "../ui/IconButton";
 import { shorten } from "../history/components/TransferRow";
 import DepositSlip from "./DepositSlip";
 import { feeRows as feeRowsOf } from "./feeRows";
-import PairHero from "./PairHero";
+import SwapRecordHero from "./SwapRecordHero";
 import ProviderIcon from "./ProviderIcon";
 import { custodyText } from "./SwapRoutes";
-import { assetLogoEntry } from "./swapAssets";
 
 type SwapDetailModalProps = {
   record: SwapRecordType;
@@ -104,9 +102,6 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
   /** The explorers and the record of how the swap ran, folded away on each opening. */
   const [recordOpen, setRecordOpen] = useState<boolean>(false);
   const feeRows = feeRowsOf(record);
-  /** What was sent was worth this: at settlement once the swap completed, at the quote before. */
-  const sentValue = inputUsd(record);
-  const sentUsd = pastFiat && sentValue > 0 ? Utils.getZecToUsdString(1, sentValue) : "";
   /** The fees charged once the swap completed, in USD; empty before, where the quote's estimate shows. */
   const settledFees =
     pastFiat && record.status === SwapStatusEnum.Completed && record.settledCost
@@ -140,6 +135,8 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
       t("swap.detail-remove-title"),
       isPrePaymentStatus(record.status) ? t("swap.detail-remove-unpaid") : t("swap.detail-remove-paid"),
       () => onRemove(record),
+      undefined,
+      { label: t("swap.detail-remove"), danger: true },
     );
   };
 
@@ -386,29 +383,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
       }
     >
       <div className={styles.stack}>
-        <PairHero
-          title={
-            done
-              ? t("swap.detail-swapped", { from: sellSymbol, to: receiveSymbol })
-              : t("swap.pair-title", { from: sellSymbol, to: receiveSymbol })
-          }
-          sent={{
-            token: assetLogoEntry(record.sellAsset),
-            label: t("swap.hero-send"),
-            amount: `−${formatAmountForDisplay(record.sellAmountHumanDecimal)}`,
-            symbol: sellSymbol,
-            fiat: sentUsd,
-            tone: struck ? "struck" : "default",
-          }}
-          received={{
-            token: assetLogoEntry(record.receiveAsset),
-            label: t("swap.hero-receive"),
-            amount: `${done ? "+" : "≈ "}${formatAmountForDisplay(record.actualReceiveAmount ?? record.expectedReceiveAmount)}`,
-            symbol: receiveSymbol,
-            tone: done ? "pos" : struck ? "struck" : "default",
-          }}
-          badge={<StatusPill tone={statusTone}>● {statusText}</StatusPill>}
-        />
+        <SwapRecordHero record={record} badge={<StatusPill tone={statusTone}>● {statusText}</StatusPill>} />
 
         {/* First when it applies: it is the only thing here the user can act on. */}
         {record.status === SwapStatusEnum.IncompleteDeposit && (

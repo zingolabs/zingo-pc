@@ -1,8 +1,15 @@
 import React from "react";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { render } from "../../test-utils";
-import { AddressBookEntryClass, InfoClass, ServerChainNameEnum } from "../appstate";
+import {
+  AddressBookEntryClass,
+  InfoClass,
+  ValueTransferClass,
+  ValueTransferKindEnum,
+  ValueTransferStatusEnum,
+} from "../appstate";
 import routes from "../../constants/routes.json";
+import Insight from "./Insight";
 
 jest.mock("../../electronBridge");
 
@@ -12,138 +19,165 @@ jest.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const Insight = require("./Insight").default;
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { native } = require("../../electronBridge");
-
-const install = (sent: object, sends: object, memo: object) => {
-  (native.get_total_value_to_address as jest.Mock).mockResolvedValue(JSON.stringify(sent));
-  (native.get_total_spends_to_address as jest.Mock).mockResolvedValue(JSON.stringify(sends));
-  (native.get_total_memobytes_to_address as jest.Mock).mockResolvedValue(JSON.stringify(memo));
-};
-
 const ALICE = "u1alice" + "a".repeat(40);
 const BOB = "u1bob" + "b".repeat(40);
+const DAY = 24 * 60 * 60;
+const now = Date.now() / 1000;
 
-const installData = () =>
-  install(
-    { fee: 20_000, [ALICE]: 150_000_000, [BOB]: 50_000_000 },
-    { fee: 5, [ALICE]: 3, [BOB]: 1 },
-    { fee: 10, [ALICE]: 0, [BOB]: 120 },
-  );
+const sent = (address: string, amount: number, daysAgo: number, txid: string, memo = "", fee = 0.0001) =>
+  ({
+    txid,
+    type: ValueTransferKindEnum.sent,
+    confirmations: 10,
+    blockheight: 1,
+    time: now - daysAgo * DAY,
+    address,
+    amount,
+    fee,
+    memos: memo ? [memo] : undefined,
+    status: ValueTransferStatusEnum.confirmed,
+  }) as ValueTransferClass;
+
+const valueTransfers = [
+  sent(ALICE, 1, 1, "t1", "hello"),
+  sent(ALICE, 0.5, 2, "t2"),
+  sent(BOB, 0.5, 3, "t3"),
+  sent(BOB, 0.2, 120, "t4"),
+];
 
 const info = Object.assign(new InfoClass(), { currencyName: "ZEC" });
+const caughtUp = { percentage_total_blocks_scanned: 100, percentage_total_outputs_scanned: 100 };
+const base = { info, valueTransfers, syncingStatus: caughtUp };
 
-beforeEach(() => {
-  mockNavigate.mockReset();
-  (native.get_total_value_to_address as jest.Mock).mockReset();
-  (native.get_total_spends_to_address as jest.Mock).mockReset();
-  (native.get_total_memobytes_to_address as jest.Mock).mockReset();
+const rows = () => within(screen.getByRole("list")).getAllByRole("listitem");
+
+beforeAll(() => {
+  const div = document.createElement("div");
+  div.setAttribute("id", "root");
+  document.body.appendChild(div);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require("react-modal").setAppElement("#root");
 });
 
+beforeEach(() => mockNavigate.mockReset());
+
 describe("Insight", () => {
-  it("Tests that the loading state shows while the totals load", () => {
-    (native.get_total_value_to_address as jest.Mock).mockReturnValue(new Promise(() => {}));
-    (native.get_total_spends_to_address as jest.Mock).mockReturnValue(new Promise(() => {}));
-    (native.get_total_memobytes_to_address as jest.Mock).mockReturnValue(new Promise(() => {}));
-    render(<Insight />);
+  it("Tests that the loading state shows when nothing is found while the wallet still syncs", () => {
+    render(<Insight />, { contextOverrides: { info } });
     expect(screen.getAllByText("Calculating spending summary…").length).toBeGreaterThan(0);
   });
 
-  it("Tests that the empty state shows when nothing was sent", async () => {
-    install({}, {}, {});
-    render(<Insight />, { contextOverrides: { info } });
-    expect(await screen.findByText("No spending data yet")).toBeInTheDocument();
+  it("Tests that the empty state shows when the synced wallet never sent", () => {
+    render(<Insight />, { contextOverrides: { info, syncingStatus: caughtUp } });
+    expect(screen.getByText("No spending data yet")).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
-  it("Tests that the sent tab lists recipients by amount with the network fees last", async () => {
-    installData();
-    render(<Insight />, { contextOverrides: { info } });
-    const rows = await screen.findAllByRole("listitem");
-    expect(rows).toHaveLength(3);
-    expect(rows[0]).toHaveTextContent("1.5 ZEC");
-    expect(rows[1]).toHaveTextContent("0.5 ZEC");
-    expect(rows[2]).toHaveTextContent("Network fees");
-    expect(rows[2]).toHaveTextContent("0.0002 ZEC");
-    expect(screen.getByText("2 recipients + fees")).toBeInTheDocument();
+  it("Tests that the recipients rank by amount with the network fees last when the metric is the amount", () => {
+    render(<Insight />, { contextOverrides: base });
+    const list = rows();
+    expect(list).toHaveLength(3);
+    expect(list[0]).toHaveTextContent("1.5 ZEC");
+    expect(list[1]).toHaveTextContent("0.5 ZEC");
+    expect(list[2]).toHaveTextContent("Network fees");
+    expect(list[2]).toHaveTextContent("0.0003 ZEC");
+    expect(screen.getByText("Total sent")).toBeInTheDocument();
+    expect(screen.getByText("3 entries", { exact: false })).toBeInTheDocument();
   });
 
-  it("Tests that the count tab leaves the fees out", async () => {
-    installData();
-    render(<Insight />, { contextOverrides: { info } });
-    fireEvent.click(await screen.findByRole("button", { name: "Number of sends" }));
-    const rows = screen.getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("3 sends");
-    expect(rows[1]).toHaveTextContent("1 send");
+  it("Tests that the fees leave and the rows count sends when the metric is Sends", () => {
+    render(<Insight />, { contextOverrides: base });
+    fireEvent.click(screen.getByRole("button", { name: "Sends" }));
+    const list = rows();
+    expect(list).toHaveLength(2);
+    expect(list[0]).toHaveTextContent("2 sends");
+    expect(list[1]).toHaveTextContent("1 send");
     expect(screen.queryByText("Network fees")).not.toBeInTheDocument();
     expect(screen.getByText("2 recipients")).toBeInTheDocument();
+    expect(screen.getByText("Total sends")).toBeInTheDocument();
   });
 
-  it("Tests that the memo tab drops recipients without memo bytes", async () => {
-    installData();
-    render(<Insight />, { contextOverrides: { info } });
-    fireEvent.click(await screen.findByRole("button", { name: "Memo bytes" }));
-    const rows = screen.getAllByRole("listitem");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toHaveTextContent("120 B");
-    expect(rows[0]).toHaveTextContent("100.0%");
+  it("Tests that a range chip takes older sends in when All is picked", () => {
+    render(<Insight />, { contextOverrides: base });
+    expect(rows()[1]).toHaveTextContent("0.5 ZEC");
+    expect(screen.getByRole("button", { name: "3M" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    expect(rows()[1]).toHaveTextContent("0.7 ZEC");
   });
 
-  it("Tests that the memo tab says so when no send carried a memo", async () => {
-    install({ [ALICE]: 100_000_000 }, { [ALICE]: 1 }, {});
-    render(<Insight />, { contextOverrides: { info } });
-    fireEvent.click(await screen.findByRole("button", { name: "Memo bytes" }));
-    expect(screen.getByText("No data for this metric.")).toBeInTheDocument();
+  it("Tests that Zoom out shows the whole history when the range is shorter", () => {
+    render(<Insight />, { contextOverrides: base });
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(screen.queryByRole("button", { name: "Zoom out" })).not.toBeInTheDocument();
+    expect(rows()[1]).toHaveTextContent("0.7 ZEC");
   });
 
-  it("Tests that a recipient in the address book shows by its contact name", async () => {
+  it("Tests that a recipient opens its sends, amount and memo bytes when clicked", () => {
+    render(<Insight />, { contextOverrides: base });
+    const first = rows()[0];
+    fireEvent.click(within(first).getAllByRole("button")[0]);
+    expect(first).toHaveTextContent("2 sends");
+    expect(first).toHaveTextContent("5 B memo");
+    expect(screen.getByRole("img", { name: "Where it went · 1.5 ZEC" })).toHaveTextContent(/· 75%/);
+    expect(rows()[1].className).toMatch(/rowDimmed/);
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(first).not.toHaveTextContent("5 B memo");
+  });
+
+  it("Tests that a slice of the donut selects its recipient when clicked", () => {
+    render(<Insight />, { contextOverrides: base });
+    fireEvent.click(screen.getByTestId(`insight-arc-${BOB}`));
+    expect(rows()[1]).toHaveTextContent("1 send");
+    expect(within(rows()[1]).getAllByRole("button")[0]).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("Tests that a week shows its breakdown and total when hovered", () => {
+    render(<Insight />, { contextOverrides: base });
+    const weeks = screen.getAllByTestId(/^insight-week-/);
+    const newest = weeks[weeks.length - 1];
+    fireEvent.mouseEnter(newest);
+    const tip = screen.getByTestId("insight-tip");
+    expect(tip).toHaveTextContent("Total");
+    expect(tip).toHaveTextContent("1.5 ZEC");
+    fireEvent.mouseLeave(newest);
+    expect(screen.queryByTestId("insight-tip")).not.toBeInTheDocument();
+  });
+
+  it("Tests that a contact shows by name and an unsaved address offers to save it when the book holds one of them", () => {
     const addressBook = [new AddressBookEntryClass("Alice", ALICE)];
-    addressBook[0].chain = ServerChainNameEnum.mainChainName;
-    installData();
-    render(<Insight />, { contextOverrides: { info, addressBook } });
-    const rows = await screen.findAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("Alice");
-    expect(rows[1]).toHaveTextContent("u1bobbbb…bbbbbbbb");
+    render(<Insight />, { contextOverrides: { ...base, addressBook } });
+    expect(rows()[0]).toHaveTextContent("Alice");
+    expect(within(rows()[0]).queryByRole("button", { name: "Save as contact" })).not.toBeInTheDocument();
+    expect(rows()[1]).toHaveTextContent("#");
+    fireEvent.click(within(rows()[1]).getByRole("button", { name: "Save as contact" }));
+    expect(within(screen.getByRole("dialog")).getByDisplayValue(BOB)).toBeInTheDocument();
   });
 
-  it("Tests that hovering a row shows its exact value and share", async () => {
-    installData();
-    render(<Insight />, { contextOverrides: { info } });
-    const rows = await screen.findAllByRole("listitem");
-    expect(screen.getByText(/Hover a slice/)).toBeInTheDocument();
-    fireEvent.mouseEnter(rows[0]);
-    expect(screen.queryByText(/Hover a slice/)).not.toBeInTheDocument();
-    expect(screen.getByText("75.0%")).toBeInTheDocument();
-    fireEvent.mouseLeave(rows[0]);
-    expect(screen.getByText(/Hover a slice/)).toBeInTheDocument();
+  it("Tests that the save dialog files the address as a contact when a name is given", () => {
+    const addAddressBookEntry = jest.fn();
+    render(<Insight />, { contextOverrides: { ...base, addAddressBookEntry } });
+    fireEvent.click(within(rows()[1]).getByRole("button", { name: "Save as contact" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Bob" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(addAddressBookEntry).toHaveBeenCalledWith("Bob", BOB, expect.anything(), expect.anything());
   });
 
-  it("Tests that discreet mode masks the amounts", async () => {
-    installData();
-    render(<Insight />, { contextOverrides: { info, discreet: true } });
-    const rows = await screen.findAllByRole("listitem");
-    expect(rows[0]).not.toHaveTextContent("1.5");
-    expect(rows[0]).toHaveTextContent("••••");
+  it("Tests that the amounts and the axis are masked when discreet mode is on", () => {
+    render(<Insight />, { contextOverrides: { ...base, discreet: true } });
+    expect(rows()[0]).not.toHaveTextContent("1.5");
+    expect(rows()[0]).toHaveTextContent("•••• ZEC");
+    expect(screen.getByRole("img", { name: /Activity/ })).toHaveTextContent("••••");
   });
 
-  it("Tests that a native error is logged and ends in the empty state", async () => {
-    (native.get_total_value_to_address as jest.Mock).mockRejectedValue(new Error("native crash"));
-    (native.get_total_spends_to_address as jest.Mock).mockResolvedValue("not-json");
-    (native.get_total_memobytes_to_address as jest.Mock).mockResolvedValue("{}");
-    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
-    render(<Insight />, { contextOverrides: { info } });
-    expect(await screen.findByText("No spending data yet")).toBeInTheDocument();
-    expect(spy).toHaveBeenCalledTimes(2);
-    spy.mockRestore();
+  it("Tests that the fiat value shows beside each share when the price is known", () => {
+    render(<Insight />, { contextOverrides: { ...base, fiat: { currency: "USD", price: 40 } } });
+    expect(rows()[0]).toHaveTextContent("USD 60.00");
   });
 
-  it("Tests that Back to Settings opens the Tools tab", async () => {
-    installData();
-    render(<Insight />, { contextOverrides: { info } });
-    fireEvent.click(await screen.findByRole("button", { name: /Back to Settings/ }));
+  it("Tests that Back to Settings opens the Tools tab when clicked", () => {
+    render(<Insight />, { contextOverrides: base });
+    fireEvent.click(screen.getByRole("button", { name: /Back to Settings/ }));
     expect(mockNavigate).toHaveBeenCalledWith(routes.SETTINGS, { state: { tab: "tools" } });
   });
 });

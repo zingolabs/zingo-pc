@@ -63,6 +63,35 @@
   border-color: var(--border-focus);
 }
 
+/* Received since Messages was last open: lit, then faded out by FRESH_MS (freshRows.ts). */
+.fresh {
+  animation: freshCard 5s var(--ease-in) forwards;
+}
+
+@keyframes freshCard {
+  0%,
+  80% {
+    border-color: var(--border-accent);
+    background-color: color-mix(in srgb, var(--border-accent) 12%, var(--bg-surface));
+    box-shadow: inset 3px 0 0 var(--border-accent);
+  }
+  100% {
+    border-color: var(--bottom-sheet-border);
+    background-color: var(--bg-surface);
+    box-shadow: inset 3px 0 0 transparent;
+  }
+}
+
+/* Lit for the whole time, then gone at once. */
+@media (prefers-reduced-motion: reduce) {
+  .fresh {
+    animation-name: none;
+    border-color: var(--border-accent);
+    background-color: color-mix(in srgb, var(--border-accent) 12%, var(--bg-surface));
+    box-shadow: inset 3px 0 0 var(--border-accent);
+  }
+}
+
 .failed {
   opacity: 0.5;
 }
