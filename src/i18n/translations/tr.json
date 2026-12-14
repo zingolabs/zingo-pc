@@ -1382,7 +1382,6 @@
     "wallet": "&Cüzdan",
     "add-wallet": "Yeni cüzdan &ekle",
     "seed": "&Kurtarma ifadesi / görüntüleme anahtarı",
-    "backup-seed": "Kurtarma ifadesini &yedekle",
     "wallet-settings": "Cüzdan &ayarları",
     "rescan": "Cüzdanı yeniden &tara",
     "migration": "Orchard → Ironwood &geçişi",

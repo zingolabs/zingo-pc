@@ -1382,7 +1382,6 @@
     "wallet": "&Billetera",
     "add-wallet": "&Añadir billetera",
     "seed": "&Frase semilla / clave de visualización",
-    "backup-seed": "&Copia de la frase semilla",
     "wallet-settings": "A&justes de la billetera",
     "rescan": "&Reescanear la billetera",
     "migration": "&Migración Orchard → Ironwood",

@@ -12,7 +12,6 @@ export const MENU_KEYS = [
   "wallet",
   "add-wallet",
   "seed",
-  "backup-seed",
   "wallet-settings",
   "rescan",
   "migration",

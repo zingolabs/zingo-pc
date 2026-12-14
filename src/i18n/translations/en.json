@@ -1382,7 +1382,6 @@
     "wallet": "&Wallet",
     "add-wallet": "&Add new Wallet",
     "seed": "Wallet &Seed Phrase / Viewing Key",
-    "backup-seed": "&Back up Seed Phrase",
     "wallet-settings": "&Wallet Settings",
     "rescan": "&Rescan Wallet",
     "migration": "Orchard → Ironwood &Migration",

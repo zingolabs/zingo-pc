@@ -1382,7 +1382,6 @@
     "wallet": "&Carteira",
     "add-wallet": "&Adicionar carteira",
     "seed": "&Frase semente / chave de visualização",
-    "backup-seed": "&Backup da frase semente",
     "wallet-settings": "C&onfigurações da carteira",
     "rescan": "&Reescanear a carteira",
     "migration": "&Migração Orchard → Ironwood",

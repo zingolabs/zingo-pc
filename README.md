@@ -372,8 +372,8 @@ focus shows a ring on every control, and the app follows the system's
   Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
   Tools & Insight (Pay URI, Financial Insight; Nym Doctor is in the Nym panel under General) and About & Help (version, license, updates
   outside the Mac App Store, bug reports). Opens with `Ctrl+,` (`⌘,` on macOS)
-- The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab, plus Add new
-  Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
+- The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab except the seed backup, which
+  its seed dialog and the Dashboard notice offer, plus Add new Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
   the menu. Its shortcuts are `Ctrl+Shift+letter` (`⌘⇧letter` on macOS), so copy, paste, select all, undo
   and redo stay with the text fields; File holds only Quit (`Ctrl+Q`) on Windows and Linux. The menu, the
   right-click menus included, follows the interface language, and opens in it from launch
