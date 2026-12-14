@@ -1289,23 +1289,26 @@
     "done-body-pc": "You can now restore {name} on any device with your {n} words and birthday ({birthday}).",
     "notice-title": "Back up your seed phrase",
     "notice-text": "Write down your words so you can recover this wallet if anything happens to this computer.",
-    "notice-button": "Back up"
+    "notice-button": "Back up",
+    "show": "Show",
+    "hide": "Hide"
   },
   "seedphrase": {
     "title": "Seed phrase & viewing key",
     "title-ufvk": "Viewing key",
     "show": "Show seed phrase / viewing key",
     "show-ufvk": "Show viewing key",
-    "backed-up": "Backed up",
     "backed-up-sub": "Confirmed 3 words · ready to recover on any device",
     "verify-again": "Verify again",
     "warning": "Anyone who sees the seed phrase can spend your funds. Viewing the seed phrase always requires authentication.",
     "warning-ufvk": "Anyone who sees the viewing key can see all your transactions and balance.",
-    "by-hand": "Write this seed phrase down by hand. Do not copy it to the clipboard.",
-    "clipboard": "Any other program on this computer can read the clipboard.",
     "ufvk": "Unified Full Viewing Key",
     "copy-ufvk": "Copy viewing key",
-    "copy-birthday": "Copy birthday"
+    "copy-birthday": "Copy birthday",
+    "backed-up-title": "Seed phrase backed up",
+    "by-hand-hint": "Write it down by hand · Not copied to the clipboard for safety",
+    "hidden": "Hidden",
+    "copy": "Copy"
   },
   "shield": {
     "title": "Shield transparent funds",
@@ -1405,10 +1408,18 @@
     "report-copied": "Report copied to clipboard"
   },
   "walletseed": {
-    "vk-copied": "Viewing key copied"
+    "vk-copied": "Viewing key copied",
+    "vk": "Viewing key",
+    "vk-tip-title": "Lets someone see this wallet's activity.",
+    "vk-tip-body": "It can't spend your funds. Only share it with people or services you trust.",
+    "no-title": "Not backed up",
+    "no-sub": "Write it down to protect your funds"
   },
   "seed": {
     "tapcopy-birthday-message": "Birthday copied to Clipboard"
   },
-  "txtcopied": "Text copied to clipboard"
+  "txtcopied": "Text copied to clipboard",
+  "seednotice": {
+    "button": "Back up"
+  }
 }

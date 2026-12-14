@@ -165,8 +165,10 @@ focus shows a ring on every control, and the app follows the system's
 - Seed backup: a wallet created here asks, from a Dashboard notice, to write its words down and type
   three of them back; the check can be repeated from the seed dialog (_Verify again_). Wallets restored
   from a seed, and those from before the check, are not asked
-- Seed phrase / UFVK viewer: nothing is read until the system confirms it is you; the words show as
-  numbered chips and are never copyable, the viewing key and the birthday are
+- Seed phrase / UFVK viewer: nothing is read until the system confirms it is you. A strip tells whether
+  the seed is backed up (or offers _Back up_); the words show as numbered chips, veiled until _Show words_,
+  and are never copyable; the birthday and the viewing key sit on one line each with a copy button. A
+  view-only wallet shows its viewing key as a veiled QR with _Copy_ and _Show_
 - Per-wallet performance profiles
 - Rescan from Settings → Wallet, the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
   wallet's ranges, with a legend that highlights one state at a time

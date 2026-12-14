@@ -1289,23 +1289,26 @@
     "done-body-pc": "Agora você pode restaurar {name} em qualquer dispositivo com suas {n} palavras e o aniversário ({birthday}).",
     "notice-title": "Faça backup da sua frase-semente",
     "notice-text": "Anote suas palavras para recuperar esta carteira caso algo aconteça com este computador.",
-    "notice-button": "Fazer backup"
+    "notice-button": "Fazer backup",
+    "show": "Mostrar",
+    "hide": "Ocultar"
   },
   "seedphrase": {
     "title": "Frase-semente e chave de visualização",
     "title-ufvk": "Chave de visualização",
     "show": "Mostrar frase-semente / chave de visualização",
     "show-ufvk": "Mostrar chave de visualização",
-    "backed-up": "Backup feito",
     "backed-up-sub": "3 palavras confirmadas · pronta para recuperar em qualquer dispositivo",
     "verify-again": "Verificar de novo",
     "warning": "Qualquer pessoa que veja a frase-semente pode gastar seus fundos. Vê-la sempre exige autenticação.",
     "warning-ufvk": "Qualquer pessoa que veja a chave de visualização pode ver todas as suas transações e seu saldo.",
-    "by-hand": "Escreva esta frase-semente à mão. Não a copie para a área de transferência.",
-    "clipboard": "Qualquer outro programa deste computador pode ler a área de transferência.",
     "ufvk": "Chave de visualização completa unificada",
     "copy-ufvk": "Copiar chave de visualização",
-    "copy-birthday": "Copiar aniversário"
+    "copy-birthday": "Copiar aniversário",
+    "backed-up-title": "Frase semente com backup",
+    "by-hand-hint": "Anote-a à mão · Não é copiada para a área de transferência por segurança",
+    "hidden": "Oculto",
+    "copy": "Copiar"
   },
   "shield": {
     "title": "Blindar fundos transparentes",
@@ -1405,10 +1408,18 @@
     "report-copied": "Relatório copiado para a área de transferência"
   },
   "walletseed": {
-    "vk-copied": "Chave de visualização copiada"
+    "vk-copied": "Chave de visualização copiada",
+    "vk": "Chave de visualização",
+    "vk-tip-title": "Permite ver a atividade desta carteira.",
+    "vk-tip-body": "Ela não pode gastar seus fundos. Compartilhe só com pessoas ou serviços de confiança.",
+    "no-title": "Sem backup",
+    "no-sub": "Anote-a para proteger seus fundos"
   },
   "seed": {
     "tapcopy-birthday-message": "Aniversário copiado para a Área de Transferência"
   },
-  "txtcopied": "Texto copiado para a área de transferência"
+  "txtcopied": "Texto copiado para a área de transferência",
+  "seednotice": {
+    "button": "Fazer backup"
+  }
 }

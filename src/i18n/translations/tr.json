@@ -1289,23 +1289,26 @@
     "done-body-pc": "Artık {name} cüzdanını {n} kelimeniz ve doğum gününüzle ({birthday}) herhangi bir cihazda geri yükleyebilirsiniz.",
     "notice-title": "Kurtarma ifadenizi yedekleyin",
     "notice-text": "Bu bilgisayara bir şey olursa cüzdanı kurtarabilmek için kelimelerinizi yazın.",
-    "notice-button": "Yedekle"
+    "notice-button": "Yedekle",
+    "show": "Göster",
+    "hide": "Gizle"
   },
   "seedphrase": {
     "title": "Kurtarma ifadesi ve görüntüleme anahtarı",
     "title-ufvk": "Görüntüleme anahtarı",
     "show": "Kurtarma ifadesini / görüntüleme anahtarını göster",
     "show-ufvk": "Görüntüleme anahtarını göster",
-    "backed-up": "Yedeklendi",
     "backed-up-sub": "3 kelime onaylandı · her cihazda kurtarmaya hazır",
     "verify-again": "Yeniden doğrula",
     "warning": "Kurtarma ifadesini gören herkes fonlarınızı harcayabilir. Görüntülemek her zaman kimlik doğrulama gerektirir.",
     "warning-ufvk": "Görüntüleme anahtarını gören herkes tüm işlemlerinizi ve bakiyenizi görebilir.",
-    "by-hand": "Bu kurtarma ifadesini elle yazın. Panoya kopyalamayın.",
-    "clipboard": "Bu bilgisayardaki başka herhangi bir program panoyu okuyabilir.",
     "ufvk": "Birleşik tam görüntüleme anahtarı",
     "copy-ufvk": "Görüntüleme anahtarını kopyala",
-    "copy-birthday": "Doğum gününü kopyala"
+    "copy-birthday": "Doğum gününü kopyala",
+    "backed-up-title": "Kurtarma ifadesi yedeklendi",
+    "by-hand-hint": "Elle yazın · Güvenlik için panoya kopyalanmaz",
+    "hidden": "Gizli",
+    "copy": "Kopyala"
   },
   "shield": {
     "title": "Şeffaf fonları korumaya al",
@@ -1405,10 +1408,18 @@
     "report-copied": "Rapor panoya kopyalandı"
   },
   "walletseed": {
-    "vk-copied": "Görüntüleme anahtarı kopyalandı"
+    "vk-copied": "Görüntüleme anahtarı kopyalandı",
+    "vk": "Görüntüleme anahtarı",
+    "vk-tip-title": "Bu cüzdanın hareketlerini görmeyi sağlar.",
+    "vk-tip-body": "Fonlarınızı harcayamaz. Yalnızca güvendiğiniz kişi ve hizmetlerle paylaşın.",
+    "no-title": "Yedeklenmedi",
+    "no-sub": "Fonlarınızı korumak için yazın"
   },
   "seed": {
     "tapcopy-birthday-message": "Cüzdan oluşturulma tarihi panoya kopyalandı"
   },
-  "txtcopied": "Metin panoya kopyalandı"
+  "txtcopied": "Metin panoya kopyalandı",
+  "seednotice": {
+    "button": "Yedekle"
+  }
 }

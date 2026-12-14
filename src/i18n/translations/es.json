@@ -1289,23 +1289,26 @@
     "done-body-pc": "Ya puedes restaurar {name} en cualquier dispositivo con tus {n} palabras y el cumpleaños ({birthday}).",
     "notice-title": "Haz una copia de tu frase semilla",
     "notice-text": "Anota tus palabras para poder recuperar esta billetera si le pasa algo a este ordenador.",
-    "notice-button": "Hacer copia"
+    "notice-button": "Hacer copia",
+    "show": "Mostrar",
+    "hide": "Ocultar"
   },
   "seedphrase": {
     "title": "Frase semilla y clave de visualización",
     "title-ufvk": "Clave de visualización",
     "show": "Mostrar frase semilla / clave de visualización",
     "show-ufvk": "Mostrar clave de visualización",
-    "backed-up": "Copia hecha",
     "backed-up-sub": "3 palabras confirmadas · lista para recuperar en cualquier dispositivo",
     "verify-again": "Verificar de nuevo",
     "warning": "Cualquiera que vea la frase semilla puede gastar tus fondos. Verla siempre requiere autenticación.",
     "warning-ufvk": "Cualquiera que vea la clave de visualización puede ver todas tus transacciones y tu saldo.",
-    "by-hand": "Escribe esta frase semilla a mano. No la copies al portapapeles.",
-    "clipboard": "Cualquier otro programa de este ordenador puede leer el portapapeles.",
     "ufvk": "Clave de visualización completa unificada",
     "copy-ufvk": "Copiar clave de visualización",
-    "copy-birthday": "Copiar cumpleaños"
+    "copy-birthday": "Copiar cumpleaños",
+    "backed-up-title": "Frase semilla respaldada",
+    "by-hand-hint": "Escríbela a mano · No se copia al portapapeles por seguridad",
+    "hidden": "Oculto",
+    "copy": "Copiar"
   },
   "shield": {
     "title": "Blindar fondos transparentes",
@@ -1405,10 +1408,18 @@
     "report-copied": "Informe copiado al portapapeles"
   },
   "walletseed": {
-    "vk-copied": "Clave de visualización copiada"
+    "vk-copied": "Clave de visualización copiada",
+    "vk": "Clave de visualización",
+    "vk-tip-title": "Permite ver la actividad de esta billetera.",
+    "vk-tip-body": "No puede gastar tus fondos. Compártela solo con personas o servicios de confianza.",
+    "no-title": "Sin respaldo",
+    "no-sub": "Escríbela para proteger tus fondos"
   },
   "seed": {
     "tapcopy-birthday-message": "Cumpleaños copiado al Portapapeles"
   },
-  "txtcopied": "Texto copiado al portapapeles"
+  "txtcopied": "Texto copiado al portapapeles",
+  "seednotice": {
+    "button": "Respaldar"
+  }
 }

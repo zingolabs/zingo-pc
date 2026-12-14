@@ -476,6 +476,10 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             setSeedModalIsOpen(false);
             navigate(routes.SEEDBACKUP, { state: { step: "confirm" } });
           }}
+          onBackUp={() => {
+            setSeedModalIsOpen(false);
+            navigate(routes.SEEDBACKUP);
+          }}
         />
       )}
 
