@@ -21,6 +21,14 @@ describe("sendStage", () => {
   it("Tests that a send is read as rejected when the node gave a reject code", () => {
     expect(sendStage("Transmission error. 18: bad-txns-inputs-spent")).toBe("rejected");
   });
+
+  it("Tests that a send is read as rejected when the indexer refused it in its reply", () => {
+    expect(
+      sendStage(
+        "Transmission error. Transmission failed. indexer rejected the transaction: code -25: Failed to validate",
+      ),
+    ).toBe("rejected");
+  });
 });
 
 describe("followTxids", () => {

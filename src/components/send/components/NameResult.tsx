@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import cstyles from "../../common/Common.module.css";
 import Utils from "../../../utils/utils";
-import { isZnsAlias } from "../../../utils/zns";
+import { isZnsAlias, resolveZnsAlias } from "../../../utils/zns";
+import { ServerChainNameEnum } from "../../appstate";
 
 /** How long the field waits after the last keystroke before it looks a name up. */
 export const NAME_LOOKUP_MS = 700;
@@ -76,3 +77,36 @@ const NameResult: React.FC<NameResultProps> = ({ lookup, contact, onPick }) => {
 };
 
 export default NameResult;
+
+/**
+ * Looks up the name being typed, a moment after the typing stops: found,
+ * missing, or not reachable. Empty `nameQuery` (an address, or a name already
+ * picked) asks nothing.
+ */
+export function useNameLookup(nameQuery: string, chain: ServerChainNameEnum | ""): NameLookup {
+  const [lookup, setLookup] = useState<NameLookup>({ kind: "none" });
+  useEffect(() => {
+    if (!nameQuery) {
+      setLookup({ kind: "none" });
+      return;
+    }
+    setLookup({ kind: "loading", name: nameQuery });
+    let cancelled = false;
+    const id = setTimeout(async () => {
+      const result = await resolveZnsAlias(nameQuery, chain);
+      if (cancelled) return;
+      setLookup(
+        result.ok
+          ? { kind: "found", name: nameQuery, address: result.address }
+          : result.reason === "network"
+            ? { kind: "failed", name: nameQuery }
+            : { kind: "missing", name: nameQuery },
+      );
+    }, NAME_LOOKUP_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
+  }, [nameQuery, chain]);
+  return lookup;
+}

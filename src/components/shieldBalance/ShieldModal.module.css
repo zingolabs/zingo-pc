@@ -1,0 +1,92 @@
+.intro {
+  margin: 0 0 var(--space-12);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.titleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.titleIcon {
+  display: grid;
+  color: var(--fg-transparent);
+}
+
+/* From the transparent pool to the shielded one, with what lands there. */
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+}
+
+.flowBox {
+  padding: var(--space-12);
+  background: var(--bg-canvas);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+}
+
+.flowKey {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+}
+
+.flowValue {
+  margin-top: var(--space-4);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.flowUnit {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+}
+
+.flowArrow {
+  display: grid;
+  color: var(--fg-muted);
+}
+
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+}
+
+.transparent {
+  color: var(--fg-transparent);
+}
+
+.dotTransparent {
+  background: var(--fg-transparent);
+}
+
+.dotIronwood {
+  background: var(--fg-ironwood);
+}
+
+.feeError {
+  color: var(--fg-danger);
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
