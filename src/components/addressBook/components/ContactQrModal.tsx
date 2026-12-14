@@ -1,6 +1,6 @@
 import React from "react";
 import { QRCodeCanvas } from "qrcode.react";
-import { CopyIcon } from "lucide-react";
+import { CheckIcon, CopyIcon } from "lucide-react";
 import styles from "../Addressbook.module.css";
 import { useI18n } from "../../../i18n/i18n";
 import { useCopy } from "../../common/useCopy";
@@ -44,8 +44,12 @@ const ContactQrModal: React.FC<ContactQrModalProps> = ({ label, address, chainLa
           <Button variant="quiet" onClick={closeModal}>
             {t("close")}
           </Button>
-          <Button variant="primary" icon={CopyIcon} onClick={() => copy(address)}>
-            {copied ? t("sendscreen.copied") : t("addressbook.copy-address")}
+          <Button
+            variant="primary"
+            icon={copied ? CheckIcon : CopyIcon}
+            onClick={() => copy(address, t("history.addresscopied"))}
+          >
+            {t("addressbook.copy-address")}
           </Button>
         </>
       }

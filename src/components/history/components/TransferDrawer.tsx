@@ -1,24 +1,15 @@
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CopyIcon,
-  SendIcon,
-  SquareArrowOutUpRightIcon,
-  Trash2Icon,
-  UserPlusIcon,
-} from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, SendIcon, Trash2Icon, UserPlusIcon } from "lucide-react";
 import { ContextApp } from "../../../context/ContextAppState";
 import { ServerChainNameEnum, ValueTransferKindEnum, ValueTransferStatusEnum, ZEC_SWAP_CHAIN } from "../../appstate";
-import { native } from "../../../electronBridge";
+import { native, shell } from "../../../electronBridge";
 import routes from "../../../constants/routes.json";
 import { useI18n } from "../../../i18n/i18n";
 import Utils from "../../../utils/utils";
 import { ZcashURITarget } from "../../../utils/uris";
 import { userFacingError } from "../../../utils/userFacingError";
 import { formatDateTime } from "../../../utils/dates";
-import { useCopy } from "../../common/useCopy";
 import SaveContact from "../../common/SaveContact";
 import { Drawer } from "../../ui/Modal";
 import { DetailList, DetailRow } from "../../ui/DetailList";
@@ -28,7 +19,12 @@ import AlertBanner from "../../ui/AlertBanner";
 import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
-import { isMemoOnly, splitReplyTo, transferState, transferStateKey, transferTitleKey } from "../transferText";
+import Avatar from "../../ui/Avatar";
+import CopyInline from "../../ui/CopyInline";
+import TokenLogo from "../../swap/TokenLogo";
+import { ZEC_TOKEN_ENTRY } from "../../swap/swapAssets";
+import { contactTone } from "../../addressBook/contactKind";
+import { splitReplyTo, transferState, transferStateKey, transferTitleKey } from "../transferText";
 import { amountSign, itemAmount, KIND_ICON, POOL_FG, POOL_KEY, shorten, type TransferItem } from "./TransferRow";
 import styles from "../History.module.css";
 import { useDiscreet } from "../../common/useDiscreet";
@@ -68,8 +64,6 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
     blockExplorerTestnetTransactionCustom,
   } = useContext(ContextApp);
   const { vt, recipients } = item;
-  const txidCopy = useCopy(1500);
-  const addressCopy = useCopy(1500);
   const [saveContactOpen, setSaveContactOpen] = useState<boolean>(false);
   const [removeArmed, setRemoveArmed] = useState<boolean>(false);
   const [removing, setRemoving] = useState<boolean>(false);
@@ -148,9 +142,21 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
     setRemoveArmed(false);
   };
 
+  /** Send with only this address filled: a new payment, not this one again. */
   const sendMore = () => {
     onClose();
     setSendTo(new ZcashURITarget(vt.address, undefined, undefined));
+    navigate(routes.SEND);
+  };
+
+  /** A failed send goes back to Send with what it carried, to send again. */
+  const tryAgain = () => {
+    onClose();
+    setSendTo(
+      recipients
+        ? recipients.map((r) => new ZcashURITarget(r.address, r.amount, r.memos?.join("") || undefined))
+        : new ZcashURITarget(vt.address, vt.amount, memo || undefined),
+    );
     navigate(routes.SEND);
   };
 
@@ -164,21 +170,33 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
       </React.Fragment>
     ));
 
-  const actions: React.ReactNode[] = [];
-  if (vt.address && !contact) {
-    actions.push(
-      <Button key="save" variant="secondary" size="small" icon={UserPlusIcon} onClick={() => setSaveContactOpen(true)}>
-        {t("history.save-contact")}
-      </Button>,
-    );
-  }
-  if (vt.address && !readOnly) {
-    actions.push(
-      <Button key="send" variant="secondary" size="small" icon={SendIcon} onClick={sendMore}>
-        {t("history.send-more")}
-      </Button>,
-    );
-  }
+  const sent: boolean = vt.type === ValueTransferKindEnum.sent;
+  const failed: boolean = state === "failed";
+  const head: string = sent && contact ? t("history.sent-to", { name: hide(contact) }) : t(transferTitleKey(vt));
+  /** One slot under the details, as mobile: Save contact, then Send more once saved. */
+  const contactAction: boolean = sent && !!vt.address && !recipients && !ownAddress(vt.address);
+  const explorerUrl: string =
+    vt.txid && !failed && !regtest
+      ? Utils.zecExplorerTxUrl(
+          vt.txid,
+          currentWallet?.chain_name,
+          mainnet ? blockExplorerMainnetTransaction : blockExplorerTestnetTransaction,
+          mainnet ? blockExplorerMainnetTransactionCustom : blockExplorerTestnetTransactionCustom,
+        )
+      : "";
+  const contactAvatar = (size: "small" | "large") =>
+    contact ? (
+      <Avatar
+        tone={contactTone(contact)}
+        name={contact}
+        size={size}
+        corner={
+          size === "large" ? (
+            <TokenLogo token={ZEC_TOKEN_ENTRY} size={14} surfaceColor="var(--bg-surface)" />
+          ) : undefined
+        }
+      />
+    ) : null;
 
   return (
     <Drawer
@@ -198,62 +216,67 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
         </div>
       }
       footer={
-        <div className={styles.drawerFoot}>
-          {removeArmed ? (
-            <>
-              <span className={styles.footText}>{t("history.remove-ask")}</span>
-              <Button variant="quiet" size="small" onClick={() => setRemoveArmed(false)} disabled={removing}>
-                {t("cancel")}
+        removeArmed ? (
+          <div className={styles.drawerFoot}>
+            <span className={styles.footText}>{t("history.remove-ask")}</span>
+            <Button variant="quiet" size="small" onClick={() => setRemoveArmed(false)} disabled={removing}>
+              {t("cancel")}
+            </Button>
+            <Button variant="danger" size="small" busy={removing} onClick={remove}>
+              {t("history.remove-action")}
+            </Button>
+          </div>
+        ) : explorerUrl || (failed && sent) || removable ? (
+          /* As mobile: explorer, Try again, Remove, from the top. */
+          <div className={styles.footStack}>
+            {!!explorerUrl && (
+              <Button variant="text" size="small" onClick={() => shell.openExternal(explorerUrl)}>
+                {t("history.tx-explorer")}
               </Button>
-              <Button variant="danger" size="small" busy={removing} onClick={remove}>
+            )}
+            {failed && sent && !readOnly && (
+              <Button variant="primary" size="small" onClick={tryAgain}>
+                {t("history.try-again")}
+              </Button>
+            )}
+            {removable && (
+              <Button variant="dangerText" size="small" icon={Trash2Icon} onClick={() => setRemoveArmed(true)}>
                 {t("history.remove-action")}
               </Button>
-            </>
-          ) : (
-            <>
-              {actions}
-              {removable && (
-                <Button
-                  variant="dangerText"
-                  size="small"
-                  icon={Trash2Icon}
-                  className={styles.pushRight}
-                  onClick={() => setRemoveArmed(true)}
-                >
-                  {t("history.remove-action")}
-                </Button>
-              )}
-              {actions.length === 0 && !removable && <span className={styles.footHint}>{t("history.nav-hint")}</span>}
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        ) : (
+          <div className={styles.drawerFoot}>
+            <span className={styles.footHint}>{t("history.nav-hint")}</span>
+          </div>
+        )
       }
     >
       <div className={styles.hero}>
-        <div className={styles.heroIcon}>
-          <Icon icon={KIND_ICON[vt.type]} size="token-lg" />
-        </div>
-        <div className={styles.heroKind}>{t(transferTitleKey(vt))}</div>
-        {isMemoOnly(vt) ? (
-          <div className={`${styles.heroAmount} ${styles.heroNoFunds}`}>{t("history.no-funds")}</div>
+        {sent && contact ? (
+          <div className={styles.heroAvatar}>{contactAvatar("large")}</div>
         ) : (
-          <div
-            className={`${styles.heroAmount} ${
-              state === "failed" ? styles.struck : vt.type === ValueTransferKindEnum.received ? styles.positive : ""
-            }`}
-          >
-            {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(amount)}`)}
-            <small>{info.currencyName}</small>
+          <div className={styles.heroIcon}>
+            <Icon icon={KIND_ICON[vt.type]} size="token-lg" />
           </div>
         )}
-        {pastFiat && !isMemoOnly(vt) && (
+        <div className={styles.heroKind}>{head}</div>
+        <div
+          className={`${styles.heroAmount} ${
+            failed ? styles.struck : vt.type === ValueTransferKindEnum.received ? styles.positive : ""
+          }`}
+        >
+          {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(amount)}`)}
+          <small>{info.currencyName}</small>
+        </div>
+        {pastFiat && (
           <div className={styles.heroFiat} title={t("history.usd-at-time")}>
             {hide(Utils.getZecToUsdString(price, amount))}
           </div>
         )}
         <div className={styles.heroPill}>
-          <StatusPill tone={state === "failed" ? "danger" : state === "confirmed" ? "accent" : "warning"}>
-            ● {state === "confirmed" ? t("history.confirmed-n", { n: vt.confirmations }) : t(transferStateKey(vt))}
+          <StatusPill tone={failed ? "danger" : state === "confirmed" ? "accent" : "warning"}>
+            {t(transferStateKey(vt))}
           </StatusPill>
         </div>
       </div>
@@ -266,84 +289,38 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
           <div className={styles.noteWarn}>{t("history.pending-note")}</div>
         </>
       )}
-      {state === "failed" && <div className={styles.noteDanger}>{t("history.failed-note")}</div>}
+      {failed && <div className={styles.noteDanger}>{t("history.failed-note")}</div>}
       {!!removeError && (
         <AlertBanner tone="danger" className={styles.section}>
           {removeError}
         </AlertBanner>
       )}
 
+      {/* Mobile's order: Date, To, Pools, Fee, Confirmations, TXID. */}
       <div className={styles.section}>
         <DetailList>
-          <DetailRow label={t("history.time")} value={vt.time ? formatDateTime(vt.time, language) : ""} />
-          {fee > 0 && (
+          <DetailRow label={t("history.tx-date")} value={vt.time ? formatDateTime(vt.time, language) : "—"} />
+          {sent && !!vt.address && !recipients && (
             <DetailRow
-              label={t("history.fee-label")}
-              value={`${Utils.maxPrecisionTrimmed(fee)} ${info.currencyName}${
-                pastFiat ? ` · ${Utils.getZecToUsdString(price, fee)}` : ""
-              }`}
-            />
-          )}
-          <DetailRow label={t("history.confirmations")} value={String(vt.confirmations)} />
-          {!!vt.txid && (
-            <DetailRow
-              label={t("history.txid-label")}
+              label={t("history.tx-to")}
               mono
               value={
                 <span className={styles.inlineActions}>
-                  <button
-                    type="button"
-                    className={styles.copyInline}
-                    title={vt.txid}
-                    aria-label={t("history.copy-txid")}
-                    onClick={() => txidCopy.copy(vt.txid)}
-                  >
-                    {txidCopy.copied ? t("sendscreen.copied") : shorten(vt.txid)}
-                    <Icon icon={CopyIcon} size="sm" />
-                  </button>
-                  {!regtest && (
-                    <button
-                      type="button"
-                      className={styles.copyInline}
-                      title={t("history.view-explorer")}
-                      aria-label={t("history.view-explorer")}
-                      onClick={() =>
-                        Utils.openTxid(
-                          vt.txid,
-                          currentWallet?.chain_name,
-                          mainnet ? blockExplorerMainnetTransaction : blockExplorerTestnetTransaction,
-                          mainnet ? blockExplorerMainnetTransactionCustom : blockExplorerTestnetTransactionCustom,
-                        )
-                      }
-                    >
-                      <Icon icon={SquareArrowOutUpRightIcon} size="sm" />
-                    </button>
-                  )}
+                  {contactAvatar("small")}
+                  <CopyInline
+                    value={vt.address}
+                    display={shorten(vt.address)}
+                    label={t("history.copy-address")}
+                    note={t("history.addresscopied")}
+                    mono
+                  />
                 </span>
-              }
-            />
-          )}
-          {!!vt.address && !recipients && (
-            <DetailRow
-              label={contact ? `${t("history.address")} · ${contact}` : t("history.address")}
-              mono
-              value={
-                <button
-                  type="button"
-                  className={styles.copyInline}
-                  title={vt.address}
-                  aria-label={t("history.copy-address")}
-                  onClick={() => addressCopy.copy(vt.address ?? "")}
-                >
-                  {addressCopy.copied ? t("sendscreen.copied") : shorten(vt.address)}
-                  <Icon icon={CopyIcon} size="sm" />
-                </button>
               }
             />
           )}
           {(poolsFrom.length > 0 || poolsTo.length > 0) && (
             <DetailRow
-              label={t("history.pools-label")}
+              label={t("history.pool")}
               value={
                 <>
                   {poolList(poolsFrom)}
@@ -353,9 +330,50 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
               }
             />
           )}
+          {vt.type !== ValueTransferKindEnum.received && fee > 0 && (
+            <DetailRow
+              label={t("history.tx-fee")}
+              value={hide(`${Utils.maxPrecisionTrimmed(fee)} ${info.currencyName}`)}
+            />
+          )}
+          <DetailRow
+            label={t("history.confirmations")}
+            value={failed || vt.confirmations < 0 ? "—" : vt.confirmations.toLocaleString(language)}
+          />
+          {!!vt.txid && (
+            <DetailRow
+              label={t("history.txid-label")}
+              mono
+              value={
+                <CopyInline
+                  value={vt.txid}
+                  display={shorten(vt.txid)}
+                  label={t("history.copy-txid")}
+                  note={t("history.txcopied")}
+                  mono
+                />
+              }
+            />
+          )}
           {!!opReturn && <DetailRow label={t("history.tx-op-return")} mono stack value={opReturn} />}
         </DetailList>
       </div>
+
+      {contactAction && (
+        <div className={styles.contactAction}>
+          {!contact ? (
+            <Button variant="text" icon={UserPlusIcon} onClick={() => setSaveContactOpen(true)}>
+              {t("swap.save-contact")}
+            </Button>
+          ) : (
+            !readOnly && (
+              <Button variant="text" icon={SendIcon} onClick={sendMore}>
+                {t("history.send-more")}
+              </Button>
+            )
+          )}
+        </div>
+      )}
 
       {!!recipients && (
         <div className={styles.section}>

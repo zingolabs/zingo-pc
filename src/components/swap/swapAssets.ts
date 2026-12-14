@@ -1,4 +1,5 @@
-import type { SwapAssetType, TokenEntryType } from "../../swap";
+import type { SwapAssetType, SwapRecordType, TokenEntryType } from "../../swap";
+import { SwapDirectionEnum } from "../../swap/enums/SwapDirectionEnum";
 
 /**
  * ZEC as a catalog entry, so the fixed side of the swap goes through the same
@@ -130,4 +131,9 @@ export function assetLogoEntry(asset: SwapAssetType, known?: TokenEntryType | nu
     name: ticker,
     decimals: asset.decimals,
   };
+}
+
+/** The asset of a swap that is not ZEC: the one received on a sale, the one paid on a purchase. */
+export function otherAsset(record: SwapRecordType): SwapAssetType {
+  return record.direction === SwapDirectionEnum.Outbound ? record.receiveAsset : record.sellAsset;
 }

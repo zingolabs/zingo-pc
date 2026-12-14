@@ -61,6 +61,7 @@ use zingolib::lightclient::LightClient;
 use zingolib::lightclient::error::{LightClientError, SendError};
 use zingolib::utils::{conversion::address_from_str, conversion::txid_from_hex_encoded_str};
 use zingolib::wallet::keys::unified::{ReceiverSelection, UnifiedKeyStore};
+use zingolib::wallet::keys::WalletAddressRef;
 use zingolib::wallet::WalletSettings;
 use zingolib::perspective::sync_progress::{SessionReport, SyncProgress};
 use zingolib::data::receivers::Receivers;
@@ -141,6 +142,7 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("info_server", info_server)?;
     cx.export_function("wallet_kind", wallet_kind)?;
     cx.export_function("parse_address", parse_address)?;
+    cx.export_function("check_my_address", check_my_address)?;
     cx.export_function("parse_ufvk", parse_ufvk)?;
     cx.export_function("get_version", get_version)?;
     cx.export_function("get_messages", get_messages)?;
@@ -1662,6 +1664,83 @@ fn wallet_kind_string() -> Result<String, ZingolibError> {
 
 fn wallet_kind(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, wallet_kind_string)
+}
+
+/// Whether `address` was derived by the open wallet's keys, in the JSON the
+/// mobile binding answers (zingolib ffi `check_my_address`).
+fn ownership_report(
+    ownership: Result<Option<WalletAddressRef>, zingolib::wallet::error::KeyError>,
+) -> Result<String, ZingolibError> {
+    let ownership = match ownership {
+        Err(unreadable) => return Err(ZingolibError::Read(cause_chain(&unreadable))),
+        Ok(None) => object! { "is_wallet_address" => false },
+        Ok(Some(WalletAddressRef::Unified {
+            account_id,
+            address_index,
+            has_orchard,
+            has_sapling,
+            has_transparent,
+            encoded_address,
+        })) => object! {
+            "is_wallet_address" => true,
+            "address_type" => "unified",
+            "address_index" => address_index,
+            "account_id" => u32::from(account_id),
+            "has_orchard" => has_orchard,
+            "has_sapling" => has_sapling,
+            "has_transparent" => has_transparent,
+            "encoded_address" => encoded_address,
+        },
+        Ok(Some(WalletAddressRef::OrchardInternal {
+            account_id,
+            diversifier_index,
+            encoded_address,
+        })) => object! {
+            "is_wallet_address" => true,
+            "address_type" => "orchard_internal",
+            "account_id" => u32::from(account_id),
+            "diversifier_index" => u128::from(diversifier_index).to_string(),
+            "encoded_address" => encoded_address,
+        },
+        Ok(Some(WalletAddressRef::SaplingExternal {
+            account_id,
+            diversifier_index,
+            encoded_address,
+        })) => object! {
+            "is_wallet_address" => true,
+            "address_type" => "sapling",
+            "account_id" => u32::from(account_id),
+            "diversifier_index" => u128::from(diversifier_index).to_string(),
+            "encoded_address" => encoded_address,
+        },
+        Ok(Some(WalletAddressRef::Transparent {
+            account_id,
+            scope,
+            address_index,
+            encoded_address,
+        })) => object! {
+            "is_wallet_address" => true,
+            "address_type" => "transparent",
+            "account_id" => u32::from(account_id),
+            "scope" => scope.to_string(),
+            "address_index" => address_index.index(),
+            "encoded_address" => encoded_address,
+        },
+    };
+    Ok(ownership.pretty(2))
+}
+
+fn check_my_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let address = cx.argument::<JsString>(0)?.value(&mut cx);
+
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        with_initialized_lightclient_read(|lightclient| {
+            RT.block_on(async move {
+                let wallet = lightclient.wallet().read().await;
+                ownership_report(wallet.is_address_derived_by_keys(&address))
+            })
+        })
+    })
 }
 
 fn parse_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
