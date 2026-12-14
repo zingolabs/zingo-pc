@@ -1,11 +1,18 @@
 import React, { useMemo, useState } from "react";
-import Modal from "react-modal";
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon } from "lucide-react";
 
-import styles from "../history/History.module.css";
-import cstyles from "../common/Common.module.css";
+import styles from "./AssetPicker.module.css";
 import type { TokenEntryType } from "../../swap";
+import { useI18n } from "../../i18n/i18n";
+import { Modal } from "../ui/Modal";
+import AlertBanner from "../ui/AlertBanner";
+import Icon from "../ui/Icon";
+import IconButton from "../ui/IconButton";
+import SearchField from "../ui/SearchField";
 import TokenLogo from "./TokenLogo";
-import { repeatedCoins, shortContract } from "./swapAssets";
+import { shortContract } from "./swapAssets";
+import { chainDisplayName } from "./chainDisplayName";
+import { getChainIcon } from "./chainIcons";
 
 type AssetPickerProps = {
   tokens: TokenEntryType[];
@@ -15,110 +22,200 @@ type AssetPickerProps = {
   onSelect: (token: TokenEntryType) => void;
 };
 
+/** One coin and every network the catalog carries it on. */
+type CoinGroup = { ticker: string; name: string; tokens: TokenEntryType[] };
+
+/** Listed first, in this order, when nothing is typed. */
+const POPULAR = ["BTC", "ETH", "SOL", "USDC", "USDT"];
+
 /**
  * `TokenEntryType` declares `ticker`, `name` and `chain` as present, and the
- * live catalog ships entries missing them. The type describes the documented
- * response, not the one that arrives, so every read of those fields on a
- * catalog entry goes through here.
+ * live catalog ships entries missing them, so every read goes through here.
  */
 const lower = (value: string | undefined): string => (value ?? "").toLowerCase();
 
+const tickerOf = (token: TokenEntryType): string => (token.ticker || token.symbol || "").toUpperCase();
+
+function groupByTicker(tokens: TokenEntryType[]): CoinGroup[] {
+  const groups = new Map<string, CoinGroup>();
+  for (const token of tokens) {
+    const ticker = tickerOf(token);
+    const group = groups.get(ticker) ?? { ticker, name: token.name || ticker, tokens: [] };
+    group.tokens.push(token);
+    groups.set(ticker, group);
+  }
+  return [...groups.values()];
+}
+
+/** A chain's bundled logo, or its initial where none is bundled. */
+const ChainMark = ({ chain, size }: { chain: string; size: number }) => {
+  const icon = getChainIcon(chain);
+  return icon ? (
+    <img className={styles.chainMark} src={icon} alt="" width={size} height={size} />
+  ) : (
+    <span className={styles.chainMark} style={{ width: size, height: size, fontSize: size / 2 }} aria-hidden>
+      {chain.charAt(0)}
+    </span>
+  );
+};
+
 /**
- * The asset picker.
- *
- * The catalog is far too long to scroll, so the search is the primary way
- * through it, matching on ticker, name and chain. Matches are ordered by how
- * closely they match rather than by catalog order: an exact ticker first, then
- * tickers that start with the query, then everything else. Typing "eth" should
- * reach Ethereum before it reaches a token whose name merely contains it.
+ * The asset picker: coins grouped by ticker, a coin on several networks opening
+ * a second step to choose the network. Typing searches coins first, then the
+ * networks, so "Arbitrum" lists every coin on Arbitrum.
  */
 const AssetPicker: React.FC<AssetPickerProps> = ({ tokens, selected, modalIsOpen, closeModal, onSelect }) => {
+  const { t } = useI18n();
   const [query, setQuery] = useState<string>("");
+  const [openTicker, setOpenTicker] = useState<string | null>(null);
 
-  const repeated = useMemo(() => repeatedCoins(tokens), [tokens]);
+  const groups = useMemo(() => groupByTicker(tokens), [tokens]);
+  const openGroup = openTicker ? groups.find((group) => group.ticker === openTicker) : undefined;
+  const isSelected = (token: TokenEntryType): boolean => token.identifier === selected?.identifier;
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return tokens;
+  const pick = (token: TokenEntryType) => {
+    onSelect(token);
+    closeModal();
+  };
 
-    const rank = (token: TokenEntryType): number => {
-      const ticker = lower(token.ticker);
+  const q = query.trim().toLowerCase();
+  const { direct, onNetwork } = useMemo(() => {
+    if (!q) return { direct: [], onNetwork: [] };
+    // Closest first: an exact ticker, then tickers starting with the query,
+    // then names starting with it, then the rest.
+    const rank = (group: CoinGroup): number => {
+      const ticker = group.ticker.toLowerCase();
       if (ticker === q) return 0;
       if (ticker.startsWith(q)) return 1;
-      if (lower(token.chain) === q) return 2;
-      if (lower(token.name).startsWith(q)) return 3;
-      return 4;
+      if (lower(group.name).startsWith(q)) return 2;
+      return 3;
     };
-    const hit = (token: TokenEntryType): boolean =>
-      lower(token.ticker).includes(q) || lower(token.name).includes(q) || lower(token.chain).includes(q);
+    const matched = groups
+      .filter((group) => group.ticker.toLowerCase().includes(q) || lower(group.name).includes(q))
+      .sort((a, b) => rank(a) - rank(b));
+    const networkHit = (token: TokenEntryType): boolean =>
+      lower(token.chain).includes(q) || lower(chainDisplayName(token.chain)).includes(q);
+    return {
+      direct: matched,
+      onNetwork: groups.filter((group) => !matched.includes(group)).flatMap((group) => group.tokens.filter(networkHit)),
+    };
+  }, [groups, q]);
 
-    return tokens.filter(hit).sort((a, b) => rank(a) - rank(b));
-  }, [tokens, query]);
+  const groupRow = (group: CoinGroup) => {
+    const several = group.tokens.length > 1;
+    const active = group.tokens.some(isSelected);
+    return (
+      <button
+        key={group.ticker}
+        type="button"
+        className={`${styles.row} ${active ? styles.active : ""}`}
+        onClick={() => (several ? setOpenTicker(group.ticker) : pick(group.tokens[0]))}
+      >
+        <TokenLogo token={group.tokens[0]} size={32} surfaceColor="var(--bg-surface)" forceBadge={!several} />
+        <span className={styles.rowText}>
+          <span className={styles.rowTitle}>{group.ticker}</span>
+          <span className={styles.rowSub}>{group.name}</span>
+        </span>
+        {several ? (
+          <span className={styles.rowEnd}>
+            <span className={styles.chainStack}>
+              {group.tokens.slice(0, 4).map((token) => (
+                <ChainMark key={token.identifier} chain={token.chain} size={16} />
+              ))}
+            </span>
+            {t("swap.assets-networks", { n: group.tokens.length })}
+            <Icon icon={ChevronRightIcon} size="sm" />
+          </span>
+        ) : active ? (
+          <Icon icon={CheckIcon} size="md" />
+        ) : (
+          <span className={styles.rowEnd}>{chainDisplayName(group.tokens[0].chain)}</span>
+        )}
+      </button>
+    );
+  };
 
-  return (
-    <Modal
-      isOpen={modalIsOpen}
-      onRequestClose={closeModal}
-      className={styles.txmodal}
-      overlayClassName={cstyles.modalOverlay}
+  const networkRow = (token: TokenEntryType) => (
+    <button
+      key={token.identifier}
+      type="button"
+      className={`${styles.row} ${isSelected(token) ? styles.active : ""}`}
+      onClick={() => pick(token)}
     >
-      <div className={cstyles.verticalflex} style={{ height: "100%" }}>
-        <div className={`${cstyles.center} ${cstyles.xlarge} ${cstyles.padtopsmall}`}>Choose an asset</div>
+      <TokenLogo token={token} size={32} surfaceColor="var(--bg-surface)" forceBadge />
+      <span className={styles.rowText}>
+        <span className={styles.rowTitle}>{tickerOf(token)}</span>
+        <span className={styles.rowSub}>
+          {t("swap.assets-on", { name: token.name || tickerOf(token), chain: chainDisplayName(token.chain) })}
+          {!!token.address && ` · ${shortContract(token.address)}`}
+        </span>
+      </span>
+      {isSelected(token) && <Icon icon={CheckIcon} size="md" />}
+    </button>
+  );
 
-        <div className={cstyles.fieldrow} style={{ marginTop: 12 }}>
-          <input
-            autoFocus
-            className={cstyles.fieldinput}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by ticker, name or chain"
-          />
-        </div>
-
-        <div style={{ overflowY: "auto", overflowX: "hidden", flexGrow: 1, marginTop: 12 }}>
-          {matches.length === 0 && (
-            <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>Nothing in the catalog matches that.</div>
-          )}
-          {matches.map((token) => (
+  if (openGroup) {
+    return (
+      <Modal
+        isOpen={modalIsOpen}
+        onClose={closeModal}
+        label={t("swap.assets-network-title", { ticker: openGroup.ticker })}
+        headStart={
+          <div className={styles.headStart}>
+            <IconButton icon={ArrowLeftIcon} label={t("swap.assets-back")} onClick={() => setOpenTicker(null)} />
+            <h2 className={styles.headTitle}>{t("swap.assets-network-title", { ticker: openGroup.ticker })}</h2>
+          </div>
+        }
+      >
+        <AlertBanner tone="warning">{t("swap.assets-network-warning", { ticker: openGroup.ticker })}</AlertBanner>
+        <div className={styles.list}>
+          {openGroup.tokens.map((token) => (
             <button
               key={token.identifier}
               type="button"
-              onClick={() => {
-                onSelect(token);
-                closeModal();
-              }}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                width: "100%",
-                padding: "8px 4px",
-                background: token.identifier === selected?.identifier ? "var(--color-background-dark)" : "none",
-                border: "none",
-                color: "inherit",
-                cursor: "pointer",
-                textAlign: "left",
-              }}
+              className={`${styles.row} ${isSelected(token) ? styles.active : ""}`}
+              onClick={() => pick(token)}
             >
-              <TokenLogo token={token} size={32} surfaceColor="var(--color-background)" />
-              <div>
-                <div>
-                  {token.ticker} <span className={cstyles.sublight}>{token.chain}</span>
-                </div>
-                <div className={`${cstyles.sublight} ${cstyles.small}`}>
-                  {token.name}
-                  {repeated.has(token.identifier) && !!token.address && ` · ${shortContract(token.address)}`}
-                </div>
-              </div>
+              <ChainMark chain={token.chain} size={30} />
+              <span className={styles.rowText}>
+                <span className={styles.rowTitle}>{chainDisplayName(token.chain)}</span>
+                {!!token.address && <span className={`${styles.rowSub} ${styles.mono}`}>{token.address}</span>}
+              </span>
+              {isSelected(token) && <Icon icon={CheckIcon} size="md" />}
             </button>
           ))}
         </div>
+      </Modal>
+    );
+  }
 
-        <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>
-          <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-            Cancel
-          </button>
-        </div>
+  const popular = POPULAR.map((ticker) => groups.find((group) => group.ticker === ticker)).filter(
+    (group): group is CoinGroup => !!group,
+  );
+  const rest = groups
+    .filter((group) => !POPULAR.includes(group.ticker))
+    .sort((a, b) => a.ticker.localeCompare(b.ticker));
+
+  return (
+    <Modal isOpen={modalIsOpen} onClose={closeModal} title={t("swap.assets-title")}>
+      <SearchField label={t("swap.assets-search")} value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+      <div className={styles.list}>
+        {!q ? (
+          <>
+            {popular.length > 0 && <div className={styles.section}>{t("swap.assets-popular")}</div>}
+            {popular.map(groupRow)}
+            {rest.length > 0 && <div className={styles.section}>{t("swap.assets-more")}</div>}
+            {rest.map(groupRow)}
+          </>
+        ) : direct.length === 0 && onNetwork.length === 0 ? (
+          <div className={styles.empty}>{t("swap.assets-empty", { query: query.trim() })}</div>
+        ) : (
+          <>
+            {direct.map(groupRow)}
+            {onNetwork.length > 0 && <div className={styles.section}>{t("swap.assets-on-networks")}</div>}
+            {onNetwork.map(networkRow)}
+          </>
+        )}
       </div>
     </Modal>
   );

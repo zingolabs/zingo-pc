@@ -1,0 +1,126 @@
+/* ---------- The asset picker ---------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 350px;
+  margin-top: var(--space-8);
+  overflow-y: auto;
+}
+
+.section {
+  margin: var(--space-12) 2px var(--space-4);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.section:first-child {
+  margin-top: 2px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px var(--space-12);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-default);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-instant) var(--ease-emphasized);
+}
+
+.row:hover {
+  background: var(--bg-muted-subtle);
+}
+
+.active {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-weight: var(--weight-bold);
+}
+
+.rowSub {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.rowEnd {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+}
+
+.chainStack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.chainMark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+  background: var(--bg-muted-subtle);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--fg-default);
+  box-sizing: content-box;
+}
+
+.chainStack .chainMark + .chainMark {
+  margin-left: -5px;
+}
+
+.empty {
+  padding: 28px var(--space-12);
+  font-size: var(--text-sm);
+  text-align: center;
+  color: var(--fg-muted);
+}
+
+.headStart {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.headTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-bold);
+}

@@ -7,6 +7,7 @@ import { ServerChainNameEnum, TotalBalanceClass } from "../appstate";
 import type { SwapToType } from "../appstate";
 import { SwapDirectionEnum } from "../../swap/enums/SwapDirectionEnum";
 import type { TokenEntryType } from "../../swap";
+import { StaticI18n } from "../../i18n/i18n";
 
 jest.mock("../../electronBridge");
 
@@ -31,8 +32,10 @@ jest.mock("../common/ScanQrModal", () => ({
 
 // The screen's catalog comes from the swap service, one per direction.
 let mockService: unknown = null;
+let mockStatus: { status: string; retry: jest.Mock } = { status: "ready", retry: jest.fn() };
 jest.mock("../../context/ContextSwapService", () => ({
   useSwapService: () => mockService,
+  useSwapServiceStatus: () => mockStatus,
 }));
 
 beforeAll(() => {
@@ -50,6 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   mockService = null;
+  mockStatus = { status: "ready", retry: jest.fn() };
 });
 
 const asset = (chain: string, symbol: string, chainId: string): TokenEntryType => ({
@@ -60,6 +64,48 @@ const asset = (chain: string, symbol: string, chainId: string): TokenEntryType =
   symbol,
   name: symbol,
   decimals: 8,
+});
+
+const NoService: React.FC<{ chain: ServerChainNameEnum }> = ({ chain }) => (
+  <StaticI18n>
+    <MemoryRouter>
+      <ContextApp.Provider
+        value={{ ...defaultAppState, currentWallet: { chain_name: chain } as never, readOnly: false }}
+      >
+        <Swap
+          sendSwapDeposit={jest.fn()}
+          resumeSwapDeposit={jest.fn()}
+          addAddressBookEntry={jest.fn()}
+          tagSwapAddress={jest.fn()}
+        />
+      </ContextApp.Provider>
+    </MemoryRouter>
+  </StaticI18n>
+);
+
+// With no service the screen says why: off mainnet, still starting, or failed.
+describe("Swap without its service", () => {
+  it("Tests that a testnet wallet is told swaps are mainnet only", () => {
+    mockStatus = { status: "off", retry: jest.fn() };
+    render(<NoService chain={ServerChainNameEnum.testChainName} />);
+    expect(screen.getByText(/mainnet only/)).toBeInTheDocument();
+  });
+
+  it("Tests that a mainnet wallet sees swaps preparing while the service starts", () => {
+    mockStatus = { status: "starting", retry: jest.fn() };
+    render(<NoService chain={ServerChainNameEnum.mainChainName} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Preparing swaps…");
+    expect(screen.queryByText(/mainnet only/)).not.toBeInTheDocument();
+  });
+
+  it("Tests that a failed start says so and can be retried", () => {
+    const retry = jest.fn();
+    mockStatus = { status: "failed", retry };
+    render(<NoService chain={ServerChainNameEnum.mainChainName} />);
+    expect(screen.getByText("Swaps could not start")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalled();
+  });
 });
 
 // Both catalogs lead with BTC, the screen's default, so a catalog that lands
@@ -76,21 +122,28 @@ const Arriving: React.FC<{ handoff: Handoff; spendable: number }> = ({ handoff, 
   const [swapToState, setSwapTo] = useState<Handoff | null>(handoff);
   const totalBalance = Object.assign(new TotalBalanceClass(), { totalSpendableBalance: spendable });
   return (
-    <MemoryRouter>
-      <ContextApp.Provider
-        value={{
-          ...defaultAppState,
-          totalBalance,
-          info: { ...defaultAppState.info, currencyName: "ZEC" } as never,
-          currentWallet: { chain_name: ServerChainNameEnum.mainChainName } as never,
-          readOnly: false,
-          swapToState,
-          setSwapTo,
-        }}
-      >
-        <Swap sendSwapDeposit={jest.fn()} resumeSwapDeposit={jest.fn()} addAddressBookEntry={jest.fn()} />
-      </ContextApp.Provider>
-    </MemoryRouter>
+    <StaticI18n>
+      <MemoryRouter>
+        <ContextApp.Provider
+          value={{
+            ...defaultAppState,
+            totalBalance,
+            info: { ...defaultAppState.info, currencyName: "ZEC" } as never,
+            currentWallet: { chain_name: ServerChainNameEnum.mainChainName } as never,
+            readOnly: false,
+            swapToState,
+            setSwapTo,
+          }}
+        >
+          <Swap
+            sendSwapDeposit={jest.fn()}
+            resumeSwapDeposit={jest.fn()}
+            addAddressBookEntry={jest.fn()}
+            tagSwapAddress={jest.fn()}
+          />
+        </ContextApp.Provider>
+      </MemoryRouter>
+    </StaticI18n>
   );
 };
 
@@ -129,9 +182,7 @@ describe("Swap arriving for a new quote", () => {
 
     await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
 
-    expect(screen.getByRole("textbox", { name: "Your refund address on the source chain" })).toHaveValue(
-      "SoLcontactAddress",
-    );
+    expect(screen.getByRole("textbox", { name: "Your refund address on Solana" })).toHaveValue("SoLcontactAddress");
     expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("0.25");
     expect(screen.getByRole("button", { name: "Change asset, currently SOL" })).toBeInTheDocument();
   });
@@ -156,7 +207,7 @@ describe("Swap buying ZEC in dollars", () => {
     fireEvent.click(screen.getByRole("button", { name: "Type the amount in USD" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "30" } });
 
-    expect(screen.getByText("≈ BTC 0.0005")).toBeInTheDocument();
+    expect(screen.getByText("≈ 0.0005 BTC")).toBeInTheDocument();
   });
 
   it("names the coin under an empty amount once the field takes dollars", async () => {
@@ -172,7 +223,7 @@ describe("Swap buying ZEC in dollars", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Type the amount in USD" }));
 
-    expect(screen.getByText("≈ BTC 0")).toBeInTheDocument();
+    expect(screen.getByText("≈ 0 BTC")).toBeInTheDocument();
   });
 });
 
@@ -190,9 +241,7 @@ describe("Swap arriving from the Address Book", () => {
     // field is queried afterwards: the card remounts when the asset changes.
     await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
 
-    expect(screen.getByRole("textbox", { name: "Your refund address on the source chain" })).toHaveValue(
-      "SoLcontactAddress",
-    );
+    expect(screen.getByRole("textbox", { name: "Your refund address on Solana" })).toHaveValue("SoLcontactAddress");
     expect(screen.getByRole("button", { name: "Change asset, currently SOL" })).toBeInTheDocument();
   });
 
@@ -285,7 +334,7 @@ describe("Swap over the app's request quota", () => {
       expect(screen.getByTestId("swap-quote-error")).toHaveTextContent(
         "The swap service is busy right now. Quotes resume in 0:08.",
       );
-      expect(screen.getByRole("button", { name: "Try Again" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
 
       // Nothing more is asked while it holds, however the screen ticks.
       await act(async () => {
@@ -343,9 +392,9 @@ describe("Swap with an uppercase bech32 address", () => {
   });
 });
 
-// One sentence when nothing routes, with each provider's reason a press away.
+// One sentence when nothing routes, with each provider's reason under it.
 describe("Swap with no route", () => {
-  it("keeps the providers' reasons behind Why no routes?", async () => {
+  it("lists each provider's reason under the error", async () => {
     const quote = jest.fn(async () => ({
       routes: [],
       unavailable: [
@@ -380,10 +429,6 @@ describe("Swap with no route", () => {
       });
 
       expect(screen.getByTestId("swap-quote-error").textContent).toBe("No route is available for this swap right now.");
-      expect(screen.queryByText("No quotes returned")).not.toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole("button", { name: "Why no routes?" }));
-      expect(screen.getByText("No quotes returned")).toBeInTheDocument();
       expect(screen.getByText("NEAR")).toBeInTheDocument();
       expect(screen.getByText("No quote for this swap right now.")).toBeInTheDocument();
       expect(screen.getByText("Not available for this swap right now.")).toBeInTheDocument();
@@ -425,21 +470,28 @@ describe("Swap to a NEAR name that could be something else", () => {
         direction: SwapDirectionEnum.Inbound,
       });
       return (
-        <MemoryRouter>
-          <ContextApp.Provider
-            value={{
-              ...defaultAppState,
-              totalBalance,
-              currentWallet: { chain_name: ServerChainNameEnum.mainChainName } as never,
-              readOnly: false,
-              swapToState,
-              setSwapTo,
-              openConfirmModal,
-            }}
-          >
-            <Swap sendSwapDeposit={jest.fn()} resumeSwapDeposit={jest.fn()} addAddressBookEntry={jest.fn()} />
-          </ContextApp.Provider>
-        </MemoryRouter>
+        <StaticI18n>
+          <MemoryRouter>
+            <ContextApp.Provider
+              value={{
+                ...defaultAppState,
+                totalBalance,
+                currentWallet: { chain_name: ServerChainNameEnum.mainChainName } as never,
+                readOnly: false,
+                swapToState,
+                setSwapTo,
+                openConfirmModal,
+              }}
+            >
+              <Swap
+                sendSwapDeposit={jest.fn()}
+                resumeSwapDeposit={jest.fn()}
+                addAddressBookEntry={jest.fn()}
+                tagSwapAddress={jest.fn()}
+              />
+            </ContextApp.Provider>
+          </MemoryRouter>
+        </StaticI18n>
       );
     };
 
@@ -453,34 +505,30 @@ describe("Swap to a NEAR name that could be something else", () => {
       await act(async () => {
         jest.advanceTimersByTime(1_100);
       });
-      fireEvent.click(screen.getByRole("button", { name: "Review" }));
+      fireEvent.click(screen.getByRole("button", { name: "Review swap" }));
     } finally {
       jest.useRealTimers();
     }
   };
 
   it("asks before reviewing a swap to an ambiguous name", async () => {
-    const openConfirmModal = jest.fn();
-    await review("aurora", openConfirmModal);
+    await review("aurora", jest.fn());
 
-    expect(openConfirmModal).toHaveBeenCalledWith("Review swap", expect.anything(), expect.any(Function));
-    render(openConfirmModal.mock.calls[0][1]);
-    expect(screen.getByText(/Confirm this is a NEAR account/)).toHaveTextContent("aurora");
+    expect(screen.getByRole("heading", { name: "NEAR account" })).toBeInTheDocument();
+    expect(screen.getByText(/Confirm this is a NEAR account/)).toBeInTheDocument();
+    expect(screen.getByText("aurora")).toBeInTheDocument();
   });
 
   it("Tests that NEAR's no-refunds warning comes before the review when the purchase is under $300. Its checkbox hides it from then on.", async () => {
-    const openConfirmModal = jest.fn();
-    await review("alice.tg", openConfirmModal, 2);
+    await review("alice.tg", jest.fn(), 2);
 
-    expect(openConfirmModal).toHaveBeenCalledWith("No refunds under $300", expect.anything(), expect.any(Function));
-    render(openConfirmModal.mock.calls[0][1]);
+    expect(screen.getByRole("heading", { name: "No refunds under $300" })).toBeInTheDocument();
     expect(screen.getByText(/NEAR doesn’t refund mistakes/)).toBeInTheDocument();
     expect(screen.queryByText(/Confirm this is a NEAR account/)).toBeNull();
 
     fireEvent.click(screen.getByTestId("swap.near-small.dont-show"));
-    await act(async () => {
-      openConfirmModal.mock.calls[0][2]();
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to review" }));
+    expect(await screen.findByRole("heading", { name: "Review swap" })).toBeInTheDocument();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { ipcRenderer } = require("../../electronBridge");
     expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", {
@@ -490,17 +538,17 @@ describe("Swap to a NEAR name that could be something else", () => {
   });
 
   it("Tests that NEAR's no-refunds warning stays away when the purchase is worth $300 or more", async () => {
-    const openConfirmModal = jest.fn();
-    await review("alice.tg", openConfirmModal, 300);
+    await review("alice.tg", jest.fn(), 300);
 
-    expect(openConfirmModal).not.toHaveBeenCalled();
+    expect(screen.queryByText("No refunds under $300")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Review swap" })).toBeInTheDocument();
   });
 
   it("does not ask for a name that can only be NEAR", async () => {
-    const openConfirmModal = jest.fn();
-    await review("alice.tg", openConfirmModal);
+    await review("alice.tg", jest.fn());
 
-    expect(openConfirmModal).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Confirm this is a NEAR account/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Review swap" })).toBeInTheDocument();
   });
 });
 
@@ -534,5 +582,30 @@ describe("Swap address from a QR code", () => {
 
     expect(mockScanRefusal).toBe("That QR code does not carry a Bitcoin address.");
     expect(screen.getByRole("textbox", { name: "Your Bitcoin address" })).toHaveValue("");
+  });
+});
+
+describe("Swap form", () => {
+  it("Tests that the routes column asks for an amount before there is one", async () => {
+    serviceWithCatalogs();
+    render(
+      <Arriving spendable={1} handoff={{ address: "", swapChain: "BTC", direction: SwapDirectionEnum.Outbound }} />,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+
+    expect(screen.getByText(/Enter an amount to compare live SwapKit routes/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Review swap/ })).toBeDisabled();
+    expect(screen.getByText("Enter an amount to quote")).toBeInTheDocument();
+  });
+
+  it("Tests that selling ZEC, Available fills in the most that can be swapped", async () => {
+    serviceWithCatalogs();
+    render(
+      <Arriving spendable={1.5} handoff={{ address: "", swapChain: "BTC", direction: SwapDirectionEnum.Outbound }} />,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+
+    fireEvent.click(screen.getByRole("button", { name: "Fill in the most you can swap" }));
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("1.5");
   });
 });
