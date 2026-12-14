@@ -23,7 +23,8 @@ import type { ServerChainNameEnum } from "./enums/ServerChainNameEnum";
 /**
  * A swap handed to the Swap screen: from the Address Book, a contact's chain
  * and address; from an expired or failed swap, the same swap again, with its
- * exact asset and amount.
+ * exact asset and amount; from the Dashboard's Quick Swap, an asset and an
+ * amount with no address.
  */
 export type SwapToType = {
   address: string;
@@ -108,6 +109,7 @@ export default class AppState {
     b: string | JSX.Element,
     a: () => void,
     alternate?: { label: string; action: () => void },
+    action?: { label: string; danger?: boolean },
   ) => void;
   closeConfirmModal: () => void;
   setSendTo: (t: ZcashURITarget | ZcashURITarget[]) => void;
@@ -129,6 +131,9 @@ export default class AppState {
     znsAlias?: string,
   ) => void;
   setSwapTo: (t: SwapToType | null) => void;
+  /** Amounts masked on every screen; for this session only. */
+  discreet: boolean;
+  setDiscreet: (on: boolean) => void;
   /** Deletes a swap, and the tag of the address it made with it. */
   removeSwapRecord: (record: SwapRecordType) => Promise<void>;
 
@@ -202,6 +207,8 @@ export default class AppState {
     this.handleShieldButton = () => {};
     this.addAddressBookEntry = () => {};
     this.setSwapTo = () => {};
+    this.discreet = false;
+    this.setDiscreet = () => {};
     this.removeSwapRecord = async () => {};
     this.zecPrice = 0;
     this.fiat = { currency: DEFAULT_FIAT, price: 0 };

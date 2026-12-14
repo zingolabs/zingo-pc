@@ -1,30 +1,5 @@
 {
   "resources": {
-    "@fortawesome/fontawesome-svg-core": {
-      "globals": {
-        "MutationObserver": true,
-        "Node.TEXT_NODE": true,
-        "console.error": true,
-        "console.warn": true,
-        "document": true,
-        "getComputedStyle": true,
-        "performance": true,
-        "process.env.NODE_ENV": true,
-        "setTimeout": true
-      }
-    },
-    "@fortawesome/react-fontawesome": {
-      "globals": {
-        "console": true,
-        "process": true,
-        "require": true
-      },
-      "packages": {
-        "@fortawesome/fontawesome-svg-core": true,
-        "react-tabs>prop-types": true,
-        "react": true
-      }
-    },
     "@noble/hashes": {
       "globals": {
         "TextEncoder": true,
@@ -34,25 +9,6 @@
     "i18n-js>bignumber.js": {
       "globals": {
         "crypto": true
-      }
-    },
-    "chart.js": {
-      "globals": {
-        "Intl.NumberFormat": true,
-        "MutationObserver": true,
-        "OffscreenCanvas": true,
-        "Path2D": true,
-        "ResizeObserver": true,
-        "addEventListener": true,
-        "clearTimeout": true,
-        "console.error": true,
-        "console.warn": true,
-        "devicePixelRatio": true,
-        "document": true,
-        "getComputedStyle": true,
-        "removeEventListener": true,
-        "requestAnimationFrame": true,
-        "setTimeout": true
       }
     },
     "react-modal>exenv": {
@@ -87,12 +43,17 @@
         "define": true
       }
     },
+    "lucide-react": {
+      "packages": {
+        "react": true
+      }
+    },
     "path-browserify": {
       "globals": {
         "process.cwd": true
       }
     },
-    "react-tabs>prop-types": {
+    "react-modal>prop-types": {
       "globals": {
         "process.env.NODE_ENV": true
       }
@@ -114,24 +75,6 @@
     "react": {
       "globals": {
         "process.env.NODE_ENV": true
-      }
-    },
-    "react-accessible-accordion": {
-      "globals": {
-        "HTMLElement": true,
-        "console.error": true
-      },
-      "packages": {
-        "react": true
-      }
-    },
-    "react-chartjs-2": {
-      "globals": {
-        "setTimeout": true
-      },
-      "packages": {
-        "chart.js": true,
-        "react": true
       }
     },
     "react-dom": {
@@ -177,7 +120,7 @@
       },
       "packages": {
         "react-modal>exenv": true,
-        "react-tabs>prop-types": true,
+        "react-modal>prop-types": true,
         "react": true,
         "react-dom": true,
         "react-modal>react-lifecycles-compat": true,
@@ -233,32 +176,6 @@
         "react": true
       }
     },
-    "react-tabs": {
-      "globals": {
-        "process.env.NODE_ENV": true
-      },
-      "packages": {
-        "react-tabs>clsx": true,
-        "react-tabs>prop-types": true,
-        "react": true
-      }
-    },
-    "react-textarea-autosize": {
-      "globals": {
-        "document.body": true,
-        "document.createElement": true,
-        "document.documentElement.currentStyle": true,
-        "document.fonts": true,
-        "getComputedStyle": true,
-        "requestAnimationFrame": true
-      },
-      "packages": {
-        "@testing-library/react>@babel/runtime": true,
-        "react": true,
-        "react-textarea-autosize>use-composed-ref": true,
-        "react-textarea-autosize>use-latest": true
-      }
-    },
     "react-dom>scheduler": {
       "globals": {
         "MessageChannel": true,
@@ -275,22 +192,6 @@
       "packages": {
         "url-parse>querystringify": true,
         "url-parse>requires-port": true
-      }
-    },
-    "react-textarea-autosize>use-composed-ref": {
-      "packages": {
-        "react": true
-      }
-    },
-    "react-textarea-autosize>use-latest>use-isomorphic-layout-effect": {
-      "packages": {
-        "react": true
-      }
-    },
-    "react-textarea-autosize>use-latest": {
-      "packages": {
-        "react": true,
-        "react-textarea-autosize>use-latest>use-isomorphic-layout-effect": true
       }
     },
     "react-modal>warning": {

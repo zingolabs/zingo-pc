@@ -22,42 +22,42 @@ beforeEach(() => {
   stopMixnet.mockReset().mockResolvedValue(undefined);
 });
 
-test("a running transport offers to disable it", () => {
+test("a running transport offers to turn it off for the session", () => {
   show("ready");
 
-  expect(screen.getByRole("button", { name: /^Disable$/ })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /^Switch off$/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /^Turn off for this session$/ })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Restart$/ })).toBeNull();
 });
 
-// The bug this covers: with no proxy binary, Enable can never succeed, and
+// The bug this covers: with no proxy binary, a start can never succeed, and
 // without the opt-out the wallet could not send at all.
 test.each(["unattached", "died"] as const)("a stranded session can consent to clearnet (%s)", (mode) => {
   show(mode);
 
-  const escape = screen.getByRole("button", { name: /^Switch off$/ });
-  fireEvent.click(escape);
+  fireEvent.click(screen.getByRole("button", { name: /^Turn off for this session$/ }));
 
   return waitFor(() => expect(stopMixnet).toHaveBeenCalledTimes(1));
 });
 
-test("a stranded session still offers to retry the transport", () => {
+test("a stranded session still offers to restart the transport", () => {
   show("died");
 
-  fireEvent.click(screen.getByRole("button", { name: /^Enable$/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Restart$/ }));
 
   return waitFor(() => expect(startMixnet).toHaveBeenCalledTimes(1));
 });
 
 // Already off: sends work over clearnet, so there is nothing to consent to.
-test("an already-off transport only offers to enable it", () => {
+test("an already-off transport only offers to turn it on", () => {
   show("switched_off");
 
-  expect(screen.getByRole("button", { name: /^Enable$/ })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /^Switch off$/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /^Turn on$/ })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Turn off for this session$/ })).toBeNull();
 });
 
 test("bootstrapping is not stranded — it may still come up", () => {
   show("bootstrapping");
 
-  expect(screen.queryByRole("button", { name: /^Switch off$/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Restart$/ })).toBeNull();
+  expect(screen.queryByText(/Sending is refused/)).toBeNull();
 });
