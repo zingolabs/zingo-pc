@@ -58,6 +58,8 @@ export function transferTitleKey(vt: ValueTransferClass): string {
       return settled ? "history.kind-memo-self" : "history.kind-self-sending";
     case ValueTransferKindEnum.sendToSelf:
       return settled ? "history.kind-send-self" : "history.kind-self-sending";
+    case ValueTransferKindEnum.texDeshield:
+      return settled ? "history.kind-tex-step" : "history.kind-self-sending";
     case ValueTransferKindEnum.rejection:
       return settled ? "history.kind-rejection" : "history.kind-sending";
     case ValueTransferKindEnum.migration:

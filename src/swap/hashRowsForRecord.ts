@@ -1,5 +1,5 @@
 import { isRealLegHash } from "./providers/trackUpdateBase";
-import { legChain } from "./legChains";
+import { legChain, refundChainOf } from "./legChains";
 import type { SwapRecordType } from "./types/SwapRecordType";
 
 /** One transaction the detail view offers, under the name that swap gives it. */
@@ -70,7 +70,7 @@ export function hashRowsForRecord(record: SwapRecordType): HashRowType[] {
   // Last, because it is the one that only exists when the swap did not
   // happen: the transaction that brought the deposit back.
   if (isRealLegHash(record.refundInfo?.refundTxHash)) {
-    rows.push({ label: "Refund", value: record.refundInfo?.refundTxHash as string, chain: record.sellAsset?.chain });
+    rows.push({ label: "Refund", value: record.refundInfo?.refundTxHash as string, chain: refundChainOf(record) });
   }
 
   const seen = new Set<string>();
