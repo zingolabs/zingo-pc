@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { CoinsIcon, CopyIcon, FolderIcon, LanguagesIcon } from "lucide-react";
+import { CoinsIcon, CheckIcon, CopyIcon, FolderIcon, LanguagesIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { SyncAllContext } from "../../syncAll";
 import { useI18n } from "../../i18n/i18n";
@@ -40,8 +40,13 @@ const WalletsFolderRow = () => {
       }
     >
       {!!path && (
-        <Button variant="quiet" size="small" icon={CopyIcon} onClick={() => copy(path)}>
-          {copied ? t("settings.copied") : t("settings.copy")}
+        <Button
+          variant="quiet"
+          size="small"
+          icon={copied ? CheckIcon : CopyIcon}
+          onClick={() => copy(path, t("txtcopied"))}
+        >
+          {t("settings.copy")}
         </Button>
       )}
       <Button

@@ -1,5 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "../../test-utils";
+import APP_VERSION from "../../version";
 
 const mockInvoke = jest.fn();
 
@@ -24,9 +25,11 @@ describe("LockScreen", () => {
     expect(screen.getByRole("button", { name: /unlock/i })).toBeInTheDocument();
   });
 
-  it("shows 'Zingo PC is locked' text", () => {
+  it("shows the app name, version and what to do", () => {
     render(<LockScreen onUnlock={jest.fn()} />);
-    expect(screen.getByText("Zingo PC is locked")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Zingo PC" })).toBeInTheDocument();
+    expect(screen.getByText(`v${APP_VERSION}`)).toBeInTheDocument();
+    expect(screen.getByText("Authenticate to unlock your wallets.")).toBeInTheDocument();
   });
 
   it("calls onUnlock when authentication succeeds", async () => {
@@ -41,13 +44,20 @@ describe("LockScreen", () => {
     mockInvoke.mockResolvedValue({ success: false });
     render(<LockScreen onUnlock={jest.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /unlock/i }));
-    await screen.findByText(/authentication was not completed/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/cancelled or did not succeed/i);
+  });
+
+  it("shows the busy label while authenticating", async () => {
+    mockInvoke.mockReturnValue(new Promise(() => {}));
+    render(<LockScreen onUnlock={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /unlock/i }));
+    expect(await screen.findByRole("button", { name: "Authenticating…" })).toBeDisabled();
   });
 
   it("shows error message when authentication throws", async () => {
     mockInvoke.mockRejectedValue(new Error("biometric error"));
     render(<LockScreen onUnlock={jest.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /unlock/i }));
-    await screen.findByText(/authentication failed/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/cancelled or did not succeed/i);
   });
 });

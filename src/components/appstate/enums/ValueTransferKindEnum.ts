@@ -4,6 +4,9 @@ export enum ValueTransferKindEnum {
   shield = "shield",
   received = "received",
   sendToSelf = "send-to-self",
+  // Step one of a send to a TEX address or of an OP_RETURN send: the deshield
+  // to the wallet's own refund address that the payment then spends.
+  texDeshield = "tex-deshield",
   rejection = "rejection",
   // An Orchard -> Ironwood (NU6.3) migration. Not a zingolib kind: it is a
   // send-to-self funded from Orchard and received into Ironwood, derived from
