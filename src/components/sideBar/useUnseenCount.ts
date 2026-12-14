@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ValueTransferKindEnum, type ValueTransferClass } from "../appstate";
+import { markFresh } from "./freshRows";
 
 const storageKey = (walletId: number, screen: string) => `zingo.seen.${walletId}.${screen}`;
 
@@ -16,6 +17,7 @@ const readSeen = (key: string): Set<string> | undefined => {
  * The received transfers that arrived since the user was last on a screen.
  * Being on it marks everything as seen. A wallet with nothing stored yet takes
  * its first non-empty list as seen, so an update does not flag the whole past.
+ * What the screen clears is lit there for a moment (`markFresh`).
  */
 export function useUnseenCount(
   screen: string,
@@ -47,9 +49,14 @@ export function useUnseenCount(
       if (held.key !== key) setHeld({ key, seen: known });
       return;
     }
+    if (onScreen && known)
+      markFresh(
+        screen,
+        keys.filter((k) => !known.has(k)),
+      );
     window.localStorage.setItem(key, JSON.stringify(keys));
     setHeld({ key, seen: next });
-  }, [key, keys, onScreen, known, held.key]);
+  }, [key, keys, onScreen, known, held.key, screen]);
 
   return known ? keys.filter((k) => !known.has(k)).length : 0;
 }

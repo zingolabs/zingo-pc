@@ -4,8 +4,20 @@ import Icon from "../ui/Icon";
 import styles from "./SeedBackup.module.css";
 
 /** A small square holding an icon: the info rows and the notices. */
-export const IconTile = ({ icon, accent, large }: { icon: LucideIcon; accent?: boolean; large?: boolean }) => (
-  <span className={`${styles.tile} ${accent ? styles.tileAccent : ""} ${large ? styles.tileLarge : ""}`}>
+export const IconTile = ({
+  icon,
+  accent,
+  warning,
+  large,
+}: {
+  icon: LucideIcon;
+  accent?: boolean;
+  warning?: boolean;
+  large?: boolean;
+}) => (
+  <span
+    className={`${styles.tile} ${accent ? styles.tileAccent : ""} ${warning ? styles.tileWarning : ""} ${large ? styles.tileLarge : ""}`}
+  >
     <Icon icon={icon} size={large ? "md" : "sm"} />
   </span>
 );

@@ -98,12 +98,6 @@
   color: var(--fg-default);
 }
 
-.copied {
-  margin-left: var(--space-8);
-  font-family: var(--font-sans);
-  color: var(--fg-accent);
-}
-
 .memo {
   display: flex;
   align-items: center;

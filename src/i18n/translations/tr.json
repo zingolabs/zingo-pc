@@ -100,7 +100,16 @@
       "memo-transparent": "Şeffaf adres not alamaz",
       "memo-long": "Not {max} bayttan uzun",
       "title-long": "Başlık {max} karakterden uzun"
-    }
+    },
+    "verification-success": "Bu adres bu cüzdana ait. Güvenle alım yapabilirsiniz.",
+    "verification-failure": "Bu adres bu cüzdandan değil. Alım için kullanmayın.",
+    "add-tag": "Etiket ekle",
+    "tag-placeholder": "Örneğin: Mağaza, Maaş",
+    "edit-tag": "Etiketi düzenle",
+    "tag-sub": "Yalnızca siz görürsünüz. Bu adresin kimde olduğunu hatırlamanıza yardım eder.",
+    "verify-title": "Adresi doğrula",
+    "verify-sub": "Bu cüzdana ait olduğunu kontrol etmek için bir adres yapıştırın.",
+    "tag-saved": "\"{tag}\" etiketi bu adres için kaydedildi"
   },
   "history": {
     "title": "Geçmiş",
@@ -139,7 +148,6 @@
     "load-more": "Daha fazla yükle · {n} kaldı",
     "recipients": "Alıcılar ({n})",
     "internal-move": "Dahili aktarım",
-    "no-funds": "Fon yok",
     "usd-at-time": "İşlem anındaki USD değeri",
     "kind-sent": "Gönderildi",
     "kind-sending": "Gönderiliyor…",
@@ -185,7 +193,17 @@
     "save-contact": "Kişiyi kaydet",
     "remove-action": "Kaldır",
     "remove-ask": "Bu işlem geçmişten kaldırılsın mı?",
-    "kind-tex-step": "TEX ilk adımı"
+    "kind-tex-step": "TEX ilk adımı",
+    "swap-result": "Sonuç",
+    "wallet-transactions": "Cüzdan işlemleri",
+    "view-swap-details": "Takas ayrıntılarını gör",
+    "txcopied": "TxID panoya kopyalandı",
+    "addresscopied": "Adres panoya kopyalandı.",
+    "memocopied": "Not panoya kopyalandı",
+    "tx-explorer": "Blok gezgininde görüntüle",
+    "tx-to": "Alıcı",
+    "tx-fee": "Ağ ücreti",
+    "sent-to": "{name} kişisine gönderildi"
   },
   "swap": {
     "title": "Takas",
@@ -433,7 +451,8 @@
     "starting": "Takaslar hazırlanıyor…",
     "start-failed": "Takaslar başlatılamadı",
     "start-failed-text": "Bu cüzdanın takas geçmişi açılamadı. Tekrar deneyin; hata sürerse cüzdanı yeniden açın.",
-    "start-retry": "Tekrar dene"
+    "start-retry": "Tekrar dene",
+    "route": "Rota"
   },
   "messages": {
     "title": "Mesajlar",
@@ -643,7 +662,8 @@
     "confirm-near": "Bu geçerli bir NEAR hesap adı, ancak diğer ağların adresleri de böyle görünebilir ve NEAR bunları reddetmez.",
     "confirm-shape": "Diğer ağların adresleri biçimlerinden tanınır ve bazı ağlar aynı biçimi paylaşır.",
     "confirm-chain": "Bunun bir {chain} adresi olduğunu onaylayın: {address}",
-    "dup-address-hidden": "Zaten {label} kişisi, diğer cüzdanlarınızda listeleniyor"
+    "dup-address-hidden": "Zaten {label} kişisi, diğer cüzdanlarınızda listeleniyor",
+    "more-actions": "{name} için diğer işlemler"
   },
   "wallets": {
     "add": "Cüzdan ekle",
@@ -672,17 +692,7 @@
   "dashboard": {
     "title": "Panel",
     "pending": "Bekliyor",
-    "all-pools": "Tüm havuzlar",
-    "three-confirmations": "3+ onay",
-    "waiting-blocks": "3 blok bekleniyor",
-    "nothing-waiting": "Bekleyen yok",
-    "shielded-confirmed": "Korumalı ve onaylı",
-    "updating-scan": "Tarama sırasında güncellenir",
-    "pool-pending": "Bekleyen: {amount}",
     "orchard-legacy": "Orchard (eski)",
-    "tag-migrate": "Taşı",
-    "tag-dust": "Toz",
-    "dust-tip": "Toz: bu Orchard bakiyesi taşıma eşiğinin altında, Ironwood'a geçemez (taşımak taşıdığından daha pahalıya mal olur).",
     "pools-toggle": "Havuzları ve onaylı bakiyeleri göster veya gizle",
     "change-fiat": "İtibari para birimini değiştir",
     "view-only": "Yalnızca görüntüleme · harcama kapalı",
@@ -759,7 +769,6 @@
     "quick-address": "Zcash adresi",
     "quick-amount": "ZEC tutarı",
     "quick-memo": "Şifreli not (isteğe bağlı)",
-    "open-send": "Gönder'de aç",
     "open-swap": "Takas'ta aç",
     "quick-pay": "Ödersiniz",
     "quick-receive": "Alırsınız",
@@ -782,9 +791,12 @@
     "orchard-title": "Orchard",
     "sapling-title": "Sapling",
     "transparent-title": "Şeffaf",
-    "total": "Toplam",
     "spendable": "Harcanabilir",
-    "confirmed": "Onaylanmış"
+    "confirmed": "Onaylanmış",
+    "transparent-shield": "Herkes görebilir. Gizli tutmak için korumaya alın.",
+    "dust": "Şeffaf miktar, gizlenmek için çok küçük.",
+    "orchard-leftover": "Yükseltmeden sonra kaldı. Taşımak, değerinden daha fazla ücrete mal olur.",
+    "confirming-short": "Onaylanıyor {amount}"
   },
   "sync": {
     "legend-scanned": "Tarandı",
@@ -901,7 +913,16 @@
     "status": "Durum",
     "zns-saved": "Kişilerde kayıtlı",
     "zns-now": "Şimdi gösterdiği",
-    "zns-changed-note": "Ödeme yeni adrese gider ve kişi de onu izler. Onaylamadan önce bu değişikliği {name} ile kontrol et."
+    "zns-changed-note": "Ödeme yeni adrese gider ve kişi de onu izler. Onaylamadan önce bu değişikliği {name} ile kontrol et.",
+    "summary": "Gönderim özeti",
+    "privacy-mixed": "Karışık · {n} herkese açık",
+    "privacy-shielded": "{n} korumalı alıcı",
+    "privacy-shielded-sub": "Tutar ve not şifreli",
+    "privacy-transparent": "{n} şeffaf alıcı",
+    "privacy-transparent-sub": "Adres ve tutar herkese açık",
+    "privacy-mixed-note": "Korumalı ödemeler gizli kalır, ancak şeffaf çıktılar blokzincirde görünür.",
+    "privacy-shielded-one": "1 korumalı alıcı",
+    "privacy-transparent-one": "1 şeffaf alıcı"
   },
   "insight": {
     "title": "Finansal Özet",
@@ -1279,23 +1300,26 @@
     "done-body-pc": "Artık {name} cüzdanını {n} kelimeniz ve doğum gününüzle ({birthday}) herhangi bir cihazda geri yükleyebilirsiniz.",
     "notice-title": "Kurtarma ifadenizi yedekleyin",
     "notice-text": "Bu bilgisayara bir şey olursa cüzdanı kurtarabilmek için kelimelerinizi yazın.",
-    "notice-button": "Yedekle"
+    "notice-button": "Yedekle",
+    "show": "Göster",
+    "hide": "Gizle"
   },
   "seedphrase": {
     "title": "Kurtarma ifadesi ve görüntüleme anahtarı",
     "title-ufvk": "Görüntüleme anahtarı",
     "show": "Kurtarma ifadesini / görüntüleme anahtarını göster",
     "show-ufvk": "Görüntüleme anahtarını göster",
-    "backed-up": "Yedeklendi",
     "backed-up-sub": "3 kelime onaylandı · her cihazda kurtarmaya hazır",
     "verify-again": "Yeniden doğrula",
     "warning": "Kurtarma ifadesini gören herkes fonlarınızı harcayabilir. Görüntülemek her zaman kimlik doğrulama gerektirir.",
     "warning-ufvk": "Görüntüleme anahtarını gören herkes tüm işlemlerinizi ve bakiyenizi görebilir.",
-    "by-hand": "Bu kurtarma ifadesini elle yazın. Panoya kopyalamayın.",
-    "clipboard": "Bu bilgisayardaki başka herhangi bir program panoyu okuyabilir.",
     "ufvk": "Birleşik tam görüntüleme anahtarı",
     "copy-ufvk": "Görüntüleme anahtarını kopyala",
-    "copy-birthday": "Doğum gününü kopyala"
+    "copy-birthday": "Doğum gününü kopyala",
+    "backed-up-title": "Kurtarma ifadesi yedeklendi",
+    "by-hand-hint": "Elle yazın · Güvenlik için panoya kopyalanmaz",
+    "hidden": "Gizli",
+    "copy": "Kopyala"
   },
   "shield": {
     "title": "Şeffaf fonları korumaya al",
@@ -1344,5 +1368,69 @@
     "reading": "Okunuyor…",
     "drop-text": "Buraya bir görsel bırakın, ekran görüntüsü yapıştırın veya bir dosya seçin.",
     "image-label": "QR kodlu görsel"
-  }
+  },
+  "menu": {
+    "file": "&Dosya",
+    "quit": "Çı&kış",
+    "wallet": "&Cüzdan",
+    "add-wallet": "Yeni cüzdan &ekle",
+    "seed": "&Kurtarma ifadesi / görüntüleme anahtarı",
+    "wallet-settings": "Cüzdan &ayarları",
+    "rescan": "Cüzdanı yeniden &tara",
+    "migration": "Orchard → Ironwood &geçişi",
+    "delete-wallet": "Cüzdanı &sil",
+    "pay-uri": "&URI ile öde",
+    "shield": "&Koru",
+    "sync-all": "Tüm cüzdanları &eşitle",
+    "insight": "&Finansal analiz",
+    "settings": "&Ayarlar",
+    "open-settings": "&Ayarlar…",
+    "currency": "Para &birimi seç",
+    "language": "&Dil",
+    "nym": "&Nym mixnet",
+    "wallets-folder": "&Cüzdan klasörünü değiştir…",
+    "explorers": "Blok &gezginleri",
+    "security": "&Güvenlik",
+    "background-sync": "Arka plan &eşitleme",
+    "import-data": "Başka bir kurulumdan &veri aktar…",
+    "help": "&Yardım",
+    "about": "Zingo PC &hakkında",
+    "check-updates": "Güncellemeleri github.com'da denetle",
+    "report-bug": "Hata bildir…",
+    "services": "Servisler",
+    "hide": "Zingo PC'yi gizle",
+    "hide-others": "Diğerlerini gizle",
+    "show-all": "Tümünü göster",
+    "edit": "&Düzen",
+    "undo": "Geri al",
+    "redo": "Yinele",
+    "cut": "Kes",
+    "copy": "Kopyala",
+    "paste": "Yapıştır",
+    "select-all": "Tümünü seç",
+    "window": "Pencere",
+    "minimize": "Simge durumuna küçült",
+    "close": "Kapat",
+    "bring-all-front": "Tümünü öne getir"
+  },
+  "linkcopied": "Bağlantı panoya kopyalandı",
+  "mixnetdoctor": {
+    "report-copied": "Rapor panoya kopyalandı"
+  },
+  "walletseed": {
+    "vk-copied": "Görüntüleme anahtarı kopyalandı",
+    "vk": "Görüntüleme anahtarı",
+    "vk-tip-title": "Bu cüzdanın hareketlerini görmeyi sağlar.",
+    "vk-tip-body": "Fonlarınızı harcayamaz. Yalnızca güvendiğiniz kişi ve hizmetlerle paylaşın.",
+    "no-title": "Yedeklenmedi",
+    "no-sub": "Fonlarınızı korumak için yazın"
+  },
+  "seed": {
+    "tapcopy-birthday-message": "Cüzdan oluşturulma tarihi panoya kopyalandı"
+  },
+  "txtcopied": "Metin panoya kopyalandı",
+  "seednotice": {
+    "button": "Yedekle"
+  },
+  "verify": "Doğrula"
 }

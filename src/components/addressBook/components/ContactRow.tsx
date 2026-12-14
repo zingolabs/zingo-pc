@@ -1,9 +1,10 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowDownToLineIcon,
   ArrowRightLeftIcon,
   CopyIcon,
+  EllipsisIcon,
   PencilIcon,
   QrCodeIcon,
   SendIcon,
@@ -22,6 +23,8 @@ import { chainDisplayName } from "../../swap/chainDisplayName";
 import { SwapDirectionEnum } from "../../../swap/enums/SwapDirectionEnum";
 import Avatar from "../../ui/Avatar";
 import { Badge } from "../../ui/Badge";
+import Button from "../../ui/Button";
+import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
 import { contactTone, zcashAddressType } from "../contactKind";
 
@@ -39,7 +42,32 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
   const { t } = useI18n();
   const navigate = useNavigate();
   const { readOnly, setSendTo, setSwapTo, currentWallet } = useContext(ContextApp);
-  const { copied, copy } = useCopy(1500);
+  const { copy } = useCopy(1500);
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // A click anywhere else, or Escape, closes the menu.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  /** Runs a menu entry and closes the menu. */
+  const pick = (action: () => void) => () => {
+    setMenuOpen(false);
+    action();
+  };
 
   // A contact written before the field existed is a Zcash one.
   const swapChain = item.swapChain ?? ZEC_SWAP_CHAIN;
@@ -53,7 +81,13 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
   const swappable = !readOnly && !isZec && currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
 
   return (
-    <div className={styles.row}>
+    <div
+      className={styles.row}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenuOpen(true);
+      }}
+    >
       <Avatar tone={contactTone(item.label)} name={item.label} />
       <div className={styles.main}>
         <div className={styles.nameRow}>
@@ -67,55 +101,97 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
           )}
         </div>
         <div className={styles.address} title={item.address}>
-          {copied
-            ? t("sendscreen.copied")
-            : isZnsAlias(item.address)
-              ? item.address
-              : Utils.trimToSmall(item.address, 10)}
+          {isZnsAlias(item.address) ? item.address : Utils.trimToSmall(item.address, 10)}
         </div>
       </div>
       <div className={styles.actions}>
         {sendable && (
-          <IconButton
+          <Button
+            variant="secondary"
+            size="small"
             icon={SendIcon}
-            label={t("addressbook.send-to", { name: item.label })}
-            className={styles.accentAction}
+            aria-label={t("addressbook.send-to", { name: item.label })}
             onClick={() => {
               setSendTo(new ZcashURITarget(item.address, undefined, undefined));
               navigate(routes.SEND);
             }}
-          />
+          >
+            {t("send.title")}
+          </Button>
         )}
         {swappable && (
-          <IconButton
+          <Button
+            variant="secondary"
+            size="small"
             icon={ArrowRightLeftIcon}
-            label={t("addressbook.swap-to", { name: item.label })}
-            className={styles.accentAction}
+            aria-label={t("addressbook.swap-to", { name: item.label })}
             onClick={() => {
               setSwapTo({ address: item.address, swapChain, direction: SwapDirectionEnum.Outbound });
               navigate(routes.SWAP);
             }}
-          />
+          >
+            {t("swap.title")}
+          </Button>
         )}
-        {/* The other way round: the contact's asset sold for ZEC, the contact
-            being where a refund returns. */}
-        {swappable && (
+        <div ref={menuRef} className={styles.more}>
           <IconButton
-            icon={ArrowDownToLineIcon}
-            label={t("addressbook.swap-from", { name: item.label })}
-            onClick={() => {
-              setSwapTo({ address: item.address, swapChain, direction: SwapDirectionEnum.Inbound });
-              navigate(routes.SWAP);
-            }}
+            icon={EllipsisIcon}
+            label={t("addressbook.more-actions", { name: item.label })}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
           />
-        )}
-        {/* A ZNS name is resolved by the app; a code holding it would scan as nothing a wallet can pay. */}
-        {!isZnsAlias(item.address) && (
-          <IconButton icon={QrCodeIcon} label={t("addressbook.show-qr")} onClick={onShowQr} />
-        )}
-        <IconButton icon={CopyIcon} label={t("addressbook.copy-address")} onClick={() => copy(item.address)} />
-        <IconButton icon={PencilIcon} label={t("addressbook.edit")} onClick={onEdit} />
-        <IconButton icon={Trash2Icon} label={t("addressbook.delete")} onClick={onDelete} />
+          {menuOpen && (
+            <div className={styles.menu} role="menu" aria-label={t("addressbook.more-actions", { name: item.label })}>
+              {/* The other way round: the contact's asset sold for ZEC, the
+                  contact being where a refund returns. */}
+              {swappable && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.menuItem}
+                  onClick={pick(() => {
+                    setSwapTo({ address: item.address, swapChain, direction: SwapDirectionEnum.Inbound });
+                    navigate(routes.SWAP);
+                  })}
+                >
+                  <Icon icon={ArrowDownToLineIcon} size="sm" />
+                  {t("addressbook.swap-from", { name: item.label })}
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                className={styles.menuItem}
+                onClick={pick(() => copy(item.address, t("history.addresscopied")))}
+              >
+                <Icon icon={CopyIcon} size="sm" />
+                {t("addressbook.copy-address")}
+              </button>
+              {/* A ZNS name is resolved by the app; a code holding it would scan as nothing a wallet can pay. */}
+              {!isZnsAlias(item.address) && (
+                <button type="button" role="menuitem" className={styles.menuItem} onClick={pick(onShowQr)}>
+                  <Icon icon={QrCodeIcon} size="sm" />
+                  {t("addressbook.show-qr")}
+                </button>
+              )}
+              <button type="button" role="menuitem" className={styles.menuItem} onClick={pick(onEdit)}>
+                <Icon icon={PencilIcon} size="sm" />
+                {t("addressbook.edit")}
+              </button>
+              <div className={styles.menuRule} role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className={`${styles.menuItem} ${styles.menuDanger}`}
+                onClick={pick(onDelete)}
+              >
+                <Icon icon={Trash2Icon} size="sm" />
+                {t("addressbook.delete")}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -100,7 +100,16 @@
       "memo-transparent": "Um endereço transparente não pode receber memo",
       "memo-long": "O memo passa de {max} bytes",
       "title-long": "O título passa de {max} caracteres"
-    }
+    },
+    "verification-success": "Este endereço é desta carteira. Pode receber nele com segurança.",
+    "verification-failure": "Este endereço não é desta carteira. Não o use para receber.",
+    "add-tag": "Adicionar etiqueta",
+    "tag-placeholder": "Por exemplo: Loja, Salário",
+    "edit-tag": "Editar etiqueta",
+    "tag-sub": "Só você vê. Ajuda a lembrar quem tem este endereço.",
+    "verify-title": "Verificar um endereço",
+    "verify-sub": "Cole um endereço para conferir se é desta carteira.",
+    "tag-saved": "Etiqueta \"{tag}\" salva para este endereço"
   },
   "history": {
     "title": "Histórico",
@@ -139,7 +148,6 @@
     "load-more": "Carregar mais · faltam {n}",
     "recipients": "Destinatários ({n})",
     "internal-move": "Movimento interno",
-    "no-funds": "Sem fundos",
     "usd-at-time": "Valor em USD no momento da transação",
     "kind-sent": "Enviado",
     "kind-sending": "Enviando…",
@@ -185,7 +193,17 @@
     "save-contact": "Salvar contato",
     "remove-action": "Remover",
     "remove-ask": "Remover esta transação do histórico?",
-    "kind-tex-step": "Primeira etapa TEX"
+    "kind-tex-step": "Primeira etapa TEX",
+    "swap-result": "Resultado",
+    "wallet-transactions": "Transações da carteira",
+    "view-swap-details": "Ver detalhes do swap",
+    "txcopied": "ID da Transação copiado para a Área de Transferência",
+    "addresscopied": "Endereço copiado para a Área de Transferência",
+    "memocopied": "MEMO copiado para a Área de Transferência",
+    "tx-explorer": "Ver no explorador de blocos",
+    "tx-to": "Para",
+    "tx-fee": "Taxa de rede",
+    "sent-to": "Enviado para {name}"
   },
   "swap": {
     "title": "Swap",
@@ -433,7 +451,8 @@
     "starting": "Preparando as trocas…",
     "start-failed": "Não foi possível iniciar as trocas",
     "start-failed-text": "Não foi possível abrir o histórico de trocas desta carteira. Tente novamente; se continuar falhando, reabra a carteira.",
-    "start-retry": "Tentar novamente"
+    "start-retry": "Tentar novamente",
+    "route": "Rota"
   },
   "messages": {
     "title": "Mensagens",
@@ -643,7 +662,8 @@
     "confirm-near": "É um nome de conta NEAR válido, mas endereços de outras redes também podem parecer um, e a NEAR não os recusa.",
     "confirm-shape": "Endereços de outras redes são reconhecidos pelo formato, e algumas redes compartilham o formato.",
     "confirm-chain": "Confirme que é um endereço de {chain}: {address}",
-    "dup-address-hidden": "Já é o contato {label}, listado nas suas outras carteiras"
+    "dup-address-hidden": "Já é o contato {label}, listado nas suas outras carteiras",
+    "more-actions": "Mais ações para {name}"
   },
   "wallets": {
     "add": "Adicionar carteira",
@@ -672,17 +692,7 @@
   "dashboard": {
     "title": "Painel",
     "pending": "Pendente",
-    "all-pools": "Todos os pools",
-    "three-confirmations": "3+ confirmações",
-    "waiting-blocks": "Aguardando 3 blocos",
-    "nothing-waiting": "Nada em espera",
-    "shielded-confirmed": "Protegido e confirmado",
-    "updating-scan": "Atualiza durante a varredura",
-    "pool-pending": "Pendente: {amount}",
     "orchard-legacy": "Orchard (legado)",
-    "tag-migrate": "Migrar",
-    "tag-dust": "Poeira",
-    "dust-tip": "Poeira: este saldo de Orchard está abaixo do limite de migração e não pode ir para o Ironwood (movê-lo custaria mais do que ele vale).",
     "pools-toggle": "Mostrar ou ocultar os pools e os saldos confirmados",
     "change-fiat": "Alterar a moeda fiduciária",
     "view-only": "Somente leitura · gastos desativados",
@@ -759,7 +769,6 @@
     "quick-address": "Endereço Zcash",
     "quick-amount": "Valor em ZEC",
     "quick-memo": "Memo cifrado (opcional)",
-    "open-send": "Abrir em Enviar",
     "open-swap": "Abrir em Swap",
     "quick-pay": "Você paga",
     "quick-receive": "Você recebe",
@@ -782,9 +791,12 @@
     "orchard-title": "Orchard",
     "sapling-title": "Sapling",
     "transparent-title": "Transparente",
-    "total": "Total",
     "spendable": "Disponível",
-    "confirmed": "Confirmado"
+    "confirmed": "Confirmado",
+    "transparent-shield": "Qualquer pessoa pode ver. Proteja para mantê-lo privado.",
+    "dust": "A quantidade transparente é muito pequena para ser protegida.",
+    "orchard-leftover": "Restou após a atualização. Movê-lo custaria mais em taxas do que vale.",
+    "confirming-short": "Confirmando {amount}"
   },
   "sync": {
     "legend-scanned": "Escaneado",
@@ -901,7 +913,16 @@
     "status": "Status",
     "zns-saved": "Salvo nos contatos",
     "zns-now": "Aponta agora para",
-    "zns-changed-note": "O pagamento vai para o novo endereço e o contato vai segui-lo. Confirme essa mudança com {name} antes de confirmar."
+    "zns-changed-note": "O pagamento vai para o novo endereço e o contato vai segui-lo. Confirme essa mudança com {name} antes de confirmar.",
+    "summary": "Resumo do envio",
+    "privacy-mixed": "Mista · {n} público",
+    "privacy-shielded": "{n} destinatários blindados",
+    "privacy-shielded-sub": "Valor e memo criptografados",
+    "privacy-transparent": "{n} destinatários transparentes",
+    "privacy-transparent-sub": "Endereço e valor públicos",
+    "privacy-mixed-note": "Os pagamentos blindados continuam privados, mas as saídas transparentes ficam visíveis na blockchain.",
+    "privacy-shielded-one": "1 destinatário blindado",
+    "privacy-transparent-one": "1 destinatário transparente"
   },
   "insight": {
     "title": "Resumo financeiro",
@@ -1279,23 +1300,26 @@
     "done-body-pc": "Agora você pode restaurar {name} em qualquer dispositivo com suas {n} palavras e o aniversário ({birthday}).",
     "notice-title": "Faça backup da sua frase-semente",
     "notice-text": "Anote suas palavras para recuperar esta carteira caso algo aconteça com este computador.",
-    "notice-button": "Fazer backup"
+    "notice-button": "Fazer backup",
+    "show": "Mostrar",
+    "hide": "Ocultar"
   },
   "seedphrase": {
     "title": "Frase-semente e chave de visualização",
     "title-ufvk": "Chave de visualização",
     "show": "Mostrar frase-semente / chave de visualização",
     "show-ufvk": "Mostrar chave de visualização",
-    "backed-up": "Backup feito",
     "backed-up-sub": "3 palavras confirmadas · pronta para recuperar em qualquer dispositivo",
     "verify-again": "Verificar de novo",
     "warning": "Qualquer pessoa que veja a frase-semente pode gastar seus fundos. Vê-la sempre exige autenticação.",
     "warning-ufvk": "Qualquer pessoa que veja a chave de visualização pode ver todas as suas transações e seu saldo.",
-    "by-hand": "Escreva esta frase-semente à mão. Não a copie para a área de transferência.",
-    "clipboard": "Qualquer outro programa deste computador pode ler a área de transferência.",
     "ufvk": "Chave de visualização completa unificada",
     "copy-ufvk": "Copiar chave de visualização",
-    "copy-birthday": "Copiar aniversário"
+    "copy-birthday": "Copiar aniversário",
+    "backed-up-title": "Frase semente com backup",
+    "by-hand-hint": "Anote-a à mão · Não é copiada para a área de transferência por segurança",
+    "hidden": "Oculto",
+    "copy": "Copiar"
   },
   "shield": {
     "title": "Blindar fundos transparentes",
@@ -1344,5 +1368,69 @@
     "reading": "Lendo…",
     "drop-text": "Solte uma imagem aqui, cole uma captura de tela ou escolha um arquivo.",
     "image-label": "Imagem com um código QR"
-  }
+  },
+  "menu": {
+    "file": "&Arquivo",
+    "quit": "&Sair",
+    "wallet": "&Carteira",
+    "add-wallet": "&Adicionar carteira",
+    "seed": "&Frase semente / chave de visualização",
+    "wallet-settings": "C&onfigurações da carteira",
+    "rescan": "&Reescanear a carteira",
+    "migration": "&Migração Orchard → Ironwood",
+    "delete-wallet": "&Excluir a carteira",
+    "pay-uri": "&Pagar URI",
+    "shield": "B&lindar",
+    "sync-all": "&Sincronizar todas as carteiras",
+    "insight": "Análise f&inanceira",
+    "settings": "C&onfigurações",
+    "open-settings": "C&onfigurações…",
+    "currency": "Escolher &moeda",
+    "language": "&Idioma",
+    "nym": "Mixnet &Nym",
+    "wallets-folder": "Alterar a pasta das &carteiras…",
+    "explorers": "&Exploradores de blocos",
+    "security": "&Segurança",
+    "background-sync": "Sincronização em segundo &plano",
+    "import-data": "Importar &dados de outra instalação…",
+    "help": "Aj&uda",
+    "about": "&Sobre o Zingo PC",
+    "check-updates": "Procurar atualizações no github.com",
+    "report-bug": "Relatar um erro…",
+    "services": "Serviços",
+    "hide": "Ocultar Zingo PC",
+    "hide-others": "Ocultar outros",
+    "show-all": "Mostrar tudo",
+    "edit": "&Editar",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "cut": "Recortar",
+    "copy": "Copiar",
+    "paste": "Colar",
+    "select-all": "Selecionar tudo",
+    "window": "Janela",
+    "minimize": "Minimizar",
+    "close": "Fechar",
+    "bring-all-front": "Trazer tudo para a frente"
+  },
+  "linkcopied": "Link copiado para a Área de Transferência",
+  "mixnetdoctor": {
+    "report-copied": "Relatório copiado para a área de transferência"
+  },
+  "walletseed": {
+    "vk-copied": "Chave de visualização copiada",
+    "vk": "Chave de visualização",
+    "vk-tip-title": "Permite ver a atividade desta carteira.",
+    "vk-tip-body": "Ela não pode gastar seus fundos. Compartilhe só com pessoas ou serviços de confiança.",
+    "no-title": "Sem backup",
+    "no-sub": "Anote-a para proteger seus fundos"
+  },
+  "seed": {
+    "tapcopy-birthday-message": "Aniversário copiado para a Área de Transferência"
+  },
+  "txtcopied": "Texto copiado para a área de transferência",
+  "seednotice": {
+    "button": "Fazer backup"
+  },
+  "verify": "Verificar"
 }

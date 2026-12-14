@@ -734,7 +734,8 @@ describe("AddressBook — editing and deleting", () => {
     render(<AddressBook {...baseProps} editAddressBookEntry={editAddressBookEntry} />, {
       contextOverrides: { addressBook: [alice] },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Edit contact" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Alice" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit contact" }));
     expect(screen.getByRole("textbox", { name: /label/i })).toHaveValue("Alice");
     expect(screen.getByRole("textbox", { name: /address/i })).toHaveValue(alice.address);
 
@@ -756,7 +757,8 @@ describe("AddressBook — editing and deleting", () => {
     render(<AddressBook {...baseProps} removeAddressBookEntry={removeAddressBookEntry} />, {
       contextOverrides: { addressBook: [alice] },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Delete contact" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Alice" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete contact" }));
     expect(removeAddressBookEntry).not.toHaveBeenCalled();
     expect(screen.getByText("Remove Alice (Zcash) from your Address Book?")).toBeInTheDocument();
     const dialog = screen.getByRole("dialog");
@@ -774,7 +776,26 @@ describe("AddressBook — editing and deleting", () => {
 
   it("Tests that the QR of a contact opens when pressed.", () => {
     render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: [alice] } });
-    fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Alice" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show QR" }));
     expect(screen.getByLabelText("QR code of Alice's address")).toBeInTheDocument();
+  });
+
+  it("Tests that a right-click on a contact opens its menu, and Escape closes it.", () => {
+    render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: [alice] } });
+    fireEvent.contextMenu(screen.getByText("Alice"));
+    expect(screen.getByRole("menu", { name: "More actions for Alice" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("Tests that Send stays on the row when the contact can be paid.", () => {
+    render(<AddressBook {...baseProps} />, {
+      contextOverrides: {
+        addressBook: [alice],
+        currentWallet: { id: 1, chain_name: ServerChainNameEnum.mainChainName } as any,
+      },
+    });
+    expect(screen.getByRole("button", { name: "Send ZEC to Alice" })).toHaveTextContent("Send");
   });
 });
