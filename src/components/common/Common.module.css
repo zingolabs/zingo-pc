@@ -1,13 +1,3 @@
-.sidebarcontainer {
-  width: 220px;
-  float: left;
-}
-
-.contentcontainer {
-  width: calc(100% - 220px);
-  float: right;
-}
-
 .well {
   background-color: var(--color-background-dark);
   padding: 16px;
@@ -365,35 +355,6 @@
 }
 
 /*
- * The mark that says "this opens a list", for the fields that only look like
- * selects: the swap screen's asset chip, the address book's chain.
- *
- * Drawn from the same pair of gradients as `.fieldselect` above rather than
- * set as an icon, so a real select and a button dressed as one carry the same
- * shape at the same weight. Two 5px squares cut on opposite diagonals, laid
- * side by side into one 10px triangle.
- *
- * `currentColor` rather than `--color-text`: these sit inside the field's own
- * text, and both sites already lean on inheriting from it. `flex-shrink: 0`
- * keeps it its own size while the label beside it gives way.
- */
-.selectcaret {
-  width: 10px;
-  height: 5px;
-  flex-shrink: 0;
-  background-image:
-    linear-gradient(45deg, transparent 50%, currentColor 50%),
-    linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position:
-    left 0 center,
-    left 5px center;
-  background-size:
-    5px 5px,
-    5px 5px;
-  background-repeat: no-repeat;
-}
-
-/*
  * An action inside a field: clear it, pick from contacts, save what is in it.
  *
  * Carried in the field's own colour rather than the text's, because these are
@@ -498,14 +459,6 @@
   background-color: rgba(100, 100, 100, 0.5);
 }
 
-.accordionHeader:hover {
-  cursor: pointer;
-}
-
-.accordionHeader:focus {
-  outline: none;
-}
-
 .tableheader {
   margin: 8px;
   border-bottom: solid 1px var(--color-zingo);
@@ -537,39 +490,4 @@
 
 .memodiv {
   white-space: pre-wrap;
-}
-
-/*
- * The "Advanced" line that folds the technical half of a detail view away.
- *
- * Not a `.primarybutton`: a green slab in the middle of a page of facts reads
- * as the thing to do on that page, and this only shows more of it. A line of
- * text that happens to be pressable is what it is.
- */
-.disclosurebutton {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  border: none;
-  background: none;
-  font: inherit;
-  color: var(--color-primary);
-  cursor: pointer;
-}
-
-.disclosurebutton:hover {
-  text-decoration: underline;
-}
-
-/*
- * The rows a disclosure folds away: mostly one-line label-and-value pairs,
- * stacked. With no space of their own they read as one block of text rather
- * than as a list of facts, which is exactly the reading this section was
- * meant to spare.
- */
-.disclosurecontent {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }

@@ -1,5 +1,6 @@
 export const native = {
   parse_address: jest.fn(),
+  check_my_address: jest.fn(),
   mixnet_fetch: jest.fn(),
   // LoadingScreen
   wallet_exists: jest.fn(),
@@ -10,6 +11,7 @@ export const native = {
   set_wallet_base_dir: jest.fn(),
   start_security_scoped_access: jest.fn(),
   get_latest_block_server: jest.fn(),
+  get_lightd_info_server: jest.fn(),
   // AddNewWallet (delete)
   stop_sync: jest.fn(),
   delete_wallet: jest.fn(),
@@ -70,3 +72,4 @@ export const fs = {
 };
 
 export const isSandboxed = false;
+export const isFlatpak = false;

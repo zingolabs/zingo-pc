@@ -9,9 +9,6 @@ const tls = require("tls");
 // writes a handful of lines.
 const JOURNAL_LIMIT = 1000;
 
-// zingo-netutils RESERVATION_CLUTCH_SIZE. The exits one bootstrap races.
-const CLUTCH_SIZE = 4;
-
 // zingo-netutils MIXNET_ROUND_TRIP_BOUND. A cold tunnel's first data has tails
 // far above the healthy ~3s, so a shorter bound would report a slow tunnel as a
 // dead one.
@@ -56,16 +53,11 @@ function parseDiscovery(stdout) {
   return [...exits];
 }
 
-// A uniform draw without replacement, zingolib's draw_clutch. Passing the clutch
-// is also what makes the proxy narrate: run with no `--exit` it draws its own and
-// reports nothing until it either serves or exits.
-function drawClutch(exits, size = CLUTCH_SIZE, random = Math.random) {
-  const pool = exits.slice();
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, size);
+// One exit drawn uniformly, as zingo-mobile draws it on every start: nym-proxy
+// binds exactly the one `--exit` it is given and races nothing. A start that
+// fails or stalls is redrawn by the caller.
+function drawExit(exits, random = Math.random) {
+  return exits[Math.floor(random() * exits.length)];
 }
 
 function hostAndPort(addr) {
@@ -264,10 +256,9 @@ function withoutCutLegs(legs, measuredAddr, currentAddr) {
 }
 
 module.exports = {
-  CLUTCH_SIZE,
   createJournal,
   dialLocalProxy,
-  drawClutch,
+  drawExit,
   parseDiscovery,
   probeThroughTunnel,
   withoutCutLegs,
