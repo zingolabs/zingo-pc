@@ -1,3 +1,5 @@
+import type { SwapRecordType } from "./types/SwapRecordType";
+
 /**
  * The chain a `/track` leg runs on, from the id SwapKit names it by.
  *
@@ -19,4 +21,16 @@ const LEG_CHAINS: Record<string, { symbol: string; name: string }> = {
 
 export function legChain(chainId: string): { symbol: string; name: string } {
   return LEG_CHAINS[chainId.toLowerCase()] ?? { symbol: chainId.toUpperCase(), name: chainId };
+}
+
+/**
+ * The chain a refund's hash is on: the leg it came from when the record knows
+ * it, the source chain otherwise. NEAR Intents reports its refund as a NEAR
+ * leg, while SwapKit names the source chain's leg by a numeric id (`1` for
+ * Ethereum) that only the source asset's own `chainId` matches.
+ */
+export function refundChainOf(record: Pick<SwapRecordType, "refundInfo" | "sellAsset">): string {
+  const id = record.refundInfo?.refundChainId;
+  if (!id || id.toLowerCase() === record.sellAsset?.chainId?.toLowerCase()) return record.sellAsset?.chain;
+  return legChain(id).symbol;
 }

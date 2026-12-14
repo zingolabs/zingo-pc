@@ -29,15 +29,18 @@ import {
   ServerSelectionEnum,
   BlockExplorerEnum,
 } from "../components/appstate";
-import type { SwapToType } from "../components/appstate";
+import type { AddressBookEntryClass, AddressTags, SwapToType } from "../components/appstate";
 import RPC from "../rpc/rpc";
 import { ZcashURITarget } from "../utils/uris";
 import pickRotationTarget from "../utils/pickRotationTarget";
 import selectFastestServer from "../utils/selectFastestServer";
 import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
+import { bookWithTags, readAddressTags, writeAddressTags } from "../components/addressBook/AddressbookImpl";
+import OwnSwapTags from "../components/swap/OwnSwapTags";
 import { Sidebar } from "../components/sideBar";
-import { SyncAllBanner, SyncAllSettingsModal, SyncAllWallets } from "../components/syncAllWallets";
+import { SyncAllBanner, SyncAllWallets } from "../components/syncAllWallets";
+import { SeedBackup } from "../components/seedBackup";
 import { SyncAllContext, SyncAllRun, useAutoSyncAll, useSyncAllRun } from "../syncAll";
 import { History } from "../components/history";
 import { Swap } from "../components/swap";
@@ -57,10 +60,9 @@ import { MixnetView, deriveMixnetView } from "../rpc/components/mixnetPresenter"
 import { ServerHealthState } from "../rpc/components/serverHealth";
 import { RPCMixnetStatusType } from "../rpc/components/RPCMixnetStatusType";
 import { ConfirmModal } from "../components/confirmModal";
-import ShieldResultContent from "./ShieldResultContent";
+import ShieldModal from "../components/shieldBalance/ShieldModal";
 import LockScreen from "../components/lockScreen/LockScreen";
-import AppSecurityModal from "../components/appSecurity/AppSecurityModal";
-import ImportDataModal, { ImportScanResult } from "../components/importData/ImportDataModal";
+import Settings from "../components/settings";
 import { DEFAULT_FIAT, FiatCode, FiatValue, isFiatCode, regionFiats } from "../price/fiatCurrencies";
 
 const { ipcRenderer } = window.electronAPI;
@@ -71,6 +73,9 @@ function deepEqual(a: unknown, b: unknown): boolean {
 
 const AppRoutes: React.FC = () => {
   const navigate = useNavigate();
+  // For the menu listeners, subscribed once: navigate changes with the location.
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   const location = useLocation();
 
   // --- state ---
@@ -78,6 +83,7 @@ const AppRoutes: React.FC = () => {
   const [addressesUnified, setAddressesUnifiedState] = useState(defaultAppState.addressesUnified);
   const [addressesTransparent, setAddressesTransparentState] = useState(defaultAppState.addressesTransparent);
   const [addressBook, setAddressBookState] = useState(defaultAppState.addressBook);
+  const [addressTags, setAddressTags] = useState<AddressTags>({});
   const [valueTransfers, setValueTransfersState] = useState(defaultAppState.valueTransfers);
   const [messages, setMessagesState] = useState(defaultAppState.messages);
   const [sendPageState, setSendPageStateState] = useState(defaultAppState.sendPageState);
@@ -114,7 +120,6 @@ const AppRoutes: React.FC = () => {
     }),
     [syncAllRun, autoSyncAll.enabled, autoSyncAll.setEnabled, autoSyncAll.nextRunAt],
   );
-  const [syncAllSettingsOpen, setSyncAllSettingsOpen] = useState(false);
   const [birthday, setBirthdayState] = useState(defaultAppState.birthday);
   const [orchardPool, setOrchardPoolState] = useState(defaultAppState.orchardPool);
   const [saplingPool, setSaplingPoolState] = useState(defaultAppState.saplingPool);
@@ -123,9 +128,6 @@ const AppRoutes: React.FC = () => {
   const [confirmModal, setConfirmModalState] = useState(defaultAppState.confirmModal);
   const [locked, setLocked] = useState(false);
   const [lockChecked, setLockChecked] = useState(false);
-  const [securityModalOpen, setSecurityModalOpen] = useState(false);
-  const [importModalOpen, setImportModalOpen] = useState(false);
-  const [importScanResult, setImportScanResult] = useState<ImportScanResult | null>(null);
   // Servers the user rotated away from this session. Kept here, not persisted:
   // rotating reopens the wallet but leaves this component mounted, so the memory
   // outlives the reopen and dies with the app.
@@ -247,7 +249,7 @@ const AppRoutes: React.FC = () => {
   // Block explorer config. Source of truth is electron-settings (`blockexplorer`
   // key); the React state mirrors it for context consumers. The setter writes
   // both atomically. Loaded at boot inside the existing `loadSettings` effect
-  // below, so consumers (Sidebar, BlockExplorerModal) read it directly from
+  // below, so consumers (Settings, the explorer links) read it directly from
   // context with no prop drilling.
   const setBlockExplorer = useCallback(async (blockExplorer: any) => {
     setBlockExplorerState(blockExplorer);
@@ -360,9 +362,12 @@ const AppRoutes: React.FC = () => {
       }
     })();
 
-    const appsecurityListener = () => setSecurityModalOpen(true);
-    const subscriptions = [ipcRenderer.on("appsecurity", appsecurityListener)];
-    subscriptions.push(ipcRenderer.on("syncall-settings", () => setSyncAllSettingsOpen(true)));
+    const openSettings = (tab: string, more: object = {}) =>
+      navigateRef.current(routes.SETTINGS, { state: { tab, ...more } });
+    const subscriptions = [ipcRenderer.on("appsecurity", () => openSettings("security"))];
+    subscriptions.push(ipcRenderer.on("syncall-settings", () => openSettings("sync")));
+    subscriptions.push(ipcRenderer.on("opensettings", () => openSettings("general")));
+    subscriptions.push(ipcRenderer.on("language", () => openSettings("general")));
 
     // Change wallet folder location — main process handles the dialog, picker, and restart.
     // Not while every wallet is being synced: the run is reading that folder.
@@ -372,18 +377,8 @@ const AppRoutes: React.FC = () => {
     };
     subscriptions.push(ipcRenderer.on("change-wallet-dir", changeWalletDirListener));
 
-    // Import data from another installation — kick off the folder picker, then open the modal.
-    const importDataListener = async () => {
-      if (syncAllRunningRef.current) return;
-      const result = await ipcRenderer.invoke("import:scan");
-      if (result?.ok) {
-        setImportScanResult(result as ImportScanResult);
-        setImportModalOpen(true);
-      }
-      // Cancellation / no-data / same-folder errors are surfaced by main-process dialogs
-      // or simply do nothing here — keep the renderer flow quiet.
-    };
-    subscriptions.push(ipcRenderer.on("import-data", importDataListener));
+    // Import data from another installation: Settings opens the folder picker.
+    subscriptions.push(ipcRenderer.on("import-data", () => openSettings("import", { pickFolder: true })));
 
     const appquittingListener = async () => {
       // Best-effort wallet save on shutdown. The wallet is already saved
@@ -430,6 +425,7 @@ const AppRoutes: React.FC = () => {
       body: string | JSX.Element,
       runAction: () => void,
       alternate?: { label: string; action: () => void },
+      action?: { label: string; danger?: boolean },
     ) => {
       const modal = new ConfirmModalClass();
       modal.modalIsOpen = true;
@@ -437,6 +433,7 @@ const AppRoutes: React.FC = () => {
       modal.body = body;
       modal.runAction = runAction;
       modal.alternate = alternate;
+      modal.action = action;
       setConfirmModalState(modal);
     },
     [],
@@ -452,6 +449,17 @@ const AppRoutes: React.FC = () => {
   const navigateToDashboard = useCallback(() => {
     navigate(routes.DASHBOARD, { replace: true, state: {} });
   }, [navigate]);
+
+  // The wallet passed the three-word check. Read back from the store, so the
+  // write keeps whatever else changed there since this list was loaded.
+  const markBackedUp = useCallback(async (walletId: number) => {
+    const stored: WalletType[] = await ipcRenderer.invoke("wallets:all");
+    const wallet = stored.find((w) => w.id === walletId);
+    if (!wallet) return;
+    await ipcRenderer.invoke("wallets:update", { ...wallet, backedUp: true });
+    setWalletsState(await ipcRenderer.invoke("wallets:all"));
+    setCurrentWalletState((current) => (current && current.id === walletId ? { ...current, backedUp: true } : current));
+  }, []);
 
   const navigateToHistory = useCallback(() => {
     navigate(routes.HISTORY, { replace: true, state: {} });
@@ -544,6 +552,18 @@ const AppRoutes: React.FC = () => {
     [currentWallet, openErrorModal, setCurrentWallet, setWallets, navigateToLoadingScreenChangingWallet],
   );
 
+  // Only the name changes, so the wallet is not reopened, open or not.
+  const renameWallet = useCallback(
+    async (id: number, alias: string) => {
+      const stored: WalletType | undefined = wallets.find((w) => w.id === id);
+      if (!stored) return;
+      await ipcRenderer.invoke("wallets:update", { ...stored, alias });
+      if (currentWallet?.id === id) setCurrentWallet({ ...currentWallet, alias });
+      setWallets(await ipcRenderer.invoke("wallets:all"));
+    },
+    [wallets, currentWallet, setCurrentWallet, setWallets],
+  );
+
   // Hand the choice of server back to the wallet.
   //
   // The mode changes and the server does not. Auto means "you may move me",
@@ -603,9 +623,91 @@ const AppRoutes: React.FC = () => {
     setAddressBookState((prev) => AddressbookImpl.removeAddresses(prev, addresses));
   }, []);
 
+  const walletId = currentWallet?.id;
+  useEffect(() => {
+    setAddressTags({});
+    if (walletId === undefined) return;
+    let current = true;
+    readAddressTags(walletId)
+      .then((tags) => current && setAddressTags(tags))
+      .catch((err) => console.error("address tags read failed", err));
+    return () => {
+      current = false;
+    };
+  }, [walletId]);
+
+  /** Writes the open wallet's tags after `change`, from the tags as stored. */
+  const changeAddressTags = useCallback(
+    async (change: (tags: AddressTags) => AddressTags) => {
+      if (walletId === undefined) return;
+      setAddressTags(await writeAddressTags(walletId, change(await readAddressTags(walletId))));
+    },
+    [walletId],
+  );
+
+  const tagSwapAddress = useCallback(
+    (label: string, address: string) => {
+      changeAddressTags((tags) => ({ ...tags, [address]: { label } })).catch((err) =>
+        console.error("swap tag write failed", err),
+      );
+    },
+    [changeAddressTags],
+  );
+
+  /** Names one of the open wallet's addresses; an empty label removes its tag. */
+  const tagOwnAddress = useCallback(
+    (address: string, label: string) => {
+      changeAddressTags((tags) => {
+        const rest = Object.fromEntries(Object.entries(tags).filter(([a]) => a !== address));
+        return label ? { ...rest, [address]: { label } } : rest;
+      }).catch((err) => console.error("address tag write failed", err));
+    },
+    [changeAddressTags],
+  );
+
+  /** Moves swap tags an older version kept in the shared book to the open wallet. */
+  const claimSwapTags = useCallback(
+    (entries: AddressBookEntryClass[]) => {
+      changeAddressTags((tags) => ({
+        ...Object.fromEntries(entries.map((e) => [e.address, { label: e.label }])),
+        ...tags,
+      }))
+        .then(() => removeAddresses(entries.map((e) => e.address)))
+        .catch((err) => console.error("swap tag claim failed", err));
+    },
+    [changeAddressTags, removeAddresses],
+  );
+
   const removeSwapRecord = useCallback(
-    (record: SwapRecordType) => removeSwapAndTag(record, removeAddresses),
-    [removeAddresses],
+    (record: SwapRecordType) =>
+      removeSwapAndTag(record, (addresses) => {
+        removeAddresses(addresses);
+        changeAddressTags((tags) =>
+          Object.fromEntries(Object.entries(tags).filter(([address]) => !addresses.includes(address))),
+        ).catch((err) => console.error("swap tag removal failed", err));
+      }),
+    [removeAddresses, changeAddressTags],
+  );
+
+  const bookShown = useMemo(
+    () => bookWithTags(addressBook, addressTags, currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName),
+    [addressBook, addressTags, currentWallet?.chain_name],
+  );
+
+  const editAddressBookEntry = useCallback(
+    (
+      oldLabel: string,
+      label: string,
+      address: string,
+      chain: ServerChainNameEnum,
+      swapChain?: string,
+      znsAlias?: string,
+    ) => {
+      setAddressBookState((prev) =>
+        AddressbookImpl.replaceEntry(prev, oldLabel, label, address, chain, swapChain, znsAlias),
+      );
+    },
+    [],
   );
 
   const removeAddressBookEntry = useCallback((label: string) => {
@@ -640,6 +742,7 @@ const AppRoutes: React.FC = () => {
   // Handed to the Swap screen by the Address Book. Cleared by the screen once
   // read, so it prefills the field on arrival and never again.
   const [swapToState, setSwapToState] = useState<SwapToType | null>(null);
+  const [discreet, setDiscreet] = useState<boolean>(false);
   const setSwapTo = useCallback((t: SwapToType | null): void => {
     setSwapToState(t);
   }, []);
@@ -701,45 +804,31 @@ const AppRoutes: React.FC = () => {
     return rpcRef.current!.shieldTransparentBalanceToIronwood();
   }, []);
 
-  const handleShieldButtonConfirmed = useCallback(async () => {
-    openErrorModal("Computing Transaction", "Please wait...This could take a while");
-    setTimeout(async () => {
-      try {
-        // Throws on failure — the catch below surfaces it.
-        const txidsResult: string = await runRPCShieldTransparentBalanceToOrchard();
-        const txids: string[] = txidsResult.split(", ");
-        const isMainnet = currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
-        openErrorModal(
-          "Successfully Broadcast Transaction",
-          <ShieldResultContent
-            txids={txids}
-            chainName={currentWallet?.chain_name}
-            blockExplorerTransaction={
-              isMainnet
-                ? blockExplorerConfig.blockExplorerMainnetTransaction
-                : blockExplorerConfig.blockExplorerTestnetTransaction
-            }
-            blockExplorerTransactionCustom={
-              isMainnet
-                ? blockExplorerConfig.blockExplorerMainnetTransactionCustom
-                : blockExplorerConfig.blockExplorerTestnetTransactionCustom
-            }
-          />,
-        );
-      } catch (err) {
-        openErrorModal("Error Shielding Transaction", `${err}`);
-      }
-    }, 10);
-  }, [currentWallet, blockExplorerConfig, openErrorModal, runRPCShieldTransparentBalanceToOrchard]);
+  const [shieldModalOpen, setShieldModalOpen] = useState<boolean>(false);
+  const handleShieldButton = useCallback(() => setShieldModalOpen(true), []);
 
-  const handleShieldButton = useCallback(() => {
-    openConfirmModal("Shield Transparent Funds", "Please confirm the Action", handleShieldButtonConfirmed);
-  }, [openConfirmModal, handleShieldButtonConfirmed]);
+  // The menu's Shield: only a wallet that is open and can spend.
+  const shieldReadyRef = useRef<boolean>(false);
+  shieldReadyRef.current = !!currentWallet?.id && !currentWalletOpenError && !readOnly;
+  useEffect(
+    () =>
+      ipcRenderer.on("shield", () => {
+        if (shieldReadyRef.current) setShieldModalOpen(true);
+        else openErrorModal("Shield", "There is not an active Wallet that can spend to perform the action.");
+      }),
+    [openErrorModal],
+  );
 
   const runRPCRescan = useCallback(() => {
-    openConfirmModal("Rescan Wallet", "Please confirm the Action", async () => {
-      await rpcRef.current?.refreshSync(true);
-    });
+    openConfirmModal(
+      "Rescan Wallet",
+      "Please confirm the Action",
+      async () => {
+        await rpcRef.current?.refreshSync(true);
+      },
+      undefined,
+      { label: "Rescan" },
+    );
   }, [openConfirmModal]);
 
   const runRPCSendTransaction = useCallback(async (sendJson: SendManyJsonType[]): Promise<string> => {
@@ -784,7 +873,7 @@ const AppRoutes: React.FC = () => {
       totalBalance,
       addressesUnified,
       addressesTransparent,
-      addressBook,
+      addressBook: bookShown,
       valueTransfers,
       messages,
       sendPageState,
@@ -809,6 +898,8 @@ const AppRoutes: React.FC = () => {
       closeConfirmModal,
       setSendTo,
       setSwapTo,
+      discreet,
+      setDiscreet,
       calculateShieldFee,
       shieldQuoteReason,
       handleShieldButton,
@@ -838,7 +929,7 @@ const AppRoutes: React.FC = () => {
       totalBalance,
       addressesUnified,
       addressesTransparent,
-      addressBook,
+      bookShown,
       valueTransfers,
       messages,
       sendPageState,
@@ -863,6 +954,7 @@ const AppRoutes: React.FC = () => {
       closeConfirmModal,
       setSendTo,
       setSwapTo,
+      discreet,
       calculateShieldFee,
       shieldQuoteReason,
       handleShieldButton,
@@ -901,18 +993,10 @@ const AppRoutes: React.FC = () => {
   return (
     <ContextAppProvider value={contextAppState}>
       <SyncAllContext.Provider value={syncAll}>
-        <AppSecurityModal isOpen={securityModalOpen} onClose={() => setSecurityModalOpen(false)} />
-        <SyncAllSettingsModal isOpen={syncAllSettingsOpen} onClose={() => setSyncAllSettingsOpen(false)} />
-        <ImportDataModal
-          isOpen={importModalOpen}
-          scanResult={importScanResult}
-          onClose={() => {
-            setImportModalOpen(false);
-            setImportScanResult(null);
-          }}
-        />
-
         {confirmModal.modalIsOpen && <ConfirmModal closeModal={closeConfirmModal} />}
+        {shieldModalOpen && (
+          <ShieldModal onClose={() => setShieldModalOpen(false)} shield={runRPCShieldTransparentBalanceToOrchard} />
+        )}
         {errorModal.modalIsOpen && <ErrorModal closeModal={closeErrorModal} />}
 
         {/* The swap store binds against the loaded wallet's UFVK, which needs the
@@ -927,11 +1011,13 @@ const AppRoutes: React.FC = () => {
           enabled={!!currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING}
         >
           <SwapExpiryNotice />
+          <OwnSwapTags claim={claimSwapTags} />
           <div className={styles.frame}>
             {location.pathname !== "/" && !location.pathname.toLowerCase().includes("zingo") && (
               <Sidebar
                 doRescan={runRPCRescan}
                 navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
+                renameWallet={renameWallet}
               />
             )}
 
@@ -953,19 +1039,28 @@ const AppRoutes: React.FC = () => {
                       />
                     }
                   />
-                  <Route path={routes.RECEIVE} element={<Receive />} />
+                  <Route path={routes.RECEIVE} element={<Receive tagOwnAddress={tagOwnAddress} />} />
                   <Route
                     path={routes.ADDRESSBOOK}
                     element={
                       <AddressBook
                         addAddressBookEntry={addAddressBookEntry}
+                        editAddressBookEntry={editAddressBookEntry}
                         removeAddressBookEntry={removeAddressBookEntry}
                       />
                     }
                   />
                   <Route
                     path={routes.DASHBOARD}
-                    element={<Dashboard navigateToHistory={navigateToHistory} doRescan={runRPCRescan} />}
+                    element={
+                      <Dashboard
+                        navigateToHistory={navigateToHistory}
+                        sendTransaction={runRPCSendTransaction}
+                        followZnsAlias={followZnsAlias}
+                        doRescan={runRPCRescan}
+                        resumeSwapDeposit={runRPCResumeSwapDeposit}
+                      />
+                    }
                   />
                   <Route path={routes.INSIGHT} element={<Insight />} />
                   <Route path={routes.HISTORY} element={<History resumeSwapDeposit={runRPCResumeSwapDeposit} />} />
@@ -976,6 +1071,7 @@ const AppRoutes: React.FC = () => {
                         sendSwapDeposit={runRPCSendSwapDeposit}
                         resumeSwapDeposit={runRPCResumeSwapDeposit}
                         addAddressBookEntry={addAddressBookEntry}
+                        tagSwapAddress={tagSwapAddress}
                       />
                     }
                   />
@@ -999,6 +1095,11 @@ const AppRoutes: React.FC = () => {
                     }
                   />
                   <Route path={routes.SYNCALL} element={<SyncAllWallets onClose={navigateToDashboard} />} />
+                  <Route
+                    path={routes.SEEDBACKUP}
+                    element={<SeedBackup onClose={navigateToDashboard} markBackedUp={markBackedUp} />}
+                  />
+                  <Route path={routes.SETTINGS} element={<Settings />} />
                   <Route
                     path={routes.LOADING}
                     element={

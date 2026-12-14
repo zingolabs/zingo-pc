@@ -65,7 +65,9 @@ const _ALL_NATIVE_METHODS = [
   "get_zennies_for_zingo_donation_address",
   // async with params
   "get_latest_block_server",
+  "get_lightd_info_server",
   "parse_address",
+  "check_my_address",
   "parse_ufvk",
   "get_messages",
   "zec_price_over_mixnet",
@@ -118,16 +120,24 @@ const ALLOWED_RECEIVE = new Set([
   "mixnet-status",
   "mixnet-settings",
   "insight",
+  "shield",
+  "opensettings",
+  "language",
+  "backupseed",
+  "migration",
 ]);
 
 // Allowed IPC channels that renderer → main can invoke/send.
 const ALLOWED_INVOKE = new Set([
+  "menu:labels",
+  "menu:migration",
   "loadSettings",
   "saveSettings",
   "wallets:all",
   "wallets:get",
   "wallets:add",
   "wallets:update",
+  "wallets:setAddressTags",
   "wallets:remove",
   "wallets:clear",
   "get-app-data-path",
@@ -150,6 +160,7 @@ const ALLOWED_INVOKE = new Set([
   "shell:openPaymentUri",
   "clipboard:writeText",
   "wallet-dir:change",
+  "wallet-dir:path",
   "import:scan",
   "import:apply",
   "zns:resolve",
@@ -177,6 +188,8 @@ const ALLOWED_INVOKE = new Set([
 contextBridge.exposeInMainWorld("electronAPI", {
   native: nativeForRenderer,
   isSandboxed: process.platform === "darwin" && process.mas === true,
+  // Flatpak, sandboxed too: Import Data is offered there as on the Mac App Store.
+  isFlatpak: !!(process.env && process.env.FLATPAK_ID),
 
   clipboard: {
     writeText: (text) => ipcRenderer.invoke("clipboard:writeText", text),

@@ -1,3 +1,5 @@
+export type ConfirmActionType = { label: string; danger?: boolean };
+
 export default class ConfirmModalClass {
   title: string;
   body: string | JSX.Element;
@@ -12,6 +14,8 @@ export default class ConfirmModalClass {
    * caller reads exactly as before.
    */
   alternate?: { label: string; action: () => void };
+  /** The main button: its verb, and danger for what cannot be undone. Absent, it reads Confirm. */
+  action?: ConfirmActionType;
 
   constructor() {
     this.modalIsOpen = false;
