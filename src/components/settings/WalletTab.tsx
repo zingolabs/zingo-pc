@@ -4,12 +4,13 @@ import { ContextApp } from "../../context/ContextAppState";
 import { useI18n } from "../../i18n/i18n";
 import Button from "../ui/Button";
 import { runMenuAction } from "../sideBar/menuBridge";
+import { migrationOffered } from "../orchardMigration/migrationOffered";
 import { SectionHead, SettingRow } from "./parts";
 
 /** What acts on the open wallet, the same the application menu's Wallet menu opens. */
 const WalletTab = () => {
   const { t } = useI18n();
-  const { readOnly, currentWallet } = useContext(ContextApp);
+  const { readOnly, currentWallet, info } = useContext(ContextApp);
 
   return (
     <>
@@ -48,8 +49,8 @@ const WalletTab = () => {
           {t("settings.rescan-open")}
         </Button>
       </SettingRow>
-      {/* A viewing-key wallet cannot spend, so it cannot migrate. */}
-      {!readOnly && (
+      {/* Offered where the application menu offers it. */}
+      {migrationOffered(info, readOnly) && (
         <SettingRow title={t("settings.migration-title")} subtitle={t("settings.migration-desc")}>
           <Button variant="secondary" size="small" icon={LayersIcon} onClick={() => runMenuAction("migration")}>
             {t("settings.migration-open")}

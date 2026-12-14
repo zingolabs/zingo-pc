@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { render } from "../../test-utils";
-import { BlockExplorerEnum } from "../appstate";
+import { BlockExplorerEnum, InfoClass } from "../appstate";
 import { SyncAllContext } from "../../syncAll";
 import type { SyncAllRun } from "../../syncAll";
 import Settings from "./Settings";
@@ -200,11 +200,17 @@ describe("Settings", () => {
       expect(toggle).toHaveAttribute("aria-checked", "true");
     });
 
-    it("Tests that the switch is off and explained when the system has no authentication", async () => {
-      answer({ requireDeviceAuth: true }, "not_configured");
+    it("Tests that the switch shows the stored value and can be turned off when the system has no authentication", async () => {
+      answer({ requireDeviceAuth: true }, "not_configured", true);
       renderSettings({ tab: "security" });
       expect(await screen.findByText(/Windows Hello is not configured/)).toBeInTheDocument();
-      expect(screen.getByRole("switch", { name: "Require device authentication" })).toBeDisabled();
+      expect(screen.getByText(/asks you to confirm in a dialog/)).toBeInTheDocument();
+      const toggle = screen.getByRole("switch", { name: "Require device authentication" });
+      await waitFor(() => expect(toggle).toBeEnabled());
+      expect(toggle).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(toggle);
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", { key: "requireDeviceAuth", value: false });
+      await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
     });
   });
 
@@ -259,7 +265,7 @@ describe("Settings", () => {
 
   describe("Wallet", () => {
     it("Tests that each action on the open wallet opens what the Wallet menu opens", () => {
-      renderSettings({ tab: "wallet" });
+      renderSettings({ tab: "wallet", overrides: { info: { ...new InfoClass(), orchardMigratable: 1 } } });
       ["Show seed", "Back up seed", "Open settings", "Rescan", "Open Migration", "Delete wallet"].forEach((name) =>
         fireEvent.click(screen.getByRole("button", { name })),
       );
@@ -271,6 +277,11 @@ describe("Settings", () => {
         "migration",
         "deletewallet",
       ]);
+    });
+
+    it("Tests that migration is not offered with no legacy Orchard to move", () => {
+      renderSettings({ tab: "wallet", overrides: { info: { ...new InfoClass(), orchardMigratable: 0 } } });
+      expect(screen.queryByRole("button", { name: "Open Migration" })).not.toBeInTheDocument();
     });
 
     it("Tests that a viewing-key wallet gets its viewing key and no backup or migration", () => {
@@ -286,8 +297,9 @@ describe("Settings", () => {
       renderSettings({ tab: "tools" });
       fireEvent.click(screen.getByRole("button", { name: "Open Pay URI" }));
       fireEvent.click(screen.getByRole("button", { name: "Open Insight" }));
-      fireEvent.click(screen.getByRole("button", { name: "Run Nym Doctor" }));
-      expect(mockRunMenuAction.mock.calls.map((c) => c[0])).toEqual(["payuri", "insight", "mixnet-settings"]);
+      expect(mockRunMenuAction.mock.calls.map((c) => c[0])).toEqual(["payuri", "insight"]);
+      // The Nym panel, Doctor included, is under General.
+      expect(screen.queryByRole("button", { name: "Run Nym Doctor" })).not.toBeInTheDocument();
     });
 
     it("Tests that a viewing-key wallet gets no Pay URI", () => {

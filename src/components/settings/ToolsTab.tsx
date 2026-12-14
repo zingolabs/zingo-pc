@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { BarChart3Icon, LinkIcon, ShieldIcon } from "lucide-react";
+import { BarChart3Icon, LinkIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { useI18n } from "../../i18n/i18n";
 import Button from "../ui/Button";
@@ -34,11 +34,6 @@ const ToolsTab = () => {
       <SettingRow title={t("settings.insight-title")} subtitle={t("settings.insight-desc")}>
         <Button variant="secondary" size="small" icon={BarChart3Icon} onClick={() => runMenuAction("insight")}>
           {t("settings.insight-open")}
-        </Button>
-      </SettingRow>
-      <SettingRow title={t("settings.doctor-title")} subtitle={t("settings.doctor-desc")}>
-        <Button variant="secondary" size="small" icon={ShieldIcon} onClick={() => runMenuAction("mixnet-settings")}>
-          {t("settings.doctor-open")}
         </Button>
       </SettingRow>
     </>

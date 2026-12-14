@@ -285,7 +285,25 @@ describe("Sidebar", () => {
       await openSeedModal({ readOnly: true });
       await showSeed("Show viewing key");
       expect(mockInvoke).toHaveBeenCalledWith("secrets:reveal", false);
+      expect(screen.queryByText("uview1xyz")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Show" }));
       expect(screen.getByText("uview1xyz")).toBeInTheDocument();
+    });
+
+    it("Tests that the words stay veiled until Show words is pressed", async () => {
+      answerReveal({ revealed: true, seed: "word1 word2 word3", ufvk: "uview1abc" });
+      await openSeedModal();
+      await showSeed();
+      expect(screen.getByRole("list", { hidden: true })).toHaveAttribute("aria-hidden", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Show words" }));
+      expect(screen.getByRole("list")).not.toHaveAttribute("aria-hidden");
+    });
+
+    it("Tests that a wallet not known to be backed up offers the backup", async () => {
+      await openSeedModal();
+      expect(screen.getByText("Not backed up")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Back up" }));
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SEEDBACKUP);
     });
 
     it("Tests that nothing shows when the person declines", async () => {
@@ -317,7 +335,10 @@ describe("Sidebar", () => {
     });
 
     it("Tests that a backed-up wallet offers to check the words again", async () => {
+      answerReveal({ revealed: true, seed: "word1 word2 word3", ufvk: "uview1abc" });
       await openSeedModal({ currentWallet: { ...makeWallet(), backedUp: true } });
+      expect(screen.getByText("Seed phrase backed up")).toBeInTheDocument();
+      await showSeed();
       fireEvent.click(screen.getByRole("button", { name: "Verify again" }));
       expect(mockNavigate).toHaveBeenCalledWith(routes.SEEDBACKUP, { state: { step: "confirm" } });
     });
@@ -511,5 +532,28 @@ describe("Sidebar", () => {
       });
       expect(openErrorModal).toHaveBeenCalledWith("Pay URI", expect.stringContaining("watch-only"));
     });
+  });
+});
+
+describe("Sidebar — the menu's Migration entry", () => {
+  const migrationSent = () =>
+    mockInvoke.mock.calls.filter(([channel]) => channel === "menu:migration").map(([, v]) => v);
+  const withOrchard = () => Object.assign(new InfoClass(), { orchardMigratable: 0.5 });
+
+  it("Tests that the entry shows only with Orchard to move or a migration running, and never read-only", () => {
+    renderSidebar();
+    expect(migrationSent().at(-1)).toBe(false);
+    cleanup();
+
+    renderSidebar({ info: withOrchard() });
+    expect(migrationSent().at(-1)).toBe(true);
+    cleanup();
+
+    renderSidebar({ info: Object.assign(new InfoClass(), { migrationInProgress: true }) });
+    expect(migrationSent().at(-1)).toBe(true);
+    cleanup();
+
+    renderSidebar({ info: withOrchard(), readOnly: true });
+    expect(migrationSent().at(-1)).toBe(false);
   });
 });

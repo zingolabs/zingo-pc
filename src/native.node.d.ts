@@ -79,6 +79,7 @@ export function run_rescan(): Promise<string>;
 export function info_server(): Promise<string>;
 export function wallet_kind(): Promise<string>;
 export function parse_address(address: string): Promise<string>;
+export function check_my_address(address: string): Promise<string>;
 export function parse_ufvk(ufvk: string): Promise<string>;
 export function get_version(): Promise<string>;
 export function get_messages(address: string): Promise<string>;

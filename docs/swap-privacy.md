@@ -1,8 +1,10 @@
 # Swap traffic and the mixnet
 
 The swap layer's HTTP leaves the machine over clearnet. `swapHttp:request`,
-`swapLogo:get`, and the Midgard queries all run `fetch` from the main process
-with no proxy, while the wallet's own indexer traffic rides the Nym mixnet.
+`swapLogo:get`, and the Midgard queries all run Electron's `net.fetch` from the
+main process, while the wallet's own indexer traffic rides the Nym mixnet.
+`net.fetch` takes the system proxy and certificates, as the browser does; that
+is the network's own setting, not the mixnet.
 
 **Decided 2026-08-27: this ships as it is.** Routing swap traffic through the
 mixnet is deferred, not rejected, and the options are kept in **If it is

@@ -16,6 +16,7 @@ import AlertBanner from "../ui/AlertBanner";
 import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 import MessageCard from "./components/MessageCard";
+import { useFreshTxids } from "../sideBar/freshRows";
 
 /** How many memos a page holds; Load more adds another. */
 const PAGE = 100;
@@ -35,6 +36,7 @@ const Messages: React.FC = () => {
   const [filter, setFilter] = useState<Filter>("all");
   const [shownCount, setShownCount] = useState<number>(PAGE);
   const [openIndex, setOpenIndex] = useState<number>(-1);
+  const freshTxids = useFreshTxids("messages");
 
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
 
@@ -92,6 +94,7 @@ const Messages: React.FC = () => {
         vt={vt}
         contact={vt.address ? contactOf.get(vt.address) : undefined}
         onOpen={() => setOpenIndex(index)}
+        fresh={freshTxids.has(vt.txid)}
       />,
     );
   });

@@ -249,3 +249,56 @@ describe("buildTrackerEntries", () => {
     expect(providerUrl({ providerExplorerUrl: "https://example.test/order/1" })).toBe("https://example.test/order/1");
   });
 });
+
+// A NEAR Intents purchase paid in ETH and refunded when its quote expired:
+// SwapKit reports the refund as the NEAR leg, and its hash was linked on
+// Etherscan, which has no such transaction.
+describe("a refund reported on NEAR", () => {
+  const ETH: SwapAssetType = {
+    swapKitId: "ETH.ETH",
+    chain: "ETH",
+    symbol: "ETH",
+    ticker: "ETH",
+    chainId: "1",
+    decimals: 18,
+  };
+  const DEPOSIT = `0x${"6d".repeat(32)}`;
+  const NEAR_REFUND = "43kvJrg8xUAQHJaY616DFWrW1LH4R8X5ww4W4BHJseuk";
+  const purchase = (): SwapRecordType =>
+    record({
+      direction: SwapDirectionEnum.Inbound,
+      sellAsset: ETH,
+      receiveAsset: ZEC,
+      status: SwapStatusEnum.Refunded,
+      observedDepositTxHash: DEPOSIT,
+    });
+  const track = {
+    status: "refunded",
+    legs: [
+      { hash: DEPOSIT, chainId: "1", status: "completed", trackingStatus: "completed" },
+      { hash: NEAR_REFUND, chainId: "near", status: "refunded", trackingStatus: "refunded" },
+    ],
+  };
+
+  it("links it on NEAR, in the trackers and in the hash rows", () => {
+    const tracked = applyDefaultTrackUpdate(purchase(), track);
+
+    expect(tracked.refundInfo).toMatchObject({ refundTxHash: NEAR_REFUND, refundChainId: "near" });
+    expect(buildTrackerEntries({ record: tracked, ...explorer }).find((e) => e.key === "refund-explorer")?.url).toBe(
+      `https://nearblocks.io/txns/${NEAR_REFUND}`,
+    );
+    expect(hashRowsForRecord(tracked).find((row) => row.label === "Refund")?.chain).toBe("NEAR");
+  });
+
+  it("keeps the source chain for a refund on it, which SwapKit names by number", () => {
+    const tracked = applyDefaultTrackUpdate(purchase(), {
+      status: "refunded",
+      legs: [
+        { hash: DEPOSIT, chainId: "1", status: "completed" },
+        { hash: `0x${"ab".repeat(32)}`, chainId: "1", status: "refunded" },
+      ],
+    });
+
+    expect(hashRowsForRecord(tracked).find((row) => row.label === "Refund")?.chain).toBe("ETH");
+  });
+});
