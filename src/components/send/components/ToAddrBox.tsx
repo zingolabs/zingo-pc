@@ -12,6 +12,7 @@ import { parseZcashURITargets } from "../../../utils/uris";
 import SaveContact from "../../common/SaveContact";
 import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
+import { recipientVerdict } from "../recipientVerdict";
 import NameResult, { NameLookup, NAME_LOOKUP_MS, nameQueryOf } from "./NameResult";
 import {
   ArrowUpDownIcon,
@@ -239,60 +240,25 @@ const ToAddrBox = ({
     // verdict for text no longer in the field.
     let cancelled: boolean = false;
     (async () => {
-      const _addressKind: AddressKindEnum | undefined = await Utils.getAddressKind(toLocal, serverChainName);
+      const verdict = await recipientVerdict({
+        to: toLocal,
+        amount: amountLocal,
+        memo: memoLocal,
+        memoReplyTo: toaddr.memoReplyTo,
+        fromAmount,
+        chain: serverChainName,
+      });
       if (cancelled) return;
-      setAddressKind(_addressKind);
-      const _isMemoDisabled: boolean = !(
-        _addressKind === AddressKindEnum.sapling || _addressKind === AddressKindEnum.unified
-      );
-      setIsMemoDisabled(_isMemoDisabled);
-
-      let _addressIsValid: number;
-      if (!toLocal) {
-        _addressIsValid = 0;
-      } else if (_addressKind !== undefined) {
-        _addressIsValid = 1;
-      } else {
-        _addressIsValid = -1;
-      }
-      setAddressIsValid(_addressIsValid);
-
-      let _amountError: string | null = null;
-      if (amountLocal) {
-        if (amountLocal < 0) {
-          _amountError = "sendscreen.amount-negative";
-        }
-        if (amountLocal > fromAmount) {
-          _amountError = "sendscreen.amount-over";
-        }
-        if (amountLocal < 10 ** -8) {
-          _amountError = "sendscreen.amount-small";
-        }
-        const s = amountLocal.toString().split(".");
-        if (s && s.length > 1 && s[1].length > 8) {
-          _amountError = "sendscreen.amount-decimals";
-        }
-      }
-
-      if (isNaN(amountLocal)) {
-        // Amount is empty
-        _amountError = "sendscreen.amount-empty";
-      }
-      setAmountError(_amountError);
-
-      let _memoError: string | null = null;
-      if ((memoLocal + toaddr.memoReplyTo).length > 511) {
-        _memoError = "sendscreen.memo-too-long";
-      }
-      setMemoError(_memoError);
+      setAddressKind(verdict.addressKind);
+      setIsMemoDisabled(!verdict.memoAllowed);
+      setAddressIsValid(verdict.addressIsValid);
+      setAmountError(verdict.amountError);
+      setMemoError(verdict.memoError);
 
       // The fee belongs to the transaction, not to this row, so the row no
       // longer quotes it. It says whether it is ready and what kind of address
       // it pays; the screen quotes the batch once every row is ready.
-      onStatusChangeRef.current({
-        valid: _addressIsValid === 1 && _amountError === null && _memoError === null && fromAmount >= 0,
-        addressKind: _addressKind,
-      });
+      onStatusChangeRef.current({ valid: verdict.valid, addressKind: verdict.addressKind });
 
       const usdValue: string = Utils.getZecToFiatString(fiat, amountLocal);
       setUsdValue(usdValue);
