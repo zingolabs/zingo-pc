@@ -21,6 +21,9 @@ export default class AddressBookEntryClass {
   // last resolved to; a send to the contact resolves the name again and says
   // so when the owner has moved it. Set by the app, never typed.
   znsAlias?: string;
+  // Set only on the tags of the open wallet that the screens read beside the
+  // contacts. Never written to AddressBook.json.
+  own?: boolean;
 
   constructor(label: string, address: string, chain?: ServerChainNameEnum, swapChain?: string, znsAlias?: string) {
     this.label = label;

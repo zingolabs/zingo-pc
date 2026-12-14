@@ -7,10 +7,9 @@
 const net = require("net");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const {
-  CLUTCH_SIZE,
   createJournal,
   dialLocalProxy,
-  drawClutch,
+  drawExit,
   parseDiscovery,
   probeThroughTunnel,
   withoutCutLegs,
@@ -84,23 +83,20 @@ describe("the journal", () => {
   });
 });
 
-describe("the clutch", () => {
+describe("the exit draw", () => {
   it("reads each identity once, whatever else the proxy printed", () => {
     expect(parseDiscovery("NYM_EXIT=a\r\nNYM_EXIT=b\nsomething else\nNYM_EXIT=a\nNYM_EXIT=\n")).toEqual(["a", "b"]);
   });
 
-  it("draws the race's size without repeating an exit", () => {
+  it("Tests that one listed exit is drawn", () => {
     const exits = Array.from({ length: 50 }, (_, i) => `exit-${i}`);
-
-    const clutch = drawClutch(exits);
-
-    expect(clutch).toHaveLength(CLUTCH_SIZE);
-    expect(new Set(clutch).size).toBe(CLUTCH_SIZE);
-    clutch.forEach((exit) => expect(exits).toContain(exit));
+    expect(exits).toContain(drawExit(exits));
   });
 
-  it("takes every exit when the directory lists fewer than the race holds", () => {
-    expect(drawClutch(["a", "b"]).sort()).toEqual(["a", "b"]);
+  it("Tests that the draw is uniform over the list", () => {
+    expect(drawExit(["a", "b", "c"], () => 0)).toBe("a");
+    expect(drawExit(["a", "b", "c"], () => 0.5)).toBe("b");
+    expect(drawExit(["a", "b", "c"], () => 0.999)).toBe("c");
   });
 });
 
