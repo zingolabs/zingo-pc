@@ -4,7 +4,6 @@ import {
   ArrowRightLeftIcon,
   ArrowUpRightIcon,
   Clock3Icon,
-  LayersIcon,
   type LucideIcon,
   RepeatIcon,
   ShieldCheckIcon,
@@ -18,8 +17,13 @@ import { formatWhen } from "../../../utils/dates";
 import { StatusPill } from "../../ui/Badge";
 import Icon from "../../ui/Icon";
 import ProviderIcon from "../../swap/ProviderIcon";
-import { isMemoOnly, transferState, transferStateKey, transferTitleKey } from "../transferText";
+import TokenLogo from "../../swap/TokenLogo";
+import { assetLogoEntry } from "../../swap/swapAssets";
+import type { SwapAssetType } from "../../../swap/types/SwapAssetType";
+import { TxMigrationIcon } from "../../ui/txIcons";
+import { transferState, transferStateKey, transferTitleKey } from "../transferText";
 import styles from "./TransferTable.module.css";
+import { useDiscreet } from "../../common/useDiscreet";
 
 /**
  * One line of the history: a transfer, or a send to several recipients, which
@@ -39,8 +43,9 @@ export const KIND_ICON: Record<ValueTransferKindEnum, LucideIcon> = {
   [ValueTransferKindEnum.swap]: ArrowRightLeftIcon,
   [ValueTransferKindEnum.memoToSelf]: RepeatIcon,
   [ValueTransferKindEnum.sendToSelf]: RepeatIcon,
+  [ValueTransferKindEnum.texDeshield]: RepeatIcon,
   [ValueTransferKindEnum.rejection]: ArrowUpRightIcon,
-  [ValueTransferKindEnum.migration]: LayersIcon,
+  [ValueTransferKindEnum.migration]: TxMigrationIcon,
 };
 
 export const POOL_FG: Record<ValueTransferPoolEnum, string> = {
@@ -63,13 +68,15 @@ export const shorten = (s: string): string => (s.length > 20 ? `${s.slice(0, 8)}
 export const itemAmount = (item: TransferItem): number =>
   item.recipients ? item.recipients.reduce((sum, r) => sum + r.amount, 0) : item.vt.amount;
 
-/** The sign the amount is read with: in, out, or a move inside the wallet. */
+/** The sign the amount is read with: in, out, or a move inside the wallet; zero has none. */
 export const amountSign = (vt: ValueTransferClass): string =>
-  vt.type === ValueTransferKindEnum.received
-    ? "+"
-    : vt.type === ValueTransferKindEnum.sent || vt.type === ValueTransferKindEnum.rejection
-      ? "−"
-      : "";
+  vt.amount === 0
+    ? ""
+    : vt.type === ValueTransferKindEnum.received
+      ? "+"
+      : vt.type === ValueTransferKindEnum.sent || vt.type === ValueTransferKindEnum.rejection
+        ? "−"
+        : "";
 
 /** The column headings both lists share. */
 export const TransferTableHead = () => {
@@ -95,11 +102,16 @@ type TransferRowProps = {
   onOpen?: () => void;
   /** The row whose detail is open. */
   active?: boolean;
+  /** A swap's other asset, the one that is not ZEC, when its record is at hand. */
+  swapAsset?: SwapAssetType;
+  /** Received since History was last open: lit for a moment. */
+  fresh?: boolean;
 };
 
 /** A transfer in the Dashboard's list and in History, swaps included. */
-const TransferRow = ({ item, contact, onOpen, active = false }: TransferRowProps) => {
+const TransferRow = ({ item, contact, onOpen, active = false, swapAsset, fresh = false }: TransferRowProps) => {
   const { t, language } = useI18n();
+  const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
   const { vt } = item;
   const state = transferState(vt);
@@ -114,7 +126,7 @@ const TransferRow = ({ item, contact, onOpen, active = false }: TransferRowProps
   const amount: number = itemAmount(item);
   const pools: ValueTransferPoolEnum[] =
     (vt.type === ValueTransferKindEnum.received ? vt.poolsReceived : vt.poolsSentFrom) ?? [];
-  const icon: LucideIcon = state === "pending" && !isSwap ? Clock3Icon : (KIND_ICON[vt.type] ?? ArrowUpRightIcon);
+  const icon: LucideIcon = state === "pending" ? Clock3Icon : (KIND_ICON[vt.type] ?? ArrowUpRightIcon);
   const hasMemo: boolean = !!vt.memos?.some((m) => !!m);
   const sub: string = isSwap
     ? vt.swapProvider
@@ -130,16 +142,23 @@ const TransferRow = ({ item, contact, onOpen, active = false }: TransferRowProps
             : shorten(vt.txid)));
 
   return (
-    <tr className={`${onOpen ? styles.clickable : ""} ${active ? styles.active : ""}`} onClick={onOpen}>
+    <tr
+      className={`${onOpen ? styles.clickable : ""} ${active ? styles.active : ""} ${fresh ? styles.fresh : ""}`}
+      onClick={onOpen}
+    >
       <td>
         <div className={styles.typeCell}>
           <span className={`${styles.txIcon} ${state === "failed" ? styles.txIconDanger : ""}`}>
             <Icon icon={icon} size="md" />
-            {/* Who ran the swap: telling swaps apart by provider is the first
-                thing a list of them is read for. */}
+            {/* The other asset of the swap; its provider is named under the title.
+                Without its record, the provider's mark stands in. */}
             {isSwap && (
               <span className={styles.txIconBadge}>
-                <ProviderIcon provider={vt.swapProvider} size={14} decorative />
+                {swapAsset ? (
+                  <TokenLogo token={assetLogoEntry(swapAsset)} size={14} surfaceColor="var(--bg-surface)" />
+                ) : (
+                  <ProviderIcon provider={vt.swapProvider} size={14} decorative />
+                )}
               </span>
             )}
           </span>
@@ -186,24 +205,17 @@ const TransferRow = ({ item, contact, onOpen, active = false }: TransferRowProps
       <td>
         {/* The amount is never red, not even for a failed transfer: the pill
             says it failed, the struck figure says it did not move. */}
-        {isMemoOnly(vt) ? (
-          <div className={`${styles.txAmount} ${styles.txNoFunds}`}>{t("history.no-funds")}</div>
-        ) : (
-          <>
-            <div
-              className={`${styles.txAmount} ${
-                state === "failed" ? styles.txStruck : vt.type === ValueTransferKindEnum.received ? styles.txIn : ""
-              }`}
-            >
-              {amountSign(vt)}
-              {Utils.maxPrecisionTrimmed(amount)} {unit}
-            </div>
-            {pastFiat && (
-              <div className={styles.txUsd} title={t("history.usd-at-time")}>
-                {Utils.getZecToUsdString(price, amount)}
-              </div>
-            )}
-          </>
+        <div
+          className={`${styles.txAmount} ${
+            state === "failed" ? styles.txStruck : vt.type === ValueTransferKindEnum.received ? styles.txIn : ""
+          }`}
+        >
+          {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(amount)} ${unit}`)}
+        </div>
+        {pastFiat && (
+          <div className={styles.txUsd} title={t("history.usd-at-time")}>
+            {hide(Utils.getZecToUsdString(price, amount))}
+          </div>
         )}
       </td>
     </tr>

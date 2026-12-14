@@ -1,18 +1,20 @@
 import React, { useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import cstyles from "../common/Common.module.css";
 import styles from "./SyncAllBanner.module.css";
 import routes from "../../constants/routes.json";
-import { SyncAllContext, WalletProgress } from "../../syncAll";
+import { AUTO_SYNC_INTERVAL_MS, SyncAllContext, WalletProgress } from "../../syncAll";
+import { useI18n } from "../../i18n/i18n";
+import Button from "../ui/Button";
 
 /**
  * Where a run of "sync all wallets" has got to, on every screen.
  *
  * The run goes on in the background, so the user is somewhere else while it
  * works. This says it is still going, wherever they are, and leads to the
- * screen with every wallet's state.
+ * dialog with every wallet's state.
  */
 const SyncAllBanner: React.FC = () => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const run = useContext(SyncAllContext);
 
@@ -21,7 +23,7 @@ const SyncAllBanner: React.FC = () => {
   const total: number = run.wallets.length;
   const details = (
     <button type="button" className={styles.link} onClick={() => navigate(routes.SYNCALL)}>
-      Details
+      {t("syncall.details")}
     </button>
   );
 
@@ -30,17 +32,17 @@ const SyncAllBanner: React.FC = () => {
     return (
       <div className={styles.banner} data-testid="sync-all-banner">
         <div className={styles.side}>
-          <span className={cstyles.highlight}>Sync all wallets finished</span>
-          <span className={cstyles.sublight}>
-            {synced} of {total} wallets synced
-          </span>
+          <span className={`${styles.dot} ${styles.dotDone}`} aria-hidden="true" />
+          <strong className={styles.finished}>{t("syncall.banner-done")}</strong>
+          <span className={styles.muted}>{t("syncall.done", { synced, total })}</span>
         </div>
         <div className={styles.side}>
           {details}
-          <button type="button" className={styles.link} onClick={run.dismiss}>
-            Dismiss
-          </button>
+          <Button variant="quiet" size="small" onClick={run.dismiss}>
+            {t("syncall.dismiss")}
+          </Button>
         </div>
+        <div className={styles.progress} style={{ width: "100%" }} />
       </div>
     );
   }
@@ -53,18 +55,21 @@ const SyncAllBanner: React.FC = () => {
   return (
     <div className={styles.banner} data-testid="sync-all-banner">
       <div className={styles.side}>
-        <span className={cstyles.highlight}>Syncing all wallets</span>
-        <span className={cstyles.sublight}>
-          {done} of {total} done
+        <span className={styles.dot} aria-hidden="true" />
+        <strong>{t("syncall.banner-running")}</strong>
+        <span className={styles.muted}>
+          {run.autoEnabled
+            ? t("syncall.banner-count-auto", { done, total, n: Math.round(AUTO_SYNC_INTERVAL_MS / 60000) })
+            : t("syncall.banner-count", { done, total })}
         </span>
       </div>
       <div className={styles.side}>
         {inHand && state?.kind === "syncing" && (
-          <span className={styles.inhand}>
-            {inHand.alias}:{" "}
-            <span className={cstyles.yellow}>
-              {state.percent === null ? "opening..." : `${state.percent.toFixed(2)}%`}
-            </span>
+          <span className={`${styles.inhand} ${styles.muted}`}>
+            {t("syncall.banner-in-hand", { name: inHand.alias })}{" "}
+            <strong className={styles.percent}>
+              {state.percent === null ? t("syncall.opening") : `${state.percent.toFixed(2)}%`}
+            </strong>
           </span>
         )}
         {details}

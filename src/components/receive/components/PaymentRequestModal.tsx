@@ -1,6 +1,6 @@
 import React, { useContext, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
-import { ArrowUpDownIcon, CopyIcon } from "lucide-react";
+import { ArrowUpDownIcon, CheckIcon, CopyIcon } from "lucide-react";
 
 import styles from "../Receive.module.css";
 import { ContextApp } from "../../../context/ContextAppState";
@@ -95,8 +95,13 @@ const PaymentRequestModal: React.FC<PaymentRequestModalProps> = ({
           <Button variant="quiet" onClick={closeModal}>
             {t("close")}
           </Button>
-          <Button variant="primary" icon={CopyIcon} disabled={!valid || copied} onClick={() => copy(uri)}>
-            {copied ? t("sendscreen.copied") : t("receive.pr-copy-link")}
+          <Button
+            variant="primary"
+            icon={copied ? CheckIcon : CopyIcon}
+            disabled={!valid}
+            onClick={() => copy(uri, t("linkcopied"))}
+          >
+            {t("receive.pr-copy-link")}
           </Button>
         </>
       }

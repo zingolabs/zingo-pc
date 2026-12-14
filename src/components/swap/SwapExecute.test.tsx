@@ -164,9 +164,9 @@ describe("SwapExecute deposit routing", () => {
     const deposit = jest.fn(async (_args: { viaSourceAddress?: boolean }) => ["a".repeat(64)]);
     renderExecute(SwapDirectionEnum.Outbound, deposit, { requiresDepositFromSourceAddress: true });
 
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(deposit.mock.calls[0][0]).toMatchObject({ viaSourceAddress: true });
   });
 
@@ -176,9 +176,9 @@ describe("SwapExecute deposit routing", () => {
     const deposit = jest.fn(async (_args: { viaSourceAddress?: boolean }) => ["a".repeat(64)]);
     renderExecute(SwapDirectionEnum.Outbound, deposit);
 
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(deposit.mock.calls[0][0].viaSourceAddress).toBeUndefined();
   });
 });
@@ -190,9 +190,9 @@ describe("SwapExecute refund-address claiming", () => {
   // can tie them together.
   it("claims the refund address once an inbound route is committed", async () => {
     renderExecute(SwapDirectionEnum.Inbound);
-    fireEvent.click(screen.getByRole("button", { name: /start the swap/i }));
+    fireEvent.click(screen.getByRole("button", { name: /create deposit slip/i }));
 
-    await screen.findByText("Pay this deposit");
+    await screen.findByText(/Deposit slip/);
     expect(native.reserve_refund_address).toHaveBeenCalledTimes(1);
   });
 
@@ -201,9 +201,9 @@ describe("SwapExecute refund-address claiming", () => {
   // Flashnet swap nine days apart did exactly that on mainnet.
   it("claims the refund address when an outbound deposit is an ordinary send", async () => {
     renderExecute(SwapDirectionEnum.Outbound);
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(native.reserve_refund_address).toHaveBeenCalledTimes(1);
   });
 
@@ -214,7 +214,7 @@ describe("SwapExecute refund-address claiming", () => {
       throw new Error("the Nym mixnet proxy died");
     });
     renderExecute(SwapDirectionEnum.Outbound, deposit);
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
     await screen.findByText(/did not broadcast/i);
     expect(native.reserve_refund_address).toHaveBeenCalledTimes(1);
@@ -225,17 +225,17 @@ describe("SwapExecute refund-address claiming", () => {
   // from an address the provider was never told about.
   it("leaves the claim to the proposal when the deposit spends the source address", async () => {
     renderExecute(SwapDirectionEnum.Outbound, undefined, { requiresDepositFromSourceAddress: true });
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(native.reserve_refund_address).not.toHaveBeenCalled();
   });
 
   it("leaves the claim to the proposal when the deposit carries a memo", async () => {
     renderExecute(SwapDirectionEnum.Outbound, undefined, { memoBytes: new TextEncoder().encode("=:b:bc1q") });
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(native.reserve_refund_address).not.toHaveBeenCalled();
   });
 
@@ -245,9 +245,9 @@ describe("SwapExecute refund-address claiming", () => {
   it("still shows the deposit slip when the claim fails", async () => {
     native.reserve_refund_address.mockRejectedValue(new Error("no lightclient"));
     renderExecute(SwapDirectionEnum.Inbound);
-    fireEvent.click(screen.getByRole("button", { name: /start the swap/i }));
+    fireEvent.click(screen.getByRole("button", { name: /create deposit slip/i }));
 
-    await screen.findByText("Pay this deposit");
+    await screen.findByText(/Deposit slip/);
     expect(screen.getByText("bc1qdeposit")).toBeInTheDocument();
   });
 });
@@ -261,7 +261,7 @@ describe("SwapExecute deposit retry", () => {
       throw new Error("the Nym mixnet proxy died");
     });
     renderExecute(SwapDirectionEnum.Outbound, deposit as unknown as jest.Mock);
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
     await screen.findByText(/the deposit did not broadcast/i);
     expect(screen.getByRole("button", { name: /try the deposit again/i })).toBeInTheDocument();
@@ -276,11 +276,11 @@ describe("SwapExecute deposit retry", () => {
       .mockRejectedValueOnce(new Error("the Nym mixnet proxy died"))
       .mockResolvedValueOnce(["b".repeat(64)]);
     const { commitRoute } = renderExecute(SwapDirectionEnum.Outbound, deposit as unknown as jest.Mock);
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
     fireEvent.click(await screen.findByRole("button", { name: /try the deposit again/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(commitRoute).toHaveBeenCalledTimes(1);
     expect(deposit).toHaveBeenCalledTimes(2);
   });
@@ -302,11 +302,11 @@ describe("SwapExecute deposit retry", () => {
       undefined,
       sent,
     );
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
     fireEvent.click(await screen.findByRole("button", { name: /try the deposit again/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(claimSaleDeposits).toHaveBeenCalledTimes(1);
     expect(deposit).toHaveBeenCalledTimes(1);
   });
@@ -319,11 +319,11 @@ describe("SwapExecute deposit retry", () => {
       .mockRejectedValueOnce(new Error("the Nym mixnet proxy died"))
       .mockResolvedValueOnce(["b".repeat(64)]);
     renderExecute(SwapDirectionEnum.Outbound, deposit as unknown as jest.Mock);
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
     fireEvent.click(await screen.findByRole("button", { name: /try the deposit again/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(screen.queryByText(/the deposit did not broadcast/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /try the deposit again/i })).not.toBeInTheDocument();
   });
@@ -332,9 +332,9 @@ describe("SwapExecute deposit retry", () => {
   // here to send again, so offering to would be a button that cannot work.
   it("does not offer a retry on an inbound swap", async () => {
     renderExecute(SwapDirectionEnum.Inbound);
-    fireEvent.click(screen.getByRole("button", { name: /start the swap/i }));
+    fireEvent.click(screen.getByRole("button", { name: /create deposit slip/i }));
 
-    await screen.findByText("Pay this deposit");
+    await screen.findByText(/Deposit slip/);
     expect(screen.queryByRole("button", { name: /try the deposit again/i })).not.toBeInTheDocument();
   });
 });
@@ -346,7 +346,7 @@ describe("SwapExecute backing out", () => {
   it("cancels without reporting the swap as done", async () => {
     const { onDone, onCancel } = renderExecute(SwapDirectionEnum.Outbound);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Back" }));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
@@ -355,8 +355,8 @@ describe("SwapExecute backing out", () => {
   it("reports done only once the swap has run", async () => {
     const { onDone, onCancel } = renderExecute(SwapDirectionEnum.Outbound);
 
-    fireEvent.click(await screen.findByRole("button", { name: /Swap and send deposit/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Confirm & send deposit/ }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Close" })).at(-1) as HTMLElement);
 
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
@@ -369,7 +369,7 @@ describe("SwapExecute deposit notice", () => {
     renderExecute(SwapDirectionEnum.Outbound);
 
     expect(await screen.findByText(/cannot be called back/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Swap and send deposit/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Confirm & send deposit/ })).toBeInTheDocument();
   });
 });
 
@@ -382,9 +382,9 @@ describe("SwapExecute device lock", () => {
     );
     const { sendSwapDeposit } = renderExecute(SwapDirectionEnum.Outbound);
 
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(sendSwapDeposit).toHaveBeenCalledTimes(1);
     expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("auth:verify", expect.anything());
   });
@@ -404,11 +404,11 @@ describe("SwapExecute when the provider refuses the route", () => {
   it("says why, tells the panel, and takes the press away", async () => {
     const { onRouteRefused } = renderExecute(SwapDirectionEnum.Outbound, undefined, {}, refusal);
 
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await waitFor(() => expect(screen.getByText(/no route out of the asset you are selling/i)).toBeInTheDocument());
+    expect(await screen.findByText(/no route out of the asset you are selling/i)).toBeInTheDocument();
     expect(onRouteRefused).toHaveBeenCalledWith(expect.stringMatching(/no route out of the asset you are selling/i));
-    expect(screen.queryByRole("button", { name: /swap and send deposit/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /confirm & send deposit/i })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /back to the routes/i })).toBeInTheDocument();
   });
 
@@ -417,11 +417,11 @@ describe("SwapExecute when the provider refuses the route", () => {
   it("keeps the press for a failure that is not the route's fault", async () => {
     const { onRouteRefused } = renderExecute(SwapDirectionEnum.Outbound, undefined, {}, new Error("network down"));
 
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await waitFor(() => expect(screen.getByText(/network down/i)).toBeInTheDocument());
+    expect(await screen.findByText(/network down/i)).toBeInTheDocument();
     expect(onRouteRefused).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: /swap and send deposit/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /confirm & send deposit/i })).toBeInTheDocument();
   });
 });
 
@@ -438,7 +438,7 @@ describe("SwapExecute deposit stopped after its deshield", () => {
 
   it("keeps the deshield on the record and says the retry finishes it", async () => {
     const { markDeshielded, markBroadcasted } = renderExecute(SwapDirectionEnum.Outbound, stopped());
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
     expect(await screen.findByText(/first transaction went out/)).toBeInTheDocument();
     expect(markDeshielded).toHaveBeenCalledWith({ recordId: "rec-1", deshieldTxId: DESHIELD, opReturnTxId: undefined });
@@ -450,7 +450,7 @@ describe("SwapExecute deposit stopped after its deshield", () => {
   it("leaves another swap's held deposit alone", async () => {
     const held = jest.fn().mockRejectedValue(new DepositAfterDeshieldError("waits to resume", "pending", DESHIELD));
     const { markDeshielded, resumeSwapDeposit } = renderExecute(SwapDirectionEnum.Outbound, held);
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
     expect(await screen.findByText(/another swap's deposit is waiting to finish/i)).toBeInTheDocument();
     expect(markDeshielded).not.toHaveBeenCalled();
@@ -471,10 +471,10 @@ describe("SwapExecute deposit stopped after its deshield", () => {
       undefined,
       jest.fn(async () => ["c".repeat(64)]),
     );
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
     fireEvent.click(await screen.findByRole("button", { name: /try the deposit again/i }));
 
-    await screen.findByText("Deposit sent");
+    await screen.findByText("Swap in progress");
     expect(sendSwapDeposit).toHaveBeenCalledTimes(1);
     expect(resumeSwapDeposit).toHaveBeenCalledWith(opReturnTxId);
     // The deshield first, the vault payment last: the one the provider watches.
@@ -495,13 +495,13 @@ describe("SwapExecute review", () => {
     expect(screen.getByText("Provider fees")).toBeInTheDocument();
     expect(screen.getByText(/^0\.01 ZEC \(USD 0\.30\)$/)).toBeInTheDocument();
     expect(screen.getByText("Zcash network fee")).toBeInTheDocument();
-    expect(screen.getByText(/^about 0\.0002 ZEC, 1 transaction$/)).toBeInTheDocument();
+    expect(screen.getByText(/^about 0\.0002 ZEC · 1 transaction$/)).toBeInTheDocument();
   });
 
   it("names the refund address of a purchase, and no Zcash fee", () => {
     renderExecute(SwapDirectionEnum.Inbound);
 
-    expect(screen.getByText("If refunded, to")).toBeInTheDocument();
+    expect(screen.getByText("Refund (Bitcoin)")).toBeInTheDocument();
     expect(screen.getByText("bc1qrefund")).toBeInTheDocument();
     expect(screen.queryByText("Zcash network fee")).not.toBeInTheDocument();
   });
@@ -511,9 +511,9 @@ describe("SwapExecute review", () => {
 describe("SwapExecute purchase deposit", () => {
   it("keeps the moment the user confirms they sent it", async () => {
     const { markDepositSent, onDone } = renderExecute(SwapDirectionEnum.Inbound);
-    fireEvent.click(screen.getByRole("button", { name: /start the swap/i }));
+    fireEvent.click(screen.getByRole("button", { name: /create deposit slip/i }));
 
-    fireEvent.click(await screen.findByRole("button", { name: /^i sent it$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^i've sent the deposit$/i }));
     expect(screen.getByText(/confirm you sent exactly 1\.5 BTC to bc1qdeposit/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /yes, i sent it/i }));
 
@@ -529,7 +529,7 @@ describe("SwapExecute half-paid sale", () => {
       SwapDirectionEnum.Outbound,
       jest.fn().mockRejectedValueOnce(new DepositAfterDeshieldError("x", "failed", "d".repeat(64))),
     );
-    fireEvent.click(screen.getByRole("button", { name: /swap and send deposit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
     expect(await screen.findByText(/first transaction went out/)).toBeInTheDocument();
     expect(screen.queryByText(/pay it from another wallet/i)).not.toBeInTheDocument();
@@ -563,7 +563,7 @@ describe("SwapExecute review, paying a memo route with a token", () => {
       />,
     );
     expect(screen.getByText("Address + memo")).toBeInTheDocument();
-    const start = screen.getByRole("button", { name: "Start the swap" });
+    const start = screen.getByRole("button", { name: "Create deposit slip" });
     expect(start).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox", { name: /My wallet can add Maya/ }));
     expect(start).toBeEnabled();

@@ -38,3 +38,8 @@ export function formatDateTime(seconds: number, language: string): string {
     minute: "2-digit",
   }).format(new Date(seconds * 1000));
 }
+
+/** A time of day, from milliseconds: "14:05", or "02:05 PM" where the language says it so. */
+export function formatClock(ms: number, language: string): string {
+  return new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" }).format(new Date(ms));
+}

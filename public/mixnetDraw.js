@@ -29,7 +29,7 @@ function drawVerdict({ hasAddress, walletMode, attachAgeMs, redrawsSpent }) {
   // kill the very bootstrap still under way. Nothing is lost by waiting: one that
   // never lands exits and takes the reconnect path.
   if (!hasAddress) return "wait";
-  if (walletMode === "ready" || walletMode === "previously_proven_this_epoch") return "settled";
+  if (walletMode === "ready") return "settled";
   // A verdict already, and the reconnect path owns it.
   if (walletMode === "died" || walletMode === "switched_off") return "settled";
   // No wallet has been offered this draw yet, or only just now.
