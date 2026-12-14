@@ -77,7 +77,9 @@ describe("TransferDrawer", () => {
     renderDrawer();
     expect(within(drawer()).getByText("Sent")).toBeInTheDocument();
     expect(within(drawer()).getByText("−1.25")).toBeInTheDocument();
-    expect(within(drawer()).getByText("● Confirmed · 10 confirmations")).toBeInTheDocument();
+    // The count has its own row; the pill only says the state.
+    expect(within(drawer()).getByText("Confirmed")).toBeInTheDocument();
+    expect(within(drawer()).getByText("10")).toBeInTheDocument();
   });
 
   it("calls onClose from its close button", () => {
@@ -96,17 +98,27 @@ describe("TransferDrawer", () => {
     expect(clipboard.writeText).toHaveBeenCalledWith(vt.address);
   });
 
-  it("names the address by its contact", () => {
+  it("Tests that a send to a contact heads with the contact's name", () => {
     renderDrawer(makeVt(), { contactOf: new Map([["u1somerecipient000000000000000000", "Alice"]]) });
-    expect(screen.getByText("Address · Alice")).toBeInTheDocument();
+    expect(screen.getByText("Sent to Alice")).toBeInTheDocument();
+    expect(screen.getByText("To")).toBeInTheDocument();
   });
 
-  it("hides 'View on explorer' on regtest and shows it on mainnet", () => {
+  it("Tests that the explorer is offered in the footer on mainnet and not on regtest or for a failed transfer", () => {
     const { unmount } = renderDrawer(makeVt(), {}, { contextOverrides: { currentWallet: regtestWallet } });
-    expect(screen.queryByRole("button", { name: "View on explorer" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "View in block explorer" })).not.toBeInTheDocument();
     unmount();
-    renderDrawer(makeVt(), {}, { contextOverrides: { currentWallet: mainnetWallet } });
-    expect(screen.getByRole("button", { name: "View on explorer" })).toBeInTheDocument();
+    const view = renderDrawer(makeVt(), {}, { contextOverrides: { currentWallet: mainnetWallet } });
+    expect(screen.getByRole("button", { name: "View in block explorer" })).toBeInTheDocument();
+    view.unmount();
+    renderDrawer(
+      makeVt({ status: ValueTransferStatusEnum.failed, confirmations: 0 }),
+      {},
+      {
+        contextOverrides: { currentWallet: mainnetWallet },
+      },
+    );
+    expect(screen.queryByRole("button", { name: "View in block explorer" })).not.toBeInTheDocument();
   });
 
   it("Tests that the OP_RETURN text shows under its own label when the transaction carries one", () => {
@@ -127,7 +139,7 @@ describe("TransferDrawer", () => {
         poolsReceived: [ValueTransferPoolEnum.ironwood],
       }),
     );
-    expect(screen.getByText("Pools")).toBeInTheDocument();
+    expect(screen.getByText("Pool")).toBeInTheDocument();
     expect(
       screen.getByText((_, el) => el?.tagName === "DD" && el.textContent === "Orchard, Sapling → Ironwood"),
     ).toBeInTheDocument();
@@ -187,10 +199,37 @@ describe("TransferDrawer — actions", () => {
   it("sends more to the same address", () => {
     const setSendTo = jest.fn();
     const onClose = jest.fn();
-    renderDrawer(makeVt(), { onClose }, { contextOverrides: { setSendTo } });
+    renderDrawer(
+      makeVt(),
+      { onClose, contactOf: new Map([["u1somerecipient000000000000000000", "Alice"]]) },
+      { contextOverrides: { setSendTo } },
+    );
+    expect(screen.queryByRole("button", { name: "Save contact" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Send more" }));
     expect(setSendTo).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledWith(routes.SEND);
+  });
+
+  it("Tests that Save contact takes the slot while the address is not saved, and Send more does not show", () => {
+    renderDrawer(makeVt());
+    expect(screen.getByRole("button", { name: "Save contact" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send more" })).not.toBeInTheDocument();
+  });
+
+  it("Tests that a failed send goes back to Send with its address, amount and memo when Try again is pressed", () => {
+    const setSendTo = jest.fn();
+    renderDrawer(
+      makeVt({ status: ValueTransferStatusEnum.failed, confirmations: 0, memos: ["lunch"] }),
+      {},
+      {
+        contextOverrides: { setSendTo },
+      },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(setSendTo).toHaveBeenCalledWith(
+      expect.objectContaining({ address: "u1somerecipient000000000000000000", amount: 1.25, memoString: "lunch" }),
+    );
     expect(mockNavigate).toHaveBeenCalledWith(routes.SEND);
   });
 

@@ -21,6 +21,8 @@ type OverlayProps = {
   footer?: React.ReactNode;
   /** Escape and a click on the scrim close it; off while an action runs. */
   dismissible?: boolean;
+  /** wide: a form with side-by-side fields, as Add wallet; large: a wizard with art, as the migration. */
+  size?: "regular" | "wide" | "large";
 };
 
 const Overlay = ({
@@ -33,6 +35,7 @@ const Overlay = ({
   children,
   footer,
   dismissible = true,
+  size = "regular",
 }: OverlayProps & { side: "center" | "right" }) => {
   const { t } = useI18n();
   const titleId = useId();
@@ -51,7 +54,10 @@ const Overlay = ({
         beforeClose: styles.scrimClosing,
       }}
       className={{
-        base: side === "center" ? styles.modal : styles.drawer,
+        base:
+          side === "center"
+            ? `${styles.modal} ${size === "wide" ? styles.modalWide : size === "large" ? styles.modalLarge : ""}`
+            : styles.drawer,
         afterOpen: styles.panelOpen,
         beforeClose: "",
       }}

@@ -1,50 +1,4 @@
 /*
- * Warnings on the deposit slip: the memo-placement hint and the exact-amount
- * rule. Both describe a way to lose a deposit to a refund cycle, so they get
- * the warning hue and a border rather than sitting as another grey line among
- * the copy rows. Same shape as `.regionblockbanner` above, tighter because
- * these sit between rows rather than above a whole panel.
- */
-.warningbanner {
-  border-radius: 10px;
-  border: 1px solid var(--color-warning);
-  padding: 10px;
-  margin-top: 8px;
-  color: var(--color-warning);
-}
-
-/*
- * A banner that is one short sentence rather than something to act on. The
- * box takes the width of the words instead of the width of the panel, which
- * is what left a short line adrift at one edge of a full-width border, and
- * the pair sits centred under what it qualifies. `max-width` keeps a longer
- * sentence wrapping inside the panel rather than overflowing it.
- */
-.warningbannercentred {
-  width: fit-content;
-  max-width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  text-align: center;
-}
-
-/*
- * The QR block on the deposit slip. The code renders on a light plate because
- * a scanner needs the dark-on-light contrast the app's dark background cannot
- * give it, and the plate is what keeps that from reading as a rendering bug.
- */
-.qrblock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  row-gap: 10px;
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--color-primary);
-  margin-top: 8px;
-}
-
-/*
  * A modal for content that is a short list rather than a page of detail.
  *
  * The shared `.txmodal` holds 800px because a transaction detail needs it for
@@ -72,30 +26,6 @@
   background: var(--color-background);
   border: var(--modal-border);
   border-radius: var(--modal-radius);
-}
-
-/*
- * The same box, sized for a sentence rather than a list.
- *
- * A fee breakdown is a label and an amount per line and reads well at 480px;
- * a message has to fit its sentences on one line each, and at 480 the longer
- * of them wrapped and turned a two-line message into three.
- *
- * Done with a custom property rather than a second width declaration: both
- * classes land on the same element, and two single-class selectors setting
- * `width` would be decided by the order the bundler happened to emit them in.
- * Setting the variable here and reading it there has no such contest.
- */
-.messagemodal {
-  composes: narrowmodal;
-  --swap-modal-width: 600px;
-}
-
-.qrframe {
-  background: #ffffff;
-  padding: 8px;
-  border-radius: 8px;
-  line-height: 0;
 }
 
 /* ---------- Layout: the swap, and its routes beside it ---------- */
