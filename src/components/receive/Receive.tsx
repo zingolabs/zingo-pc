@@ -1,10 +1,13 @@
 import React, { useContext, useMemo, useState } from "react";
-import { ArrowLeftRightIcon, EyeIcon, SearchIcon, ShieldIcon, type LucideIcon } from "lucide-react";
+import { ArrowLeftRightIcon, EyeIcon, ShieldCheckIcon, ShieldIcon, type LucideIcon } from "lucide-react";
 import styles from "./Receive.module.css";
-import { AddressScopeEnum, TransparentAddressClass } from "../appstate";
+import { AddressScopeEnum, ServerChainNameEnum, TransparentAddressClass } from "../appstate";
 import AddressDetail, { type AddressKind } from "./components/AddressDetail";
 import NewAddressButton from "./components/NewAddressButton";
+import VerifyAddressModal from "./components/VerifyAddressModal";
+import Button from "../ui/Button";
 import { ContextApp } from "../../context/ContextAppState";
+import { addressNames } from "../addressBook/AddressbookImpl";
 import Utils from "../../utils/utils";
 import { matchesAllWords } from "../../utils/textSearch";
 import { useI18n } from "../../i18n/i18n";
@@ -16,6 +19,7 @@ import { Card } from "../ui/Card";
 import Segmented from "../ui/Segmented";
 import Icon from "../ui/Icon";
 import AlertBanner from "../ui/AlertBanner";
+import SearchField from "../ui/SearchField";
 
 /** One address as the list and the detail show it. */
 type Entry = {
@@ -44,7 +48,12 @@ const TAB_KEY: Record<AddressKind, string> = {
   swaps: "receive.tab-swaps",
 };
 
-const Receive: React.FC = () => {
+type ReceiveProps = {
+  /** Writes the open wallet's own tag for an address; an empty label removes it. */
+  tagOwnAddress?: (address: string, label: string) => void;
+};
+
+const Receive: React.FC<ReceiveProps> = ({ tagOwnAddress }) => {
   const { t } = useI18n();
   const context = useContext(ContextApp);
   const {
@@ -57,16 +66,22 @@ const Receive: React.FC = () => {
     transparentPool,
     fetchError,
     removeSwapRecord,
+    readOnly,
+    currentWallet,
   } = context;
+  /** Same gate as the Swap entry: none off mainnet, none for a viewing-key wallet. */
+  const swapsOn = !readOnly && currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
 
   const [shownSwap, setShownSwap] = useState<SwapRecordType | null>(null);
+  const [verifyOpen, setVerifyOpen] = useState<boolean>(false);
   /** The addresses a swap made, with their swap: a tab of their own. */
-  const swapByAddress = useSwapAddresses();
-
-  const contactOf = useMemo(
-    () => new Map(addressBook.map((entry) => [entry.address, entry.label] as const)),
-    [addressBook],
+  const swapRecords = useSwapAddresses();
+  const swapByAddress = useMemo(
+    () => (swapsOn ? swapRecords : new Map<string, SwapRecordType>()),
+    [swapsOn, swapRecords],
   );
+
+  const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
 
   // Newest first. An address is numbered by when it was made, so its number
   // stays put as new ones arrive on top.
@@ -108,7 +123,7 @@ const Receive: React.FC = () => {
   const tabs: AddressKind[] = [
     ...(orchardPool || saplingPool ? (["unified"] as const) : []),
     ...(transparentPool ? (["transparent"] as const) : []),
-    "swaps",
+    ...(swapsOn ? (["swaps"] as const) : []),
   ];
   const [chosenTab, setChosenTab] = useState<AddressKind>(tabs[0]);
   const tab: AddressKind = tabs.includes(chosenTab) ? chosenTab : tabs[0];
@@ -139,7 +154,14 @@ const Receive: React.FC = () => {
       : { onView: () => setShownSwap(record), note: record.swapKitInternalId ? undefined : t("receive.swap-no-id") };
 
   return (
-    <Screen title={t("receive.title")}>
+    <Screen
+      title={t("receive.title")}
+      aside={
+        <Button variant="secondary" size="small" icon={ShieldCheckIcon} onClick={() => setVerifyOpen(true)}>
+          {t("receive.verify-title")}
+        </Button>
+      }
+    >
       {!!fetchError?.error && <AlertBanner tone="danger">{`${fetchError.command}: ${fetchError.error}`}</AlertBanner>}
       <div className={styles.layout}>
         <Card className={styles.listCard}>
@@ -158,20 +180,14 @@ const Receive: React.FC = () => {
               ),
             }))}
           />
-          <div className={styles.search}>
-            <Icon icon={SearchIcon} size="sm" className={styles.searchIcon} />
-            <input
-              type="search"
-              className={styles.searchInput}
-              aria-label={t("receive.search")}
-              placeholder={t("receive.search")}
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setSelected(null);
-              }}
-            />
-          </div>
+          <SearchField
+            label={t("receive.search")}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelected(null);
+            }}
+          />
           <div className={styles.list}>
             {shown.map((e) => (
               <button
@@ -224,11 +240,20 @@ const Receive: React.FC = () => {
             receivers={open.receivers}
             currencyName={info.currencyName}
             swap={open.record ? swapNote(open.record) : undefined}
+            tag={
+              tab !== "swaps" && tagOwnAddress
+                ? {
+                    label: addressBook.find((e) => e.own && e.address === open.address)?.label ?? "",
+                    onSave: (label: string) => tagOwnAddress(open.address, label),
+                  }
+                : undefined
+            }
           />
         ) : (
           <Card className={styles.detailEmpty}>{t("receive.nothing")}</Card>
         )}
       </div>
+      {verifyOpen && <VerifyAddressModal onClose={() => setVerifyOpen(false)} />}
       {!!shownSwap && (
         <SwapDetailModal
           record={shownSwap}

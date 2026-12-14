@@ -1,10 +1,10 @@
-import React, { ReactElement, useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useUnseenCount } from "./useUnseenCount";
 import styles from "./Sidebar.module.css";
 import cstyles from "../common/Common.module.css";
 import routes from "../../constants/routes.json";
-import { SyncAllContext, syncAllOrder } from "../../syncAll";
-import { SyncAllNotice } from "../syncAllWallets";
+import { SyncAllContext } from "../../syncAll";
 import { parseZcashURITargets, ZcashURITarget } from "../../utils/uris";
 import PayURIModal from "./components/PayURIModal";
 import SidebarMenuItem from "./components/SidebarMenuItem";
@@ -18,11 +18,12 @@ import IconButton from "../ui/IconButton";
 import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
-import BlockExplorerModal from "./components/BlockExplorerModal";
-import CurrencyModal from "./components/CurrencyModal";
-import { useCopy } from "../common/useCopy";
+import { onMenuAction, runMenuAction, takeAfterSwitch } from "./menuBridge";
+import { ironwoodReady } from "../../constants/ironwood";
+import { SeedPhraseModal } from "../seedBackup";
 
 import { ipcRenderer } from "../../electronBridge";
+import { migrationOffered } from "../orchardMigration/migrationOffered";
 import {
   ArrowRightLeftIcon,
   BookUserIcon,
@@ -36,204 +37,14 @@ import {
   PanelLeftOpenIcon,
   RefreshCwIcon,
   SendIcon,
+  SettingsIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-
-type SeedUfvkModalContentProps = {
-  withSeed: boolean;
-  birthday: number | undefined;
-};
-
-type RevealAnswer = { revealed: boolean; seed?: string; ufvk?: string };
-
-/**
- * Opens with nothing on screen. The seed and the viewing key are read only when
- * the person presses the button (the main process asks first), and they live in
- * this component's state alone: closing the modal unmounts it and drops them.
- */
-const SeedUfvkModalContent: React.FC<SeedUfvkModalContentProps> = ({ withSeed, birthday }) => {
-  const [secrets, setSecrets] = useState<{ seed: string; ufvk: string } | null>(null);
-  const [busy, setBusy] = useState<boolean>(false);
-  const [error, setError] = useState<string>("");
-  const mounted = useRef<boolean>(true);
-  useEffect(
-    () => () => {
-      mounted.current = false;
-    },
-    [],
-  );
-
-  const reveal = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const answer: RevealAnswer = await ipcRenderer.invoke("secrets:reveal", withSeed);
-      if (mounted.current && answer?.revealed) setSecrets({ seed: answer.seed ?? "", ufvk: answer.ufvk ?? "" });
-    } catch (e) {
-      if (mounted.current) setError(`${e}`);
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
-  };
-
-  if (!secrets) {
-    return (
-      <div className={cstyles.verticalflex} style={{ alignItems: "center", gap: 12 }}>
-        <div style={{ textAlign: "center" }}>
-          {withSeed
-            ? "Anyone who sees the seed phrase can spend your funds. Make sure nobody is looking at your screen."
-            : "Anyone who sees the viewing key can see all your transactions and balance."}
-        </div>
-        {!!error && <div style={{ color: "#ff6b6b" }}>{error}</div>}
-        <button type="button" className={cstyles.primarybutton} disabled={busy} onClick={reveal}>
-          {withSeed ? "Show seed phrase / viewing key" : "Show viewing key"}
-        </button>
-      </div>
-    );
-  }
-
-  return <SeedUfvkDetails seedStr={secrets.seed} ufvkStr={secrets.ufvk} birthday={birthday} />;
-};
-
-// The revealed values, in their own component because the inline copy feedback
-// for UFVK / birthday relies on useCopy() hooks. Seed phrase is intentionally
-// NOT copyable to the clipboard — see the note in the JSX.
-type SeedUfvkDetailsProps = {
-  seedStr: string;
-  ufvkStr: string;
-  birthday: number | undefined;
-};
-
-const SeedUfvkDetails: React.FC<SeedUfvkDetailsProps> = ({ seedStr, ufvkStr, birthday }) => {
-  const { copied: ufvkCopied, copy: copyUfvk } = useCopy(1500);
-  const { copied: birthdayCopied, copy: copyBirthday } = useCopy(1500);
-  const birthdayStr = String(birthday ?? "");
-
-  // Each sensitive value (seed, UFVK, birthday) lives inside this card so it's
-  // visually distinct from the surrounding explanatory text. Thin accent border
-  // and a slightly smaller font keep the data legible without dominating.
-  // The box each of these three values sits in: the seed phrase, the viewing
-  // key and the birthday.
-  //
-  // Little space above, plenty below. The label belongs to the box under it and
-  // should read as attached to it; what needs the room is the gap to whatever
-  // comes next, so the three do not run together into one column of boxes.
-  const dataBoxStyle: React.CSSProperties = {
-    border: "1px solid var(--color-primary)",
-    borderRadius: 4,
-    padding: 12,
-    marginTop: 2,
-    marginBottom: 16,
-    fontSize: "0.85em",
-  };
-
-  return (
-    <div className={cstyles.verticalflex}>
-      {!!seedStr && (
-        <>
-          <div style={{ textAlign: "center" }}>
-            This is your wallet&rsquo;s seed phrase. It can be used to recover your entire wallet. PLEASE KEEP IT SAFE!
-          </div>
-          {/* Seed phrase is intentionally NOT copyable to the system clipboard:
-              any other process running as this user can read the clipboard,
-              which would expose spend authority. */}
-          <div style={{ textAlign: "center", color: "#ff6b6b", fontWeight: "bolder", marginTop: 6 }}>
-            Write this seed phrase down by hand. Do not copy it to the clipboard.
-          </div>
-          <div
-            style={{
-              ...dataBoxStyle,
-              textAlign: "center",
-              wordBreak: "break-word",
-              fontFamily: "var(--font-mono)",
-              fontWeight: "bolder",
-            }}
-          >
-            {seedStr}
-          </div>
-        </>
-      )}
-      {!!ufvkStr && (
-        <>
-          <div style={{ textAlign: "center" }}>
-            This is your wallet&rsquo;s unified full viewing key. It can be used to recover your entire wallet. PLEASE
-            KEEP IT SAFE!
-          </div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              gap: 8,
-              alignItems: "baseline",
-              marginTop: 10,
-            }}
-          >
-            <span style={{ color: "white", fontWeight: "bolder" }}>Unified Full Viewing Key</span>
-            {ufvkCopied && <span className={cstyles.highlight}>Copied!</span>}
-          </div>
-
-          <button
-            type="button"
-            aria-label="Copy viewing key"
-            style={{
-              ...dataBoxStyle,
-              background: "none",
-              border: "none",
-              font: "inherit",
-              // A button inherits neither, and the platform default for both is
-              // meant for a grey chrome button rather than this dark panel.
-              color: "inherit",
-              cursor: "pointer",
-              textAlign: "center",
-              wordBreak: "break-word",
-              fontFamily: "var(--font-mono)",
-              fontWeight: "bolder",
-            }}
-            onClick={() => copyUfvk(ufvkStr)}
-          >
-            {ufvkStr}
-          </button>
-        </>
-      )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          gap: 8,
-          alignItems: "baseline",
-        }}
-      >
-        <span style={{ color: "white", fontWeight: "bolder" }}>Birthday</span>
-        {birthdayCopied && <span className={cstyles.highlight}>Copied!</span>}
-      </div>
-      <button
-        type="button"
-        aria-label="Copy birthday"
-        style={{
-          ...dataBoxStyle,
-          background: "none",
-          border: "none",
-          font: "inherit",
-          color: "inherit",
-          marginBottom: 0,
-          alignSelf: "center",
-          minWidth: 120,
-          cursor: "pointer",
-          textAlign: "center",
-          fontFamily: "var(--font-mono)",
-          fontWeight: "bolder",
-        }}
-        onClick={() => copyBirthday(birthdayStr)}
-      >
-        {birthdayStr}
-      </button>
-    </div>
-  );
-};
 
 type SidebarProps = {
   doRescan: () => void;
   navigateToLoadingScreenChangingWallet: () => void;
+  renameWallet: (id: number, alias: string) => Promise<void>;
 };
 
 type StatusTone = "ok" | "warn" | "err";
@@ -269,7 +80,7 @@ function mixnetIndicator(view: MixnetView): {
   }
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChangingWallet }) => {
+const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChangingWallet, renameWallet }) => {
   const { t } = useI18n();
   /** Collapsed to icons; for this session only. */
   const [rail, setRail] = useState<boolean>(false);
@@ -287,9 +98,6 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   const location = useLocation();
   const context = useContext(ContextApp);
   const {
-    info,
-    verificationProgress,
-    syncingStatus,
     readOnly,
     birthday,
     setSendTo,
@@ -298,15 +106,23 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
     currentWalletOpenError,
     wallets,
     mixnetView,
+    messages,
+    valueTransfers,
+    info,
   } = context;
+  /** Counted only once the wallet is open: the lists empty while one loads. */
+  const badgeWallet =
+    currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING ? currentWallet.id : undefined;
+  const memos = useMemo(() => messages.filter((vt) => !!vt.memos && vt.memos.join("") !== ""), [messages]);
+  const newMemos = useUnseenCount("messages", badgeWallet, memos, location.pathname === routes.MESSAGES);
+  const newTransfers = useUnseenCount("history", badgeWallet, valueTransfers, location.pathname === routes.HISTORY);
   const mixnetInd = mixnetIndicator(mixnetView);
 
   const [payURIModalIsOpen, setPayURIModalIsOpen] = useState<boolean>(false);
   const [payURIModalInputValue, setPayURIModalInputValue] = useState<string | undefined>(undefined);
 
-  const [blockExplorerModalIsOpen, setBlockExplorerModalIsOpen] = useState<boolean>(false);
-  const [currencyModalIsOpen, setCurrencyModalIsOpen] = useState<boolean>(false);
   const [mixnetModalIsOpen, setMixnetModalIsOpen] = useState<boolean>(false);
+  const [seedModalIsOpen, setSeedModalIsOpen] = useState<boolean>(false);
 
   const currentWalletRef = useRef<WalletType | null>(null);
   const currentWalletOpenErrorRef = useRef<string>("");
@@ -314,39 +130,14 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   const syncAll = useContext(SyncAllContext);
   const syncAllRef = useRef(syncAll);
   syncAllRef.current = syncAll;
-  const openConfirmModalRef = useRef(context.openConfirmModal);
-  openConfirmModalRef.current = context.openConfirmModal;
   const readOnlyRef = useRef<boolean>(false);
   const birthdayRef = useRef<number>(birthday);
   const doRescanRef = useRef<() => void>(doRescan);
+  const infoRef = useRef(info);
+  infoRef.current = info;
   const payURIRef = useRef<(uri: string) => Promise<void>>(async () => {});
   // Stores a zcash: URI that arrived via IPC before the wallet was ready.
   const pendingUriRef = useRef<string | null>(null);
-
-  let stateSync: string = "";
-  let progress: string = "";
-  if (info.latestBlock) {
-    if (syncingStatus.stopped) {
-      // No session is running and none is being started: the heights below are
-      // the last a session reached, and the tick beside them would be claiming
-      // the wallet is level with a chain it has stopped following.
-      stateSync = "STOPPED";
-    } else if (verificationProgress) {
-      if (verificationProgress === 100) {
-        stateSync = "CONNECTED";
-        progress = "100";
-      } else {
-        stateSync = "SYNCING";
-        progress = verificationProgress.toString();
-      }
-    } else {
-      // no verification progress fetched
-      stateSync = "CONNECTING";
-    }
-  } else {
-    // no server latest block
-    stateSync = "DISCONNECTED";
-  }
 
   useEffect(() => {
     currentWalletRef.current = currentWallet;
@@ -360,6 +151,13 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   useEffect(() => {
     readOnlyRef.current = readOnly;
   }, [readOnly]);
+  // The menu's Migration entry follows the open wallet.
+  const migrationInMenu: boolean = !currentWalletOpenError && migrationOffered(info, readOnly);
+  useEffect(() => {
+    ipcRenderer
+      .invoke("menu:migration", migrationInMenu)
+      .catch((error: unknown) => console.log(`Sidebar: menu:migration failed: ${error}`));
+  }, [migrationInMenu]);
   useEffect(() => {
     birthdayRef.current = birthday;
   }, [birthday]);
@@ -445,7 +243,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
 
     const payuri = (_event: any, uri: string) => {
       if (!uri) {
-        // Manual path (menu / Ctrl+P): open modal so the user can type the URI.
+        // Manual path (menu / Ctrl+Shift+P): open modal so the user can type the URI.
         openPayURIModal("");
         return;
       }
@@ -462,13 +260,12 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       }
     };
 
-    // Block Explorer Selection
     const blockexplorer = (_event: any) => {
-      setBlockExplorerModalIsOpen(true);
+      navigate(routes.SETTINGS, { state: { tab: "explorers" } });
     };
 
     const fiatcurrency = (_event: any) => {
-      setCurrencyModalIsOpen(true);
+      navigate(routes.SETTINGS, { state: { tab: "general" } });
     };
 
     // Export Seed
@@ -478,10 +275,12 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
         return;
       }
 
-      openErrorModal(
-        "Wallet Seed Phrase / Viewing Key",
-        <SeedUfvkModalContent withSeed={!readOnlyRef.current} birthday={birthdayRef.current} />,
-      );
+      // A wallet whose seed was never checked goes through the backup, which shows it too.
+      if (!readOnlyRef.current && currentWalletRef.current.backedUp === false) {
+        navigate(routes.SEEDBACKUP);
+        return;
+      }
+      setSeedModalIsOpen(true);
     };
 
     const rescan = async (_event: any) => {
@@ -503,11 +302,9 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
         openErrorModal("Sync all Wallets", "There are no wallets to sync.");
         return;
       }
-      // The banner under the wallet bar takes it from here, on whichever
-      // screen the user is.
-      openConfirmModalRef.current("Sync all Wallets", <SyncAllNotice />, () => {
-        syncAllRef.current.start(syncAllOrder(walletsRef.current));
-      });
+      // The dialog asks first; once started, the banner takes it from here,
+      // on whichever screen the user is.
+      navigate(routes.SYNCALL, { state: { confirm: true } });
     };
 
     const addnewwallet = (_event: any) => {
@@ -542,6 +339,32 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       setMixnetModalIsOpen(true);
     };
 
+    // A viewing-key wallet has no seed to write down and cannot spend, so it cannot migrate.
+    const spendingWallet = (title: string): boolean => {
+      if (!currentWalletRef.current || !!currentWalletOpenErrorRef.current) {
+        openErrorModal(title, "There is not an active Wallet to perform the action.");
+        return false;
+      }
+      if (readOnlyRef.current) {
+        openErrorModal(title, "This is a watch-only wallet. It cannot perform this action.");
+        return false;
+      }
+      return true;
+    };
+
+    const backupseed = (_event: any) => {
+      if (spendingWallet("Back up seed phrase")) navigate(routes.SEEDBACKUP);
+    };
+
+    // Before NU6.3 the wizard only simulates.
+    const migration = (_event: any) => {
+      if (!spendingWallet("Ironwood migration")) return;
+      const { nu63ActivationHeight, walletHeight } = infoRef.current;
+      navigate(routes.MIGRATION, {
+        state: ironwoodReady(nu63ActivationHeight, walletHeight) ? {} : { simulation: true },
+      });
+    };
+
     const subscriptions = [
       ipcRenderer.on("about", about),
       ipcRenderer.on("payuri", payuri),
@@ -555,40 +378,52 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       ipcRenderer.on("deletewallet", deletewallet),
       ipcRenderer.on("mixnet-settings", mixnetsettings),
       ipcRenderer.on("insight", insight),
+      ipcRenderer.on("backupseed", backupseed),
+      ipcRenderer.on("migration", migration),
     ];
+
+    // The same actions, started from a screen: Settings' tools.
+    const fromScreens = {
+      about,
+      payuri: () => payuri(null, ""),
+      seed,
+      "mixnet-settings": mixnetsettings,
+      insight,
+      syncallwallets,
+      rescan,
+      settingswallet,
+      deletewallet,
+      backupseed,
+      migration,
+    };
+    subscriptions.push(onMenuAction((action) => fromScreens[action](null)));
 
     return () => subscriptions.forEach((cancel) => cancel());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const openPayURIModal = (defaultValue: string | null) => {
-    const _uriModalInputValue: string = defaultValue || "";
-    setPayURIModalIsOpen(true);
-    setPayURIModalInputValue(_uriModalInputValue);
-  };
+  // An action asked for on another wallet runs once the switch has opened it,
+  // or failed to: deleting a wallet that will not open is still possible.
+  const landedWallet = location.pathname !== routes.LOADING ? currentWallet?.id : undefined;
+  useEffect(() => {
+    if (landedWallet === undefined) return;
+    const action = takeAfterSwitch(landedWallet);
+    if (action) runMenuAction(action);
+  }, [landedWallet]);
 
-  const setPayURIInputValue = (_uriModalInputValue: string) => {
-    setPayURIModalInputValue(_uriModalInputValue);
+  const openPayURIModal = (defaultValue: string | null) => {
+    setPayURIModalInputValue(defaultValue || "");
+    setPayURIModalIsOpen(true);
   };
 
   const closePayURIModal = () => {
     setPayURIModalIsOpen(false);
   };
 
-  const payURI = async (uri: string) => {
-    const errTitle: string = "URI Error";
-    const getErrorBody = (explain: string): ReactElement => {
-      return (
-        <div>
-          <span>{explain}</span>
-          <br />
-        </div>
-      );
-    };
-
+  /** Loads a request into Send and opens it; answers with what is wrong with it, or "". */
+  const payURI = async (uri: string): Promise<string> => {
     if (!uri || uri === "") {
-      openErrorModal(errTitle, getErrorBody("URI was not found or invalid"));
-      return;
+      return "URI was not found or invalid";
     }
 
     // Every recipient the request names: a ZIP 321 URI may carry several, and
@@ -599,64 +434,54 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
     );
     if (typeof parsedUri === "string") {
       if (!parsedUri || parsedUri.toLowerCase().startsWith("error")) {
-        openErrorModal(errTitle, getErrorBody(parsedUri));
-        return;
-      } else {
-        setSendTo({ address: parsedUri });
+        return parsedUri || "URI was not found or invalid";
       }
+      setSendTo({ address: parsedUri });
     } else {
       setSendTo(parsedUri);
     }
 
     navigate(routes.SEND);
+    return "";
+  };
+
+  // A link from outside has no dialog to answer in.
+  const payURIFromLink = async (uri: string) => {
+    const problem = await payURI(uri);
+    if (problem) openErrorModal("URI Error", problem);
   };
 
   // Keep the ref pointing at the latest closure so the IPC handler never goes stale.
-  payURIRef.current = payURI;
-
-  const syncLine: { tone: StatusTone; title: React.ReactNode; detail?: React.ReactNode } | undefined =
-    stateSync === "CONNECTED"
-      ? {
-          tone: info.latestBlock === info.walletHeight ? "ok" : "warn",
-          title: info.walletHeight,
-          detail:
-            info.latestBlock > info.walletHeight
-              ? `(${info.latestBlock - info.walletHeight} blocks behind)`
-              : undefined,
-        }
-      : stateSync === "STOPPED"
-        ? { tone: "warn", title: "Not syncing", detail: info.walletHeight }
-        : stateSync === "SYNCING"
-          ? { tone: "warn", title: "Syncing", detail: `${progress}%` }
-          : stateSync === "DISCONNECTED"
-            ? { tone: "err", title: "Not Connected" }
-            : stateSync === "CONNECTING"
-              ? { tone: "warn", title: "Connecting..." }
-              : undefined;
+  payURIRef.current = payURIFromLink;
 
   const walletReady = currentWallet !== null && !currentWalletOpenError;
 
   return (
     <aside className={`${styles.sidebar} ${rail ? styles.rail : ""}`} aria-label={t("sidebar.main")}>
       <PayURIModal
-        modalInput={payURIModalInputValue}
-        setModalInput={setPayURIInputValue}
-        modalIsOpen={payURIModalIsOpen}
-        closeModal={closePayURIModal}
-        modalTitle="Pay URI"
-        actionButtonName="Pay URI"
-        actionCallback={payURI}
-      />
-
-      <CurrencyModal modalIsOpen={currencyModalIsOpen} closeModal={() => setCurrencyModalIsOpen(false)} />
-
-      <BlockExplorerModal
-        modalIsOpen={blockExplorerModalIsOpen}
-        closeModal={() => setBlockExplorerModalIsOpen(false)}
-        modalTitle="Select Block Explorer"
+        initialValue={payURIModalInputValue}
+        isOpen={payURIModalIsOpen}
+        onClose={closePayURIModal}
+        onSubmit={payURI}
       />
 
       <MixnetModal modalIsOpen={mixnetModalIsOpen} closeModal={() => setMixnetModalIsOpen(false)} />
+      {seedModalIsOpen && (
+        <SeedPhraseModal
+          onClose={() => setSeedModalIsOpen(false)}
+          withSeed={!readOnly}
+          birthday={birthday}
+          backedUp={currentWallet?.backedUp === true}
+          onVerifyAgain={() => {
+            setSeedModalIsOpen(false);
+            navigate(routes.SEEDBACKUP, { state: { step: "confirm" } });
+          }}
+          onBackUp={() => {
+            setSeedModalIsOpen(false);
+            navigate(routes.SEEDBACKUP);
+          }}
+        />
+      )}
 
       <div className={styles.header}>
         <div className={styles.brand}>
@@ -675,7 +500,11 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
         />
       </div>
 
-      <WalletSwitcher compact={rail} navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet} />
+      <WalletSwitcher
+        compact={rail}
+        navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
+        renameWallet={renameWallet}
+      />
 
       <nav className={styles.nav}>
         <SidebarMenuItem
@@ -722,6 +551,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             currentRoute={location.pathname}
             iconname={ListIcon}
             compact={rail}
+            badge={newTransfers}
           />
         )}
         {walletReady && (
@@ -731,6 +561,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             currentRoute={location.pathname}
             iconname={MessagesSquareIcon}
             compact={rail}
+            badge={newMemos}
           />
         )}
         <SidebarMenuItem
@@ -743,20 +574,6 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       </nav>
 
       <div className={styles.bottom}>
-        {syncLine && (
-          <div
-            className={`${styles.status} ${toneClass[syncLine.tone]}`}
-            title={rail ? String(syncLine.title) : undefined}
-          >
-            <span className={styles.dot} aria-hidden="true" />
-            {!rail && (
-              <span className={styles.statusText}>
-                <span className={styles.statusTitle}>{syncLine.title}</span>
-                {syncLine.detail !== undefined && <span className={styles.statusSub}>{syncLine.detail}</span>}
-              </span>
-            )}
-          </div>
-        )}
         {/* The health of a server this wallet never reached is not a fact worth asserting. */}
         {!!currentWallet?.id && !currentWalletOpenError && <ServerHealthLine compact={rail} />}
         {currentWallet && (
@@ -780,6 +597,13 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             )}
           </button>
         )}
+        <SidebarMenuItem
+          name={t("settings.title")}
+          routeName={routes.SETTINGS}
+          currentRoute={location.pathname}
+          iconname={SettingsIcon}
+          compact={rail}
+        />
       </div>
     </aside>
   );

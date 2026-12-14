@@ -22,41 +22,6 @@
   opacity: 0.6;
 }
 
-.search {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.searchIcon {
-  position: absolute;
-  left: var(--space-12);
-  color: var(--fg-muted);
-  pointer-events: none;
-}
-
-.searchInput {
-  width: 100%;
-  height: 36px;
-  padding: 0 var(--space-12) 0 32px;
-  border: 1px solid var(--bottom-sheet-border);
-  border-radius: var(--radius-pill);
-  background: var(--bg-canvas);
-  color: var(--fg-default);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  outline: none;
-}
-
-.searchInput::placeholder {
-  color: var(--fg-muted);
-}
-
-.searchInput:focus {
-  border-color: var(--border-focus);
-}
-
 .list {
   display: flex;
   flex-direction: column;
@@ -218,6 +183,13 @@
 }
 
 .detailHeading {
+  min-width: 0;
+}
+
+.detailNameRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
   min-width: 0;
 }
 
@@ -439,4 +411,48 @@
   color: var(--fg-muted);
   font-size: var(--text-xs);
   text-align: center;
+}
+
+/* This wallet's own name for the open address, edited in place. */
+.tagEditor {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+}
+
+.tagEditor > :first-child {
+  flex: 1;
+}
+
+.verifySub {
+  margin: 0 0 var(--space-12);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.verifyResult {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  border: 1px solid;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.verifyMine {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.verifyNotMine {
+  border-color: var(--border-danger);
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
 }
