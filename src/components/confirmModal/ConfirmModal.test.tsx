@@ -63,4 +63,12 @@ describe("ConfirmModal", () => {
     });
     expect(screen.queryByText("Delete wallet?")).not.toBeInTheDocument();
   });
+
+  it("names its main button by the action, and marks a destructive one", () => {
+    const m = makeOpenModal();
+    m.action = { label: "Remove", danger: true };
+    render(<ConfirmModal closeModal={jest.fn()} />, { contextOverrides: { confirmModal: m } });
+    expect(screen.queryByRole("button", { name: /^confirm$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  });
 });

@@ -109,6 +109,7 @@ export default class AppState {
     b: string | JSX.Element,
     a: () => void,
     alternate?: { label: string; action: () => void },
+    action?: { label: string; danger?: boolean },
   ) => void;
   closeConfirmModal: () => void;
   setSendTo: (t: ZcashURITarget | ZcashURITarget[]) => void;

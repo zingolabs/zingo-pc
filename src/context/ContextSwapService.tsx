@@ -31,6 +31,16 @@ import { ContextApp } from "./ContextAppState";
 const SwapServiceContext = createContext<SwapService | null>(null);
 
 /**
+ * Why the service is null, so the Swap screen can tell starting and failed
+ * apart from off mainnet. `retry` builds it again after a failure.
+ */
+export type SwapServiceStatus = "off" | "starting" | "ready" | "failed";
+const SwapStatusContext = createContext<{ status: SwapServiceStatus; retry: () => void }>({
+  status: "off",
+  retry: () => {},
+});
+
+/**
  * Maya refuses a unified address with only an Orchard receiver: Orchard takes
  * no new outputs since NU6.3 (ZIP 2006). It pays the Sapling one.
  */
@@ -67,9 +77,15 @@ export function SwapServiceProvider({ chainName, enabled = true, apiKey, childre
   //      chain. Elsewhere the service stays null while the store stays bound,
   //      and the rows still render.
   const [service, setService] = useState<SwapService | null>(null);
+  const [status, setStatus] = useState<SwapServiceStatus>("off");
+  const [attempt, setAttempt] = useState<number>(0);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setStatus("off");
+      return;
+    }
+    setStatus(chainName === ChainNameEnum.mainChainName ? "starting" : "off");
 
     let cancelled = false;
     let created: SwapService | null = null;
@@ -80,6 +96,7 @@ export function SwapServiceProvider({ chainName, enabled = true, apiKey, childre
         if (cancelled) return;
         if (!fingerprint) {
           console.error("SwapServiceProvider: the wallet yielded an empty fingerprint");
+          setStatus("failed");
           return;
         }
         await SwapStore.bindToWallet(fingerprint);
@@ -92,9 +109,11 @@ export function SwapServiceProvider({ chainName, enabled = true, apiKey, childre
         created = createSwapService({ apiKey: apiKey ?? SWAPKIT_API_KEY, chainName, newShieldedAddress });
         if (cancelled) return;
         setService(created);
+        setStatus("ready");
         created.startPolling();
       } catch (error) {
         console.error(`SwapServiceProvider: init failed ${error}`);
+        if (!cancelled) setStatus("failed");
       }
     })();
 
@@ -110,13 +129,19 @@ export function SwapServiceProvider({ chainName, enabled = true, apiKey, childre
       // and there is nothing useful to do if it fails.
       SwapStore.unbind().catch((error) => console.error(`SwapServiceProvider: unbind failed ${error}`));
     };
-  }, [chainName, enabled, apiKey]);
+  }, [chainName, enabled, apiKey, attempt]);
+
+  const statusValue = useMemo(() => ({ status, retry: () => setAttempt((n) => n + 1) }), [status]);
 
   usePayoutClaims(service);
   useRefundClaims(service);
   useSaleDepositClaims(service);
 
-  return <SwapServiceContext.Provider value={service}>{children}</SwapServiceContext.Provider>;
+  return (
+    <SwapServiceContext.Provider value={service}>
+      <SwapStatusContext.Provider value={statusValue}>{children}</SwapStatusContext.Provider>
+    </SwapServiceContext.Provider>
+  );
 }
 
 /**
@@ -199,6 +224,10 @@ function useRefundClaims(service: SwapService | null): void {
 
 export function useSwapService(): SwapService | null {
   return useContext(SwapServiceContext);
+}
+
+export function useSwapServiceStatus(): { status: SwapServiceStatus; retry: () => void } {
+  return useContext(SwapStatusContext);
 }
 
 /**
