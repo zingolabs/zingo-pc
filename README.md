@@ -346,6 +346,8 @@ focus shows a ring on every control, and the app follows the system's
   an address on any other chain is refused by name
 - Search contacts by any part of a name, ZNS name, chain or address, in the book and in the picker that
   fills an address field
+- Each contact shows its main action (Send, or Swap for another chain); the rest (Swap From, Copy address,
+  Show QR, Edit, Delete) sit in its `⋯` menu, which a right-click on the row opens too
 - Edit a contact in place, and delete one after confirming
 - Scan a QR into the address field, for any asset, with the chain chosen when the code's payment link
   names it
