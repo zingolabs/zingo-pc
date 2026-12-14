@@ -3,7 +3,7 @@ import styles from "../Send.module.css";
 import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ToAddrClass } from "../../appstate";
 import Utils from "../../../utils/utils";
 import { ContextApp } from "../../../context/ContextAppState";
-import { isSameZnsAlias, isZnsAlias, extractZnsName, resolveZnsAlias } from "../../../utils/zns";
+import { isSameZnsAlias, isZnsAlias, extractZnsName } from "../../../utils/zns";
 import { shell } from "../../../electronBridge";
 import ContactPicker from "../../common/ContactPicker";
 import ScanQrModal from "../../common/ScanQrModal";
@@ -13,7 +13,7 @@ import SaveContact from "../../common/SaveContact";
 import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
 import { recipientVerdict } from "../recipientVerdict";
-import NameResult, { NameLookup, NAME_LOOKUP_MS, nameQueryOf } from "./NameResult";
+import NameResult, { NameLookup, nameQueryOf, useNameLookup } from "./NameResult";
 import {
   ArrowUpDownIcon,
   BookUserIcon,
@@ -140,7 +140,6 @@ const ToAddrBox = ({
   // ZNS resolution state. `znsAlias` is persisted via `toaddr.znsAlias` so the
   // badge survives Send ↔ AddressBook navigation. `znsStatus` is purely transient.
   const [znsAlias, setZnsAliasLocal] = useState<string>(toaddr.znsAlias);
-  const [lookup, setLookup] = useState<NameLookup>({ kind: "none" });
   const [contactsOpen, setContactsOpen] = useState<boolean>(false);
   const [saveContactOpen, setSaveContactOpen] = useState<boolean>(false);
   const [scanOpen, setScanOpen] = useState<boolean>(false);
@@ -196,29 +195,7 @@ const ToAddrBox = ({
   // and shown under the field. It goes into the field only when the user picks
   // it, so nothing replaces what they are still typing.
   const nameQuery = znsAlias ? "" : nameQueryOf(toLocal);
-  useEffect(() => {
-    if (!nameQuery) {
-      setLookup({ kind: "none" });
-      return;
-    }
-    setLookup({ kind: "loading", name: nameQuery });
-    let cancelled = false;
-    const id = setTimeout(async () => {
-      const result = await resolveZnsAlias(nameQuery, serverChainName);
-      if (cancelled) return;
-      setLookup(
-        result.ok
-          ? { kind: "found", name: nameQuery, address: result.address }
-          : result.reason === "network"
-            ? { kind: "failed", name: nameQuery }
-            : { kind: "missing", name: nameQuery },
-      );
-    }, NAME_LOOKUP_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(id);
-    };
-  }, [nameQuery, serverChainName]);
+  const lookup: NameLookup = useNameLookup(nameQuery, serverChainName);
 
   const pickName = (name: string, address: string) => {
     setZnsAlias(name);
