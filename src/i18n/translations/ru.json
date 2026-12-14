@@ -187,7 +187,10 @@
     "kind-tex-step": "Первый шаг TEX",
     "swap-result": "Результат",
     "wallet-transactions": "Транзакции кошелька",
-    "view-swap-details": "Подробнее об обмене"
+    "view-swap-details": "Подробнее об обмене",
+    "txcopied": "TxID скопирован в буфер обмена",
+    "addresscopied": "Адрес скопирован в буфер обмена",
+    "memocopied": "Заметка скопирована в буфер обмена"
   },
   "swap": {
     "title": "Обмен",
@@ -1392,5 +1395,16 @@
     "minimize": "Свернуть",
     "close": "Закрыть",
     "bring-all-front": "Все окна — на передний план"
-  }
+  },
+  "linkcopied": "Ссылка скопирована в буфер обмена",
+  "mixnetdoctor": {
+    "report-copied": "Отчёт скопирован в буфер обмена"
+  },
+  "walletseed": {
+    "vk-copied": "Ключ просмотра скопирован"
+  },
+  "seed": {
+    "tapcopy-birthday-message": "Дата создания скопирована в буфер обмена"
+  },
+  "txtcopied": "Текст скопирован в буфер обмена"
 }

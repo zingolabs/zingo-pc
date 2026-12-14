@@ -1,0 +1,28 @@
+/* Mobile's info toast: the surface with its sheet border, at the bottom right. */
+.host {
+  position: fixed;
+  right: var(--space-24);
+  bottom: var(--space-24);
+  z-index: 70;
+  pointer-events: none;
+}
+
+.snackbar {
+  max-width: 360px;
+  padding: var(--space-8) var(--space-16);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-default);
+  animation: snackbarIn var(--duration-fast) var(--ease-out);
+}
+
+@keyframes snackbarIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-8));
+  }
+}

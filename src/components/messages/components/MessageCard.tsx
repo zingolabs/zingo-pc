@@ -90,11 +90,11 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = 
           className={styles.copyMemo}
           onClick={(e) => {
             e.stopPropagation();
-            memoCopy.copy(memo);
+            memoCopy.copy(memo, t("history.memocopied"));
           }}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          {memoCopy.copied ? t("sendscreen.copied") : t("messages.copy-memo")}
+          {t("messages.copy-memo")}
         </button>
       </div>
     </article>

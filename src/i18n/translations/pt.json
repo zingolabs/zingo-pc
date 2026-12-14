@@ -187,7 +187,10 @@
     "kind-tex-step": "Primeira etapa TEX",
     "swap-result": "Resultado",
     "wallet-transactions": "Transações da carteira",
-    "view-swap-details": "Ver detalhes do swap"
+    "view-swap-details": "Ver detalhes do swap",
+    "txcopied": "ID da Transação copiado para a Área de Transferência",
+    "addresscopied": "Endereço copiado para a Área de Transferência",
+    "memocopied": "MEMO copiado para a Área de Transferência"
   },
   "swap": {
     "title": "Swap",
@@ -1392,5 +1395,16 @@
     "minimize": "Minimizar",
     "close": "Fechar",
     "bring-all-front": "Trazer tudo para a frente"
-  }
+  },
+  "linkcopied": "Link copiado para a Área de Transferência",
+  "mixnetdoctor": {
+    "report-copied": "Relatório copiado para a área de transferência"
+  },
+  "walletseed": {
+    "vk-copied": "Chave de visualização copiada"
+  },
+  "seed": {
+    "tapcopy-birthday-message": "Aniversário copiado para a Área de Transferência"
+  },
+  "txtcopied": "Texto copiado para a área de transferência"
 }

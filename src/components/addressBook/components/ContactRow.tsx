@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowDownToLineIcon,
   ArrowRightLeftIcon,
+  CheckIcon,
   CopyIcon,
   PencilIcon,
   QrCodeIcon,
@@ -67,11 +68,7 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
           )}
         </div>
         <div className={styles.address} title={item.address}>
-          {copied
-            ? t("sendscreen.copied")
-            : isZnsAlias(item.address)
-              ? item.address
-              : Utils.trimToSmall(item.address, 10)}
+          {isZnsAlias(item.address) ? item.address : Utils.trimToSmall(item.address, 10)}
         </div>
       </div>
       <div className={styles.actions}>
@@ -113,7 +110,11 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
         {!isZnsAlias(item.address) && (
           <IconButton icon={QrCodeIcon} label={t("addressbook.show-qr")} onClick={onShowQr} />
         )}
-        <IconButton icon={CopyIcon} label={t("addressbook.copy-address")} onClick={() => copy(item.address)} />
+        <IconButton
+          icon={copied ? CheckIcon : CopyIcon}
+          label={t("addressbook.copy-address")}
+          onClick={() => copy(item.address, t("history.addresscopied"))}
+        />
         <IconButton icon={PencilIcon} label={t("addressbook.edit")} onClick={onEdit} />
         <IconButton icon={Trash2Icon} label={t("addressbook.delete")} onClick={onDelete} />
       </div>

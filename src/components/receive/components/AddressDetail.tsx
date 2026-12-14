@@ -1,6 +1,6 @@
 import React, { useContext, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
-import { ArrowLeftRightIcon, CopyIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+import { ArrowLeftRightIcon, CheckIcon, CopyIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 
 import styles from "../Receive.module.css";
 import Utils from "../../../utils/utils";
@@ -133,8 +133,12 @@ const AddressDetail: React.FC<AddressDetailProps> = ({ address, kind, name, sub,
           {!!swap?.note && <div className={styles.noteWarn}>{swap.note}</div>}
 
           <div className={styles.actions}>
-            <Button variant="primary" icon={CopyIcon} disabled={copied} onClick={() => copy(address)}>
-              {copied ? t("sendscreen.copied") : t("receive.copy-address-button")}
+            <Button
+              variant="primary"
+              icon={copied ? CheckIcon : CopyIcon}
+              onClick={() => copy(address, t("history.addresscopied"))}
+            >
+              {t("receive.copy-address-button")}
             </Button>
             {kind !== "swaps" && (
               <Button variant="secondary" onClick={() => setPaymentRequestOpen(true)}>

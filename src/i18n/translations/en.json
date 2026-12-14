@@ -187,7 +187,10 @@
     "kind-tex-step": "TEX first step",
     "swap-result": "Result",
     "wallet-transactions": "Wallet transactions",
-    "view-swap-details": "View swap details"
+    "view-swap-details": "View swap details",
+    "txcopied": "TxID copied to Clipboard",
+    "addresscopied": "Address copied to Clipboard",
+    "memocopied": "Memo copied to Clipboard"
   },
   "swap": {
     "title": "Swap",
@@ -1392,5 +1395,16 @@
     "minimize": "Minimize",
     "close": "Close",
     "bring-all-front": "Bring All to Front"
-  }
+  },
+  "linkcopied": "Link copied to Clipboard",
+  "mixnetdoctor": {
+    "report-copied": "Report copied to clipboard"
+  },
+  "walletseed": {
+    "vk-copied": "Viewing key copied"
+  },
+  "seed": {
+    "tapcopy-birthday-message": "Birthday copied to Clipboard"
+  },
+  "txtcopied": "Text copied to clipboard"
 }

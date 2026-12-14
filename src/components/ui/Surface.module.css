@@ -420,6 +420,15 @@ button.row:hover {
   color: var(--fg-muted);
 }
 
+/* The copy just made: the icon is a check in the accent until `useCopy` lets go. */
+.copyInlineDone {
+  display: inline-flex;
+}
+
+.copyInline .copyInlineDone svg {
+  color: var(--fg-accent);
+}
+
 .copyInlineText {
   min-width: 0;
   word-break: break-all;

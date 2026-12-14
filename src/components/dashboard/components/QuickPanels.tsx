@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { QRCodeCanvas } from "qrcode.react";
-import { ArrowUpDownIcon, ChevronDownIcon } from "lucide-react";
+import { ArrowUpDownIcon, CheckIcon, ChevronDownIcon } from "lucide-react";
 import { ContextApp } from "../../../context/ContextAppState";
 import { useSwapService } from "../../../context/ContextSwapService";
 import { useI18n } from "../../../i18n/i18n";
@@ -61,8 +61,13 @@ export const QuickReceive = () => {
           <div className={styles.qrCaption}>{t("dashboard.qr-unified")}</div>
           <div className={styles.copyRow}>
             <span className={styles.ellipsis}>{shorten(address)}</span>
-            <Button variant="text" size="small" onClick={() => copy(address)}>
-              {copied ? t("settings.copied") : t("settings.copy")}
+            <Button
+              variant="text"
+              size="small"
+              icon={copied ? CheckIcon : undefined}
+              onClick={() => copy(address, t("history.addresscopied"))}
+            >
+              {t("settings.copy")}
             </Button>
           </div>
         </div>

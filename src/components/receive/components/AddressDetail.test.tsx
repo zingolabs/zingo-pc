@@ -46,7 +46,7 @@ describe("AddressDetail — a unified address", () => {
     renderDetail();
     fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
     expect(clipboard.writeText).toHaveBeenCalledWith(UA);
-    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Address copied to Clipboard");
   });
 
   // The address itself copies too, its ends in bold to compare.

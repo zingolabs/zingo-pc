@@ -187,7 +187,10 @@
     "kind-tex-step": "TEX ilk adımı",
     "swap-result": "Sonuç",
     "wallet-transactions": "Cüzdan işlemleri",
-    "view-swap-details": "Takas ayrıntılarını gör"
+    "view-swap-details": "Takas ayrıntılarını gör",
+    "txcopied": "TxID panoya kopyalandı",
+    "addresscopied": "Adres panoya kopyalandı.",
+    "memocopied": "Not panoya kopyalandı"
   },
   "swap": {
     "title": "Takas",
@@ -1392,5 +1395,16 @@
     "minimize": "Simge durumuna küçült",
     "close": "Kapat",
     "bring-all-front": "Tümünü öne getir"
-  }
+  },
+  "linkcopied": "Bağlantı panoya kopyalandı",
+  "mixnetdoctor": {
+    "report-copied": "Rapor panoya kopyalandı"
+  },
+  "walletseed": {
+    "vk-copied": "Görüntüleme anahtarı kopyalandı"
+  },
+  "seed": {
+    "tapcopy-birthday-message": "Cüzdan oluşturulma tarihi panoya kopyalandı"
+  },
+  "txtcopied": "Metin panoya kopyalandı"
 }
