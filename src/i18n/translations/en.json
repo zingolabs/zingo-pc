@@ -190,7 +190,11 @@
     "view-swap-details": "View swap details",
     "txcopied": "TxID copied to Clipboard",
     "addresscopied": "Address copied to Clipboard",
-    "memocopied": "Memo copied to Clipboard"
+    "memocopied": "Memo copied to Clipboard",
+    "tx-explorer": "View in block explorer",
+    "tx-to": "To",
+    "tx-fee": "Network fee",
+    "sent-to": "Sent to {name}"
   },
   "swap": {
     "title": "Swap",

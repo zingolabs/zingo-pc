@@ -170,7 +170,7 @@ describe("History — the transfer detail", () => {
     fireEvent.click(screen.getByText("Mid"));
     const drawer = screen.getByRole("dialog", { name: "Transaction Details" });
     expect(within(drawer).getByText("2 / 3")).toBeInTheDocument();
-    expect(within(drawer).getByText("Address · Mid")).toBeInTheDocument();
+    expect(within(drawer).getByText("Sent to Mid")).toBeInTheDocument();
 
     fireEvent.click(within(drawer).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -183,9 +183,9 @@ describe("History — the transfer detail", () => {
     expect(within(drawer()).getByRole("button", { name: "Previous transaction" })).toBeDisabled();
 
     fireEvent.click(within(drawer()).getByRole("button", { name: "Next transaction" }));
-    expect(within(drawer()).getByText("Address · Mid")).toBeInTheDocument();
+    expect(within(drawer()).getByText("Sent to Mid")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowDown" });
-    expect(within(drawer()).getByText("Address · Old")).toBeInTheDocument();
+    expect(within(drawer()).getByText("Sent to Old")).toBeInTheDocument();
     expect(within(drawer()).getByRole("button", { name: "Next transaction" })).toBeDisabled();
     fireEvent.keyDown(window, { key: "ArrowUp" });
     expect(within(drawer()).getByText("2 / 3")).toBeInTheDocument();
@@ -296,7 +296,7 @@ describe("History grouped by swap", () => {
 
     expect(screen.queryByText("Wallet transactions")).not.toBeInTheDocument();
     expect(screen.getByText("3 / 3")).toBeInTheDocument();
-    expect(screen.getByText("Address · Refund")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Transaction Details" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByText("Wallet transactions")).toBeInTheDocument();

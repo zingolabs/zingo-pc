@@ -190,7 +190,11 @@
     "view-swap-details": "Takas ayrıntılarını gör",
     "txcopied": "TxID panoya kopyalandı",
     "addresscopied": "Adres panoya kopyalandı.",
-    "memocopied": "Not panoya kopyalandı"
+    "memocopied": "Not panoya kopyalandı",
+    "tx-explorer": "Blok gezgininde görüntüle",
+    "tx-to": "Alıcı",
+    "tx-fee": "Ağ ücreti",
+    "sent-to": "{name} kişisine gönderildi"
   },
   "swap": {
     "title": "Takas",

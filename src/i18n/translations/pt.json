@@ -190,7 +190,11 @@
     "view-swap-details": "Ver detalhes do swap",
     "txcopied": "ID da Transação copiado para a Área de Transferência",
     "addresscopied": "Endereço copiado para a Área de Transferência",
-    "memocopied": "MEMO copiado para a Área de Transferência"
+    "memocopied": "MEMO copiado para a Área de Transferência",
+    "tx-explorer": "Ver no explorador de blocos",
+    "tx-to": "Para",
+    "tx-fee": "Taxa de rede",
+    "sent-to": "Enviado para {name}"
   },
   "swap": {
     "title": "Swap",

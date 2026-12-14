@@ -212,7 +212,9 @@ focus shows a ring on every control, and the app follows the system's
   with each swap folded into one row, which opens the swap with its wallet transactions (each opens its own
   detail) and the swap's full detail from there; a send to several recipients is one row; the first step of a TEX or
   OP_RETURN send reads TEX first step and counts under sent. The detail opens beside the
-  list and steps through it with the arrow keys. History is searchable by address, contact name, memo or
+  list and steps through it with the arrow keys. As in mobile, a send to a contact heads with the contact; a send
+  to someone else's address offers Save contact, then Send more once saved; the block explorer is in the footer,
+  and a failed send offers Try again (Send filled with its address, amount and memo) and Remove. History is searchable by address, contact name, memo or
   transaction id
 - Messages: every memo sent or received, newest first under its month, filtered by received or sent and
   searchable by its text, address or contact name; each memo copies with a click and opens its transfer.

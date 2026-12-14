@@ -219,6 +219,12 @@ button.row:hover {
   font-weight: var(--weight-bold);
 }
 
+.avatarSmall {
+  width: var(--space-20);
+  height: var(--space-20);
+  font-size: var(--text-2xs);
+}
+
 .avatarMedium {
   width: var(--avatar-medium-size);
   height: var(--avatar-medium-size);

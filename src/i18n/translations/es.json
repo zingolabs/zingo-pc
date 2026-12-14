@@ -190,7 +190,11 @@
     "view-swap-details": "Ver detalles del swap",
     "txcopied": "Transacción ID copiado al portapapeles",
     "addresscopied": "Dirección copiada al portapapeles",
-    "memocopied": "Memo copiado al portapapeles"
+    "memocopied": "Memo copiado al portapapeles",
+    "tx-explorer": "Ver en el explorador de bloques",
+    "tx-to": "Para",
+    "tx-fee": "Comisión de red",
+    "sent-to": "Enviado a {name}"
   },
   "swap": {
     "title": "Swap",
