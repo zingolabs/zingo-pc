@@ -98,7 +98,15 @@ const CustomizePopover = ({ layout, onChange, readOnly, chain }: CustomizePopove
 
           <div className={styles.popoverFoot}>
             <span>{t("dashboard.saved-automatically")}</span>
-            <Button variant="text" size="small" disabled={!customized} onClick={() => onChange(DEFAULT_LAYOUT)}>
+            <Button
+              variant="text"
+              size="small"
+              disabled={!customized}
+              onClick={() => {
+                onChange(DEFAULT_LAYOUT);
+                setOpen(false);
+              }}
+            >
               {t("dashboard.reset")}
             </Button>
           </div>

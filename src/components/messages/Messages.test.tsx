@@ -199,7 +199,7 @@ describe("Messages — feed", () => {
     render(<Messages />, { contextOverrides: { messages: [makeVt()] } });
     fireEvent.click(screen.getByRole("button", { name: "Copy memo" }));
     expect(VtModalMock).not.toHaveBeenCalled();
-    expect(screen.getByText("Copied")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Memo copied to Clipboard");
   });
 
   it("Tests that a failed memo says so.", () => {

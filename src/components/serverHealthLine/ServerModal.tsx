@@ -72,7 +72,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
 }) => {
   const navigate = useNavigate();
   const { switchServer, delegateServerChoice, rotateServer, avoidedServers } = useContext(ContextApp);
-  const { copied, copy } = useCopy(1500);
+  const { copy } = useCopy();
   const [tab, setTab] = useState<ServerSelectionEnum>(mode || ServerSelectionEnum.auto);
   const network: string = Utils.chainDisplayName(chainName);
 
@@ -171,7 +171,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
     copy(`Server diagnostics · ${currentUri} · ${network} · ${mode} · ${PILL[level].label} · ${levelText}`);
   const diagnosticsButton = (
     <Button variant="quiet" onClick={copyDiagnostics}>
-      {copied ? "Copied" : "Copy diagnostics"}
+      Copy diagnostics
     </Button>
   );
 

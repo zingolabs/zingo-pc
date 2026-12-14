@@ -67,6 +67,7 @@ const _ALL_NATIVE_METHODS = [
   "get_latest_block_server",
   "get_lightd_info_server",
   "parse_address",
+  "check_my_address",
   "parse_ufvk",
   "get_messages",
   "zec_price_over_mixnet",
@@ -128,6 +129,8 @@ const ALLOWED_RECEIVE = new Set([
 
 // Allowed IPC channels that renderer → main can invoke/send.
 const ALLOWED_INVOKE = new Set([
+  "menu:labels",
+  "menu:migration",
   "loadSettings",
   "saveSettings",
   "wallets:all",

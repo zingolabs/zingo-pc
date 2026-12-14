@@ -3,7 +3,7 @@ import styles from "../Send.module.css";
 import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ToAddrClass } from "../../appstate";
 import Utils from "../../../utils/utils";
 import { ContextApp } from "../../../context/ContextAppState";
-import { isSameZnsAlias, isZnsAlias, extractZnsName, resolveZnsAlias } from "../../../utils/zns";
+import { isSameZnsAlias, isZnsAlias, extractZnsName } from "../../../utils/zns";
 import { shell } from "../../../electronBridge";
 import ContactPicker from "../../common/ContactPicker";
 import ScanQrModal from "../../common/ScanQrModal";
@@ -12,7 +12,8 @@ import { parseZcashURITargets } from "../../../utils/uris";
 import SaveContact from "../../common/SaveContact";
 import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
-import NameResult, { NameLookup, NAME_LOOKUP_MS, nameQueryOf } from "./NameResult";
+import { recipientVerdict } from "../recipientVerdict";
+import NameResult, { NameLookup, nameQueryOf, useNameLookup } from "./NameResult";
 import {
   ArrowUpDownIcon,
   BookUserIcon,
@@ -139,7 +140,6 @@ const ToAddrBox = ({
   // ZNS resolution state. `znsAlias` is persisted via `toaddr.znsAlias` so the
   // badge survives Send ↔ AddressBook navigation. `znsStatus` is purely transient.
   const [znsAlias, setZnsAliasLocal] = useState<string>(toaddr.znsAlias);
-  const [lookup, setLookup] = useState<NameLookup>({ kind: "none" });
   const [contactsOpen, setContactsOpen] = useState<boolean>(false);
   const [saveContactOpen, setSaveContactOpen] = useState<boolean>(false);
   const [scanOpen, setScanOpen] = useState<boolean>(false);
@@ -195,29 +195,7 @@ const ToAddrBox = ({
   // and shown under the field. It goes into the field only when the user picks
   // it, so nothing replaces what they are still typing.
   const nameQuery = znsAlias ? "" : nameQueryOf(toLocal);
-  useEffect(() => {
-    if (!nameQuery) {
-      setLookup({ kind: "none" });
-      return;
-    }
-    setLookup({ kind: "loading", name: nameQuery });
-    let cancelled = false;
-    const id = setTimeout(async () => {
-      const result = await resolveZnsAlias(nameQuery, serverChainName);
-      if (cancelled) return;
-      setLookup(
-        result.ok
-          ? { kind: "found", name: nameQuery, address: result.address }
-          : result.reason === "network"
-            ? { kind: "failed", name: nameQuery }
-            : { kind: "missing", name: nameQuery },
-      );
-    }, NAME_LOOKUP_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(id);
-    };
-  }, [nameQuery, serverChainName]);
+  const lookup: NameLookup = useNameLookup(nameQuery, serverChainName);
 
   const pickName = (name: string, address: string) => {
     setZnsAlias(name);
@@ -239,60 +217,25 @@ const ToAddrBox = ({
     // verdict for text no longer in the field.
     let cancelled: boolean = false;
     (async () => {
-      const _addressKind: AddressKindEnum | undefined = await Utils.getAddressKind(toLocal, serverChainName);
+      const verdict = await recipientVerdict({
+        to: toLocal,
+        amount: amountLocal,
+        memo: memoLocal,
+        memoReplyTo: toaddr.memoReplyTo,
+        fromAmount,
+        chain: serverChainName,
+      });
       if (cancelled) return;
-      setAddressKind(_addressKind);
-      const _isMemoDisabled: boolean = !(
-        _addressKind === AddressKindEnum.sapling || _addressKind === AddressKindEnum.unified
-      );
-      setIsMemoDisabled(_isMemoDisabled);
-
-      let _addressIsValid: number;
-      if (!toLocal) {
-        _addressIsValid = 0;
-      } else if (_addressKind !== undefined) {
-        _addressIsValid = 1;
-      } else {
-        _addressIsValid = -1;
-      }
-      setAddressIsValid(_addressIsValid);
-
-      let _amountError: string | null = null;
-      if (amountLocal) {
-        if (amountLocal < 0) {
-          _amountError = "sendscreen.amount-negative";
-        }
-        if (amountLocal > fromAmount) {
-          _amountError = "sendscreen.amount-over";
-        }
-        if (amountLocal < 10 ** -8) {
-          _amountError = "sendscreen.amount-small";
-        }
-        const s = amountLocal.toString().split(".");
-        if (s && s.length > 1 && s[1].length > 8) {
-          _amountError = "sendscreen.amount-decimals";
-        }
-      }
-
-      if (isNaN(amountLocal)) {
-        // Amount is empty
-        _amountError = "sendscreen.amount-empty";
-      }
-      setAmountError(_amountError);
-
-      let _memoError: string | null = null;
-      if ((memoLocal + toaddr.memoReplyTo).length > 511) {
-        _memoError = "sendscreen.memo-too-long";
-      }
-      setMemoError(_memoError);
+      setAddressKind(verdict.addressKind);
+      setIsMemoDisabled(!verdict.memoAllowed);
+      setAddressIsValid(verdict.addressIsValid);
+      setAmountError(verdict.amountError);
+      setMemoError(verdict.memoError);
 
       // The fee belongs to the transaction, not to this row, so the row no
       // longer quotes it. It says whether it is ready and what kind of address
       // it pays; the screen quotes the batch once every row is ready.
-      onStatusChangeRef.current({
-        valid: _addressIsValid === 1 && _amountError === null && _memoError === null && fromAmount >= 0,
-        addressKind: _addressKind,
-      });
+      onStatusChangeRef.current({ valid: verdict.valid, addressKind: verdict.addressKind });
 
       const usdValue: string = Utils.getZecToFiatString(fiat, amountLocal);
       setUsdValue(usdValue);

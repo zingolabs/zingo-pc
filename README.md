@@ -165,16 +165,21 @@ focus shows a ring on every control, and the app follows the system's
 - Seed backup: a wallet created here asks, from a Dashboard notice, to write its words down and type
   three of them back; the check can be repeated from the seed dialog (_Verify again_). Wallets restored
   from a seed, and those from before the check, are not asked
-- Seed phrase / UFVK viewer: nothing is read until the system confirms it is you; the words show as
-  numbered chips and are never copyable, the viewing key and the birthday are
+- Seed phrase / UFVK viewer: nothing is read until the system confirms it is you. A strip tells whether
+  the seed is backed up (or offers _Back up_); the words show as numbered chips, veiled until _Show words_,
+  and are never copyable; the birthday and the viewing key sit on one line each with a copy button. A
+  view-only wallet shows its viewing key as a veiled QR with _Copy_ and _Show_
 - Per-wallet performance profiles
 - Rescan from Settings → Wallet, the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
   wallet's ranges, with a legend that highlights one state at a time
-- Dashboard: total balance with its fiat value, a _Pools_ drawer with each pool and the total, confirmed, pending
-  and spendable figures, the last five transactions with filters (received, sent, swaps, memos), and the
+- Dashboard: total balance with its fiat value, a _Pools_ drawer (the distribution bar
+  with each pool's share, then one card per pool with its total, what is spendable or confirmed, what is
+  still confirming, and its action: Shield on Transparent, Migrate or Simulate on legacy Orchard; empty pools
+  dimmed; four cards fall to two by two in a narrow window), the last five transactions with filters (received, sent, swaps, memos), and the
   server card. _Customize_ (saved) opens the pools on arrival, hides the sync bar or the transactions, and
-  puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact or a typed address, amount
-  and memo, opened in Send; pressing the contact again drops it) or Quick Swap (the other asset, the way round and the amount, opened in Swap) in the right
+  puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact, a typed address or a Zcash
+  name, amount and memo, checked, priced and confirmed in place with the Send screen's own checks and
+  confirmation; _Full Send_ opens that screen with what is typed; pressing the contact again drops it) or Quick Swap (the other asset, the way round and the amount, opened in Swap) in the right
   column, or nothing (Quick Swap only on mainnet). A transaction in the list opens its detail as in History
 - Every other wallet kept close to the tip too: they are synced in the background, one after another, when
   the app starts and every 15 minutes, while the app stays in use — see [Syncing every wallet](#syncing-every-wallet)
@@ -191,8 +196,9 @@ focus shows a ring on every control, and the app follows the system's
 - Shielding of the transparent balance, reviewed first: what moves into Ironwood, the fee and the route,
   then the shield running and its transactions (or why it failed, with Try again)
 - Multi-send — up to 10 recipients in one transaction. The one being edited stays open and the others fold to
-  a line. Beside them, a summary shows the spendable shielded balance, each figure of the send (recipients,
-  network fee, privacy, total) and the route it will take
+  a line. Beside them, one card shows the spendable shielded balance and another sums up the send (recipients,
+  network fee, privacy, total, the route it will take) with _Clear_. A batch mixing shielded and transparent
+  recipients folds its privacy into one line that opens to what each side shows
 - A send is followed after it is confirmed: Creating, through Nym (or to the server with Nym off), in the
   mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves. A failure says where it
   stopped (creating, sending, rejected by the network, or expired later) and is never retried
@@ -209,15 +215,22 @@ focus shows a ring on every control, and the app follows the system's
 - `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (`Ctrl+Shift+P`)
   takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
-  with each swap folded into one row; a send to several recipients is one row. The detail opens beside the
-  list and steps through it with the arrow keys. History is searchable by address, contact name, memo or
+  with each swap folded into one row, which opens the swap with its wallet transactions (each opens its own
+  detail) and the swap's full detail from there; a send to several recipients is one row; the first step of a TEX or
+  OP_RETURN send reads TEX first step and counts under sent. The detail opens beside the
+  list and steps through it with the arrow keys. As in mobile, a send to a contact heads with the contact; a send
+  to someone else's address offers Save contact, then Send more once saved; the block explorer is in the footer,
+  and a failed send offers Try again (Send filled with its address, amount and memo) and Remove. History is searchable by address, contact name, memo or
   transaction id
 - Messages: every memo sent or received, newest first under its month, filtered by received or sent and
   searchable by its text, address or contact name; each memo copies with a click and opens its transfer.
   The sidebar counts the memos received since Messages was last open, and History the transfers received
-  since History was last open; opening the screen clears the count
+  since History was last open; opening the screen clears the count and lights those rows in green
+  for 5 seconds, as it does a transfer that arrives while the screen is open
 - Receive lists the addresses of each kind (Unified, Transparent, Swaps) beside the open one, each named
-  by its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
+  by its tag, its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
+  The open address takes a tag of its own (_Add tag_ / _Edit tag_, kept with the wallet), and _Verify an address_
+  asks the wallet whether a pasted address or payment URI is one of its own.
   New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)
 - Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts and the chart's axis
 - A start screen that lists the steps of opening the wallet, says which one is slow when startup takes too long, shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
@@ -309,13 +322,14 @@ focus shows a ring on every control, and the app follows the system's
   on viewing-key wallets and off mainnet
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
-- Swap traffic goes over clearnet, not the mixnet: see [docs/swap-privacy.md](docs/swap-privacy.md)
+- Swap traffic goes over clearnet, not the mixnet, through the system proxy when one is set; a request that
+  cannot get through says why (the network error, or no answer within the deadline): see [docs/swap-privacy.md](docs/swap-privacy.md)
 
 **Ironwood migration**
 
 - Guided migration of Orchard funds to Ironwood, with progress on the dashboard. It opens from the
-  dashboard banner, Settings → Wallet → Open Migration (shown while there is legacy Orchard to move or a
-  migration running) or the Wallet menu
+  dashboard banner, Settings → Wallet → Open Migration or the Wallet menu. Both show only on a wallet that
+  can spend, while there is legacy Orchard to move or a migration running or just finished
 - Three choices: Migrate now (one run, the amount visible as it crosses), Private scheduled (standard
   amounts sent in block-height windows, ZIP 318), or Do not migrate for now
 - The private plan has a pace (Fast, Balanced, Slow): how many parts share each window, so how many
@@ -336,6 +350,8 @@ focus shows a ring on every control, and the app follows the system's
   an address on any other chain is refused by name
 - Search contacts by any part of a name, ZNS name, chain or address, in the book and in the picker that
   fills an address field
+- Each contact shows its main action (Send, or Swap for another chain); the rest (Swap From, Copy address,
+  Show QR, Edit, Delete) sit in its `⋯` menu, which a right-click on the row opens too
 - Edit a contact in place, and delete one after confirming
 - Scan a QR into the address field, for any asset, with the chain chosen when the code's payment link
   names it
@@ -362,10 +378,11 @@ focus shows a ring on every control, and the app follows the system's
   Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
   Tools & Insight (Pay URI, Financial Insight; Nym Doctor is in the Nym panel under General) and About & Help (version, license, updates
   outside the Mac App Store, bug reports). Opens with `Ctrl+,` (`⌘,` on macOS)
-- The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab, plus Add new
-  Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
+- The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab except the seed backup, which
+  its seed dialog and the Dashboard notice offer, plus Add new Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
   the menu. Its shortcuts are `Ctrl+Shift+letter` (`⌘⇧letter` on macOS), so copy, paste, select all, undo
-  and redo stay with the text fields; File holds only Quit (`Ctrl+Q`) on Windows and Linux
+  and redo stay with the text fields; File holds only Quit (`Ctrl+Q`) on Windows and Linux. The menu, the
+  right-click menus included, follows the interface language, and opens in it from launch
 - The interface language (English, Spanish, Portuguese, Russian, Turkish) is picked in Settings → General
 
 **Block explorers**
@@ -402,7 +419,8 @@ focus shows a ring on every control, and the app follows the system's
 
 ## The Nym mixnet
 
-Zingo PC bundles `nym-proxy` and starts it with the app. What the mixnet covers
+Zingo PC bundles `nym-proxy` and starts it with the app, on one Exit Node drawn at random from the Nym
+directory; a start that fails or stalls draws again. What the mixnet covers
 is the two surfaces zingolib judged highest-linkage (its ADR 0011): sending a
 payment, and fetching the price. Syncing is not one of them.
 

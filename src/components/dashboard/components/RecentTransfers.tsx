@@ -11,6 +11,7 @@ import { Card } from "../../ui/Card";
 import Button from "../../ui/Button";
 import Segmented from "../../ui/Segmented";
 import TransferRow, { TransferItem, TransferTableHead } from "../../history/components/TransferRow";
+import SwapDrawer from "../../history/components/SwapDrawer";
 import TransferDrawer from "../../history/components/TransferDrawer";
 import SwapDetailModal from "../../swap/SwapDetailModal";
 import type { SwapRecordType } from "../../../swap";
@@ -70,13 +71,18 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
 
   // A row opens the same detail as in History, stepping through these rows.
   const [openKey, setOpenKey] = useState<string | null>(null);
+  /** A swap row opens its summary first; this is its full detail, asked for from there. */
+  const [swapDetail, setSwapDetail] = useState<boolean>(false);
   const openIndex: number = openKey === null ? -1 : shown.findIndex((i) => i.key === openKey);
   const openItem: TransferItem | undefined = openIndex >= 0 ? shown[openIndex] : undefined;
   const openSwap: SwapRecordType | undefined =
     openItem?.vt.type === ValueTransferKindEnum.swap
       ? swapRecords.find((r) => r.recordId === openItem.vt.swapRecordId)
       : undefined;
-  const close = useCallback(() => setOpenKey(null), []);
+  const close = useCallback(() => {
+    setOpenKey(null);
+    setSwapDetail(false);
+  }, []);
   const move = useCallback(
     (delta: number) => {
       const next = openIndex + delta;
@@ -145,7 +151,10 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
                   contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}
                   swapAsset={swapAssetOf(item.vt)}
                   active={item.key === openKey}
-                  onOpen={() => setOpenKey(item.key)}
+                  onOpen={() => {
+                    setSwapDetail(false);
+                    setOpenKey(item.key);
+                  }}
                 />
               ))}
             </tbody>
@@ -153,7 +162,20 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
         </div>
       )}
 
-      {!!openItem && !!openSwap && (
+      {!!openItem && !!openSwap && !swapDetail && (
+        <SwapDrawer
+          vt={openItem.vt}
+          record={openSwap}
+          index={openIndex}
+          length={shown.length}
+          move={move}
+          onClose={close}
+          onViewDetails={() => setSwapDetail(true)}
+          contactOf={contactOf}
+        />
+      )}
+
+      {!!openItem && !!openSwap && swapDetail && (
         <SwapDetailModal
           record={openSwap}
           index={openIndex}

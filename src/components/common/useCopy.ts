@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clipboard } from "../../electronBridge";
+import { showSnackbar } from "../ui/Snackbar";
 
-// Shared copy-to-clipboard primitive used by every copy interaction in the app.
-// Exposes a `copied` flag that auto-resets after `timeoutMs` so callers can show
-// a transient "Copied!" indicator and disable the trigger while it's true.
-//
-// The timeout defaults to 3s; every caller in the app currently passes 1500 so
-// copy feedback feels consistently quick.
-export function useCopy(timeoutMs: number = 3000): { copied: boolean; copy: (text: string) => void } {
+/**
+ * Copies to the clipboard and says so in a snackbar (`note`, or "Copied").
+ * `copied` is true for `timeoutMs`, for a check mark in place of the copy icon;
+ * the value and the label on screen stay as they are.
+ */
+export function useCopy(timeoutMs: number = 1500): {
+  copied: boolean;
+  copy: (text: string, note?: string) => void;
+} {
   const [copied, setCopied] = useState<boolean>(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -18,9 +21,10 @@ export function useCopy(timeoutMs: number = 3000): { copied: boolean; copy: (tex
   }, []);
 
   const copy = useCallback(
-    (text: string) => {
+    (text: string, note?: string) => {
       if (!text) return;
       clipboard.writeText(text);
+      showSnackbar(note);
       setCopied(true);
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setCopied(false), timeoutMs);
