@@ -44,6 +44,14 @@
   transition: transform var(--duration-base) var(--ease-out);
 }
 
+.modalWide {
+  width: var(--modal-wide-width);
+}
+
+.modalLarge {
+  width: var(--modal-large-width);
+}
+
 .drawer {
   display: flex;
   flex-direction: column;
@@ -83,9 +91,15 @@
 }
 
 .body {
+  min-width: 0;
   color: var(--fg-default);
   font-size: var(--text-body);
   line-height: var(--leading-body);
+}
+
+/* Space between the blocks of a dialog; text and inline content stay as written. */
+.body > * + * {
+  margin-top: var(--space-12);
 }
 
 .drawer .body {
