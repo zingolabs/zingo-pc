@@ -10,8 +10,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
  *
  * While the screen is being edited, the ZEC follows the price: the user asked
  * for a dollar amount, and the price moves every few seconds. Once the amount
- * is being reviewed (`frozen`: the confirm screen is open, the request has been
- * generated) it stops, so what the user checks is what goes out.
+ * is being reviewed (`frozen`: the confirm screen is open) it stops, so what
+ * the user checks is what goes out.
  *
  * Without a price there is no switching, and a field in USD falls back to ZEC
  * rather than converting with a figure that is gone.

@@ -47,6 +47,8 @@ export const defaultAppState: AppState = {
   closeConfirmModal: () => {},
   setSendTo: () => {},
   setSwapTo: () => {},
+  discreet: false,
+  setDiscreet: () => {},
   removeSwapRecord: async () => {},
   calculateShieldFee: async () => 0,
   shieldQuoteReason: "",

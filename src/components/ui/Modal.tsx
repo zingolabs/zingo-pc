@@ -14,11 +14,15 @@ type OverlayProps = {
   /** Absent in a state that heads itself, as the send progress: then `label` names the dialog. */
   title?: React.ReactNode;
   label?: string;
+  /** In the head, where a title would sit, when there is none: a detail's stepper. */
+  headStart?: React.ReactNode;
   children: React.ReactNode;
   /** The actions: quiet Cancel first, the main action last. */
   footer?: React.ReactNode;
   /** Escape and a click on the scrim close it; off while an action runs. */
   dismissible?: boolean;
+  /** wide: a form with side-by-side fields, as Add wallet; large: a wizard with art, as the migration. */
+  size?: "regular" | "wide" | "large";
 };
 
 const Overlay = ({
@@ -27,9 +31,11 @@ const Overlay = ({
   onClose,
   title,
   label,
+  headStart,
   children,
   footer,
   dismissible = true,
+  size = "regular",
 }: OverlayProps & { side: "center" | "right" }) => {
   const { t } = useI18n();
   const titleId = useId();
@@ -48,19 +54,22 @@ const Overlay = ({
         beforeClose: styles.scrimClosing,
       }}
       className={{
-        base: side === "center" ? styles.modal : styles.drawer,
+        base:
+          side === "center"
+            ? `${styles.modal} ${size === "wide" ? styles.modalWide : size === "large" ? styles.modalLarge : ""}`
+            : styles.drawer,
         afterOpen: styles.panelOpen,
         beforeClose: "",
       }}
     >
-      {(title || dismissible) && (
+      {(title || headStart || dismissible) && (
         <div className={styles.head}>
           {title ? (
             <h2 id={titleId} className={styles.title}>
               {title}
             </h2>
           ) : (
-            <span />
+            (headStart ?? <span />)
           )}
           {dismissible && <IconButton icon={XIcon} label={t("close")} onClick={onClose} />}
         </div>

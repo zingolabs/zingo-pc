@@ -135,6 +135,16 @@
   color: var(--fg-warning);
 }
 
+.badge {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-accent-subtle);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  color: var(--fg-accent);
+}
+
 .bottom {
   display: flex;
   flex-direction: column;

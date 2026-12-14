@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import Modal from "react-modal";
+import { CameraIcon, ImageIcon, QrCodeIcon } from "lucide-react";
 import Icon from "../ui/Icon";
-import { QrCodeIcon } from "lucide-react";
-
-import swapStyles from "../swap/Swap.module.css";
-import cstyles from "./Common.module.css";
+import { Modal } from "../ui/Modal";
+import Button from "../ui/Button";
+import Select from "../ui/Select";
+import AlertBanner from "../ui/AlertBanner";
+import { useI18n } from "../../i18n/i18n";
+import styles from "./ScanQrModal.module.css";
 import { decodeQrFromVideo, readQrFromImageFile } from "../../utils/qrImage";
 import { cameraErrorMessage, cameraPlatform } from "../../utils/camera";
 import { ipcRenderer } from "../../electronBridge";
@@ -37,6 +39,7 @@ const CAMERA_SCAN_INTERVAL_MS = 250;
  * is left, or the dialog closes.
  */
 const ScanQrModal: React.FC<ScanQrModalProps> = ({ modalIsOpen, closeModal, onScanned, validate }) => {
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<boolean>(false);
   const [draggingOver, setDraggingOver] = useState<boolean>(false);
@@ -179,130 +182,108 @@ const ScanQrModal: React.FC<ScanQrModalProps> = ({ modalIsOpen, closeModal, onSc
   return (
     <Modal
       isOpen={modalIsOpen}
-      onRequestClose={closeModal}
-      className={swapStyles.narrowmodal}
-      overlayClassName={cstyles.modalOverlay}
-    >
-      <div className={cstyles.verticalflex}>
-        <div className={`${cstyles.center} ${cstyles.xlarge} ${cstyles.padtopsmall}`}>Scan a QR code</div>
-
-        {cameraOn ? (
-          <div className={cstyles.verticalflex} style={{ marginTop: 12, alignItems: "center" }}>
-            <video
-              ref={videoRef}
-              aria-label="Camera preview"
-              muted
-              playsInline
-              style={{ width: "100%", maxHeight: 320, borderRadius: 8, background: "#000" }}
-            />
-            <div className={`${cstyles.sublight} ${cstyles.small} ${cstyles.padtopsmall}`}>
-              Hold the code in front of the camera.
-            </div>
-            {cameras.length > 1 && (
-              <select
-                aria-label="Camera"
-                className={cstyles.fieldselect}
-                style={{ marginTop: 8 }}
-                value={cameraId}
-                onChange={(e) => setCameraId(e.target.value)}
-              >
-                <option value="">Default camera</option>
-                {cameras.map((camera, i) => (
-                  <option key={camera.deviceId || i} value={camera.deviceId}>
-                    {camera.label || `Camera ${i + 1}`}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-        ) : (
-          <div
-            role="region"
-            aria-label="Drop an image with a QR code"
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDraggingOver(true);
-            }}
-            onDragLeave={() => setDraggingOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDraggingOver(false);
-              void handleImage(e.dataTransfer?.files?.[0]);
-            }}
-            className={`${cstyles.center} ${cstyles.sublight}`}
-            style={{
-              marginTop: 12,
-              padding: 24,
-              borderRadius: 8,
-              border: `1px dashed var(--color-${draggingOver ? "zingo" : "primary"})`,
-            }}
-          >
-            <Icon icon={QrCodeIcon} size="2x" />
-            <div style={{ marginTop: 10 }}>
-              {reading ? "Reading…" : "Drop an image here, paste a screenshot, or choose a file."}
-            </div>
-          </div>
-        )}
-
-        {!!error && (
-          <div className={`${cstyles.red} ${cstyles.center} ${cstyles.padtopsmall}`} style={{ marginTop: 8 }}>
-            {error}
-          </div>
-        )}
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          aria-label="Image with a QR code"
-          style={{ display: "none" }}
-          onChange={(e) => {
-            void handleImage(e.target.files?.[0]);
-            // Same file twice in a row must fire the change again.
-            e.target.value = "";
-          }}
-        />
-
-        <div className={cstyles.buttoncontainer}>
-          <button type="button" className={cstyles.secondarybutton} onClick={closeModal}>
-            Cancel
-          </button>
+      onClose={closeModal}
+      title={t("scanqr.title")}
+      footer={
+        <>
+          <Button variant="quiet" onClick={closeModal}>
+            {t("cancel")}
+          </Button>
           {cameraOn ? (
-            <button
-              type="button"
-              className={cstyles.primarybutton}
+            <Button
+              variant="secondary"
+              icon={ImageIcon}
               onClick={() => {
                 setError(null);
                 setCameraOn(false);
               }}
             >
-              Use an image
-            </button>
+              {t("scanqr.use-image")}
+            </Button>
           ) : (
             <>
-              <button
-                type="button"
-                className={cstyles.primarybutton}
+              <Button
+                variant="secondary"
+                icon={CameraIcon}
                 disabled={reading}
                 onClick={() => {
                   setError(null);
                   setCameraOn(true);
                 }}
               >
-                Camera
-              </button>
-              <button
-                type="button"
-                className={cstyles.primarybutton}
+                {t("scanqr.camera")}
+              </Button>
+              <Button
+                variant="primary"
+                icon={ImageIcon}
                 disabled={reading}
                 onClick={() => fileInputRef.current?.click()}
               >
-                Choose image
-              </button>
+                {t("scanqr.choose-image")}
+              </Button>
             </>
           )}
+        </>
+      }
+    >
+      {cameraOn ? (
+        <div className={styles.camera}>
+          <video ref={videoRef} aria-label={t("scanqr.preview")} muted playsInline className={styles.video} />
+          <div className={styles.hint}>{t("scanqr.hold")}</div>
+          {cameras.length > 1 && (
+            <Select
+              aria-label={t("scanqr.camera")}
+              value={cameraId}
+              onChange={(e) => setCameraId(e.target.value)}
+              options={[
+                { value: "", label: t("scanqr.default-camera") },
+                ...cameras.map((camera, i) => ({
+                  value: camera.deviceId,
+                  label: camera.label || t("scanqr.camera-n", { n: i + 1 }),
+                })),
+              ]}
+            />
+          )}
         </div>
-      </div>
+      ) : (
+        <div
+          role="region"
+          aria-label={t("scanqr.drop-label")}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDraggingOver(true);
+          }}
+          onDragLeave={() => setDraggingOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDraggingOver(false);
+            void handleImage(e.dataTransfer?.files?.[0]);
+          }}
+          className={`${styles.drop} ${draggingOver ? styles.dropOver : ""}`}
+        >
+          <Icon icon={QrCodeIcon} size="token-lg" />
+          <div>{reading ? t("scanqr.reading") : t("scanqr.drop-text")}</div>
+        </div>
+      )}
+
+      {!!error && (
+        <AlertBanner tone="danger" className={styles.error}>
+          {error}
+        </AlertBanner>
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        aria-label={t("scanqr.image-label")}
+        hidden
+        onChange={(e) => {
+          void handleImage(e.target.files?.[0]);
+          // Same file twice in a row must fire the change again.
+          e.target.value = "";
+        }}
+      />
     </Modal>
   );
 };

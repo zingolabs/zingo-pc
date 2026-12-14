@@ -124,7 +124,8 @@ sizes:
   controlHeight: "38px"
   controlHeightSm: "32px"
   contentMax: "1120px"
-  sidebarWidth: "236px"
+  sidebarWidth: "260px"
+  walletPanelWidth: "360px"
   sidebarRailWidth: "68px"
   canvasPadY: "20px"
   canvasPadX: "24px"
@@ -135,6 +136,34 @@ sizes:
   modalWidth: "480px"
   drawerWidth: "400px"
   summaryWidth: "306px"
+  addressListWidth: "322px"
+  addressListHeight: "262px"
+  qrColumnWidth: "188px"
+  routesWidth: "338px"
+  contactFormWidth: "334px"
+  settingsNavWidth: "210px"
+  insightDonutWidth: "340px"
+  fullScreenCardWidth: "440px"
+  fullScreenWideWidth: "460px"
+  modalWideWidth: "520px"
+  serverListHeight: "140px"
+  serverModalListHeight: "260px"
+  contactPickerHeight: "320px"
+  scanPreviewHeight: "320px"
+  mixnetDetailsHeight: "420px"
+  syncAllListHeight: "260px"
+  modalLargeWidth: "580px"
+  migrationPoolSize: "96px"
+  migrationDoneSize: "72px"
+  migrationStateSize: "54px"
+  migrationNoteSize: "52px"
+  migrationPhaseHeight: "76px"
+  migrationListHeight: "260px"
+  seedTileSize: "36px"
+  seedSlotFieldHeight: "58px"
+  seedDoneSize: "72px"
+  avatarMediumSize: "36px"
+  insightBarHeight: "5px"
   tooltipWidth: "280px"
   progressHeight: "6px"
   shadowOverlay: "0 24px 64px #000000B3"
@@ -243,7 +272,8 @@ Weights are 400, 600 and 700 only.
 
 The sidebar (`--sidebar-width`, `--bg-surface`) holds, top to bottom: the
 brand and the fold button, the wallet switcher, the screen links, and the
-status block (sync, server, Nym). Folded it is `--sidebar-rail-width` and
+status block (server, Nym). The switcher's wallet list floats `--wallet-panel-width`
+wide over the sidebar's edge and the screen beside it. Folded it is `--sidebar-rail-width` and
 shows icons only; every name moves to the tooltip and the accessible name.
 The main column holds the background-sync strip over the screen, and only
 the screen scrolls.
@@ -325,9 +355,13 @@ session's Nym switch only.
   `bg-muted-subtle`.
 - `EmptyState` is what a list shows with nothing in it. `Skeleton` holds
   the place of loading content.
-- `Avatar` is a round mark, 32 or 48: contacts take their category colour
-  and their first letter, transactions a neutral icon, or danger when
-  failed, with an optional corner mark (the other asset of a swap).
+- `Avatar` is a round mark, 32, 36 (`--avatar-medium-size`, a ranked
+  list's rows) or 48: contacts take their category colour and their first
+  letter, transactions a neutral icon, or danger when failed, network fees
+  warning, with an optional corner mark (the other asset of a swap). A mark
+  that is not a letter (`#`, `+3`) goes in as its text.
+- `Chip` is a pill that picks one of a few presets, each its own button:
+  a chart's range. The one on is accent.
 
 ### Overlays and progress
 
@@ -351,7 +385,7 @@ session's Nym switch only.
 
 Every component lives in `src/components/ui`: Icon, Button, IconButton,
 TextField, TextArea, Select, Checkbox, Radio, Switch, Card, Inset, ListRow,
-Badge, StatusPill, AlertBanner, EmptyState, Skeleton, Avatar, Screen, Segmented,
+Badge, StatusPill, AlertBanner, EmptyState, Skeleton, Avatar, Chip, Screen, Segmented,
 DetailList, DetailRow, Modal,
 Drawer, InfoTip, ProgressBar, ProgressRing and StepIndicator. A screen uses
 these; a piece the list lacks lands here first.
@@ -402,11 +436,15 @@ None yet.
 
 ## Known gaps
 
-The app frame, the Dashboard and Send are done. Send's summary sits
-in a column `--summary-width` wide beside the recipients. Strings shared with screens not
-yet redesigned stay in English until those land: the transfer titles
-(`Utils.VTTypeWithConfirmations`, `swapRowLabel`), the shield reason and
-the send route (`describeSendRoute`). Every screen keeps its current styles (`Global.css`
+The app frame, the Dashboard, Send, Receive, History, Swap (form, review, deposit, detail and asset picker), Messages, the Address Book, Settings, the Dashboard's extras (discreet mode, Customize, quick panels), Financial Insight, the start and lock screens, Add wallet with its settings and delete dialogs, Pay URI, and Sync all with its banner, the Orchard → Ironwood migration, and the seed backup with its seed dialog are done. Send's summary sits
+in a column `--summary-width` wide beside the recipients; Receive's address list in one
+`--address-list-width` wide, at most `--address-list-height` tall, beside the open address,
+whose QR takes `--qr-column-width`; Swap's routes in one `--routes-width` wide beside the
+swap; the Address Book's form in one `--contact-form-width` wide beside the list; Settings' tabs in a column `--settings-nav-width` wide beside the open tab; Insight's donut card in one `--insight-donut-width` wide beside the recipients, under the activity chart, each recipient's share a bar `--insight-bar-height` tall; the start and lock screens' card is `--full-screen-card-width` wide, `--full-screen-wide-width` for a fatal error; Add wallet is a `--modal-wide-width` modal whose server list scrolls past `--server-list-height`; the Server panel's list scrolls past `--server-modal-list-height`; the contact picker's contacts past `--contact-picker-height`; the QR scanner's camera preview is at most `--scan-preview-height` tall; the Nym technical details scroll past `--mixnet-details-height`; Sync all's wallet list scrolls past `--sync-all-list-height`; the migration is a `--modal-large-width` modal whose pools are `--migration-pool-size` tiles, its phase art `--migration-note-size` notes in rows `--migration-phase-height` tall, its state marks `--migration-state-size` (`--migration-done-size` when done), and its batch list scrolls past `--migration-list-height`; the seed backup lists its facts beside `--seed-tile-size` tiles, takes each word in a `--seed-slot-field-height` field and ends on a `--seed-done-size` mark. Strings shared with screens not
+yet redesigned stay in English until those land: the swap status
+(`swapRowLabel`), the slippage descriptions, the hash and tracker labels, the fee types, the shield reason,
+the send route (`describeSendRoute`) and what `src/swap` writes itself (quote errors,
+providers' reasons, the rate-limit countdown). Every screen keeps its current styles (`Global.css`
 variables, now pointing at the tokens; English-only text; icons at relative
 sizes `base`, `lg`, `2x`, `3x`; no canvas padding) until its redesign lands. Each redesign pull request moves its screen onto the
 tokens and removes it from this list. The native menu stays in English for

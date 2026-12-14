@@ -3,7 +3,7 @@ import Utils from "../utils/utils";
 import { SwapKitProviderEnum } from "./enums/SwapKitProviderEnum";
 import { isRealLegHash } from "./providers/trackUpdateBase";
 import { providerLongLabel } from "./providerLabels";
-import { legChain } from "./legChains";
+import { legChain, refundChainOf } from "./legChains";
 import type { SwapRecordType } from "./types/SwapRecordType";
 
 /**
@@ -232,10 +232,11 @@ export function buildTrackerEntries(args: {
       });
   }
 
-  // A refund returns the deposit on the chain it left from.
+  // On the chain of the leg that reported it, which for NEAR Intents is NEAR.
   if (isRealLegHash(record.refundInfo?.refundTxHash)) {
+    const refundChain = refundChainOf(record);
     const url = buildChainExplorerUrl({
-      chain: record.sellAsset.chain,
+      chain: refundChain,
       hash: record.refundInfo?.refundTxHash as string,
       ...explorerArgs,
     });
@@ -244,7 +245,7 @@ export function buildTrackerEntries(args: {
         key: "refund-explorer",
         label: "Refund explorer",
         url,
-        onZcash: isZcash(record.sellAsset.chain),
+        onZcash: isZcash(refundChain),
       });
   }
 
