@@ -1055,6 +1055,8 @@ const AppRoutes: React.FC = () => {
                     element={
                       <Dashboard
                         navigateToHistory={navigateToHistory}
+                        sendTransaction={runRPCSendTransaction}
+                        followZnsAlias={followZnsAlias}
                         doRescan={runRPCRescan}
                         resumeSwapDeposit={runRPCResumeSwapDeposit}
                       />

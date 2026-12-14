@@ -853,3 +853,19 @@
   margin: -10px 0;
   z-index: 1;
 }
+
+/* Quick send: what stops the send, or its fee and total, above Review. */
+.quickProblem,
+.quickFee {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.quickProblem {
+  color: var(--fg-danger);
+}
+
+.quickFee {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
