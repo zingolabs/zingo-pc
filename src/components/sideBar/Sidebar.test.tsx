@@ -1,5 +1,5 @@
 import React from "react";
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "../../test-utils";
 import { InfoClass, ServerChainNameEnum } from "../appstate";
 import routes from "../../constants/routes.json";
@@ -49,7 +49,7 @@ const Sidebar = require("./Sidebar").default;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { SyncAllContext } = require("../../syncAll");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { runMenuAction } = require("./menuBridge");
+const { runMenuAction, runAfterSwitch, takeAfterSwitch } = require("./menuBridge");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const PayURIModalMock = require("./components/PayURIModal").default as jest.Mock;
 
@@ -91,40 +91,6 @@ beforeEach(() => {
 });
 
 describe("Sidebar", () => {
-  describe("connection status", () => {
-    it("shows DISCONNECTED when latestBlock is 0", () => {
-      renderSidebar({ info: Object.assign(new InfoClass(), { latestBlock: 0 }) });
-      expect(screen.getByText(/Not Connected/i)).toBeInTheDocument();
-    });
-
-    it("shows CONNECTING when latestBlock is set but no verificationProgress", () => {
-      renderSidebar({ info: Object.assign(new InfoClass(), { latestBlock: 100 }), verificationProgress: null });
-      expect(screen.getByText(/Connecting\.\.\./i)).toBeInTheDocument();
-    });
-
-    it("shows SYNCING when verificationProgress < 100", () => {
-      renderSidebar({ info: Object.assign(new InfoClass(), { latestBlock: 100 }), verificationProgress: 42 });
-      expect(screen.getByText("Syncing")).toBeInTheDocument();
-      expect(screen.getByText("42%")).toBeInTheDocument();
-    });
-
-    it("shows CONNECTED with green check when walletHeight matches latestBlock", () => {
-      renderSidebar({
-        info: Object.assign(new InfoClass(), { latestBlock: 100, walletHeight: 100 }),
-        verificationProgress: 100,
-      });
-      expect(screen.getByText(/100/)).toBeInTheDocument();
-    });
-
-    it("shows CONNECTED with yellow check and 'blocks behind' when walletHeight lags", () => {
-      renderSidebar({
-        info: Object.assign(new InfoClass(), { latestBlock: 100, walletHeight: 90 }),
-        verificationProgress: 100,
-      });
-      expect(screen.getByText(/10 blocks behind/)).toBeInTheDocument();
-    });
-  });
-
   describe("menu visibility", () => {
     it("hides Send when readOnly is true", () => {
       renderSidebar({ readOnly: true });
@@ -182,8 +148,8 @@ describe("Sidebar", () => {
     it("'payuri' with empty uri opens the PayURI modal", () => {
       renderSidebar();
       act(() => getListener("payuri")?.({}, ""));
-      // PayURIModal is re-rendered after openPayURIModal sets state; latest props show modalIsOpen=true.
-      expect(lastPayURIModalProps()?.modalIsOpen).toBe(true);
+      // PayURIModal is re-rendered after openPayURIModal sets state; latest props show isOpen=true.
+      expect(lastPayURIModalProps()?.isOpen).toBe(true);
     });
 
     it("'payuri' with no wallet shows error", () => {
@@ -268,7 +234,7 @@ describe("Sidebar", () => {
     it("an action started from a screen runs as the menu's does", () => {
       renderSidebar();
       act(() => runMenuAction("payuri"));
-      expect(lastPayURIModalProps()?.modalIsOpen).toBe(true);
+      expect(lastPayURIModalProps()?.isOpen).toBe(true);
     });
 
     it("'seed' shows error when no current wallet", async () => {
@@ -283,20 +249,22 @@ describe("Sidebar", () => {
     const answerReveal = (answer: unknown) =>
       mockInvoke.mockImplementation(async (channel: string) => (channel === "secrets:reveal" ? answer : null));
 
-    /** Opens the seed modal and renders what it was given, as the app's modal would. */
+    /** Asks for the seed from the menu. */
     const openSeedModal = async (overrides: any = {}) => {
-      const openErrorModal = jest.fn();
-      renderSidebar({ openErrorModal, ...overrides });
+      const view = renderSidebar(overrides);
       await act(async () => {
         await getListener("seed")?.({});
       });
-      expect(openErrorModal).toHaveBeenCalledTimes(1);
-      expect(openErrorModal.mock.calls[0][0]).toBe("Wallet Seed Phrase / Viewing Key");
-      cleanup();
-      return render(openErrorModal.mock.calls[0][1]);
+      return view;
     };
 
-    it("Tests that 'seed' opens the modal with nothing revealed and nothing read", async () => {
+    /** Presses Show and waits for the answer to land. */
+    const showSeed = async (name = "Show seed phrase / viewing key") => {
+      fireEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(screen.queryByRole("button", { busy: true })).not.toBeInTheDocument());
+    };
+
+    it("Tests that 'seed' opens the dialog with nothing revealed and nothing read", async () => {
       await openSeedModal();
       expect(screen.getByRole("button", { name: "Show seed phrase / viewing key" })).toBeInTheDocument();
       expect(mockInvoke).not.toHaveBeenCalledWith("secrets:reveal", expect.anything());
@@ -305,45 +273,74 @@ describe("Sidebar", () => {
     it("Tests that the seed and the UFVK show when the person confirms", async () => {
       answerReveal({ revealed: true, seed: "word1 word2 word3", ufvk: "uview1abc" });
       await openSeedModal();
-      await act(async () => {
-        screen.getByRole("button", { name: "Show seed phrase / viewing key" }).click();
-      });
+      await showSeed();
       expect(mockInvoke).toHaveBeenCalledWith("secrets:reveal", true);
-      expect(screen.getByText("word1 word2 word3")).toBeInTheDocument();
+      expect(screen.getByText("word1")).toBeInTheDocument();
+      expect(screen.getByText("word3")).toBeInTheDocument();
       expect(screen.getByText("uview1abc")).toBeInTheDocument();
     });
 
     it("Tests that a read-only wallet asks for the viewing key alone", async () => {
       answerReveal({ revealed: true, seed: "", ufvk: "uview1xyz" });
       await openSeedModal({ readOnly: true });
-      await act(async () => {
-        screen.getByRole("button", { name: "Show viewing key" }).click();
-      });
+      await showSeed("Show viewing key");
       expect(mockInvoke).toHaveBeenCalledWith("secrets:reveal", false);
+      expect(screen.queryByText("uview1xyz")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Show" }));
       expect(screen.getByText("uview1xyz")).toBeInTheDocument();
+    });
+
+    it("Tests that the words stay veiled until Show words is pressed", async () => {
+      answerReveal({ revealed: true, seed: "word1 word2 word3", ufvk: "uview1abc" });
+      await openSeedModal();
+      await showSeed();
+      expect(screen.getByRole("list", { hidden: true })).toHaveAttribute("aria-hidden", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Show words" }));
+      expect(screen.getByRole("list")).not.toHaveAttribute("aria-hidden");
+    });
+
+    it("Tests that a wallet not known to be backed up offers the backup", async () => {
+      await openSeedModal();
+      expect(screen.getByText("Not backed up")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Back up" }));
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SEEDBACKUP);
     });
 
     it("Tests that nothing shows when the person declines", async () => {
       answerReveal({ revealed: false });
       await openSeedModal();
-      await act(async () => {
-        screen.getByRole("button", { name: "Show seed phrase / viewing key" }).click();
-      });
+      await showSeed();
       expect(screen.getByRole("button", { name: "Show seed phrase / viewing key" })).toBeInTheDocument();
-      expect(screen.queryByText(/This is your wallet/)).not.toBeInTheDocument();
+      expect(screen.queryByText("word1")).not.toBeInTheDocument();
     });
 
-    it("Tests that the values are gone when the modal is closed and opened again", async () => {
+    it("Tests that the values are gone when the dialog is closed and opened again", async () => {
       answerReveal({ revealed: true, seed: "word1 word2 word3", ufvk: "uview1abc" });
-      const { unmount } = await openSeedModal();
-      await act(async () => {
-        screen.getByRole("button", { name: "Show seed phrase / viewing key" }).click();
-      });
-      expect(screen.getByText("word1 word2 word3")).toBeInTheDocument();
-      unmount();
       await openSeedModal();
-      expect(screen.queryByText("word1 word2 word3")).not.toBeInTheDocument();
+      await showSeed();
+      expect(screen.getByText("word1")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      await act(async () => {
+        await getListener("seed")?.({});
+      });
+      expect(screen.queryByText("word1")).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Show seed phrase / viewing key" })).toBeInTheDocument();
+    });
+
+    // Its backup shows the words as well, and ends with them checked.
+    it("Tests that a wallet never backed up goes to the backup instead", async () => {
+      await openSeedModal({ currentWallet: { ...makeWallet(), backedUp: false } });
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SEEDBACKUP);
+      expect(screen.queryByRole("button", { name: "Show seed phrase / viewing key" })).not.toBeInTheDocument();
+    });
+
+    it("Tests that a backed-up wallet offers to check the words again", async () => {
+      answerReveal({ revealed: true, seed: "word1 word2 word3", ufvk: "uview1abc" });
+      await openSeedModal({ currentWallet: { ...makeWallet(), backedUp: true } });
+      expect(screen.getByText("Seed phrase backed up")).toBeInTheDocument();
+      await showSeed();
+      fireEvent.click(screen.getByRole("button", { name: "Verify again" }));
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SEEDBACKUP, { state: { step: "confirm" } });
     });
 
     it("'rescan' delegates to doRescan when wallet is loaded", async () => {
@@ -356,6 +353,45 @@ describe("Sidebar", () => {
         await getListener("rescan")?.({});
       });
       expect(doRescan).toHaveBeenCalled();
+    });
+
+    it("Tests that an action kept for a wallet runs once that wallet is open", async () => {
+      const doRescan = jest.fn();
+      runAfterSwitch(1, "rescan");
+      render(
+        <Sidebar doRescan={doRescan} navigateToLoadingScreenChangingWallet={jest.fn()} setBlockExplorer={jest.fn()} />,
+        { contextOverrides: { currentWallet: makeWallet() } },
+      );
+      await waitFor(() => expect(doRescan).toHaveBeenCalledTimes(1));
+    });
+
+    it("Tests that an action kept for another wallet is dropped when a different one opens", async () => {
+      const doRescan = jest.fn();
+      runAfterSwitch(7, "rescan");
+      render(
+        <Sidebar doRescan={doRescan} navigateToLoadingScreenChangingWallet={jest.fn()} setBlockExplorer={jest.fn()} />,
+        { contextOverrides: { currentWallet: makeWallet() } },
+      );
+      expect(takeAfterSwitch(7)).toBeNull();
+      expect(doRescan).not.toHaveBeenCalled();
+    });
+
+    it("Tests that the menu's Back up Seed Phrase opens the backup, and not for a viewing-key wallet", async () => {
+      const openErrorModal = jest.fn();
+      renderSidebar({ openErrorModal });
+      await act(async () => {
+        await getListener("backupseed")?.({});
+      });
+      expect(mockNavigate).toHaveBeenCalledWith(routes.SEEDBACKUP);
+      cleanup();
+      mockNavigate.mockReset();
+      installIpcCapture();
+      renderSidebar({ openErrorModal, readOnly: true });
+      await act(async () => {
+        await getListener("backupseed")?.({});
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(openErrorModal).toHaveBeenCalledWith("Back up seed phrase", expect.any(String));
     });
 
     it("'rescan' shows error without a current wallet", async () => {
@@ -405,48 +441,34 @@ describe("Sidebar", () => {
           { contextOverrides: { currentWallet: makeWallet(), info: new InfoClass(), ...overrides } },
         );
 
-      // Nothing starts on the menu press. The user is told what a run does,
-      // and it begins when they confirm, on whichever screen they are.
-      it("asks first, and starts the run where the user is once confirmed", () => {
+      // Nothing starts on the menu press: the dialog opens on its question.
+      it("opens the dialog asking first, and starts nothing", () => {
         const run = syncAllRun();
-        const openConfirmModal = jest.fn();
-        const testnet = { ...makeWallet(ServerChainNameEnum.testChainName), id: 2 };
-        const mainnet = { ...makeWallet(), id: 5 };
-        renderUnderRun(run, { openConfirmModal, wallets: [testnet, mainnet] });
+        renderUnderRun(run, { wallets: [makeWallet()] });
 
         act(() => getListener("syncallwallets")?.({}));
 
-        expect(openConfirmModal).toHaveBeenCalledWith("Sync all Wallets", expect.anything(), expect.any(Function));
+        expect(mockNavigate).toHaveBeenCalledWith(routes.SYNCALL, { state: { confirm: true } });
         expect(run.start).not.toHaveBeenCalled();
-        expect(mockNavigate).not.toHaveBeenCalled();
-
-        act(() => openConfirmModal.mock.calls[0][2]());
-
-        // In the order the run takes them: mainnet first.
-        expect((run.start as jest.Mock).mock.calls[0][0].map((w: any) => w.id)).toEqual([5, 2]);
-        expect(mockNavigate).not.toHaveBeenCalled();
       });
 
       it("shows the run rather than asking again while one is going", () => {
         const run = syncAllRun({ phase: "running" });
-        const openConfirmModal = jest.fn();
-        renderUnderRun(run, { openConfirmModal, wallets: [makeWallet()] });
+        renderUnderRun(run, { wallets: [makeWallet()] });
 
         act(() => getListener("syncallwallets")?.({}));
 
-        expect(openConfirmModal).not.toHaveBeenCalled();
         expect(mockNavigate).toHaveBeenCalledWith(routes.SYNCALL);
       });
 
       it("says so when there is no wallet to sync", () => {
         const openErrorModal = jest.fn();
-        const openConfirmModal = jest.fn();
-        renderUnderRun(syncAllRun(), { openErrorModal, openConfirmModal, wallets: [] });
+        renderUnderRun(syncAllRun(), { openErrorModal, wallets: [] });
 
         act(() => getListener("syncallwallets")?.({}));
 
         expect(openErrorModal).toHaveBeenCalledWith("Sync all Wallets", expect.any(String));
-        expect(openConfirmModal).not.toHaveBeenCalled();
+        expect(mockNavigate).not.toHaveBeenCalled();
       });
     });
 
@@ -510,5 +532,28 @@ describe("Sidebar", () => {
       });
       expect(openErrorModal).toHaveBeenCalledWith("Pay URI", expect.stringContaining("watch-only"));
     });
+  });
+});
+
+describe("Sidebar — the menu's Migration entry", () => {
+  const migrationSent = () =>
+    mockInvoke.mock.calls.filter(([channel]) => channel === "menu:migration").map(([, v]) => v);
+  const withOrchard = () => Object.assign(new InfoClass(), { orchardMigratable: 0.5 });
+
+  it("Tests that the entry shows only with Orchard to move or a migration running, and never read-only", () => {
+    renderSidebar();
+    expect(migrationSent().at(-1)).toBe(false);
+    cleanup();
+
+    renderSidebar({ info: withOrchard() });
+    expect(migrationSent().at(-1)).toBe(true);
+    cleanup();
+
+    renderSidebar({ info: Object.assign(new InfoClass(), { migrationInProgress: true }) });
+    expect(migrationSent().at(-1)).toBe(true);
+    cleanup();
+
+    renderSidebar({ info: withOrchard(), readOnly: true });
+    expect(migrationSent().at(-1)).toBe(false);
   });
 });

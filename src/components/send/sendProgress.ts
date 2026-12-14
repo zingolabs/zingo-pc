@@ -27,8 +27,11 @@ export type SendView =
  * were created, and their transmission failed.
  */
 const TRANSMISSION_MARKER: string = "Transmission error.";
-/** A node's reject code, as in "18: bad-txns-…" or "64: dust". */
-const NODE_REJECT: RegExp = /\b\d{1,3}: [a-z][\w-]*/;
+/**
+ * A node's refusal: the reply's `SendRejection`, as in "code -25: failed to
+ * validate", or a reject code inside a gRPC status, as in "18: bad-txns-…".
+ */
+const NODE_REJECT: RegExp = /\bcode -?\d+: |\b\d{1,3}: [a-z][\w-]*/;
 
 /** Where a send stopped, read from the error the wallet answered. */
 export const sendStage = (error: string): SendStage =>
@@ -42,6 +45,7 @@ const OWN: readonly ValueTransferKindEnum[] = [
   ValueTransferKindEnum.sent,
   ValueTransferKindEnum.sendToSelf,
   ValueTransferKindEnum.memoToSelf,
+  ValueTransferKindEnum.texDeshield,
   ValueTransferKindEnum.shield,
 ];
 

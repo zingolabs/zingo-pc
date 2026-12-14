@@ -133,11 +133,18 @@ describe("Dashboard", () => {
     it("filters by kind and says when nothing matches", () => {
       const received = Object.assign(makeVT(5, 9), { type: ValueTransferKindEnum.received });
       renderDash({ valueTransfers: [makeVT(5, 1), received] });
-      fireEvent.click(screen.getByRole("button", { name: "Received" }));
+      // A row is a button too, named by its kind.
+      fireEvent.click(screen.getByRole("button", { name: "Received", pressed: false }));
       expect(screen.getAllByRole("row")).toHaveLength(1 + 1);
       expect(screen.getByText("+9 ZEC")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Memos" }));
       expect(screen.getByText("No transactions match this filter.")).toBeInTheDocument();
+    });
+
+    it("opens a transaction's detail from its row", () => {
+      renderDash({ valueTransfers: [makeVT(5, 1)] });
+      fireEvent.click(screen.getAllByRole("row")[1]);
+      expect(screen.getByRole("dialog", { name: "Transaction Details" })).toBeInTheDocument();
     });
 
     // The pill says it failed; the figure is struck, never red.
@@ -169,6 +176,11 @@ describe("Dashboard", () => {
   it("hides ZEC Price when currency is not ZEC", () => {
     renderDash({ info: makeInfo({ currencyName: "" }) });
     expect(screen.queryByText("ZEC Price")).not.toBeInTheDocument();
+  });
+
+  it("offers no fiat currency for a coin without a price", () => {
+    renderDash({ info: makeInfo({ currencyName: "TAZ" }) });
+    expect(screen.queryByTitle("Change fiat currency")).not.toBeInTheDocument();
   });
 
   it("shields the transparent balance from the balance card", async () => {
@@ -207,25 +219,27 @@ describe("Dashboard", () => {
   describe("pools drawer", () => {
     it("is closed until asked for", () => {
       renderDash({ totalBalance: makeBalance({ totalIronwoodBalance: 1 }) });
-      expect(screen.queryByText("Spendable")).not.toBeInTheDocument();
+      expect(screen.queryAllByText(/^Spendable/)).toHaveLength(0);
       openPools();
-      expect(screen.getByText("Spendable")).toBeInTheDocument();
+      expect(screen.getAllByText(/^Spendable/).length).toBeGreaterThan(0);
     });
 
-    it("gives the four balance figures", () => {
+    it("Tests that each pool card gives its total, what is spendable and what is confirming", () => {
       renderDash({
         totalBalance: makeBalance({
           totalIronwoodBalance: 3,
           confirmedIronwoodBalance: 2,
-          totalSpendableBalance: 1.5,
+          totalTransparentBalance: 1,
+          confirmedTransparentBalance: 1,
         }),
       });
       openPools();
-      expect(screen.getByText("Total")).toBeInTheDocument();
-      expect(screen.getByText("Confirmed")).toBeInTheDocument();
-      expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
-      expect(screen.getByText("1.5 ZEC")).toBeInTheDocument();
-      expect(screen.getByText("Pending: 1 ZEC")).toBeInTheDocument();
+      expect(screen.getByText("Ironwood 75%")).toBeInTheDocument();
+      expect(screen.getByText("Transparent 25%")).toBeInTheDocument();
+      expect(screen.getByTestId("pool-ironwood-ready")).toHaveTextContent("2 ZEC");
+      expect(screen.getByText("Confirming 1 ZEC")).toBeInTheDocument();
+      expect(screen.getByText(/^Confirmed/)).toBeInTheDocument();
+      expect(screen.getByTestId("pool-transparent-ready")).toHaveTextContent("1 ZEC");
     });
 
     it("leaves out pools whose flag is off", () => {

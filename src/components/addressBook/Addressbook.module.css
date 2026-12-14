@@ -91,8 +91,55 @@
   gap: var(--space-4);
 }
 
-.accentAction {
-  color: var(--fg-accent);
+/* The row's other actions: a menu under its ⋯, also opened by a right-click on the row. */
+.more {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-4));
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: var(--space-4);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-default);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--bg-muted-subtle);
+}
+
+.menuDanger {
+  color: var(--fg-danger);
+}
+
+.menuRule {
+  margin: var(--space-4) 0;
+  border-top: 1px solid var(--border-subtle);
 }
 
 /* ---------- The form ---------- */
@@ -145,7 +192,7 @@
 .qrFrame {
   padding: 10px;
   border-radius: var(--radius-sm);
-  background: #ffffff;
+  background: var(--bg-qr-paper);
   line-height: 0;
 }
 
