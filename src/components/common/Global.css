@@ -1,16 +1,15 @@
+/* Legacy names, pointed at the design tokens until each screen moves onto
+   the tokens themselves (DESIGN.md, Known gaps). */
 :root {
-  --color-background-dark: #040c17;
-  --color-background: #06172d;
-  --color-primary: #43a637;
-  --color-primary-disable: #23692f;
-  --color-zingo: #7c8494;
-  --color-text: #dadfe1;
-  --color-error: red;
-  --color-warning: yellow;
+  --color-background-dark: var(--bg-surface);
+  --color-background: var(--bg-canvas);
+  --color-primary: var(--fg-accent);
+  --color-primary-disable: var(--bg-accent-disabled);
+  --color-zingo: var(--fg-muted);
+  --color-text: var(--fg-default);
+  --color-error: var(--fg-danger);
+  --color-warning: var(--fg-warning);
 
-  /* Every modal is framed the same way: one thin green line and softened
-     corners. The six classes that draw a modal box live in five files, so the
-     frame is a token here rather than six copies that drift apart. */
-  --modal-border: 1px solid var(--color-primary);
-  --modal-radius: 8px;
+  --modal-border: 1px solid var(--border-focus);
+  --modal-radius: var(--radius-lg);
 }
