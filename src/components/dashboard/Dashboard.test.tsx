@@ -219,25 +219,27 @@ describe("Dashboard", () => {
   describe("pools drawer", () => {
     it("is closed until asked for", () => {
       renderDash({ totalBalance: makeBalance({ totalIronwoodBalance: 1 }) });
-      expect(screen.queryByText("Spendable")).not.toBeInTheDocument();
+      expect(screen.queryAllByText(/^Spendable/)).toHaveLength(0);
       openPools();
-      expect(screen.getByText("Spendable")).toBeInTheDocument();
+      expect(screen.getAllByText(/^Spendable/).length).toBeGreaterThan(0);
     });
 
-    it("gives the four balance figures", () => {
+    it("Tests that each pool card gives its total, what is spendable and what is confirming", () => {
       renderDash({
         totalBalance: makeBalance({
           totalIronwoodBalance: 3,
           confirmedIronwoodBalance: 2,
-          totalSpendableBalance: 1.5,
+          totalTransparentBalance: 1,
+          confirmedTransparentBalance: 1,
         }),
       });
       openPools();
-      expect(screen.getByText("Total")).toBeInTheDocument();
-      expect(screen.getByText("Confirmed")).toBeInTheDocument();
-      expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
-      expect(screen.getByText("1.5 ZEC")).toBeInTheDocument();
-      expect(screen.getByText("Pending: 1 ZEC")).toBeInTheDocument();
+      expect(screen.getByText("Ironwood 75%")).toBeInTheDocument();
+      expect(screen.getByText("Transparent 25%")).toBeInTheDocument();
+      expect(screen.getByTestId("pool-ironwood-ready")).toHaveTextContent("2 ZEC");
+      expect(screen.getByText("Confirming 1 ZEC")).toBeInTheDocument();
+      expect(screen.getByText(/^Confirmed/)).toBeInTheDocument();
+      expect(screen.getByTestId("pool-transparent-ready")).toHaveTextContent("1 ZEC");
     });
 
     it("leaves out pools whose flag is off", () => {

@@ -172,8 +172,10 @@ focus shows a ring on every control, and the app follows the system's
 - Per-wallet performance profiles
 - Rescan from Settings → Wallet, the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
   wallet's ranges, with a legend that highlights one state at a time
-- Dashboard: total balance with its fiat value, a _Pools_ drawer with each pool and the total, confirmed, pending
-  and spendable figures, the last five transactions with filters (received, sent, swaps, memos), and the
+- Dashboard: total balance with its fiat value, a _Pools_ drawer (the distribution bar
+  with each pool's share, then one card per pool with its total, what is spendable or confirmed, what is
+  still confirming, and its action: Shield on Transparent, Migrate or Simulate on legacy Orchard; empty pools
+  dimmed; four cards fall to two by two in a narrow window), the last five transactions with filters (received, sent, swaps, memos), and the
   server card. _Customize_ (saved) opens the pools on arrival, hides the sync bar or the transactions, and
   puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact, a typed address or a Zcash
   name, amount and memo, checked, priced and confirmed in place with the Send screen's own checks and

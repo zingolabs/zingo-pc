@@ -692,17 +692,7 @@
   "dashboard": {
     "title": "Panel",
     "pending": "Bekliyor",
-    "all-pools": "Tüm havuzlar",
-    "three-confirmations": "3+ onay",
-    "waiting-blocks": "3 blok bekleniyor",
-    "nothing-waiting": "Bekleyen yok",
-    "shielded-confirmed": "Korumalı ve onaylı",
-    "updating-scan": "Tarama sırasında güncellenir",
-    "pool-pending": "Bekleyen: {amount}",
     "orchard-legacy": "Orchard (eski)",
-    "tag-migrate": "Taşı",
-    "tag-dust": "Toz",
-    "dust-tip": "Toz: bu Orchard bakiyesi taşıma eşiğinin altında, Ironwood'a geçemez (taşımak taşıdığından daha pahalıya mal olur).",
     "pools-toggle": "Havuzları ve onaylı bakiyeleri göster veya gizle",
     "change-fiat": "İtibari para birimini değiştir",
     "view-only": "Yalnızca görüntüleme · harcama kapalı",
@@ -801,9 +791,12 @@
     "orchard-title": "Orchard",
     "sapling-title": "Sapling",
     "transparent-title": "Şeffaf",
-    "total": "Toplam",
     "spendable": "Harcanabilir",
-    "confirmed": "Onaylanmış"
+    "confirmed": "Onaylanmış",
+    "transparent-shield": "Herkes görebilir. Gizli tutmak için korumaya alın.",
+    "dust": "Şeffaf miktar, gizlenmek için çok küçük.",
+    "orchard-leftover": "Yükseltmeden sonra kaldı. Taşımak, değerinden daha fazla ücrete mal olur.",
+    "confirming-short": "Onaylanıyor {amount}"
   },
   "sync": {
     "legend-scanned": "Tarandı",

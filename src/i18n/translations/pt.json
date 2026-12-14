@@ -692,17 +692,7 @@
   "dashboard": {
     "title": "Painel",
     "pending": "Pendente",
-    "all-pools": "Todos os pools",
-    "three-confirmations": "3+ confirmações",
-    "waiting-blocks": "Aguardando 3 blocos",
-    "nothing-waiting": "Nada em espera",
-    "shielded-confirmed": "Protegido e confirmado",
-    "updating-scan": "Atualiza durante a varredura",
-    "pool-pending": "Pendente: {amount}",
     "orchard-legacy": "Orchard (legado)",
-    "tag-migrate": "Migrar",
-    "tag-dust": "Poeira",
-    "dust-tip": "Poeira: este saldo de Orchard está abaixo do limite de migração e não pode ir para o Ironwood (movê-lo custaria mais do que ele vale).",
     "pools-toggle": "Mostrar ou ocultar os pools e os saldos confirmados",
     "change-fiat": "Alterar a moeda fiduciária",
     "view-only": "Somente leitura · gastos desativados",
@@ -801,9 +791,12 @@
     "orchard-title": "Orchard",
     "sapling-title": "Sapling",
     "transparent-title": "Transparente",
-    "total": "Total",
     "spendable": "Disponível",
-    "confirmed": "Confirmado"
+    "confirmed": "Confirmado",
+    "transparent-shield": "Qualquer pessoa pode ver. Proteja para mantê-lo privado.",
+    "dust": "A quantidade transparente é muito pequena para ser protegida.",
+    "orchard-leftover": "Restou após a atualização. Movê-lo custaria mais em taxas do que vale.",
+    "confirming-short": "Confirmando {amount}"
   },
   "sync": {
     "legend-scanned": "Escaneado",

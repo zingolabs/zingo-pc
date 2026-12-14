@@ -692,17 +692,7 @@
   "dashboard": {
     "title": "Панель",
     "pending": "В ожидании",
-    "all-pools": "Все пулы",
-    "three-confirmations": "3+ подтверждения",
-    "waiting-blocks": "Ожидание 3 блоков",
-    "nothing-waiting": "Ничего не ожидается",
-    "shielded-confirmed": "Защищено и подтверждено",
-    "updating-scan": "Обновляется во время сканирования",
-    "pool-pending": "В ожидании: {amount}",
     "orchard-legacy": "Orchard (устаревший)",
-    "tag-migrate": "Перенести",
-    "tag-dust": "Пыль",
-    "dust-tip": "Пыль: этот баланс Orchard ниже порога миграции и не может перейти в Ironwood (перевод стоил бы больше, чем сама сумма).",
     "pools-toggle": "Показать или скрыть пулы и подтверждённые балансы",
     "change-fiat": "Сменить фиатную валюту",
     "view-only": "Только просмотр · траты отключены",
@@ -801,9 +791,12 @@
     "orchard-title": "Orchard",
     "sapling-title": "Sapling",
     "transparent-title": "Прозрачный",
-    "total": "Всего",
     "spendable": "Доступно",
-    "confirmed": "Подтверждено"
+    "confirmed": "Подтверждено",
+    "transparent-shield": "Это видят все. Экранируйте, чтобы сохранить приватность.",
+    "dust": "Сумма прозрачных ZEC недостаточна для экранирования.",
+    "orchard-leftover": "Осталось после обновления. Перевод обойдётся в комиссиях дороже, чем сама сумма.",
+    "confirming-short": "Подтверждается {amount}"
   },
   "sync": {
     "legend-scanned": "Просканировано",

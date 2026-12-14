@@ -692,17 +692,7 @@
   "dashboard": {
     "title": "Dashboard",
     "pending": "Pending",
-    "all-pools": "All pools",
-    "three-confirmations": "3+ confirmations",
-    "waiting-blocks": "Waiting for 3 blocks",
-    "nothing-waiting": "Nothing waiting",
-    "shielded-confirmed": "Shielded and confirmed",
-    "updating-scan": "Updating while scanning",
-    "pool-pending": "Pending: {amount}",
     "orchard-legacy": "Orchard (legacy)",
-    "tag-migrate": "Migrate",
-    "tag-dust": "Dust",
-    "dust-tip": "Dust: this Orchard balance is below the migration threshold, so it can't move to Ironwood (moving it would cost more than it carries).",
     "pools-toggle": "Show or hide the pools and confirmed balances",
     "change-fiat": "Change fiat currency",
     "view-only": "View-Only · spending disabled",
@@ -801,9 +791,12 @@
     "orchard-title": "Orchard",
     "sapling-title": "Sapling",
     "transparent-title": "Transparent",
-    "total": "Total",
     "spendable": "Spendable",
-    "confirmed": "Confirmed"
+    "confirmed": "Confirmed",
+    "transparent-shield": "Anyone can see it. Shield it to keep it private.",
+    "dust": "The transparent amount is too small to be shielded.",
+    "orchard-leftover": "Left after the upgrade. Moving it would cost more in fees than it is worth.",
+    "confirming-short": "Confirming {amount}"
   },
   "sync": {
     "legend-scanned": "Scanned",

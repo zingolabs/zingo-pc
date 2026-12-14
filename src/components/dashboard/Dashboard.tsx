@@ -109,7 +109,6 @@ const Dashboard: React.FC<DashboardProps> = ({
             onSyncPill={() => setMapOpen((o) => !o)}
             onFiat={() => setCurrencyOpen(true)}
             migrationBusy={info.migrationInProgress || drain !== null}
-            scanning={!scanIsComplete}
             poolsOpenByDefault={layout.poolsOpen}
             headerEnd={
               <CustomizePopover

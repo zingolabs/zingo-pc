@@ -141,6 +141,7 @@
 }
 
 .drawer {
+  container-type: inline-size;
   margin-top: var(--space-12);
   padding-top: var(--space-12);
   border-top: 1px solid var(--border-subtle);
@@ -150,7 +151,7 @@
   display: flex;
   gap: 2px;
   height: 5px;
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-8);
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--bg-canvas);
@@ -164,35 +165,127 @@
   transition: opacity var(--duration-fast) var(--ease-emphasized);
 }
 
-.poolStrip {
+/* ---- Pools drawer: the legend under the bar, then one card per pool ---- */
+
+.distLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  margin-bottom: var(--space-12);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.distLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.poolCards {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  overflow: hidden;
+  gap: var(--space-8);
+}
+
+/* Four pools keep one row while each card has room, then fall to two by two. */
+@container (max-width: 840px) {
+  .poolCards4 {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.poolCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-12);
   border: 1px solid var(--bottom-sheet-border);
   border-radius: var(--radius-md);
   background: var(--bg-canvas);
-}
-
-.poolColumn {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-8) var(--space-12);
-  border: none;
-  border-right: 1px solid var(--border-subtle);
-  background: transparent;
-  color: var(--fg-default);
-  font-family: var(--font-sans);
-  text-align: left;
-  cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease-emphasized),
     opacity var(--duration-fast) var(--ease-emphasized);
 }
 
-.poolColumn:last-child {
-  border-right: none;
+.poolCardEmpty {
+  opacity: 0.42;
+}
+
+.poolCardHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--fg-default);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.poolTile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  border-radius: var(--radius-sm);
+}
+
+.poolCardText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.poolReady {
+  font-weight: var(--weight-semibold);
+  color: var(--fg-accent);
+}
+
+.poolConfirming {
+  font-weight: var(--weight-semibold);
+  color: var(--fg-warning);
+}
+
+.poolFigure {
+  font-weight: var(--weight-semibold);
+  color: var(--fg-default);
+}
+
+.poolNote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.poolNoteText {
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+.poolNoteText > :first-child {
+  flex: none;
+  margin-top: 1px;
+}
+
+.poolNoteWarn {
+  color: var(--fg-warning);
 }
 
 .dimmed {
@@ -201,18 +294,6 @@
 
 .lit {
   background: var(--bg-muted-subtle);
-}
-
-.poolTop,
-.poolValueRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8);
-}
-
-.poolValueRow {
-  align-items: baseline;
 }
 
 .poolName {
@@ -231,13 +312,6 @@
   border-radius: 50%;
 }
 
-.poolTag {
-  padding: 1px var(--space-4);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-semibold);
-}
-
 .poolValue {
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
@@ -248,58 +322,6 @@
   font-size: var(--text-xs);
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.hidden {
-  visibility: hidden;
-}
-
-.breakdown {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-8);
-  margin-top: var(--space-12);
-}
-
-.breakdownCell {
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-canvas);
-}
-
-.breakdownKey {
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-semibold);
-  color: var(--fg-muted);
-}
-
-.breakdownValue {
-  margin-top: 2px;
-  font-size: var(--text-body);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-}
-
-.migrate {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
-  margin-top: var(--space-12);
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--border-orchard);
-  border-radius: var(--radius-md);
-  background: var(--bg-orchard);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-}
-
-.migrateText {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  min-width: 0;
 }
 
 .priceNotice {
