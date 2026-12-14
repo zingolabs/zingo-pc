@@ -796,7 +796,14 @@
   font: inherit;
   font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
+  overflow: hidden;
   cursor: pointer;
+}
+
+/* A long ZNS name ends in an ellipsis inside the tile instead of widening it. */
+.miniContactLabel {
+  max-width: 100%;
+  text-align: center;
 }
 
 .miniContactActive {

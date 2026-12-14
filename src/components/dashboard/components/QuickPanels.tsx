@@ -127,9 +127,10 @@ export const QuickSend = () => {
                 aria-pressed={c.address === address}
                 className={`${styles.miniContact} ${c.address === address ? styles.miniContactActive : ""}`}
                 onClick={() => setAddress(c.address === address ? "" : c.address)}
+                title={c.label}
               >
                 <Avatar tone={contactTone(c.label)} name={c.label} />
-                <span className={styles.ellipsis}>{c.label}</span>
+                <span className={`${styles.ellipsis} ${styles.miniContactLabel}`}>{c.label}</span>
               </button>
             ))}
           </div>
