@@ -3,6 +3,9 @@ import { PerformanceLevelEnum } from "../enums/PerformanceLevelEnum";
 import { ServerChainNameEnum } from "../enums/ServerChainNameEnum";
 import { ServerSelectionEnum } from "../enums/ServerSelectionEnum";
 
+/** The names the user gave to addresses of one wallet, by address. */
+export type AddressTags = Record<string, { label: string }>;
+
 export interface WalletType {
   id: number;
   fileName: string;
@@ -19,4 +22,12 @@ export interface WalletType {
    * path.
    */
   lastKnownPath?: string;
+  /**
+   * False for a wallet created here whose seed was not yet written down and
+   * checked; true once it was, or when it was restored from a seed. Absent on
+   * view-only wallets and on those from before the check existed.
+   */
+  backedUp?: boolean;
+  /** Written only through `wallets:setAddressTags`; an update keeps the stored ones. */
+  addressTags?: AddressTags;
 }

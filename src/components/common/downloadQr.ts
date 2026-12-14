@@ -125,7 +125,7 @@ export function composeQrWithTitle(qr: HTMLCanvasElement, title: string): HTMLCa
   const qrHeight = codeHeight + 2 * quiet;
   const fontSize = Math.round(width / 22);
   const padding = Math.round(fontSize * 0.75);
-  const font = `bold ${fontSize}px Roboto, Arial, Helvetica, sans-serif`;
+  const font = `bold ${fontSize}px -apple-system, "Segoe UI", Arial, sans-serif`;
   ctx.font = font;
 
   const lines = text ? wrapTitle(text, (s) => ctx.measureText(s).width, width - 2 * padding) : [];

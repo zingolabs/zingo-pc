@@ -1,0 +1,22 @@
+/* The app frame: the sidebar, and a column holding the background-sync strip
+   over the current screen. Only the screen scrolls, so the sidebar's status
+   lines stay in sight. */
+.frame {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+.mainColumn {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

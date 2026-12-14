@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCopy } from "@fortawesome/free-solid-svg-icons";
+import Icon from "../ui/Icon";
+import { CopyIcon } from "lucide-react";
 
 import cstyles from "./Common.module.css";
 import Utils from "../../utils/utils";
@@ -99,7 +99,7 @@ export function CopyField({ label, value, note }: { label: string; value: string
           style={{ ...plainButton, lineHeight: 1 }}
           onClick={() => copy(value)}
         >
-          <FontAwesomeIcon icon={faCopy} />
+          <Icon icon={CopyIcon} />
         </button>
       </div>
     </div>

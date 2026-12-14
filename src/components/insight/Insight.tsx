@@ -1,463 +1,407 @@
-import React, { useContext, useEffect, useState } from "react";
-import styles from "./Insight.module.css";
-import cstyles from "../common/Common.module.css";
-import ScrollPaneTop from "../scrollPane/ScrollPane";
-import { usePaneOffset } from "../scrollPane/usePaneOffset";
-import Utils from "../../utils/utils";
+import React, { useContext, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeftIcon, ReceiptIcon, UserPlusIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faQrcode } from "@fortawesome/free-solid-svg-icons";
-import "chart.js/auto";
-import { Chart } from "react-chartjs-2";
-import { native } from "../../electronBridge";
+import { ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../appstate";
+import { useI18n } from "../../i18n/i18n";
+import routes from "../../constants/routes.json";
+import Utils from "../../utils/utils";
+import { useDiscreet } from "../common/useDiscreet";
+import SaveContact from "../common/SaveContact";
+import { shorten } from "../history/components/TransferRow";
+import Avatar, { type AvatarTone } from "../ui/Avatar";
+import Button from "../ui/Button";
+import { Card } from "../ui/Card";
+import Chip from "../ui/Chip";
+import { EmptyState } from "../ui/EmptyState";
+import IconButton from "../ui/IconButton";
+import { ProgressRing } from "../ui/Progress";
+import Screen from "../ui/Screen";
+import { Segmented } from "../ui/Segmented";
+import ActivityChart from "./components/ActivityChart";
+import Donut, { percent } from "./components/Donut";
+import {
+  buildInsight,
+  Cell,
+  colorOf,
+  feeTotal,
+  Group,
+  groupTotal,
+  Metric,
+  metricOf,
+  weekEnd,
+  weekStart,
+} from "./insightModel";
+import styles from "./Insight.module.css";
 
-type InsightProps = {};
+const DEFAULT_WEEKS = 13;
 
-type Data = {
-  labels: string[];
-  datasets: Dataset[];
+const PRESETS: { weeks: number | "all"; key: string }[] = [
+  { weeks: 4, key: "insight.preset-4w" },
+  { weeks: 13, key: "insight.preset-3m" },
+  { weeks: 26, key: "insight.preset-6m" },
+  { weeks: "all", key: "insight.preset-all" },
+];
+
+/** A recipient, the rest together, or the network fees, over the range. */
+type Row = {
+  key: string;
+  group?: Group;
+  value: number;
+  cell: Cell;
+  tone: AvatarTone;
+  color: string;
 };
 
-type Dataset = {
-  data: number[];
-  backgroundColor: string[];
-  hoverBackgroundColor: string[];
-};
+/**
+ * What the wallet sent and to whom: weekly activity, the share per recipient
+ * and the ranked recipients, by amount or by number of sends, from the
+ * wallet's sent value transfers.
+ */
+const Insight = () => {
+  const { t, language } = useI18n();
+  const navigate = useNavigate();
+  const { valueTransfers, addressBook, currentWallet, info, fiat, syncingStatus, addAddressBookEntry } =
+    useContext(ContextApp);
+  const { discreet, hide } = useDiscreet();
+  const insight = useMemo(() => buildInsight(valueTransfers, addressBook, new Date()), [valueTransfers, addressBook]);
+  const last = insight.weeks - 1;
 
-const Insight: React.FC<InsightProps> = () => {
-  const context = useContext(ContextApp);
-  const { addressBook } = context;
+  const [metric, setMetric] = useState<Metric>("amount");
+  /** The range counts weeks back from the newest, so it keeps its place as sends arrive. */
+  const [fromBack, setFromBack] = useState(DEFAULT_WEEKS - 1);
+  const [toBack, setToBack] = useState(0);
+  const from = Math.max(0, last - fromBack);
+  const to = Math.max(from, last - toBack);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [week, setWeek] = useState(-1);
+  const [saveFor, setSaveFor] = useState<string | null>(null);
 
-  const { paneRef, paneOffset } = usePaneOffset(162);
+  const walletName = currentWallet?.alias ?? "";
+  const currency = info.currencyName;
+  const priced = currency === "ZEC" && fiat.price > 0;
+  const fiatOf = (zec: number): string => hide(Utils.getZecToFiatString(fiat, zec));
+  const zecText = (zec: number): string => `${hide(Utils.maxPrecisionTrimmed(zec))} ${currency}`;
+  const sendsText = (n: number): string => (n === 1 ? t("insight.send-one") : t("insight.send-other", { n }));
+  const value = (v: number): string => (metric === "amount" ? zecText(v) : sendsText(v));
+  const day = (date: Date): string =>
+    new Intl.DateTimeFormat(language, { month: "short", day: "numeric" }).format(date);
+  const dayYear = (date: Date): string =>
+    new Intl.DateTimeFormat(language, { month: "short", day: "numeric", year: "numeric" }).format(date);
+  const rangeLabel = `${day(weekStart(insight, from))} – ${dayYear(weekEnd(insight, to))}`;
+  const name = (group: Group): string =>
+    group.kind === "others" ? t("insight.others") : group.name || shorten(group.address);
 
-  const [dataSent, setDataSent] = useState<Data>({} as Data);
-  const [dataSends, setDataSends] = useState<Data>({} as Data);
-  const [dataMemobytes, setDataMemobytes] = useState<Data>({} as Data);
-  const [loading, setLoading] = useState<boolean>(true);
+  const goTo = (a: number, b: number) => {
+    setFromBack(last - a);
+    setToBack(last - b);
+    setWeek(-1);
+  };
 
-  useEffect(() => {
-    fetchDataSent();
-    fetchDataSends();
-    fetchDataMemobytes();
-    setLoading(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const fetchDataSent: () => void = async () => {
-    try {
-      const resultStr: string = await native.get_total_value_to_address();
-
-      const resultJSON = JSON.parse(resultStr);
-      let amounts: { data: number; address: string; tag: string }[] = [];
-      const resultJSONEntries: [string, number][] = Object.entries(resultJSON) as [string, number][];
-      resultJSONEntries.forEach(([key, value]) => {
-        if (value > 0) {
-          const tag = addressBook.filter((a: any) => a.address === key);
-          amounts.push({ data: value / 10 ** 8, address: key, tag: !!tag && tag.length > 0 ? tag[0].label : "" });
-        }
-      });
-      const randomColors = Utils.generateColorList(amounts.length);
-      const newLabels: string[] = [];
-      const newBackgroundColor: string[] = [];
-      const newHoverBackgroundColor: string[] = [];
-      const newData: number[] = amounts
-        .sort((a, b) => b.data - a.data)
-        .map((item, index) => {
-          newLabels.push(
-            !!item.tag ? item.tag : item.address === "fee" ? item.address : Utils.trimToSmall(item.address, 10),
-          );
-          newBackgroundColor.push(item.address === "fee" ? Utils.getCssVariable("--color-zingo") : randomColors[index]);
-          newHoverBackgroundColor.push(
-            item.address === "fee" ? Utils.getCssVariable("--color-zingo") : randomColors[index],
-          );
-          return item.data;
-        });
-      setDataSent({
-        labels: newLabels,
-        datasets: [
+  const recipients: Row[] = insight.groups
+    .map((group, g) => {
+      const cell = groupTotal(insight, g, from, to);
+      return {
+        key: group.kind === "others" ? "others" : group.address,
+        group,
+        value: metricOf(cell, metric),
+        cell,
+        tone: group.tone,
+        color: colorOf(group.tone),
+      };
+    })
+    .filter((r) => r.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const fees = feeTotal(insight, from, to);
+  const rows: Row[] =
+    metric === "amount" && fees.amount > 0
+      ? [
+          ...recipients,
           {
-            data: newData,
-            backgroundColor: newBackgroundColor,
-            hoverBackgroundColor: newHoverBackgroundColor,
-          } as Dataset,
-        ],
-      } as Data);
-    } catch (error) {
-      console.error(`Critical Error insight sent ${error}`);
-    }
-  };
+            key: "fees",
+            value: fees.amount,
+            cell: { amount: fees.amount, sends: fees.txs, bytes: 0 },
+            tone: "warning",
+            color: "var(--fg-warning)",
+          },
+        ]
+      : recipients;
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  const max = rows.reduce((m, r) => Math.max(m, r.value), 0);
+  const focus = rows.find((r) => r.key === selected);
+  const focusKey = focus?.key ?? null;
+  const rowName = (r: Row): string => (r.group ? name(r.group) : t("insight.fees"));
+  const select = (key: string) => setSelected(focusKey === key ? null : key);
 
-  const fetchDataSends: () => void = async () => {
-    try {
-      const resultStr = await native.get_total_spends_to_address();
+  const anySent = insight.groups.length > 0;
+  const caughtUp =
+    (syncingStatus.percentage_total_outputs_scanned ?? 0) >= 100 &&
+    (syncingStatus.percentage_total_blocks_scanned ?? 0) >= 100;
+  const loading = !anySent && !caughtUp && !syncingStatus.stopped;
 
-      const resultJSON = JSON.parse(resultStr);
-      let amounts: { data: number; address: string; tag: string }[] = [];
-      const resultJSONEntries: [string, number][] = Object.entries(resultJSON) as [string, number][];
-      resultJSONEntries.forEach(([key, value]) => {
-        if (key !== "fee" && value > 0) {
-          const tag = addressBook.filter((a: any) => a.address === key);
-          amounts.push({
-            data: value,
-            address: key,
-            tag: !!tag && tag.length > 0 ? tag[0].label : "",
-          });
-        }
-      });
-      const randomColors = Utils.generateColorList(amounts.length);
-      const newLabels: string[] = [];
-      const newBackgroundColor: string[] = [];
-      const newHoverBackgroundColor: string[] = [];
-      const newData: number[] = amounts
-        .sort((a, b) => b.data - a.data)
-        .map((item, index) => {
-          newLabels.push(
-            !!item.tag ? item.tag : item.address === "fee" ? item.address : Utils.trimToSmall(item.address, 10),
-          );
-          newBackgroundColor.push(item.address === "fee" ? "gray" : randomColors[index]);
-          newHoverBackgroundColor.push(item.address === "fee" ? "gray" : randomColors[index]);
-          return item.data;
-        });
-      setDataSends({
-        labels: newLabels,
-        datasets: [
-          {
-            data: newData,
-            backgroundColor: newBackgroundColor,
-            hoverBackgroundColor: newHoverBackgroundColor,
-          } as Dataset,
-        ],
-      } as Data);
-    } catch (error) {
-      console.error(`Critical Error insight sends ${error}`);
-    }
-  };
+  const back = (
+    <Button
+      variant="quiet"
+      size="small"
+      icon={ArrowLeftIcon}
+      onClick={() => navigate(routes.SETTINGS, { state: { tab: "tools" } })}
+    >
+      {t("insight.back")}
+    </Button>
+  );
 
-  const fetchDataMemobytes: () => void = async () => {
-    try {
-      const resultStr = await native.get_total_memobytes_to_address();
-
-      const resultJSON = JSON.parse(resultStr);
-      let amounts: { data: number; address: string; tag: string }[] = [];
-      const resultJSONEntries: [string, number][] = Object.entries(resultJSON) as [string, number][];
-      resultJSONEntries.forEach(([key, value]) => {
-        if (key !== "fee" && value > 0) {
-          const tag = addressBook.filter((a: any) => a.address === key);
-          amounts.push({
-            data: value,
-            address: key,
-            tag: !!tag && tag.length > 0 ? tag[0].label : "",
-          });
-        }
-      });
-      const randomColors = Utils.generateColorList(amounts.length);
-      const newLabels: string[] = [];
-      const newBackgroundColor: string[] = [];
-      const newHoverBackgroundColor: string[] = [];
-      const newData: number[] = amounts
-        .sort((a, b) => b.data - a.data)
-        .map((item, index) => {
-          newLabels.push(
-            !!item.tag ? item.tag : item.address === "fee" ? item.address : Utils.trimToSmall(item.address, 10),
-          );
-          newBackgroundColor.push(item.address === "fee" ? "gray" : randomColors[index]);
-          newHoverBackgroundColor.push(item.address === "fee" ? "gray" : randomColors[index]);
-          return item.data;
-        });
-      setDataMemobytes({
-        labels: newLabels,
-        datasets: [
-          {
-            data: newData,
-            backgroundColor: newBackgroundColor,
-            hoverBackgroundColor: newHoverBackgroundColor,
-          } as Dataset,
-        ],
-      } as Data);
-    } catch (error) {
-      console.error(`Critical Error insight memo bytes ${error}`);
-    }
-  };
-
-  const getPercent = (percent: number) => {
-    return (percent < 1 ? "<1" : percent < 100 && percent >= 99 ? "99" : percent.toFixed(0)) + "%";
-  };
-
-  const line = (
-    value: number,
-    address: string,
-    index: number,
-    amounts: number[],
-    color: string,
-    type: "sent" | "sends" | "memobytes",
-  ) => {
-    const totalValue = amounts ? amounts.reduce((acc, curr) => acc + curr, 0) : 0;
-    const percent = (100 * value) / totalValue;
+  if (loading || !anySent) {
     return (
-      <div style={{ width: "100%" }} key={`tag-${index}`}>
-        <div
-          style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "row",
-            justifyContent: "space-between",
-            marginTop: 5,
-            marginBottom: 5,
-            borderBottomColor: "var(--color-zingo)",
-            borderBottomWidth: address !== "fee" ? 1 : 0,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              marginRight: 10,
-            }}
-          >
-            <FontAwesomeIcon icon={faQrcode} color={color} style={{ height: 20, marginRight: 10 }} />
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                flexWrap: "wrap",
-              }}
-            >
-              <div>{Utils.trimToSmall(address, 6)}</div>
+      <Screen title={t("insight.title")} aside={back}>
+        <Card>
+          {loading ? (
+            <div className={styles.state}>
+              <div className={styles.stateTitle}>{t("insight.loading")}</div>
+              <div className={styles.muted}>{t("insight.loading-sub", { name: walletName })}</div>
+              <ProgressRing label={t("insight.loading")} size={24} tone="syncing" />
             </div>
-          </div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <div className={`${cstyles.sublight} ${cstyles.small} ${cstyles.padtopsmall}`} style={{ marginRight: 10 }}>
-              {getPercent(percent)}
-            </div>
-            {type === "sent" ? (
-              <div className={`${cstyles.sublight} ${cstyles.small} ${cstyles.padtopsmall}`}>
-                <div>ZEC {Utils.maxPrecisionTrimmed(value)}</div>
-              </div>
-            ) : (
-              <div className={`${cstyles.sublight} ${cstyles.small} ${cstyles.padtopsmall}`} style={{ marginLeft: 10 }}>
-                {"# " + value.toString() + (type === "sends" ? " sends" : " bytes")}
-              </div>
-            )}
-          </div>
-        </div>
-        <div style={{ height: 1, backgroundColor: "var(--color-zingo)" }} />
-      </div>
+          ) : (
+            <EmptyState title={t("insight.empty-title")}>
+              {t("insight.empty-text", { name: walletName, currency })}
+            </EmptyState>
+          )}
+        </Card>
+      </Screen>
     );
-  };
+  }
+
+  const center =
+    rows.length === 0
+      ? { value: t("insight.nothing"), unit: "", line1: t("insight.in-range"), line2: "" }
+      : metric === "amount"
+        ? {
+            value: hide(Utils.maxPrecisionTrimmed(focus ? focus.value : total)),
+            unit: currency,
+            line1: priced ? fiatOf(focus ? focus.value : total) : "",
+            line2: focus ? `${rowName(focus)} · ${percent(focus.value / total)}` : t("insight.total-sent"),
+          }
+        : {
+            value: String(focus ? focus.value : total),
+            unit: t((focus ? focus.value : total) === 1 ? "insight.send" : "insight.sends-unit"),
+            line1: focus
+              ? zecText(focus.cell.amount)
+              : rows.length === 1
+                ? t("insight.recipients-one")
+                : t("insight.recipients-other", { n: rows.length }),
+            line2: focus ? `${rowName(focus)} · ${percent(focus.value / total)}` : t("insight.total-sends"),
+          };
 
   return (
-    <div>
-      <div className={`${cstyles.xlarge} ${cstyles.screentitle} ${cstyles.center}`}>Financial Insight</div>
-
-      <div className={styles.insightcontainer}>
-        <div className={cstyles.well} style={{ display: "flex", flexDirection: "row", justifyContent: "stretch" }}>
-          <div className={cstyles.balancebox} style={{ width: "30%", marginRight: 5 }}>
-            <div style={{ flexDirection: "column", width: "100%" }}>
-              <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>Sent amounts</div>
-              <hr />
-            </div>
-          </div>
-          <div className={cstyles.balancebox} style={{ width: "30%", marginRight: 5 }}>
-            <div style={{ flexDirection: "column", width: "100%" }}>
-              <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>Number of sends</div>
-              <hr />
-            </div>
-          </div>
-          <div className={cstyles.balancebox} style={{ width: "30%" }}>
-            <div style={{ flexDirection: "column", width: "100%" }}>
-              <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>Number of bytes</div>
-              <hr />
-            </div>
-          </div>
-        </div>
-        {/* Unlike the other screens using this, the block above is a fixed row
-            of three headings, so the constant it replaces was not wrong today.
-            Measured anyway: it would have to be re-tuned by hand the first time
-            a line is added above, and nothing would say so until a row fell off
-            the bottom. */}
-        <div ref={paneRef}>
-          <ScrollPaneTop offsetHeight={paneOffset}>
-            {!loading && (
-              <div
-                className={cstyles.well}
-                style={{ display: "flex", flexDirection: "row", justifyContent: "stretch" }}
-              >
-                <div className={cstyles.balancebox} style={{ width: "30%", marginRight: 5 }}>
-                  {dataSent && dataSent.datasets && dataSent.datasets[0].data.length === 0 && (
-                    <div
-                      style={{ alignSelf: "center", width: "100%" }}
-                      className={`${cstyles.center} ${cstyles.margintoplarge}`}
-                    >
-                      No Transactions Yet
-                    </div>
-                  )}
-                  {dataSent && dataSent.datasets && dataSent.datasets[0].data.length > 0 && (
-                    <div style={{ flexDirection: "column", alignItems: "center", width: "100%" }}>
-                      <Chart
-                        data={dataSent}
-                        type={"doughnut"}
-                        options={{
-                          radius: "90%",
-                          responsive: true,
-                          cutout: "30%",
-                          plugins: {
-                            legend: {
-                              display: false,
-                            },
-                            tooltip: {
-                              callbacks: {
-                                label: function (context) {
-                                  return context.label + ": " + context.parsed.toString();
-                                },
-                              },
-                            },
-                          },
-                        }}
-                      />
-                      <div style={{ display: "flex", marginLeft: 5, marginRight: 5, padding: 0, alignItems: "center" }}>
-                        <div style={{ width: "100%" }}>
-                          {dataSent.datasets[0].data.map((value: number, index: number) => {
-                            if (value > 0 && dataSent.labels[index] === "fee") {
-                              return line(
-                                value,
-                                dataSent.labels[index],
-                                index,
-                                dataSent.datasets[0].data,
-                                dataSent.datasets[0].backgroundColor[index],
-                                "sent",
-                              );
-                            } else {
-                              return null;
-                            }
-                          })}
-                          <div style={{ height: 1, backgroundColor: "var(--color-zingo)" }} />
-                          {dataSent.datasets[0].data.map((value: number, index: number) => {
-                            if (value > 0 && dataSent.labels[index] !== "fee") {
-                              return line(
-                                value,
-                                dataSent.labels[index],
-                                index,
-                                dataSent.datasets[0].data,
-                                dataSent.datasets[0].backgroundColor[index],
-                                "sent",
-                              );
-                            } else {
-                              return null;
-                            }
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className={cstyles.balancebox} style={{ width: "30%", marginRight: 5 }}>
-                  {dataSends && dataSends.datasets && dataSends.datasets[0].data.length === 0 && (
-                    <div
-                      style={{ alignSelf: "center", width: "100%" }}
-                      className={`${cstyles.center} ${cstyles.margintoplarge}`}
-                    >
-                      No Transactions Yet
-                    </div>
-                  )}
-                  {dataSends && dataSends.datasets && dataSends.datasets[0].data.length > 0 && (
-                    <div style={{ flexDirection: "column", alignItems: "center", width: "100%" }}>
-                      <Chart
-                        data={dataSends}
-                        type={"doughnut"}
-                        options={{
-                          radius: "90%",
-                          responsive: true,
-                          cutout: "30%",
-                          plugins: {
-                            legend: {
-                              display: false,
-                            },
-                          },
-                        }}
-                      />
-                      <div style={{ display: "flex", marginLeft: 5, marginRight: 5, padding: 0, alignItems: "center" }}>
-                        <div style={{ width: "100%" }}>
-                          {dataSends.datasets[0].data.map((value: number, index: number) => {
-                            if (value > 0 && dataSends.labels[index] !== "fee") {
-                              return line(
-                                value,
-                                dataSends.labels[index],
-                                index,
-                                dataSends.datasets[0].data,
-                                dataSends.datasets[0].backgroundColor[index],
-                                "sends",
-                              );
-                            } else {
-                              return null;
-                            }
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className={cstyles.balancebox} style={{ width: "30%" }}>
-                  {dataMemobytes && dataMemobytes.datasets && dataMemobytes.datasets[0].data.length === 0 && (
-                    <div
-                      style={{ alignSelf: "center", width: "100%" }}
-                      className={`${cstyles.center} ${cstyles.margintoplarge}`}
-                    >
-                      No Transactions Yet
-                    </div>
-                  )}
-                  {dataMemobytes && dataMemobytes.datasets && dataMemobytes.datasets[0].data.length > 0 && (
-                    <div style={{ flexDirection: "column", alignItems: "center", width: "100%" }}>
-                      <Chart
-                        data={dataMemobytes}
-                        type={"doughnut"}
-                        options={{
-                          radius: "90%",
-                          responsive: true,
-                          cutout: "30%",
-                          plugins: {
-                            legend: {
-                              display: false,
-                            },
-                          },
-                        }}
-                      />
-                      <div style={{ display: "flex", marginLeft: 5, marginRight: 5, padding: 0, alignItems: "center" }}>
-                        <div style={{ width: "100%" }}>
-                          {dataMemobytes.datasets[0].data.map((value: number, index: number) => {
-                            if (value > 0 && dataMemobytes.labels[index] !== "fee") {
-                              return line(
-                                value,
-                                dataMemobytes.labels[index],
-                                index,
-                                dataMemobytes.datasets[0].data,
-                                dataMemobytes.datasets[0].backgroundColor[index],
-                                "memobytes",
-                              );
-                            } else {
-                              return null;
-                            }
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-            {loading && <div className={`${cstyles.center} ${cstyles.margintoplarge}`}>Loading...</div>}
-          </ScrollPaneTop>
-        </div>
+    <Screen title={t("insight.title")} aside={back}>
+      <div className={styles.metric}>
+        <Segmented<Metric>
+          label={t("insight.metric")}
+          value={metric}
+          onChange={(m) => {
+            setMetric(m);
+            setSelected(null);
+            setWeek(-1);
+          }}
+          options={[
+            { value: "amount", label: t("insight.metric-amount") },
+            { value: "sends", label: t("insight.metric-sends") },
+          ]}
+        />
       </div>
-    </div>
+
+      <Card>
+        <div className={styles.cardHead}>
+          <div>
+            <h2 className={styles.cardTitle}>{t("insight.activity")}</h2>
+            <div className={styles.cardSub}>{rangeLabel}</div>
+          </div>
+          {(from > 0 || to < last) && (
+            <Button variant="quiet" size="small" icon={ArrowLeftIcon} onClick={() => goTo(0, last)}>
+              {t("insight.zoom-out")}
+            </Button>
+          )}
+        </div>
+        <ActivityChart
+          insight={insight}
+          metric={metric}
+          from={from}
+          to={to}
+          week={week}
+          onWeek={setWeek}
+          dimmed={(g) => {
+            const group = insight.groups[g];
+            return !!focusKey && focusKey !== (group.kind === "others" ? "others" : group.address);
+          }}
+          name={name}
+          dayLabel={(w) => day(weekStart(insight, w))}
+          rangeLabel={(w) => `${day(weekStart(insight, w))} – ${day(weekEnd(insight, w))}`}
+          value={value}
+          totalLabel={t("insight.total")}
+          noneLabel={t("insight.no-sends-week")}
+          masked={discreet}
+          label={`${t("insight.activity")} · ${rangeLabel}`}
+        />
+        <div className={styles.presets} role="group" aria-label={t("insight.range")}>
+          {PRESETS.map((p) => {
+            const n = p.weeks === "all" ? insight.weeks : Math.min(p.weeks, insight.weeks);
+            /** A preset as long as the history or longer is All: only All lights. */
+            const covered = p.weeks !== "all" && p.weeks >= insight.weeks;
+            const on = to === last && to - from + 1 === n && !covered;
+            return (
+              <Chip key={p.key} selected={on} onClick={() => !on && goTo(insight.weeks - n, last)}>
+                {t(p.key)}
+              </Chip>
+            );
+          })}
+        </div>
+      </Card>
+
+      <div className={styles.lower}>
+        <Card className={styles.donutCard}>
+          <div className={styles.cardHead}>
+            <div>
+              <h2 className={styles.cardTitle}>{t("insight.where")}</h2>
+              <div className={styles.cardSub}>{t("insight.where-hint")}</div>
+            </div>
+            {focus && (
+              <Button variant="quiet" size="small" onClick={() => setSelected(null)}>
+                {t("insight.clear")}
+              </Button>
+            )}
+          </div>
+          <div className={styles.donutBox}>
+            <Donut
+              slices={rows.map((r) => ({ key: r.key, value: r.value, color: r.color, label: rowName(r) }))}
+              selected={focusKey}
+              onSelect={select}
+              value={center.value}
+              unit={center.unit}
+              line1={center.line1}
+              line2={center.line2}
+              line2Color={focus?.color}
+              label={`${t("insight.where")} · ${center.value} ${center.unit}`}
+            />
+          </div>
+        </Card>
+
+        <Card>
+          <div className={styles.cardHead}>
+            <div>
+              <h2 className={styles.cardTitle}>{t("insight.recipients")}</h2>
+              <div className={styles.cardSub}>
+                {rows.length === 1
+                  ? t("insight.entry-one", { range: rangeLabel })
+                  : t("insight.entry-other", { n: rows.length, range: rangeLabel })}
+              </div>
+            </div>
+          </div>
+          {rows.length === 0 ? (
+            <div className={styles.empty}>{t("insight.empty")}</div>
+          ) : (
+            <ul className={styles.list}>
+              {rows.map((r) => {
+                const on = focusKey === r.key;
+                const share = r.value / total;
+                const group = r.group;
+                const unsaved = group?.kind === "recipient" && !group.contact;
+                return (
+                  <li
+                    key={r.key}
+                    className={[styles.row, on ? styles.rowOn : "", focusKey && !on ? styles.rowDimmed : ""]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    <div className={styles.rowMain}>
+                      <button
+                        type="button"
+                        className={styles.rowButton}
+                        aria-expanded={on}
+                        onClick={() => select(r.key)}
+                      >
+                        {group ? (
+                          <Avatar
+                            tone={r.tone}
+                            size="medium"
+                            name={group.kind === "recipient" ? group.name : undefined}
+                            text={group.kind === "others" ? `+${group.count}` : unsaved ? "#" : undefined}
+                          />
+                        ) : (
+                          <Avatar tone="warning" size="medium" icon={ReceiptIcon} />
+                        )}
+                        <span className={styles.rowMid}>
+                          <span className={styles.rowTop}>
+                            <span className={styles.rowName}>{rowName(r)}</span>
+                            <span className={styles.rowValue}>{value(r.value)}</span>
+                          </span>
+                          <span className={styles.rowBar}>
+                            <span className={styles.track}>
+                              <span
+                                className={styles.fill}
+                                style={{ width: `${Math.max(4, (r.value / max) * 100)}%`, background: r.color }}
+                              />
+                            </span>
+                            <span className={styles.rowSub}>
+                              {metric === "amount"
+                                ? priced
+                                  ? `${percent(share)} · ${fiatOf(r.cell.amount)}`
+                                  : percent(share)
+                                : `${percent(share)} · ${zecText(r.cell.amount)}`}
+                            </span>
+                          </span>
+                        </span>
+                      </button>
+                      {unsaved && group?.kind === "recipient" && (
+                        <IconButton
+                          icon={UserPlusIcon}
+                          label={t("insight.save-contact")}
+                          className={styles.save}
+                          onClick={() => setSaveFor(group.address)}
+                        />
+                      )}
+                    </div>
+                    {on && (
+                      <div className={styles.detail}>
+                        <span>
+                          <span className={styles.strong}>{sendsText(r.cell.sends)}</span>
+                          {" · "}
+                          <span className={styles.strong}>{zecText(r.cell.amount)}</span>
+                          {group && (
+                            <>
+                              {" · "}
+                              <span className={styles.strong}>{t("insight.memo-bytes", { n: r.cell.bytes })}</span>
+                            </>
+                          )}
+                        </span>
+                        {group?.kind === "recipient" && (
+                          <span className={styles.address}>{shorten(group.address)}</span>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      {saveFor && (
+        <SaveContact
+          address={saveFor}
+          chainLabel={currency === "TAZ" ? "Testnet Zcash" : "Zcash"}
+          modalIsOpen
+          closeModal={() => setSaveFor(null)}
+          onSave={(label) =>
+            addAddressBookEntry(
+              label,
+              saveFor,
+              currentWallet?.chain_name || ServerChainNameEnum.mainChainName,
+              ZEC_SWAP_CHAIN,
+            )
+          }
+        />
+      )}
+    </Screen>
   );
 };
 
