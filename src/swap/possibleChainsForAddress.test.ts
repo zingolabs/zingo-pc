@@ -18,6 +18,11 @@ describe("possibleChainsForAddress and NEAR", () => {
     expect(await chainsOf("zingo.near")).toEqual(["NEAR"]);
   });
 
+  it("Tests that a ZNS name is offered as Zcash only, not as a NEAR account", async () => {
+    expect(await chainsOf("alice.zcash")).toEqual(["ZEC"]);
+    expect(await chainsOf("Alice.ZEC")).toEqual(["ZEC"]);
+  });
+
   it("offers NEAR for a name no other chain takes", async () => {
     expect(await chainsOf("aurora")).toEqual(["NEAR"]);
   });

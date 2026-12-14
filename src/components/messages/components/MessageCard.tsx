@@ -10,19 +10,23 @@ import { useCopy } from "../../common/useCopy";
 import { StatusPill } from "../../ui/Badge";
 import CopyInline from "../../ui/CopyInline";
 import Icon from "../../ui/Icon";
-import { isMemoOnly, splitReplyTo, transferState } from "../../history/transferText";
+import { splitReplyTo, transferState } from "../../history/transferText";
 import { amountSign, shorten } from "../../history/components/TransferRow";
+import { useDiscreet } from "../../common/useDiscreet";
 
 type MessageCardProps = {
   vt: ValueTransferClass;
   /** The name the address is saved under, if it is. */
   contact?: string;
   onOpen: () => void;
+  /** Received since Messages was last open: lit for a moment. */
+  fresh?: boolean;
 };
 
 /** One memo in the feed; pressing it opens its transfer. */
-const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen }) => {
+const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = false }) => {
   const { t, language } = useI18n();
+  const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
   const memoCopy = useCopy(1500);
 
@@ -41,7 +45,7 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen }) => {
     <article
       role="button"
       tabIndex={0}
-      className={`${styles.card} ${failed ? styles.failed : ""}`}
+      className={`${styles.card} ${failed ? styles.failed : ""} ${fresh ? styles.fresh : ""}`}
       title={t("messages.open-hint")}
       onClick={onOpen}
       onKeyDown={(e) => {
@@ -59,18 +63,16 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen }) => {
         </span>
         <span className={styles.when}>{vt.time ? formatWhen(vt.time, language, t) : ""}</span>
         {failed && <StatusPill tone="danger">{t("messages.failed")}</StatusPill>}
-        {!isMemoOnly(vt) && (
-          <span className={styles.amount}>
-            <span className={`${styles.zec} ${incoming ? styles.incoming : ""}`}>
-              {`${amountSign(vt)}${Utils.maxPrecisionTrimmed(vt.amount)} ${info.currencyName}`}
-            </span>
-            {pastFiat && (
-              <span className={styles.fiat} title={t("history.usd-at-time")}>
-                {Utils.getZecToUsdString(vt.zec_price || 0, vt.amount)}
-              </span>
-            )}
+        <span className={styles.amount}>
+          <span className={`${styles.zec} ${incoming ? styles.incoming : ""}`}>
+            {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(vt.amount)} ${info.currencyName}`)}
           </span>
-        )}
+          {pastFiat && (
+            <span className={styles.fiat} title={t("history.usd-at-time")}>
+              {hide(Utils.getZecToUsdString(vt.zec_price || 0, vt.amount))}
+            </span>
+          )}
+        </span>
       </div>
 
       <div className={styles.body}>{memo}</div>
@@ -88,11 +90,11 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen }) => {
           className={styles.copyMemo}
           onClick={(e) => {
             e.stopPropagation();
-            memoCopy.copy(memo);
+            memoCopy.copy(memo, t("history.memocopied"));
           }}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          {memoCopy.copied ? t("sendscreen.copied") : t("messages.copy-memo")}
+          {t("messages.copy-memo")}
         </button>
       </div>
     </article>

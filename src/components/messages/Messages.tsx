@@ -3,6 +3,7 @@ import { MessagesSquareIcon, SearchXIcon } from "lucide-react";
 import styles from "./Messages.module.css";
 import { ValueTransferClass, ValueTransferKindEnum } from "../appstate";
 import { ContextApp } from "../../context/ContextAppState";
+import { addressNames } from "../addressBook/AddressbookImpl";
 import { useI18n } from "../../i18n/i18n";
 import { formatMonth } from "../../utils/dates";
 import { messageMatches } from "../../utils/messageSearch";
@@ -15,6 +16,7 @@ import AlertBanner from "../ui/AlertBanner";
 import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 import MessageCard from "./components/MessageCard";
+import { useFreshTxids } from "../sideBar/freshRows";
 
 /** How many memos a page holds; Load more adds another. */
 const PAGE = 100;
@@ -34,11 +36,9 @@ const Messages: React.FC = () => {
   const [filter, setFilter] = useState<Filter>("all");
   const [shownCount, setShownCount] = useState<number>(PAGE);
   const [openIndex, setOpenIndex] = useState<number>(-1);
+  const freshTxids = useFreshTxids("messages");
 
-  const contactOf = useMemo(
-    () => new Map(addressBook.map((entry) => [entry.address, entry.label] as const)),
-    [addressBook],
-  );
+  const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
 
   const allMemos: ValueTransferClass[] = useMemo(
     () => withMemo(messages).sort((a, b) => (b.time ?? 0) - (a.time ?? 0)),
@@ -94,6 +94,7 @@ const Messages: React.FC = () => {
         vt={vt}
         contact={vt.address ? contactOf.get(vt.address) : undefined}
         onOpen={() => setOpenIndex(index)}
+        fresh={freshTxids.has(vt.txid)}
       />,
     );
   });

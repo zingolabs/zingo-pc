@@ -4,6 +4,7 @@ import { useI18n } from "../../i18n/i18n";
 import AlertBanner from "../ui/AlertBanner";
 import InfoTip from "../ui/InfoTip";
 import { Switch } from "../ui/Choice";
+import { useDiscreet } from "../common/useDiscreet";
 import { SectionHead, SettingRow } from "./parts";
 
 type Availability = "checking" | "available" | "not_configured" | "not_installed_linux" | "not_supported";
@@ -11,13 +12,15 @@ type Availability = "checking" | "available" | "not_configured" | "not_installed
 /**
  * Whether opening the app and sending ask for the system's own authentication.
  * Saved on the switch; turning it off is confirmed by the main process, and
- * declined, nothing changes.
+ * declined, nothing changes. Without system authentication the main process
+ * still asks before sending, with its own dialog, so the switch stays usable.
  */
 const SecurityTab = () => {
   const { t } = useI18n();
   const [requireAuth, setRequireAuth] = useState<boolean>(false);
   const [availability, setAvailability] = useState<Availability>("checking");
   const [saving, setSaving] = useState<boolean>(false);
+  const { discreet, setDiscreet } = useDiscreet();
 
   useEffect(() => {
     let live = true;
@@ -27,7 +30,7 @@ const SecurityTab = () => {
         ipcRenderer.invoke("auth:check"),
       ]);
       if (!live) return;
-      setRequireAuth(allSettings?.requireDeviceAuth ?? false);
+      setRequireAuth(allSettings?.requireDeviceAuth ?? true);
       setAvailability(avail as Availability);
     })();
     return () => {
@@ -71,14 +74,23 @@ const SecurityTab = () => {
             <InfoTip label={t("settings.require-auth")}>{t("settings.require-auth-tip")}</InfoTip>
           </>
         }
-        subtitle={availability === "checking" ? t("settings.auth-checking") : t("settings.require-auth-desc")}
+        subtitle={
+          availability === "checking"
+            ? t("settings.auth-checking")
+            : available
+              ? t("settings.require-auth-desc")
+              : t("settings.require-auth-desc-dialog")
+        }
       >
         <Switch
-          checked={available && requireAuth}
+          checked={requireAuth}
           onChange={change}
           label={t("settings.require-auth")}
-          disabled={!available || saving}
+          disabled={availability === "checking" || saving}
         />
+      </SettingRow>
+      <SettingRow title={t("settings.discreet")} subtitle={t("settings.discreet-desc")}>
+        <Switch checked={discreet} onChange={setDiscreet} label={t("settings.discreet")} />
       </SettingRow>
     </>
   );
