@@ -12,8 +12,8 @@
 // A dependency that assigns a property its frozen prototype also holds
 // fails here with "Cannot assign to read only property" (the override
 // mistake). SES cures that only for a fixed list of properties, and it
-// refuses an accessor shim on any other, so the remaining cases are
-// patched at the source: see patches/@fortawesome+fontawesome-svg-core.
+// refuses an accessor shim on any other, so such a case is patched at the
+// source with patch-package.
 globalThis.lockdown({
   errorTaming: "unsafe",
   consoleTaming: "unsafe",

@@ -2,8 +2,8 @@ import cstyles from "../common/Common.module.css";
 import styles from "./BalanceBlock.module.css";
 import Utils from "../../utils/utils";
 import BalanceBlockProps from "./components/BalanceBlockProps";
-import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { InfoIcon } from "lucide-react";
+import Icon from "../ui/Icon";
 
 const BalanceBlock: React.FC<BalanceBlockProps> = ({
   zecValue,
@@ -23,13 +23,7 @@ const BalanceBlock: React.FC<BalanceBlockProps> = ({
       {topLabel && (
         <div className={cstyles.small}>
           {topLabel}
-          {tooltip && (
-            <FontAwesomeIcon
-              icon={faInfoCircle}
-              title={tooltip}
-              style={{ marginLeft: 6, cursor: "help", opacity: 0.8 }}
-            />
-          )}
+          {tooltip && <Icon icon={InfoIcon} title={tooltip} style={{ marginLeft: 6, cursor: "help", opacity: 0.8 }} />}
         </div>
       )}
 

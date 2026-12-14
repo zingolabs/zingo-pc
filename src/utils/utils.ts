@@ -63,21 +63,25 @@ export default class Utils {
                         ? "...Sending to self..."
                         : type === ValueTransferKindEnum.sendToSelf && confirmations > 0
                           ? "Send to self"
-                          : type === ValueTransferKindEnum.shield && confirmations === 0
-                            ? "...Shielding..."
-                            : type === ValueTransferKindEnum.shield && confirmations > 0
-                              ? "Shield"
-                              : type === ValueTransferKindEnum.rejection && confirmations === 0
-                                ? "...Sending..."
-                                : type === ValueTransferKindEnum.rejection && confirmations > 0
-                                  ? "Rejection"
-                                  : type === ValueTransferKindEnum.migration && confirmations === 0
-                                    ? "...Migrating..."
-                                    : type === ValueTransferKindEnum.migration && confirmations > 0
-                                      ? "Migration"
-                                      : type === ValueTransferKindEnum.swap
-                                        ? "Swap"
-                                        : "";
+                          : type === ValueTransferKindEnum.texDeshield && confirmations === 0
+                            ? "...Sending to self..."
+                            : type === ValueTransferKindEnum.texDeshield && confirmations > 0
+                              ? "TEX first step"
+                              : type === ValueTransferKindEnum.shield && confirmations === 0
+                                ? "...Shielding..."
+                                : type === ValueTransferKindEnum.shield && confirmations > 0
+                                  ? "Shield"
+                                  : type === ValueTransferKindEnum.rejection && confirmations === 0
+                                    ? "...Sending..."
+                                    : type === ValueTransferKindEnum.rejection && confirmations > 0
+                                      ? "Rejection"
+                                      : type === ValueTransferKindEnum.migration && confirmations === 0
+                                        ? "...Migrating..."
+                                        : type === ValueTransferKindEnum.migration && confirmations > 0
+                                          ? "Migration"
+                                          : type === ValueTransferKindEnum.swap
+                                            ? "Swap"
+                                            : "";
   }
 
   /**
@@ -358,26 +362,10 @@ export default class Utils {
     return ans;
   }
 
-  static generateColorList(numColors: number): string[] {
-    const colorList: string[] = [];
-
-    for (let i = 0; i < numColors; i++) {
-      const color = randomColor({
-        luminosity: "bright", // Define la luminosidad de los colores generados
-        format: "hex", // Formato de color en hexadecimal
-      });
-
-      colorList.push(color);
-    }
-
-    return colorList;
-  }
-
   // Deterministic bright colour keyed by an arbitrary string (e.g. a token
   // ticker). Same seed always yields the same colour, so a per-asset avatar
   // keeps a stable identity across re-renders instead of flickering a new
-  // random colour each time. Mirrors `generateColorList`'s options; only the
-  // `seed` makes it reproducible.
+  // random colour each time.
   static generateColorFromSeed(seed: string): string {
     return randomColor({
       seed,

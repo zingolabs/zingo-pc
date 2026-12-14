@@ -31,12 +31,13 @@ describe("ErrorModal", () => {
     expect(screen.getByText("Please try again later.")).toBeInTheDocument();
   });
 
-  it("calls closeModal when Cancel button is clicked", () => {
+  it("calls closeModal from its Close button", () => {
     const closeModal = jest.fn();
     render(<ErrorModal closeModal={closeModal} />, {
       contextOverrides: { errorModal: openModal },
     });
-    fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
+    // The head's X and the footer both read Close: the footer's is the last.
+    fireEvent.click(screen.getAllByRole("button", { name: /^close$/i }).at(-1)!);
     expect(closeModal).toHaveBeenCalledTimes(1);
   });
 
