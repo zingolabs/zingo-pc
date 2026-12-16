@@ -50,6 +50,7 @@
   },
   "receive": {
     "title": "Получить",
+    "legacy": "Устаревший",
     "group-shielded": "Защищённые",
     "public": "Публичный",
     "copy-address-button": "Скопировать адрес",

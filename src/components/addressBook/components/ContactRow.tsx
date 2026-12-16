@@ -95,6 +95,7 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
           <Badge tone={isZec ? (type === "transparent" ? "transparent" : "accent") : "contact"}>
             {isZec ? (type ? t(`addressbook.type-${type}`) : "Zcash") : chainDisplayName(swapChain) || swapChain}
           </Badge>
+          {type === "sapling" && <Badge tone="warning">{t("receive.legacy")}</Badge>}
           {!!item.znsAlias && <Badge tone="zns">{t("addressbook.zns-tag", { alias: item.znsAlias })}</Badge>}
           {showNetwork && isZec && !!item.chain && item.chain !== ServerChainNameEnum.mainChainName && (
             <Badge tone="muted">{Utils.chainDisplayName(item.chain)}</Badge>

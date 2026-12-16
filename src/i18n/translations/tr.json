@@ -50,6 +50,7 @@
   },
   "receive": {
     "title": "Al",
+    "legacy": "Eski",
     "group-shielded": "Korumalı",
     "public": "Açık",
     "copy-address-button": "Adresi Kopyala",

@@ -50,6 +50,7 @@
   },
   "receive": {
     "title": "Receber",
+    "legacy": "Legado",
     "group-shielded": "Protegidos",
     "public": "Público",
     "copy-address-button": "Copiar endereço",
