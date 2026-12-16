@@ -141,7 +141,7 @@ describe("TransferDrawer", () => {
     );
     expect(screen.getByText("Pool")).toBeInTheDocument();
     expect(
-      screen.getByText((_, el) => el?.tagName === "DD" && el.textContent === "Orchard, Sapling → Ironwood"),
+      screen.getByText((_, el) => el?.tagName === "DD" && el.textContent === "Orchard, Sapling (legacy) → Ironwood"),
     ).toBeInTheDocument();
   });
 
