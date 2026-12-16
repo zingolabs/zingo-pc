@@ -40,9 +40,9 @@ const SwapStatusContext = createContext<{ status: SwapServiceStatus; retry: () =
   retry: () => {},
 });
 
-/** A new unified address with Orchard and Sapling receivers, where NEAR pays a purchase or a refund. */
+/** A new unified address with an Orchard receiver alone, where NEAR pays a purchase or a refund. */
 async function newShieldedAddress(): Promise<string> {
-  const parsed: { encoded_address?: string } = JSON.parse(await native.create_new_unified_address("oz"));
+  const parsed: { encoded_address?: string } = JSON.parse(await native.create_new_unified_address("o"));
   if (!parsed.encoded_address) {
     throw new Error("the wallet named no address");
   }
