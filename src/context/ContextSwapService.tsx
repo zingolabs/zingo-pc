@@ -40,10 +40,7 @@ const SwapStatusContext = createContext<{ status: SwapServiceStatus; retry: () =
   retry: () => {},
 });
 
-/**
- * Maya refuses a unified address with only an Orchard receiver: Orchard takes
- * no new outputs since NU6.3 (ZIP 2006). It pays the Sapling one.
- */
+/** A new unified address with Orchard and Sapling receivers, where NEAR pays a purchase or a refund. */
 async function newShieldedAddress(): Promise<string> {
   const parsed: { encoded_address?: string } = JSON.parse(await native.create_new_unified_address("oz"));
   if (!parsed.encoded_address) {

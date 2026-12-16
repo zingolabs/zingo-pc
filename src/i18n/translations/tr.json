@@ -293,7 +293,6 @@
     "dropped-route": "{provider} artık bu takas için fiyat vermiyor. Bir rota seçin.",
     "routes-shielded-note": "{tag} olarak işaretli rotalar ZEC’inizi yeni bir korumalı adrese gönderir.",
     "routes-shielded-refund-note": "{tag} olarak işaretli rotalar yeni bir korumalı adrese iade eder.",
-    "routes-no-shielded": "{coin} ile tüm rotalar şeffaf bir adres kullanır.",
     "near-confirm-title": "NEAR hesabı",
     "near-confirm-body": "Bu geçerli bir NEAR hesap adı, ancak başka ağların adresleri de böyle görünebilir ve NEAR onları reddetmez. Bunun bir NEAR hesabı olduğunu onaylayın:",
     "near-small-title": "300 $ altında iade yok",

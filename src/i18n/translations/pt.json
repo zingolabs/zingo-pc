@@ -293,7 +293,6 @@
     "dropped-route": "{provider} não está mais cotando esta troca. Escolha uma rota.",
     "routes-shielded-note": "As rotas marcadas como {tag} enviam seu ZEC para um novo endereço blindado.",
     "routes-shielded-refund-note": "As rotas marcadas como {tag} reembolsam para um novo endereço blindado.",
-    "routes-no-shielded": "Com {coin}, todas as rotas usam um endereço transparente.",
     "near-confirm-title": "Conta NEAR",
     "near-confirm-body": "É um nome de conta NEAR válido, mas endereços de outras redes podem parecer um e a NEAR não os recusa. Confirme que é uma conta NEAR:",
     "near-small-title": "Sem reembolsos abaixo de US$ 300",

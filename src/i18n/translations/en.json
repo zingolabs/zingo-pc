@@ -293,7 +293,6 @@
     "dropped-route": "{provider} is no longer quoting this swap. Choose a route.",
     "routes-shielded-note": "Routes marked {tag} send your ZEC to a new shielded address.",
     "routes-shielded-refund-note": "Routes marked {tag} refund to a new shielded address.",
-    "routes-no-shielded": "With {coin}, every route uses a transparent address.",
     "near-confirm-title": "NEAR account",
     "near-confirm-body": "This is a valid NEAR account name, but addresses from other chains can look like one too, and NEAR does not refuse them. Confirm this is a NEAR account:",
     "near-small-title": "No refunds under $300",

@@ -2,66 +2,24 @@ import { SwapDirectionEnum } from "./enums/SwapDirectionEnum";
 import { SwapKitProviderEnum } from "./enums/SwapKitProviderEnum";
 import { SwapKitHttpError } from "./errors";
 
-/**
- * Chains whose memo holds 80 bytes. Maya's memo to a unified address runs
- * past 110, so a purchase paid from one keeps the transparent destination.
- */
-const SHORT_MEMO_CHAINS: readonly string[] = ["BTC", "DASH"];
-
-/**
- * Whether a purchase can be paid to a new unified address of this wallet.
- * NEAR takes one from any chain. Maya takes one when its memo fits.
- */
-export function paysPurchaseShielded(args: {
-  provider: SwapKitProviderEnum;
-  direction: SwapDirectionEnum;
-  sellChain: string;
-}): boolean {
-  return (
-    args.direction === SwapDirectionEnum.Inbound &&
-    (args.provider === SwapKitProviderEnum.Near ||
-      (args.provider === SwapKitProviderEnum.MayachainStreaming && chainCarriesShieldedPurchase(args.sellChain)))
-  );
+/** Whether a purchase is paid to a new unified address of this wallet, which only NEAR takes from NU8 on. */
+export function paysPurchaseShielded(args: { provider: SwapKitProviderEnum; direction: SwapDirectionEnum }): boolean {
+  return args.direction === SwapDirectionEnum.Inbound && args.provider === SwapKitProviderEnum.Near;
 }
 
-/**
- * Whether a sale's order names a new unified address for the refund. NEAR
- * takes one always. Maya takes one while mayanode has the shielded memo on.
- */
-export function ordersShieldedRefund(args: {
-  provider: SwapKitProviderEnum;
-  direction: SwapDirectionEnum;
-  shieldedMemoOn: boolean;
-}): boolean {
-  return (
-    args.direction === SwapDirectionEnum.Outbound &&
-    (args.provider === SwapKitProviderEnum.Near ||
-      (args.provider === SwapKitProviderEnum.MayachainStreaming && args.shieldedMemoOn))
-  );
+/** Whether a sale's order names a new unified address for the refund, which only NEAR takes from NU8 on. */
+export function ordersShieldedRefund(args: { provider: SwapKitProviderEnum; direction: SwapDirectionEnum }): boolean {
+  return args.direction === SwapDirectionEnum.Outbound && args.provider === SwapKitProviderEnum.Near;
 }
 
-/**
- * Whether the route's ZEC lands shielded: a purchase paid to a unified
- * address, or a sale whose refund names one. Maya names it only while
- * mayanode has the shielded memo on.
- */
-export function routeIsShielded(args: {
-  provider: SwapKitProviderEnum;
-  direction: SwapDirectionEnum;
-  sellChain: string;
-  shieldedMemoOn: boolean;
-}): boolean {
+/** Whether the route's ZEC lands shielded: a purchase paid to a unified address, or a sale whose refund names one. */
+export function routeIsShielded(args: { provider: SwapKitProviderEnum; direction: SwapDirectionEnum }): boolean {
   return args.direction === SwapDirectionEnum.Inbound ? paysPurchaseShielded(args) : ordersShieldedRefund(args);
 }
 
 /** The pool a provider pays a unified address in: NEAR pays Orchard, now Ironwood, and Maya pays Sapling. */
 export function shieldedPool(provider: SwapKitProviderEnum): "Ironwood" | "Sapling" {
   return provider === SwapKitProviderEnum.Near ? "Ironwood" : "Sapling";
-}
-
-/** Whether a Maya purchase paid with this chain can land shielded. */
-export function chainCarriesShieldedPurchase(sellChain: string): boolean {
-  return !SHORT_MEMO_CHAINS.includes(sellChain.toUpperCase());
 }
 
 /**
