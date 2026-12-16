@@ -187,7 +187,12 @@ describe("Dashboard extras", () => {
 
   it("Tests that Quick Send prices the send and opens the confirmation here when it is ready", async () => {
     native.parse_address.mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: ServerChainNameEnum.mainChainName }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: ServerChainNameEnum.mainChainName,
+        receivers_available: ["orchard"],
+      }),
     );
     native.get_spendable_balance_with_address.mockResolvedValue(JSON.stringify({ spendable_balance: 2 * 10 ** 8 }));
     native.send.mockResolvedValue(JSON.stringify({ fee: 10_000 }));
@@ -212,7 +217,12 @@ describe("Dashboard extras", () => {
 
   it("Tests that Quick Send says what is wrong when the amount is over what can be spent", async () => {
     native.parse_address.mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: ServerChainNameEnum.mainChainName }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: ServerChainNameEnum.mainChainName,
+        receivers_available: ["orchard"],
+      }),
     );
     native.get_spendable_balance_with_address.mockResolvedValue(JSON.stringify({ spendable_balance: 1 * 10 ** 8 }));
     renderDash({

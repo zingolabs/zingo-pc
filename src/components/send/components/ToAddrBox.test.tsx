@@ -98,7 +98,12 @@ describe("ToAddrBox", () => {
 
   it("shows memo when the address is sapling or unified", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
     );
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1abc" });
     render(<ToAddrBox {...makeProps({ toaddr })} />);
@@ -318,7 +323,12 @@ describe("ToAddrBox", () => {
 
   it("shows 'Contact · <label>' when address matches an address-book entry", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
     );
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1someaddr" });
     const ab = new AddressBookEntryClass("Bob", "u1someaddr");
@@ -331,7 +341,12 @@ describe("ToAddrBox", () => {
 
   it("filters address-book contacts by chain (no match when chain differs)", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
     );
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1someaddr" });
     const ab = new AddressBookEntryClass("BobOnTest", "u1someaddr");
@@ -342,7 +357,12 @@ describe("ToAddrBox", () => {
 
   it("clears the 'Contact' badge when the X button is clicked", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
     );
     const updateToField = jest.fn();
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1someaddr" });
@@ -381,7 +401,12 @@ describe("ToAddrBox", () => {
 
   it("shows memo error when memo exceeds 511 chars", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
     );
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1abc", memo: "x".repeat(512) });
     render(<ToAddrBox {...makeProps({ toaddr })} />);
@@ -401,7 +426,12 @@ describe("ToAddrBox", () => {
 
   it("renders a Save-Contact button for a valid pasted address not yet in the book", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
     );
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1neverseen" });
     render(<ToAddrBox {...makeProps({ toaddr })} />);
@@ -438,7 +468,12 @@ describe("ToAddrBox recipient actions", () => {
   // shown beside the label instead.
   it("does not offer to save an address that is already a contact", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
     );
     const entry = new AddressBookEntryClass("Alice", "u1saved", ServerChainNameEnum.mainChainName);
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1saved" });
@@ -454,7 +489,12 @@ describe("ToAddrBox in a batch", () => {
   // needs to warn about linked transparent recipients.
   it("reports a ready recipient with its address kind", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
     );
     const onStatusChange = jest.fn();
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1abc", amount: 1 });
@@ -553,7 +593,12 @@ describe("ToAddrBox in a batch", () => {
     const styles = require("../Send.module.css");
     const parsesAs = (addressKind: string) =>
       (native.parse_address as jest.Mock).mockResolvedValue(
-        JSON.stringify({ status: "success", address_kind: addressKind, chain_name: "main" }),
+        JSON.stringify({
+          status: "success",
+          address_kind: addressKind,
+          chain_name: "main",
+          receivers_available: ["orchard"],
+        }),
       );
 
     it("asks for an amount or a memo, in yellow, while the row is open", async () => {

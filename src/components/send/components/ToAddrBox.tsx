@@ -121,6 +121,8 @@ const ToAddrBox = ({
   const [addressKind, setAddressKind] = useState<AddressKindEnum>();
   const [isMemoDisabled, setIsMemoDisabled] = useState<boolean>(false);
   const [addressIsValid, setAddressIsValid] = useState<number>(0);
+  const [addressError, setAddressError] = useState<string | null>(null);
+  const [publicReceiver, setPublicReceiver] = useState<boolean>(false);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [usdValue, setUsdValue] = useState<string>("");
   // The amount can be typed in USD; what the row holds and sends is always ZEC.
@@ -229,6 +231,8 @@ const ToAddrBox = ({
       setAddressKind(verdict.addressKind);
       setIsMemoDisabled(!verdict.memoAllowed);
       setAddressIsValid(verdict.addressIsValid);
+      setAddressError(verdict.addressError);
+      setPublicReceiver(verdict.publicReceiver);
       setAmountError(verdict.amountError);
       setMemoError(verdict.memoError);
 
@@ -283,7 +287,7 @@ const ToAddrBox = ({
   // the batch like any other.
   const needsAmount: boolean =
     addressIsValid === 1 &&
-    (addressKind === AddressKindEnum.transparent || addressKind === AddressKindEnum.tex) &&
+    (addressKind === AddressKindEnum.transparent || addressKind === AddressKindEnum.tex || publicReceiver) &&
     amountLocal === 0;
 
   // A shielded recipient may be sent nothing but a memo, which is a message.
@@ -292,13 +296,15 @@ const ToAddrBox = ({
   // once folded, as for a transparent recipient at zero.
   const needsAmountOrMemo: boolean =
     addressIsValid === 1 &&
-    (addressKind === AddressKindEnum.sapling || addressKind === AddressKindEnum.unified) &&
+    addressKind === AddressKindEnum.unified &&
+    !publicReceiver &&
     amountLocal === 0 &&
     !memoLocal &&
     !toaddr.memoReplyTo;
 
   const requestLine: string = [toaddr.label, toaddr.message].filter(Boolean).join(" / ");
-  const shielded: boolean = addressKind === AddressKindEnum.sapling || addressKind === AddressKindEnum.unified;
+  const shielded: boolean =
+    (addressKind === AddressKindEnum.sapling || addressKind === AddressKindEnum.unified) && !publicReceiver;
   const amountShown: string = isNaN(amountLocal) ? "0" : Utils.maxPrecisionTrimmed(amountLocal);
   const memoLength: number = (memoLocal + toaddr.memoReplyTo).length;
 
@@ -361,7 +367,7 @@ const ToAddrBox = ({
   let said: React.ReactNode = null;
   let addressTone: FieldTone = "neutral";
   if (!nameQuery && addressIsValid === -1) {
-    said = <span>{t("send.to-invalid")}</span>;
+    said = <span>{t(addressError ?? "send.to-invalid")}</span>;
     addressTone = "invalid";
   } else if (duplicateOfIndex !== undefined) {
     said = <span>{t("sendscreen.same-address", { n: duplicateOfIndex + 1 })}</span>;

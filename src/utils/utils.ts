@@ -130,6 +130,14 @@ export default class Utils {
   }
 
   static async getAddressKind(addr: string, currChain: "" | ServerChainNameEnum): Promise<AddressKindEnum | undefined> {
+    return (await Utils.getAddressInfo(addr, currChain))?.kind;
+  }
+
+  /** The kind of an address of `currChain` and, for a unified address, its receivers. */
+  static async getAddressInfo(
+    addr: string,
+    currChain: "" | ServerChainNameEnum,
+  ): Promise<{ kind: AddressKindEnum; receivers: string[] } | undefined> {
     if (!addr) return;
     try {
       const resultParse: string = await native.parse_address(addr);
@@ -152,7 +160,7 @@ export default class Utils {
         resultParseJSON.chain_name &&
         resultParseJSON.chain_name === currChain
       ) {
-        return resultParseJSON.address_kind;
+        return { kind: resultParseJSON.address_kind, receivers: resultParseJSON.receivers_available ?? [] };
       } else {
         return;
       }

@@ -14,6 +14,8 @@
     "network-fee": "Comisión de red",
     "total": "Total",
     "to-invalid": "No es una dirección de Zcash, un contacto ni un nombre de Zcash.",
+    "to-sapling": "No se puede enviar a Sapling. Pide una dirección Ironwood.",
+    "to-unsupported": "Tipo de dirección aún no soportado.",
     "confirm-title": "Confirmar Transacción",
     "step-build": "Creando tu transacción",
     "step-nym": "Enviándola por NYM",

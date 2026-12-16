@@ -14,6 +14,8 @@
     "network-fee": "Ağ ücreti",
     "total": "Toplam",
     "to-invalid": "Bu bir Zcash adresi, kişi veya Zcash adı değil.",
+    "to-sapling": "Sapling'e gönderilemez. Bir Ironwood adresi isteyin.",
+    "to-unsupported": "Bu adres türü henüz desteklenmiyor.",
     "confirm-title": "İşlemi onayla",
     "step-build": "İşleminiz oluşturuluyor",
     "step-nym": "NYM üzerinden gönderiliyor",
