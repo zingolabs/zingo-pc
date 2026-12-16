@@ -100,6 +100,43 @@ describe("AddressBook", () => {
     expect(screen.getByText("Alice")).toBeInTheDocument();
   });
 
+  it("Tests that a unified contact carries the Legacy badge when its only receiver is Sapling", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["sapling"],
+      }),
+    );
+    const entry = new AddressBookEntryClass(
+      "Alice",
+      "u1saplingonly0000000000000000000",
+      ServerChainNameEnum.mainChainName,
+    );
+    render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: [entry] } });
+    expect(await screen.findByText("Legacy")).toBeInTheDocument();
+  });
+
+  it("Tests that a unified contact carries no Legacy badge when it has an Ironwood receiver", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["sapling", "orchard"],
+      }),
+    );
+    const entry = new AddressBookEntryClass(
+      "Alice",
+      "u1ironwood000000000000000000000",
+      ServerChainNameEnum.mainChainName,
+    );
+    render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: [entry] } });
+    await waitFor(() => expect(native.parse_address).toHaveBeenCalled());
+    expect(screen.queryByText("Legacy")).not.toBeInTheDocument();
+  });
+
   it("Tests that an address a swap made is not listed as a contact", () => {
     const address = "u1swapmade0000000000000000000000";
     mockSwapRecords = [{ direction: SwapDirectionEnum.Inbound, destinationAddress: address }];

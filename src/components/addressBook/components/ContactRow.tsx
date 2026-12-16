@@ -73,6 +73,21 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
   const swapChain = item.swapChain ?? ZEC_SWAP_CHAIN;
   const isZec = swapChain === ZEC_SWAP_CHAIN;
   const type = isZec ? zcashAddressType(item.address) : undefined;
+  const [receivers, setReceivers] = useState<string[]>();
+  useEffect(() => {
+    if (type !== "unified") return;
+    let live = true;
+    Utils.getAddressInfo(item.address, item.chain ?? currentWallet?.chain_name ?? "").then(
+      (info) => live && setReceivers(info?.receivers),
+    );
+    return () => {
+      live = false;
+    };
+  }, [type, item.address, item.chain, currentWallet?.chain_name]);
+  const legacy: boolean =
+    type === "sapling" || (type === "unified" && receivers?.length === 1 && receivers[0] === "sapling");
+  const publicUA: boolean =
+    type === "unified" && !!receivers && !receivers.includes("orchard") && receivers.includes("transparent");
 
   // Sending a mainnet address from a testnet wallet would fail, and this
   // wallet holds no other asset to send.
@@ -92,10 +107,10 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
       <div className={styles.main}>
         <div className={styles.nameRow}>
           <span className={styles.name}>{item.label}</span>
-          <Badge tone={isZec ? (type === "transparent" ? "transparent" : "accent") : "contact"}>
+          <Badge tone={isZec ? (type === "transparent" || publicUA ? "transparent" : "accent") : "contact"}>
             {isZec ? (type ? t(`addressbook.type-${type}`) : "Zcash") : chainDisplayName(swapChain) || swapChain}
           </Badge>
-          {type === "sapling" && <Badge tone="warning">{t("receive.legacy")}</Badge>}
+          {legacy && <Badge tone="warning">{t("receive.legacy")}</Badge>}
           {!!item.znsAlias && <Badge tone="zns">{t("addressbook.zns-tag", { alias: item.znsAlias })}</Badge>}
           {showNetwork && isZec && !!item.chain && item.chain !== ServerChainNameEnum.mainChainName && (
             <Badge tone="muted">{Utils.chainDisplayName(item.chain)}</Badge>
