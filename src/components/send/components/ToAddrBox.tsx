@@ -123,6 +123,7 @@ const ToAddrBox = ({
   const [addressIsValid, setAddressIsValid] = useState<number>(0);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [publicReceiver, setPublicReceiver] = useState<boolean>(false);
+  const [legacyReceiver, setLegacyReceiver] = useState<boolean>(false);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [usdValue, setUsdValue] = useState<string>("");
   // The amount can be typed in USD; what the row holds and sends is always ZEC.
@@ -233,6 +234,7 @@ const ToAddrBox = ({
       setAddressIsValid(verdict.addressIsValid);
       setAddressError(verdict.addressError);
       setPublicReceiver(verdict.publicReceiver);
+      setLegacyReceiver(verdict.legacyReceiver);
       setAmountError(verdict.amountError);
       setMemoError(verdict.memoError);
 
@@ -384,7 +386,7 @@ const ToAddrBox = ({
     ) : shielded ? (
       <>
         <Icon icon={CheckIcon} size="sm" />
-        <span>{t("sendscreen.shielded-address")}</span>
+        <span>{t(legacyReceiver ? "send.to-legacy-receiver" : "sendscreen.shielded-address")}</span>
       </>
     ) : (
       <>

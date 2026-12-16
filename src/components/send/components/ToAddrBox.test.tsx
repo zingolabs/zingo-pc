@@ -114,6 +114,22 @@ describe("ToAddrBox", () => {
     });
   });
 
+  it("Tests that the help line says Ironwood takes the funds when the unified address also has a Sapling receiver", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["sapling", "orchard"],
+      }),
+    );
+    const toaddr = Object.assign(new ToAddrClass(), { to: "u1abc" });
+    render(<ToAddrBox {...makeProps({ toaddr })} />);
+    expect(
+      await screen.findByText("One of the receivers is legacy. The funds will go to Ironwood."),
+    ).toBeInTheDocument();
+  });
+
   it("shows 'memos only for sapling/unified' when address is transparent", async () => {
     const toaddr = Object.assign(new ToAddrClass(), { to: "" });
     render(<ToAddrBox {...makeProps({ toaddr })} />);

@@ -16,6 +16,7 @@
     "to-invalid": "Não é um endereço Zcash, um contato nem um nome Zcash.",
     "to-sapling": "Não é possível enviar para Sapling. Peça um endereço Ironwood.",
     "to-unsupported": "Este tipo de endereço ainda não é suportado.",
+    "to-legacy-receiver": "Um dos receptores é antigo. Os fundos serão enviados para Ironwood.",
     "confirm-title": "Confirmar Transação",
     "step-build": "Criando sua transação",
     "step-nym": "Enviando pela NYM",

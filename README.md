@@ -193,7 +193,8 @@ focus shows a ring on every control, and the app follows the system's
 - Full Zcash address support — Unified, Sapling, Transparent and TEX
 - Shielded transactions by default (Ironwood)
 - From NU8, Sapling takes no new payments. Send refuses a Sapling recipient, and a unified address
-  without Ironwood warns that the payment is public. Receive and the address book mark Sapling
+  without Ironwood warns that the payment is public. A unified address with Ironwood and Sapling
+  says the funds go to Ironwood. Receive and the address book mark Sapling
   addresses as legacy, and Pools names Sapling as legacy
 - Encrypted memos
 - Shielding of the transparent balance, reviewed first: what moves into Ironwood, the fee and the route,

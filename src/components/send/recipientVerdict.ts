@@ -13,6 +13,8 @@ export type RecipientVerdict = {
   addressError: string | null;
   /** A unified address paid on its transparent receiver. */
   publicReceiver: boolean;
+  /** A unified address whose Sapling receiver is passed over for Ironwood. */
+  legacyReceiver: boolean;
   /** An i18n key, or null. */
   amountError: string | null;
   /** An i18n key, or null. */
@@ -45,6 +47,8 @@ export async function recipientVerdict(args: {
         : null;
   const publicReceiver: boolean =
     addressKind === AddressKindEnum.unified && !receivers.includes("orchard") && receivers.includes("transparent");
+  const legacyReceiver: boolean =
+    addressKind === AddressKindEnum.unified && receivers.includes("orchard") && receivers.includes("sapling");
   const memoAllowed: boolean = addressKind === AddressKindEnum.unified && !publicReceiver;
   const addressIsValid: number = !to ? 0 : addressKind !== undefined && !addressError ? 1 : -1;
 
@@ -65,6 +69,7 @@ export async function recipientVerdict(args: {
     addressIsValid,
     addressError,
     publicReceiver,
+    legacyReceiver,
     amountError,
     memoError,
     memoAllowed,

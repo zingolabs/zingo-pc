@@ -38,4 +38,14 @@ describe("recipientVerdict", () => {
     parsesAs("unified", ["sapling", "transparent", "orchard"]);
     expect(await check()).toMatchObject({ addressIsValid: 1, publicReceiver: false, memoAllowed: true, valid: true });
   });
+
+  it("Tests that the Sapling receiver is marked as passed over when a unified address has Orchard and Sapling.", async () => {
+    parsesAs("unified", ["sapling", "orchard"]);
+    expect(await check()).toMatchObject({ addressIsValid: 1, legacyReceiver: true, valid: true });
+  });
+
+  it("Tests that no receiver is marked as passed over when a unified address has Orchard alone.", async () => {
+    parsesAs("unified", ["orchard"]);
+    expect(await check()).toMatchObject({ addressIsValid: 1, legacyReceiver: false, valid: true });
+  });
 });
