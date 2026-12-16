@@ -191,7 +191,10 @@ focus shows a ring on every control, and the app follows the system's
 **Transactions**
 
 - Full Zcash address support — Unified, Sapling, Transparent and TEX
-- Shielded transactions by default (Ironwood / Sapling)
+- Shielded transactions by default (Ironwood)
+- From NU8, Sapling takes no new payments. Send refuses a Sapling recipient, and a unified address
+  without Ironwood warns that the payment is public. Receive and the address book mark Sapling
+  addresses as legacy, and Pools names Sapling as legacy
 - Encrypted memos
 - Shielding of the transparent balance, reviewed first: what moves into Ironwood, the fee and the route,
   then the shield running and its transactions (or why it failed, with Try again)
@@ -231,7 +234,7 @@ focus shows a ring on every control, and the app follows the system's
   by its tag, its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
   The open address takes a tag of its own (_Add tag_ / _Edit tag_, kept with the wallet), and _Verify an address_
   asks the wallet whether a pasted address or payment URI is one of its own.
-  New unified addresses pick their receivers (Ironwood, Ironwood + Sapling, Sapling)
+  New unified addresses are Ironwood
 - Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts and the chart's axis
 - A start screen that lists the steps of opening the wallet, says which one is slow when startup takes too long, shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
 
@@ -311,8 +314,7 @@ focus shows a ring on every control, and the app follows the system's
   deshield
 - A deposit whose first transaction went out and second did not is finished by Try Again, without
   deshielding a second time
-- A Maya purchase lands shielded, in Sapling, when its memo can carry a unified address, and a Maya
-  sale's refund comes back shielded
+- From NU8, Maya pays purchases and refunds to transparent addresses only
 - A NEAR purchase lands shielded, in Ironwood, from any chain, and a NEAR sale's refund goes to a new
   unified address
 - When SwapKit refuses the unified address, the swap goes ahead with the transparent one
