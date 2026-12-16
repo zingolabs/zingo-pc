@@ -52,16 +52,16 @@ use zcash_protocol::consensus::{NetworkType, NetworkUpgrade, Parameters};
 
 use pepper_sync::config::SyncConfig;
 use pepper_sync::config::{PerformanceLevel, TransparentAddressDiscovery};
-use pepper_sync::keys::transparent;
+use zcash_keys::encoding::AddressCodec;
 use pepper_sync::wallet::{KeyIdInterface, SyncMode};
 use pepper_sync::error::{SyncModeError, SyncRecoveryObservables};
 use zingolib::config::{ChainType, ClientConfig, WalletConfig, construct_indexer_uri};
 use zingolib::data::PollReport;
 use zingolib::lightclient::LightClient;
 use zingolib::lightclient::error::{LightClientError, SendError};
-use zingolib::utils::{conversion::address_from_str, conversion::txid_from_hex_encoded_str};
+use zingolib::utils::conversion::txid_from_hex_encoded_str;
 use zingolib::wallet::keys::unified::{ReceiverSelection, UnifiedKeyStore};
-use zingolib::wallet::keys::WalletAddressRef;
+use zingolib::wallet::keys::AddressOwnership;
 use zingolib::wallet::WalletSettings;
 use zingolib::perspective::sync_progress::{SessionReport, SyncProgress};
 use zingolib::data::receivers::Receivers;
@@ -72,7 +72,6 @@ use zcash_protocol::memo::MemoBytes;
 use zingolib::data::receivers::transaction_request_from_receivers;
 use zingolib::mixnet::ExitNodeId;
 use zingolib::wallet::transparent::OpReturnData;
-use zingolib::ActivationHeights;
 use zl_netutils::{GrpcIndexer, Indexer};
 
 // Minimal `log` backend so zingolib's log records surface instead of vanishing
@@ -576,7 +575,7 @@ fn construct_uri_load_config(
     let chaintype = match chain_hint.as_str() {
         "main" => ChainType::Mainnet,
         "test" => ChainType::Testnet,
-        "regtest" => ChainType::Regtest(ActivationHeights::default()),
+        "regtest" => ChainType::DEFAULT_REGTEST,
         _ => return Err(ZingolibError::Init("Not a valid chain hint!".to_string())),
     };
     let performancetype = match performance_level.as_str() {
@@ -1669,65 +1668,12 @@ fn wallet_kind(mut cx: FunctionContext) -> JsResult<JsPromise> {
 /// Whether `address` was derived by the open wallet's keys, in the JSON the
 /// mobile binding answers (zingolib ffi `check_my_address`).
 fn ownership_report(
-    ownership: Result<Option<WalletAddressRef>, zingolib::wallet::error::KeyError>,
+    ownership: Result<Option<AddressOwnership>, zingolib::wallet::error::KeyError>,
 ) -> Result<String, ZingolibError> {
-    let ownership = match ownership {
-        Err(unreadable) => return Err(ZingolibError::Read(cause_chain(&unreadable))),
-        Ok(None) => object! { "is_wallet_address" => false },
-        Ok(Some(WalletAddressRef::Unified {
-            account_id,
-            address_index,
-            has_orchard,
-            has_sapling,
-            has_transparent,
-            encoded_address,
-        })) => object! {
-            "is_wallet_address" => true,
-            "address_type" => "unified",
-            "address_index" => address_index,
-            "account_id" => u32::from(account_id),
-            "has_orchard" => has_orchard,
-            "has_sapling" => has_sapling,
-            "has_transparent" => has_transparent,
-            "encoded_address" => encoded_address,
-        },
-        Ok(Some(WalletAddressRef::OrchardInternal {
-            account_id,
-            diversifier_index,
-            encoded_address,
-        })) => object! {
-            "is_wallet_address" => true,
-            "address_type" => "orchard_internal",
-            "account_id" => u32::from(account_id),
-            "diversifier_index" => u128::from(diversifier_index).to_string(),
-            "encoded_address" => encoded_address,
-        },
-        Ok(Some(WalletAddressRef::SaplingExternal {
-            account_id,
-            diversifier_index,
-            encoded_address,
-        })) => object! {
-            "is_wallet_address" => true,
-            "address_type" => "sapling",
-            "account_id" => u32::from(account_id),
-            "diversifier_index" => u128::from(diversifier_index).to_string(),
-            "encoded_address" => encoded_address,
-        },
-        Ok(Some(WalletAddressRef::Transparent {
-            account_id,
-            scope,
-            address_index,
-            encoded_address,
-        })) => object! {
-            "is_wallet_address" => true,
-            "address_type" => "transparent",
-            "account_id" => u32::from(account_id),
-            "scope" => scope.to_string(),
-            "address_index" => address_index.index(),
-            "encoded_address" => encoded_address,
-        },
-    };
-    Ok(ownership.pretty(2))
+    match ownership {
+        Err(unreadable) => Err(ZingolibError::Read(cause_chain(&unreadable))),
+        Ok(ownership) => Ok(AddressOwnership::json(ownership.as_ref()).pretty(2)),
+    }
 }
 
 fn check_my_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
@@ -1736,8 +1682,11 @@ fn check_my_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_initialized_lightclient_read(|lightclient| {
             RT.block_on(async move {
+                let address = ZcashAddress::try_from_encoded(&address).map_err(|e| {
+                    ZingolibError::Read(format!("unknown address format. {}", cause_chain(&e)))
+                })?;
                 let wallet = lightclient.wallet().read().await;
-                ownership_report(wallet.is_address_derived_by_keys(&address))
+                ownership_report(wallet.address_ownership(&address))
             })
         })
     })
@@ -1764,7 +1713,7 @@ fn parse_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     [
                         ChainType::Mainnet,
                         ChainType::Testnet,
-                        ChainType::Regtest(ActivationHeights::default()),
+                        ChainType::DEFAULT_REGTEST,
                     ]
                     .iter()
                     .find_map(|chain| Address::decode(chain, address).zip(Some(*chain)))
@@ -2902,7 +2851,7 @@ fn remove_transaction(mut cx: FunctionContext) -> JsResult<JsPromise> {
 
 fn get_spendable_balance_with_address_string(address: String) -> Result<String, ZingolibError> {
     with_initialized_lightclient_read(|lightclient| {
-        let address = address_from_str(&address).map_err(|e| {
+        let address = ZcashAddress::try_from_encoded(&address).map_err(|e| {
             ZingolibError::Read(format!("unknown address format. {}", cause_chain(&e)))
         })?;
         RT.block_on(async move {
@@ -3017,7 +2966,7 @@ fn create_new_transparent_address(mut cx: FunctionContext) -> JsResult<JsPromise
                             "account" => u32::from(id.account_id()),
                             "address_index" => id.address_index().index(),
                             "scope" => id.scope().to_string(),
-                            "encoded_address" => transparent::encode_address(&network,  transparent_address),
+                            "encoded_address" => transparent_address.encode(&network),
                         }.pretty(2))
                     }
                     Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
@@ -3061,7 +3010,7 @@ fn derive_refund_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     "account" => u32::from(id.account_id()),
                     "address_index" => id.address_index().index(),
                     "scope" => id.scope().to_string(),
-                    "encoded_address" => transparent::encode_address(&network, address),
+                    "encoded_address" => address.encode(&network),
                 }
                 .pretty(2))
             })
@@ -3103,7 +3052,7 @@ fn reserve_refund_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     "account" => u32::from(id.account_id()),
                     "address_index" => id.address_index().index(),
                     "scope" => id.scope().to_string(),
-                    "encoded_address" => transparent::encode_address(&network, address),
+                    "encoded_address" => address.encode(&network),
                 }
                 .pretty(2))
             })
@@ -3348,6 +3297,10 @@ fn send_swap_deposit(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 Ok(memo) => memo,
                 Err(e) => return Ok(object! { "error" => format!("Invalid memo: {e}") }.pretty(2)),
             };
+            let vault_address = match ZcashAddress::try_from_encoded(&vault_address) {
+                Ok(address) => address,
+                Err(e) => return Ok(object! { "error" => format!("Invalid address: {e}") }.pretty(2)),
+            };
 
             Ok(RT.block_on(async move {
                 // Two calls rather than one: the proposal is stored, and
@@ -3357,7 +3310,7 @@ fn send_swap_deposit(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 // zingolib refuses a new proposal while an earlier deposit
                 // waits to resume after its deshield, rather than dropping it.
                 if let Err(e) = lightclient
-                    .propose_send_with_op_return(&vault_address, amount, memo, AccountId::ZERO)
+                    .propose_send_with_op_return(vault_address, amount, memo, AccountId::ZERO)
                     .await
                 {
                     return swap_deposit_failure(&e).pretty(2);

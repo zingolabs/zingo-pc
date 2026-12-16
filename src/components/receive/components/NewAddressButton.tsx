@@ -8,12 +8,10 @@ import { useI18n } from "../../../i18n/i18n";
 import Button from "../../ui/Button";
 
 /** The receivers a new unified address can carry, as zingolib names them. */
-type UnifiedType = "o" | "oz" | "z";
+type UnifiedType = "o";
 
 const UNIFIED_TYPES: readonly { value: UnifiedType; label: string }[] = [
   { value: "o", label: IRONWOOD_RECEIVER_LABEL },
-  { value: "oz", label: `${IRONWOOD_RECEIVER_LABEL} + Sapling` },
-  { value: "z", label: "Sapling" },
 ];
 
 /** How long the button stays busy: the new address reaches the list with the next sync. */

@@ -212,7 +212,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
   const memoOff: boolean = !!verdict && verdict.addressIsValid === 1 && !verdict.memoAllowed;
   const problem: string =
     verdict?.addressIsValid === -1 && lookup.kind === "none"
-      ? t("send.to-invalid")
+      ? t(verdict.addressError ?? "send.to-invalid")
       : verdict?.amountError
         ? t(verdict.amountError)
         : verdict?.memoError

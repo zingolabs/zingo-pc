@@ -409,7 +409,6 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   const counterpartyChain = selectedToken?.chain ?? "";
   const shielded = useShieldedRoutes({
     direction,
-    sellChain: isOutbound ? "ZEC" : counterpartyChain,
     providers: (routes ?? []).map((r) => r.provider),
   });
 
@@ -993,13 +992,11 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     : null;
 
   const shieldedNote: string =
-    shielded.note === "none"
-      ? t("swap.routes-no-shielded", { coin: coinSymbol })
-      : shielded.note === "refund"
-        ? t("swap.routes-shielded-refund-note", { tag: t("swap.routes-shielded") })
-        : shielded.note === "purchase"
-          ? t("swap.routes-shielded-note", { tag: t("swap.routes-shielded") })
-          : "";
+    shielded.note === "refund"
+      ? t("swap.routes-shielded-refund-note", { tag: t("swap.routes-shielded") })
+      : shielded.note === "purchase"
+        ? t("swap.routes-shielded-note", { tag: t("swap.routes-shielded") })
+        : "";
 
   const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
   const routeClass: string =

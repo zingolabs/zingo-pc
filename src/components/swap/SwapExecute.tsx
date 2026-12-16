@@ -163,7 +163,6 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   const [dontShowNear, setDontShowNear] = useState<boolean>(false);
   const shieldedRoute = useShieldedRoutes({
     direction,
-    sellChain: quoteInput.sellAsset.chain,
     providers: [route.provider],
   }).isShielded(route.provider);
   const { valueTransfers, fiat, zecPrice, mixnetView } = useContext(ContextApp);

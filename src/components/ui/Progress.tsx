@@ -61,11 +61,11 @@ export const ProgressRing = ({ label, value, size = 20, tone = "accent" }: Progr
       aria-valuemin={value === undefined ? undefined : 0}
       aria-valuemax={value === undefined ? undefined : 100}
       aria-valuenow={value === undefined ? undefined : Math.round(shown * 100)}
-      className={styles.ring}
+      className={`${styles.ring} ${value === undefined ? styles.ringSpin : ""}`}
     >
       <circle className={styles.ringTrack} cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
       <circle
-        className={`${styles.ringFill} ${tone === "syncing" ? styles.ringSyncing : ""} ${value === undefined ? styles.ringSpin : ""}`}
+        className={`${styles.ringFill} ${tone === "syncing" ? styles.ringSyncing : ""}`}
         cx={size / 2}
         cy={size / 2}
         r={r}

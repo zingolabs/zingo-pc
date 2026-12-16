@@ -104,12 +104,13 @@ const BalanceCard = ({
         total: totalBalance.totalOrchardBalance,
         confirmed: totalBalance.confirmedOrchardBalance,
       },
-    saplingPool && {
-      key: "sapling" as const,
-      name: t("pools.sapling-title"),
-      total: totalBalance.totalSaplingBalance,
-      confirmed: totalBalance.confirmedSaplingBalance,
-    },
+    saplingPool &&
+      totalBalance.totalSaplingBalance > 0 && {
+        key: "sapling" as const,
+        name: t("pools.sapling-title"),
+        total: totalBalance.totalSaplingBalance,
+        confirmed: totalBalance.confirmedSaplingBalance,
+      },
     transparentPool && {
       key: "transparent" as const,
       name: t("pools.transparent-title"),

@@ -7,13 +7,19 @@ export const MAX_MEMO_LENGTH: number = 511;
 /** One recipient as the Send screen and Quick send check it. */
 export type RecipientVerdict = {
   addressKind?: AddressKindEnum;
-  /** 0 with nothing typed, 1 for an address of this network, -1 otherwise. */
+  /** 0 with nothing typed, 1 for an address this wallet can pay, -1 otherwise. */
   addressIsValid: number;
+  /** An i18n key for an address of this network the wallet cannot pay, or null. */
+  addressError: string | null;
+  /** A unified address paid on its transparent receiver. */
+  publicReceiver: boolean;
+  /** A unified address whose Sapling receiver is passed over for Ironwood. */
+  legacyReceiver: boolean;
   /** An i18n key, or null. */
   amountError: string | null;
   /** An i18n key, or null. */
   memoError: string | null;
-  /** Only Sapling and unified addresses take a memo. */
+  /** Only a unified address paid on a shielded receiver takes a memo. */
   memoAllowed: boolean;
   /** What the row reports to the batch: ready to be quoted. */
   valid: boolean;
@@ -29,9 +35,22 @@ export async function recipientVerdict(args: {
   chain: "" | ServerChainNameEnum;
 }): Promise<RecipientVerdict> {
   const { to, amount, memo, memoReplyTo = "", fromAmount, chain } = args;
-  const addressKind: AddressKindEnum | undefined = await Utils.getAddressKind(to, chain);
-  const memoAllowed: boolean = addressKind === AddressKindEnum.sapling || addressKind === AddressKindEnum.unified;
-  const addressIsValid: number = !to ? 0 : addressKind !== undefined ? 1 : -1;
+  const info = await Utils.getAddressInfo(to, chain);
+  const addressKind: AddressKindEnum | undefined = info?.kind;
+  const receivers: string[] = info?.receivers ?? [];
+  const addressError: string | null =
+    addressKind === AddressKindEnum.sapling ||
+    (addressKind === AddressKindEnum.unified && receivers.length === 1 && receivers[0] === "sapling")
+      ? "send.to-sapling"
+      : addressKind === AddressKindEnum.unified && receivers.length === 0
+        ? "send.to-unsupported"
+        : null;
+  const publicReceiver: boolean =
+    addressKind === AddressKindEnum.unified && !receivers.includes("orchard") && receivers.includes("transparent");
+  const legacyReceiver: boolean =
+    addressKind === AddressKindEnum.unified && receivers.includes("orchard") && receivers.includes("sapling");
+  const memoAllowed: boolean = addressKind === AddressKindEnum.unified && !publicReceiver;
+  const addressIsValid: number = !to ? 0 : addressKind !== undefined && !addressError ? 1 : -1;
 
   let amountError: string | null = null;
   if (amount) {
@@ -48,6 +67,9 @@ export async function recipientVerdict(args: {
   return {
     addressKind,
     addressIsValid,
+    addressError,
+    publicReceiver,
+    legacyReceiver,
     amountError,
     memoError,
     memoAllowed,
