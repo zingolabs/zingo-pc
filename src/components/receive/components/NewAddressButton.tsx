@@ -10,7 +10,9 @@ import Button from "../../ui/Button";
 /** The receivers a new unified address can carry, as zingolib names them. */
 type UnifiedType = "o";
 
-const UNIFIED_TYPES: readonly { value: UnifiedType; label: string }[] = [{ value: "o", label: IRONWOOD_RECEIVER_LABEL }];
+const UNIFIED_TYPES: readonly { value: UnifiedType; label: string }[] = [
+  { value: "o", label: IRONWOOD_RECEIVER_LABEL },
+];
 
 /** How long the button stays busy: the new address reaches the list with the next sync. */
 const CREATING_MS = 5000;
