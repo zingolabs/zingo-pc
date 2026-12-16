@@ -217,9 +217,8 @@ module.exports = async function afterSign(context) {
   }
 
   // --- 3. Re-seal the main app bundle with explicit MAS entitlements ---
-  // Removes auto-added com.apple.security.application-groups that electron-builder
-  // injects but was not in the provisioning profile (now it is, but we still want
-  // to control exactly what entitlements end up in the final signature).
+  // This signature replaces the one electron-builder made, with the identifiers
+  // and the application group it adds. The plist has to carry them.
 
   const appEntitlementsPath = path.join(__dirname, "configs", "entitlements.mas.plist");
   resign(appPath, appEntitlementsPath, "app bundle");

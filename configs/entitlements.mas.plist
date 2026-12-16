@@ -6,6 +6,12 @@
     <string>788KRST4S8.co.zingo.pc</string>
     <key>com.apple.developer.team-identifier</key>
     <string>788KRST4S8</string>
+    <!-- Chromium registers its Mach port server under this prefix to launch
+         its child processes. -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+      <string>788KRST4S8.co.zingo.pc</string>
+    </array>
     <key>com.apple.security.app-sandbox</key>
     <true/>
     <key>com.apple.security.cs.allow-jit</key>
