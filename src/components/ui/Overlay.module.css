@@ -203,8 +203,6 @@
 
 .ringSpin {
   animation: spin 0.9s linear infinite;
-  transform-box: fill-box;
-  transform-origin: center;
 }
 
 @keyframes spin {
