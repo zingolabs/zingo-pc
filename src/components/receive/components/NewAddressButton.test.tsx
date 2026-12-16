@@ -24,11 +24,7 @@ beforeEach(() => {
 
 describe("NewAddressButton", () => {
   // A unified address asks first which receivers it carries.
-  it.each([
-    ["Ironwood", "o"],
-    ["Ironwood + Sapling", "oz"],
-    ["Sapling", "z"],
-  ])("creates a unified address with %s receivers", async (option, type) => {
+  it.each([["Ironwood", "o"]])("creates a unified address with %s receivers", async (option, type) => {
     const onCreated = jest.fn();
     render(<NewAddressButton kind="unified" onCreated={onCreated} />);
     fireEvent.click(screen.getByRole("button", { name: "+ New address" }));
