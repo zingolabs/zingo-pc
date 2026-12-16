@@ -84,6 +84,11 @@
   color: var(--fg-muted);
 }
 
+.disabled {
+  color: var(--fg-muted);
+  opacity: 0.6;
+}
+
 .actions {
   display: flex;
   flex-shrink: 0;

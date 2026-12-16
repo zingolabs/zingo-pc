@@ -195,7 +195,8 @@ focus shows a ring on every control, and the app follows the system's
 - From NU8, Sapling takes no new payments. Send refuses a Sapling recipient, and a unified address
   without Ironwood warns that the payment is public. A unified address with Ironwood and Sapling
   says the funds go to Ironwood. Receive and the address book mark Sapling
-  addresses as legacy, and Pools names Sapling as legacy
+  addresses as legacy, and Pools names Sapling as legacy. The address book refuses new Sapling contacts.
+  A saved one shows dimmed, offers only Copy and Delete, and an info button says why
 - Encrypted memos
 - Shielding of the transparent balance, reviewed first: what moves into Ironwood, the fee and the route,
   then the shield running and its transactions (or why it failed, with Try again)

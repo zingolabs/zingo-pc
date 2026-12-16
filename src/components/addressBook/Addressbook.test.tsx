@@ -240,13 +240,18 @@ describe("AddressBook", () => {
     expect(await screen.findByText("Zcash · Unified")).toBeInTheDocument();
   });
 
-  it("recognizes a sapling address and shows 'Sapling' tag", async () => {
+  it.each([
+    ["zs1valid", { address_kind: "sapling" }],
+    ["u1saplingonly", { address_kind: "unified", receivers_available: ["sapling"] }],
+  ])("Tests that the address %s is refused when it only reaches Sapling", async (address, parsed) => {
     (native.parse_address as jest.Mock).mockResolvedValue(
-      JSON.stringify({ status: "success", address_kind: "sapling", chain_name: "main" }),
+      JSON.stringify({ status: "success", chain_name: "main", ...parsed }),
     );
     render(<AddressBook {...baseProps} />);
-    fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "zs1valid" } });
-    expect(await screen.findByText("Zcash · Sapling")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: address } });
+    expect(
+      await screen.findByText("Sapling addresses can't be saved. Ask for an Ironwood address."),
+    ).toBeInTheDocument();
   });
 
   it("recognizes a transparent address and shows 'Transparent' tag", async () => {
@@ -824,6 +829,28 @@ describe("AddressBook — editing and deleting", () => {
     expect(screen.getByRole("menu", { name: "More actions for Alice" })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("Tests that a Sapling contact offers only Copy and Delete, and an info button, when the wallet could pay it.", () => {
+    const sara = new AddressBookEntryClass(
+      "Sara",
+      "zs1sara000000000000000000",
+      ServerChainNameEnum.mainChainName,
+      "ZEC",
+    );
+    render(<AddressBook {...baseProps} />, {
+      contextOverrides: {
+        addressBook: [sara],
+        currentWallet: { id: 1, chain_name: ServerChainNameEnum.mainChainName } as any,
+      },
+    });
+    expect(screen.queryByRole("button", { name: "Send ZEC to Sara" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Why is it disabled?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Sara" }));
+    expect(screen.getByRole("menuitem", { name: "Copy address" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Delete contact" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Edit contact" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Show QR" })).not.toBeInTheDocument();
   });
 
   it("Tests that Send stays on the row when the contact can be paid.", () => {

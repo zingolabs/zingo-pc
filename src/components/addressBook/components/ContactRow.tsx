@@ -26,6 +26,7 @@ import { Badge } from "../../ui/Badge";
 import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
+import InfoTip from "../../ui/InfoTip";
 import { contactTone, zcashAddressType } from "../contactKind";
 
 type ContactRowProps = {
@@ -106,22 +107,23 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
       <Avatar tone={contactTone(item.label)} name={item.label} />
       <div className={styles.main}>
         <div className={styles.nameRow}>
-          <span className={styles.name}>{item.label}</span>
+          <span className={`${styles.name} ${legacy ? styles.disabled : ""}`}>{item.label}</span>
           <Badge tone={isZec ? (type === "transparent" || publicUA ? "transparent" : "accent") : "contact"}>
             {isZec ? (type ? t(`addressbook.type-${type}`) : "Zcash") : chainDisplayName(swapChain) || swapChain}
           </Badge>
           {legacy && <Badge tone="warning">{t("receive.legacy")}</Badge>}
+          {legacy && <InfoTip label={t("addressbook.legacy-info-label")}>{t("addressbook.legacy-info")}</InfoTip>}
           {!!item.znsAlias && <Badge tone="zns">{t("addressbook.zns-tag", { alias: item.znsAlias })}</Badge>}
           {showNetwork && isZec && !!item.chain && item.chain !== ServerChainNameEnum.mainChainName && (
             <Badge tone="muted">{Utils.chainDisplayName(item.chain)}</Badge>
           )}
         </div>
-        <div className={styles.address} title={item.address}>
+        <div className={`${styles.address} ${legacy ? styles.disabled : ""}`} title={item.address}>
           {isZnsAlias(item.address) ? item.address : Utils.trimToSmall(item.address, 10)}
         </div>
       </div>
       <div className={styles.actions}>
-        {sendable && (
+        {sendable && !legacy && (
           <Button
             variant="secondary"
             size="small"
@@ -185,16 +187,18 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
                 {t("addressbook.copy-address")}
               </button>
               {/* A ZNS name is resolved by the app; a code holding it would scan as nothing a wallet can pay. */}
-              {!isZnsAlias(item.address) && (
+              {!isZnsAlias(item.address) && !legacy && (
                 <button type="button" role="menuitem" className={styles.menuItem} onClick={pick(onShowQr)}>
                   <Icon icon={QrCodeIcon} size="sm" />
                   {t("addressbook.show-qr")}
                 </button>
               )}
-              <button type="button" role="menuitem" className={styles.menuItem} onClick={pick(onEdit)}>
-                <Icon icon={PencilIcon} size="sm" />
-                {t("addressbook.edit")}
-              </button>
+              {!legacy && (
+                <button type="button" role="menuitem" className={styles.menuItem} onClick={pick(onEdit)}>
+                  <Icon icon={PencilIcon} size="sm" />
+                  {t("addressbook.edit")}
+                </button>
+              )}
               <div className={styles.menuRule} role="separator" />
               <button
                 type="button"

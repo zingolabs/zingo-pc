@@ -372,9 +372,14 @@ const AddressBook: React.FC<AddressBookProps> = ({
     }
 
     // A plain Zcash address, checked against the current network.
-    const _addressKind: AddressKindEnum | undefined = await Utils.getAddressKind(address, currentChain);
+    const info = await Utils.getAddressInfo(address, currentChain);
+    const _addressKind: AddressKindEnum | undefined = info?.kind;
+    const saplingOnly: boolean =
+      _addressKind === AddressKindEnum.sapling ||
+      (_addressKind === AddressKindEnum.unified && info?.receivers.length === 1 && info.receivers[0] === "sapling");
     let _addressError: string | null =
       address === "" || _addressKind !== undefined ? null : t("addressbook.invalid-address");
+    if (!_addressError && saplingOnly) _addressError = t("addressbook.no-sapling");
     if (!_addressError) _addressError = duplicateError(others.find((entry) => entry.address === address));
     return { _addressError, _addressKind, _isZns: false };
   };
