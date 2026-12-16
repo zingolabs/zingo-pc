@@ -242,6 +242,17 @@ describe("Dashboard", () => {
       expect(screen.getByTestId("pool-transparent-ready")).toHaveTextContent("1 ZEC");
     });
 
+    it("Tests that the legacy pools are left out when they are empty, and shown when they hold funds", () => {
+      const { unmount } = renderDash({ totalBalance: makeBalance({ totalIronwoodBalance: 1 }) });
+      openPools();
+      expect(screen.queryByText(/^Sapling \(legacy\)/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Orchard \(legacy\)/)).not.toBeInTheDocument();
+      unmount();
+      renderDash({ totalBalance: makeBalance({ totalIronwoodBalance: 1, totalSaplingBalance: 1 }) });
+      openPools();
+      expect(screen.getAllByText(/^Sapling \(legacy\)/).length).toBeGreaterThan(0);
+    });
+
     it("leaves out pools whose flag is off", () => {
       renderDash({ orchardPool: false, saplingPool: false, transparentPool: false });
       openPools();
