@@ -35,6 +35,12 @@ jobs:
       - name: Install dependencies
         run: yarn setup
 
+      # The app build compiles only the library. Packagers run `cargo test`,
+      # which also compiles the examples and tests (issue #527).
+      - name: Native examples and tests compile
+        working-directory: native
+        run: cargo check --all-targets
+
       # The key is not needed to run the tests — nothing here calls SwapKit —
       # but passing it keeps the generated file identical to a real build. On
       # pull requests from forks GitHub withholds secrets, so this resolves to
