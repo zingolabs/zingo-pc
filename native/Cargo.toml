@@ -288,9 +288,14 @@ crate-type = ["cdylib"]
 # (zingolib #3381). zcash_client_backend has no registry release on the NU8
 # line, so the [patch.crates-io] table below points every librustzcash crate
 # at the revision zingolib uses.
-zingolib = { git = "https://github.com/zingolabs/zingolib", rev = "0d1c32abfb7055814a7fe30e151b4e1d82ca3081", features = ["nym", "perspective"] }
-pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "0d1c32abfb7055814a7fe30e151b4e1d82ca3081" }
-zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "0d1c32abfb7055814a7fe30e151b4e1d82ca3081" }
+#
+# This bump (0d1c32ab -> 1b088d2c) is zingolib 9.0.0-rc.0. It takes the
+# librustzcash release cohort from crates.io, so the [patch.crates-io] table
+# is gone. A send-all covers the most valuable notes that fit one transaction,
+# and max_send_value can answer less than the shielded balance.
+zingolib = { git = "https://github.com/zingolabs/zingolib", rev = "1b088d2c63fb798e92799186a2061bcae17260d1", features = ["nym", "perspective"] }
+pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "1b088d2c63fb798e92799186a2061bcae17260d1" }
+zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "1b088d2c63fb798e92799186a2061bcae17260d1" }
 # The txid list zingolib's transmit_calculated takes; the version zingolib uses.
 nonempty = "0.11.0"
 
@@ -304,22 +309,22 @@ nonempty = "0.11.0"
 # numbers across. zingolib pins the NU8 cohort exactly, hence the `=`: a
 # looser requirement would let cargo pick a later release that the rest of
 # the cohort does not match.
-zcash_address = "=0.15.0"
-zcash_client_backend = { version = "=0.25.0", features = [
+zcash_address = "=0.15.1"
+zcash_client_backend = { version = "=0.26.0", features = [
     "lightwalletd-tonic",
     "orchard",
     "transparent-inputs",
 ] }
 zcash_encoding = "0.6.0"
-zcash_keys = { version = "=0.18.0", features = [
+zcash_keys = { version = "=0.18.1", features = [
     "transparent-inputs",
     "sapling",
     "orchard",
 ] }
 zcash_note_encryption = "0.5.1"
 zcash_proofs = "=0.32.0"
-zcash_protocol = "=0.12.0"
-zcash_transparent = "=0.13.0"
+zcash_protocol = "=0.12.1"
+zcash_transparent = "=0.13.1"
 
 rusqlite = { version = "0.37.0", features = ["bundled"] }
 
@@ -376,19 +381,3 @@ debug = 1
 # made deliberately at the architecture level — do not flip this flag without
 # first removing `with_panic_guard` everywhere and propagating errors via
 # `Result` only.
-
-# The librustzcash revision zingolib's workspace patches in. Copy this table
-# from zingolib's Cargo.toml whenever the zingolib rev moves.
-[patch.crates-io]
-equihash = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-f4jumble = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zcash_address = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zcash_encoding = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zcash_pool_migration = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zcash_proofs = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zcash_protocol = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zcash_transparent = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
-zip321 = { git = "https://github.com/zcash/librustzcash", rev = "a9f289e764fce1e61a96764b822a210c6233e5af" }
