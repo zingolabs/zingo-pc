@@ -17,7 +17,7 @@ export function routeIsShielded(args: { provider: SwapKitProviderEnum; direction
   return args.direction === SwapDirectionEnum.Inbound ? paysPurchaseShielded(args) : ordersShieldedRefund(args);
 }
 
-/** The pool a provider pays a unified address in: NEAR pays Orchard, now Ironwood, and Maya pays Sapling. */
+/** The pool a provider pays a unified address in: Ironwood for NEAR, Sapling for a Maya swap from before NU8. */
 export function shieldedPool(provider: SwapKitProviderEnum): "Ironwood" | "Sapling" {
   return provider === SwapKitProviderEnum.Near ? "Ironwood" : "Sapling";
 }
