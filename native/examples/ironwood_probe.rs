@@ -10,8 +10,8 @@
 
 use std::time::Duration;
 
-use zingo_netutils::lightwallet_protocol::GetSubtreeRootsArg;
-use zingo_netutils::{GrpcIndexer, Indexer};
+use zl_netutils::lightwallet_protocol::GetSubtreeRootsArg;
+use zl_netutils::{GrpcIndexer, Indexer};
 
 const TIMEOUT: Duration = Duration::from_secs(20);
 

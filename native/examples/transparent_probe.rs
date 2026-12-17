@@ -20,8 +20,8 @@
 
 use std::time::Duration;
 
-use zingo_netutils::lightwallet_protocol::{BlockId, BlockRange, PoolType};
-use zingo_netutils::{GrpcIndexer, Indexer};
+use zl_netutils::lightwallet_protocol::{BlockId, BlockRange, PoolType};
+use zl_netutils::{GrpcIndexer, Indexer};
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 
