@@ -4,6 +4,7 @@
   "save": "Guardar",
   "confirm": "Confirmar",
   "send": {
+    "not-authorized": "La transacción no se autorizó.",
     "title": "Enviar",
     "to": "A",
     "amount": "Importe",

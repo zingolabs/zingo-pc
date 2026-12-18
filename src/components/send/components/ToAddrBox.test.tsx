@@ -114,6 +114,24 @@ describe("ToAddrBox", () => {
     });
   });
 
+  it("Tests that the tag says Transparent and the memo is refused when the unified address has only a transparent receiver.", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["transparent"],
+      }),
+    );
+    const onStatusChange = jest.fn();
+    const toaddr = Object.assign(new ToAddrClass(), { to: "tu1abc" });
+    render(<ToAddrBox {...makeProps({ toaddr, onStatusChange })} />);
+    expect(await screen.findByText("Transparent")).toBeInTheDocument();
+    expect(screen.queryByText("Unified")).toBeNull();
+    expect(screen.getByText(/Memos only for Unified or Sapling addresses/i)).toBeInTheDocument();
+    expect(onStatusChange).toHaveBeenLastCalledWith(expect.objectContaining({ publicReceiver: true }));
+  });
+
   it("Tests that the help line says Ironwood takes the funds when the unified address also has a Sapling receiver", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({
@@ -516,7 +534,11 @@ describe("ToAddrBox in a batch", () => {
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1abc", amount: 1 });
     render(<ToAddrBox {...makeProps({ toaddr, onStatusChange })} />);
     await waitFor(() =>
-      expect(onStatusChange).toHaveBeenLastCalledWith({ valid: true, addressKind: AddressKindEnum.unified }),
+      expect(onStatusChange).toHaveBeenLastCalledWith({
+        valid: true,
+        addressKind: AddressKindEnum.unified,
+        publicReceiver: false,
+      }),
     );
   });
 

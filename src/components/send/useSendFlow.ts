@@ -176,7 +176,11 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
       return true;
     }
     const kind: AddressKindEnum | undefined = rowStatuses[r.id]?.addressKind;
-    return r.amount === 0 && (kind === AddressKindEnum.sapling || kind === AddressKindEnum.unified);
+    return (
+      r.amount === 0 &&
+      !rowStatuses[r.id]?.publicReceiver &&
+      (kind === AddressKindEnum.sapling || kind === AddressKindEnum.unified)
+    );
   };
   const overCap: boolean = rows.length > MAX_RECIPIENTS;
   const batchOverSpendable: boolean = totalZats > toZats(totalAmountAvailable);

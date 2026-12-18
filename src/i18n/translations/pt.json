@@ -4,6 +4,7 @@
   "save": "Salvar",
   "confirm": "Confirmar",
   "send": {
+    "not-authorized": "A transação não foi autorizada.",
     "title": "Enviar",
     "to": "Para",
     "amount": "Valor",

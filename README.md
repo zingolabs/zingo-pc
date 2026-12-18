@@ -267,9 +267,11 @@ focus shows a ring on every control, and the app follows the system's
   switched off deliberately. Shielding the transparent balance is a payment by another name and waits
   the same way
 - Nym Mixnet panel: mixnet status, what travels over it (broadcasts, the USD price) and what never does
-  (swaps, other currencies), turn on / off for the session, Restart for a stopped or reconnecting Nym
-  client, and Nym Doctor, which shows the Nym client and indexer state, the reconnect cause and a
-  journal, with a report to copy. The journal is kept in memory and is gone with the session
+  (swaps, other currencies), turn on / off for the session, and Nym Doctor, the same as mobile's Mixnet
+  Doctor: a verdict with what to do next (Restart connection for a stopped Nym client, Choose server
+  for a server that does not answer), Run diagnostics, which asks the server directly from your real
+  IP to tell a dead server from a dead mixnet, technical details with the Nym, indexer and server state
+  and a journal, and a report to copy. The journal is kept in memory and is gone with the session
 
 **Swaps**
 
