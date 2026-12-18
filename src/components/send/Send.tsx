@@ -333,7 +333,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   // ties them to each other for anyone reading the chain.
   const transparentRecipients: number = rows.filter((r: ToAddrClass) => {
     const kind: AddressKindEnum | undefined = rowStatuses[r.id]?.addressKind;
-    return kind === AddressKindEnum.transparent || kind === AddressKindEnum.tex;
+    return kind === AddressKindEnum.transparent || kind === AddressKindEnum.tex || !!rowStatuses[r.id]?.publicReceiver;
   }).length;
   const shieldedRecipients: number =
     rows.filter((r: ToAddrClass) => rowStatuses[r.id]?.addressKind !== undefined).length - transparentRecipients;

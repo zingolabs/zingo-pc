@@ -241,7 +241,11 @@ const ToAddrBox = ({
       // The fee belongs to the transaction, not to this row, so the row no
       // longer quotes it. It says whether it is ready and what kind of address
       // it pays; the screen quotes the batch once every row is ready.
-      onStatusChangeRef.current({ valid: verdict.valid, addressKind: verdict.addressKind });
+      onStatusChangeRef.current({
+        valid: verdict.valid,
+        addressKind: verdict.addressKind,
+        publicReceiver: verdict.publicReceiver,
+      });
 
       const usdValue: string = Utils.getZecToFiatString(fiat, amountLocal);
       setUsdValue(usdValue);
@@ -354,7 +358,9 @@ const ToAddrBox = ({
   ) : shownContactLabel ? (
     <Badge tone="contact">{t("sendscreen.contact-tag", { name: shownContactLabel })}</Badge>
   ) : addressKind !== undefined ? (
-    <Badge tone={shielded ? "accent" : "transparent"}>{ADDRESS_KIND_LABEL[addressKind]}</Badge>
+    <Badge tone={shielded ? "accent" : "transparent"}>
+      {publicReceiver ? ADDRESS_KIND_LABEL[AddressKindEnum.transparent] : ADDRESS_KIND_LABEL[addressKind]}
+    </Badge>
   ) : null;
 
   const saveLink: React.ReactNode = canSave && (

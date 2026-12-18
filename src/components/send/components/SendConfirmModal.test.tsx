@@ -282,6 +282,21 @@ describe("SendConfirmModal", () => {
       expect(await screen.findByText("Deshielded")).toBeInTheDocument();
     });
 
+    it("Tests that the level is Deshielded when the unified address has only a transparent receiver.", async () => {
+      (native.parse_address as jest.Mock).mockResolvedValue(
+        JSON.stringify({
+          status: "success",
+          chain_name: ServerChainNameEnum.mainChainName,
+          address_kind: "unified",
+          receivers_available: ["transparent"],
+        }),
+      );
+      render(<SendConfirmModal {...makeProps({ toaddr: { amount: 1 }, balance: { confirmedOrchardBalance: 10 } })} />, {
+        contextOverrides: { currentWallet: mainnetWallet },
+      });
+      expect(await screen.findByText("Deshielded")).toBeInTheDocument();
+    });
+
     it("returns '-' when amount exceeds all available funds", async () => {
       (native.parse_address as jest.Mock).mockResolvedValue(
         JSON.stringify({

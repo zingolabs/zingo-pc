@@ -265,10 +265,14 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         return "Amount Revealed";
       }
 
-      // Deshielded -> orchard or sapling or orchard+sapling to transparent
+      // Deshielded -> orchard or sapling or orchard+sapling to transparent, TEX, or a UA with only a
+      // transparent receiver
       if (
         (from === "orchard" || from === "sapling" || from === "orchard+sapling") &&
-        (resultJSON.address_kind === AddressKindEnum.transparent || resultJSON.address_kind === AddressKindEnum.tex)
+        (resultJSON.address_kind === AddressKindEnum.transparent ||
+          resultJSON.address_kind === AddressKindEnum.tex ||
+          (resultJSON.address_kind === AddressKindEnum.unified &&
+            resultJSON.receivers_available?.includes("transparent")))
       ) {
         return "Deshielded";
       }

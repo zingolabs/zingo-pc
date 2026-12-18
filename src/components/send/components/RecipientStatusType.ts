@@ -10,6 +10,8 @@ import { AddressKindEnum } from "../../appstate";
 type RecipientStatusType = {
   valid: boolean;
   addressKind?: AddressKindEnum;
+  /** A unified address paid on its transparent receiver. */
+  publicReceiver?: boolean;
 };
 
 export default RecipientStatusType;
