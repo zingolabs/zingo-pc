@@ -71,7 +71,6 @@ const _ALL_NATIVE_METHODS = [
   "parse_ufvk",
   "get_messages",
   "zec_price_over_mixnet",
-  "mixnet_fetch",
   "remove_transaction",
   "get_spendable_balance_with_address",
   "create_new_unified_address",
@@ -165,13 +164,12 @@ const ALLOWED_INVOKE = new Set([
   "import:apply",
   "zns:resolve",
   "servers:fetchList",
+  "fiat:fetch",
   "save-png",
   "mixnet:enable",
   "mixnet:disable",
   "mixnet:get-status",
-  "mixnet:attach-current",
   "mixnet:doctor-state",
-  "mixnet:doctor-run",
   "mixnet:restart",
   // The swap store's encrypted-at-rest persistence. Encryption happens in
   // main, with a key derived from the wallet the records belong to, so they

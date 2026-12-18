@@ -70,7 +70,7 @@ beforeEach(() => {
 
 // Shielding transmits, so the button waits for the mixnet; the default
 // context is the fail-closed view.
-const READY_MIXNET = deriveMixnetView({ mode: "ready", socks5_addr: "127.0.0.1:1080" });
+const READY_MIXNET = deriveMixnetView({ mode: "ready" });
 
 const renderDash = (overrides: Record<string, unknown> = {}, props: Record<string, unknown> = {}) =>
   render(<Dashboard navigateToHistory={jest.fn()} doRescan={jest.fn()} {...props} />, {

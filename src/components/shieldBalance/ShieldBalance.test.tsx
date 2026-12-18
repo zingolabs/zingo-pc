@@ -18,7 +18,7 @@ jest.mock("../../electronBridge");
 // Shielding transmits, so it takes the same route a send does and the screens
 // default to the fail-closed view. Every case that is not about the transport
 // says the transport is up.
-const READY = deriveMixnetView({ mode: "ready", socks5_addr: "127.0.0.1:1080" });
+const READY = deriveMixnetView({ mode: "ready" });
 
 const CAUGHT_UP: SyncStatusType = {
   percentage_total_outputs_scanned: 100,

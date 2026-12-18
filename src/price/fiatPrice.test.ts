@@ -1,11 +1,11 @@
-import { native } from "../electronBridge";
+import { ipcRenderer } from "../electronBridge";
 import { fetchFiatPrice, readFiatPrice } from "./fiatPrice";
 
 jest.mock("../electronBridge");
 
-const fetchMock = native.mixnet_fetch as jest.Mock;
+const fetchMock = ipcRenderer.invoke as jest.Mock;
 
-const answer = (status: number, body: unknown) => JSON.stringify({ status, body: JSON.stringify(body) });
+const answer = (status: number, body: unknown) => ({ status, body: JSON.stringify(body) });
 
 beforeEach(() => fetchMock.mockReset());
 
@@ -26,20 +26,20 @@ describe("fiat price", () => {
     expect(readFiatPrice(0, 503, JSON.stringify({ zcash: { eur: 41.5 } }), "EUR")).toEqual({ kind: "none" });
   });
 
-  it("asks both sources over the mixnet and keeps the first valid answer", async () => {
-    fetchMock.mockImplementation(async (url: string) =>
+  it("asks both sources through main and keeps the first valid answer", async () => {
+    fetchMock.mockImplementation(async (_channel: string, url: string) =>
       url.includes("coinbase") ? answer(200, { data: { currency: "EUR", amount: "41.2" } }) : answer(500, {}),
     );
     await expect(fetchFiatPrice("EUR")).resolves.toEqual({ kind: "fiatPrice", price: 41.2 });
     expect(fetchMock).toHaveBeenCalledWith(
+      "fiat:fetch",
       "https://api.coingecko.com/api/v3/simple/price?ids=zcash&vs_currencies=eur",
-      25_000,
     );
-    expect(fetchMock).toHaveBeenCalledWith("https://api.coinbase.com/v2/prices/ZEC-EUR/spot", 25_000);
+    expect(fetchMock).toHaveBeenCalledWith("fiat:fetch", "https://api.coinbase.com/v2/prices/ZEC-EUR/spot");
   });
 
-  it("answers none when the mixnet carries neither request", async () => {
-    fetchMock.mockRejectedValue(new Error("the Nym mixnet is not enabled"));
+  it("answers none when neither request is answered", async () => {
+    fetchMock.mockRejectedValue(new Error("fiat: no answer"));
     await expect(fetchFiatPrice("EUR")).resolves.toEqual({ kind: "none" });
   });
 });

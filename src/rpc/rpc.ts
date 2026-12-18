@@ -21,7 +21,7 @@ import { RPCValueTransferType } from "./components/RPCValueTransferType";
 import { RPCIronwoodDrainType } from "./components/RPCIronwoodDrainType";
 import { RPCMixnetStatusType } from "./components/RPCMixnetStatusType";
 import { deriveMixnetView, MixnetView, UNKNOWN_MIXNET_VIEW } from "./components/mixnetPresenter";
-import { DoctorRun, DoctorState } from "./components/mixnetDoctor";
+import { DoctorState } from "./components/mixnetDoctor";
 import { userFacingError } from "../utils/userFacingError";
 import { SyncRecovery } from "./syncFailureMessage";
 import { depositSpendsSourceAddress } from "../swap/depositRouting";
@@ -58,18 +58,6 @@ const parseValueTransferPools = (raw?: string[]): ValueTransferPoolEnum[] | unde
   const pools = raw.map((p) => p.toLowerCase()).filter((p) => VALID_POOLS.includes(p)) as ValueTransferPoolEnum[];
   return pools.length > 0 ? pools : undefined;
 };
-
-// A mixnet-only broadcast refuses fail-closed while the transport is not ready
-// (bootstrapping, unattached, died). On the poll cycle that is a benign skip,
-// not a failure — it succeeds once the mixnet reaches ready.
-//
-// Matched on the three refusals' own opening clauses rather than on the words
-// "the Nym mixnet" anywhere in the text. Failures now cross carrying their
-// whole cause chain, so a broadcast that genuinely failed can mention the
-// mixnet several layers down and would be silently reclassified as "not ready
-// yet" — a lost migration part that looks exactly like a skipped one.
-const MIXNET_NOT_READY = /the Nym mixnet (is not enabled|is bootstrapping|proxy died)/;
-const isMixnetNotReady = (error: unknown): boolean => MIXNET_NOT_READY.test(String(error));
 
 // The health probe rides the 5s task loop but answers on its own clock. 15s is
 // slow enough that the probe is not a beacon and fast enough to notice a server
@@ -299,17 +287,9 @@ export default class RPC {
     // again once it has held.
     this.applySyncFailures(resetSyncFailures());
 
-    // Bring this wallet onto the session mixnet transport (ADR 0024). Main owns
-    // the proxy across wallet switches, so this attaches the fresh client to the
-    // already-running tunnel (or records the per-session opt-out) with no
-    // re-bootstrap. The returned snapshot seeds the indicator immediately so a
-    // switch doesn't leave the previous wallet's state on screen.
-    try {
-      const status = await ipcRenderer.invoke("mixnet:attach-current");
-      this.fnSetMixnetView(deriveMixnetView(status as RPCMixnetStatusType));
-    } catch {
-      this.fnSetMixnetView(UNKNOWN_MIXNET_VIEW);
-    }
+    // The new wallet opened with the session's mixnet setting. Seeding the
+    // indicator now keeps the previous wallet's state off the screen.
+    await this.getMixnetView();
 
     // takes a while to start
     await this.fetchTandZandOValueTransfers();
@@ -502,8 +482,8 @@ export default class RPC {
       info.solps = 0;
 
       // ZEC price lives outside InfoClass (see `getZecPrice` below) and is
-      // mixnet-only (ADR 0024 arc 6): the fetch refuses until Mixnet Mode is
-      // ready, and the UI renders `USD --` meanwhile.
+      // mixnet-only (ADR 0024 arc 6): the fetch refuses while the mixnet is
+      // off, and the UI renders `USD --` meanwhile.
 
       // zingolib version
       let zingolibStr: string = await native.get_version();
@@ -1459,9 +1439,6 @@ export default class RPC {
       const step: FfiSplitStep = JSON.parse(await native.continue_note_splitting());
       return { step, error: "" };
     } catch (error) {
-      // The split broadcasts over the mixnet; while it is not ready this refuses
-      // fail-closed. On the poll cycle that is a benign skip, not a failure.
-      if (isMixnetNotReady(error)) return { step: null, error: "" };
       console.error(`Error continue note splitting ${error}`);
       return { step: null, error: `${error}` };
     }
@@ -1556,9 +1533,6 @@ export default class RPC {
         console.log(`[migration] auto_broadcast_if_due sent ${txids.length} part(s):`, txids);
       }
     } catch (error) {
-      // While the mixnet is bootstrapping (or otherwise not ready) the broadcast
-      // refuses by design; the next tick retries once it is ready. Not an error.
-      if (isMixnetNotReady(error)) return;
       console.error(`Error auto broadcast if due ${error}`);
     }
   }
@@ -1665,7 +1639,7 @@ export default class RPC {
     }
   }
 
-  /** Fetches ZEC's price in the chosen currency over the mixnet, on mainnet and outside USD only. */
+  /** Fetches ZEC's price in the chosen currency, on mainnet and outside USD only. */
   async getFiatPrice(): Promise<void> {
     const currency = this.fiatCurrency;
     if (
@@ -1689,23 +1663,8 @@ export default class RPC {
       return;
     }
 
-    // Mixnet-only, fail-closed (ADR 0024 arc 6): the fetch refuses in every
-    // state but ready, and never falls back to clearnet without consent.
-    //
-    // Switched-off refuses too. It once routed the price over clearnet, on the
-    // reading that switching Mixnet Mode off consented to it; zingolib now
-    // separates the two, and the send route is the only one the consent moves.
-    // A user with Mixnet Mode off therefore has no price at all — which the
-    // dashboard says in as many words rather than leaving the dashes to look
-    // like a fetch that never finished.
-    //
-    // A refusal used to be swallowed on the reasoning that Mixnet Mode was not
-    // wired here yet, so refusing was the steady state and logging it on a 5s
-    // cadence would be noise. The wiring landed; the silence outlived it. A
-    // ready tunnel that cannot fetch a price is a fault, and the quiet made it
-    // indistinguishable from the ordinary refusal — including from the case
-    // this app already knows about, where the phase still reads "ready"
-    // because nym-proxy survived a suspend that killed its gateways.
+    // The price travels only over the mixnet: with it off for the session the
+    // fetch refuses and the dashboard says so.
     try {
       const resultStr: string = await native.zec_price_over_mixnet();
       const resultJSON = JSON.parse(resultStr);
@@ -1724,31 +1683,18 @@ export default class RPC {
     }
   }
 
-  // The current Mixnet Mode snapshot from zingolib's shared wire (ADR 0024),
-  // for the renderer's initial read before the status subscription pushes its
-  // first transition. Propagates the native error (e.g. an uninitialized
-  // client) so the caller renders its fail-closed initial view.
-  // The Mixnet Mode snapshot from the session transport that electron main owns
-  // (RPCMixnetStatusType shape). Main pushes it on every change; this pull is
-  // the fallback poll and the seed on wallet load.
+  // The Mixnet Mode snapshot main derives from the wallet's network status.
+  // Main pushes it on every change; this pull is the fallback poll.
   static async getMixnetStatus(): Promise<RPCMixnetStatusType> {
     return (await ipcRenderer.invoke("mixnet:get-status")) as RPCMixnetStatusType;
   }
 
-  // What main has recorded about the transport, for the Nym doctor. Touches no
-  // network.
+  // What main has recorded about the mixnet, for the Nym doctor.
   static async getMixnetDoctorState(): Promise<DoctorState> {
     return (await ipcRenderer.invoke("mixnet:doctor-state")) as DoctorState;
   }
 
-  // Measures each layer of the transport, including a direct leg from the real IP,
-  // so it runs only when the user asks.
-  static async runMixnetDoctor(): Promise<DoctorRun> {
-    return (await ipcRenderer.invoke("mixnet:doctor-run")) as DoctorRun;
-  }
-
-  // Replaces the proxy whatever its status says, for a tunnel that reads as up and
-  // carries nothing.
+  // Starts a new Nym client for the open wallet, whatever its status says.
   static async restartMixnet(): Promise<void> {
     await ipcRenderer.invoke("mixnet:restart");
   }
@@ -1764,15 +1710,12 @@ export default class RPC {
     }
   }
 
-  // Enable Mixnet Mode for the session: main spawns the proxy (if not already
-  // up) and attaches the current wallet. Main narrates bootstrapping → ready
-  // over the push channel.
+  // Turns the mixnet back on for the session and the open wallet.
   static async startMixnet(): Promise<void> {
     await ipcRenderer.invoke("mixnet:enable");
   }
 
-  // The user's deliberate per-session clearnet consent: tear the transport
-  // down and reach switched_off.
+  // The user's deliberate per-session clearnet consent.
   static async stopMixnet(): Promise<void> {
     await ipcRenderer.invoke("mixnet:disable");
   }
