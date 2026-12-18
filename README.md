@@ -266,12 +266,11 @@ focus shows a ring on every control, and the app follows the system's
 - Sending fails closed: a payment goes out over the mixnet, or not at all, unless the mixnet has been
   switched off deliberately. Shielding the transparent balance is a payment by another name and waits
   the same way
-- Nym Mixnet panel: mixnet status, what travels over it (broadcasts, the USD price) and what never does
-  (swaps, other currencies), turn on / off for the session, and Nym Doctor, the same as mobile's Mixnet
-  Doctor: a verdict with what to do next (Restart connection for a stopped Nym client, Choose server
-  for a server that does not answer), Run diagnostics, which asks the server directly from your real
-  IP to tell a dead server from a dead mixnet, technical details with the Nym, indexer and server state
-  and a journal, and a report to copy. The journal is kept in memory and is gone with the session
+- Mixnet Doctor, the same screen as mobile's, plus turn off / on for the session: a verdict with
+  what to do next (Restart connection for a stopped Nym client, Choose server for a server that does
+  not answer), Run diagnostics, which asks the server directly from your real IP to tell a dead server
+  from a dead mixnet, technical details opened in place with the Nym, indexer and server state and a
+  journal, and a report to copy. The journal is kept in memory and is gone with the session
 
 **Swaps**
 
@@ -373,7 +372,7 @@ focus shows a ring on every control, and the app follows the system's
   currency, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
   Wallet (for the open wallet: seed phrase / viewing key, seed backup, wallet settings, rescan,
   Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
-  Tools & Insight (Pay URI, Financial Insight; Nym Doctor is in the Nym panel under General) and About & Help (version, license, updates
+  Tools & Insight (Pay URI, Financial Insight; Mixnet Doctor opens from Manage Nym under General) and About & Help (version, license, updates
   outside the Mac App Store, bug reports). Opens with `Ctrl+,` (`⌘,` on macOS)
 - The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab except the seed backup, which
   its seed dialog and the Dashboard notice offer, plus Add new Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in

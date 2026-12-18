@@ -94,7 +94,7 @@ test("Tests that the server is blamed with a server choice when it does not answ
   expect(screen.getByText("not checked")).toBeInTheDocument();
 });
 
-test("Tests that the details show the rows and the journal newest first when they are opened. Closing them returns to the Mixnet screen.", async () => {
+test("Tests that the details open in place with the rows and the journal newest first when Technical details is pressed. Pressing it again hides them.", async () => {
   show();
   await screen.findByText("Connected");
 
@@ -103,13 +103,10 @@ test("Tests that the details show the rows and the journal newest first when the
   expect(within(screen.getByTestId("mixnet-doctor-rows")).getByText("https://zec.rocks:443")).toBeInTheDocument();
   const journal = screen.getByTestId("mixnet-doctor-journal");
   expect(within(journal).getAllByText(/nym:/)[0]).toHaveTextContent("stalled → ready");
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
 
-  fireEvent.click(within(screen.getAllByRole("dialog").slice(-1)[0]).getByRole("button", { name: "Copy report" }));
-  expect((clipboard.writeText as jest.Mock).mock.calls[0][0]).toContain("ready → stalled");
-
-  fireEvent.click(screen.getAllByRole("button", { name: "Close" }).pop()!);
+  fireEvent.click(screen.getByRole("button", { name: "Hide technical details" }));
   expect(screen.queryByTestId("mixnet-doctor-journal")).toBeNull();
-  expect(screen.getByText("Connected")).toBeInTheDocument();
 });
 
 test("Tests that the screen reads main every two seconds while it is open and stops when it closes.", async () => {

@@ -1,11 +1,10 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Modal } from "../../ui/Modal";
-import Button from "../../ui/Button";
 import styles from "./Mixnet.module.css";
 import RPC from "../../../rpc/rpc";
 import { native } from "../../../electronBridge";
 import { ContextApp } from "../../../context/ContextAppState";
 import { useCopy } from "../../common/useCopy";
+import { useI18n } from "../../../i18n/i18n";
 import {
   DoctorDirect,
   DoctorRun,
@@ -17,10 +16,8 @@ import {
   NOT_RUN,
   diagnose,
   doctorReport,
-  doctorRows,
   doctorSteps,
   indicator,
-  journalLine,
 } from "../../../rpc/components/mixnetDoctor";
 
 // Fast enough that a start or a reconnect reads as it happens. It only reads
@@ -67,6 +64,7 @@ export function useMixnetDoctor(): MixnetDoctorHandle {
   const [direct, setDirect] = useState<DoctorDirect>(NOT_RUN);
   const [directIndicator, setDirectIndicator] = useState<string>("");
   const [running, setRunning] = useState<boolean>(false);
+  const { t } = useI18n();
   const { copy } = useCopy(1500);
   const mounted = useRef<boolean>(true);
 
@@ -129,67 +127,8 @@ export function useMixnetDoctor(): MixnetDoctorHandle {
 
   const copyReport = () => {
     if (!run) return;
-    copy(doctorReport(run), "Report copied to clipboard");
+    copy(doctorReport(run), t("mixnetdoctor.report-copied"));
   };
 
   return { run, running, verdict, steps, runDiagnostics, forgetDirect, copyReport };
 }
-
-export const DoctorTechnicalDetails = ({
-  doctor,
-  closeModal,
-}: {
-  doctor: MixnetDoctorHandle;
-  closeModal: () => void;
-}) => {
-  const { run } = doctor;
-  if (!run) return null;
-
-  // Newest first: the line that matters when something just went wrong is the last
-  // one written, and it should not take a scroll to reach.
-  const journal = run.state.journal.slice().reverse();
-
-  return (
-    <Modal
-      isOpen
-      onClose={closeModal}
-      title="Technical details"
-      size="large"
-      footer={
-        <>
-          <Button variant="quiet" onClick={doctor.copyReport}>
-            Copy report
-          </Button>
-          <Button variant="primary" onClick={closeModal}>
-            Close
-          </Button>
-        </>
-      }
-    >
-      <div className={styles.details}>
-        <dl data-testid="mixnet-doctor-rows" className={styles.rows}>
-          {doctorRows(run).map((row) => (
-            <div key={row.label} className={styles.row}>
-              <dt className={styles.muted}>{row.label}</dt>
-              <dd>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div data-testid="mixnet-doctor-journal" className={styles.journal}>
-          {journal.length === 0 && <div className={styles.muted}>Nothing has happened yet.</div>}
-          {journal.map((entry, index) => (
-            <div
-              key={`${entry.at}-${journal.length - index}`}
-              className={entry.level === "error" ? styles.bad : entry.level === "warn" ? styles.warn : undefined}
-            >
-              {journalLine(entry)}
-            </div>
-          ))}
-        </div>
-
-        <p className={styles.fine}>The report holds servers, times and errors, never keys, addresses or balances.</p>
-      </div>
-    </Modal>
-  );
-};
