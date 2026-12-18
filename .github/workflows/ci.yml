@@ -46,9 +46,12 @@ jobs:
       # pull requests from forks GitHub withholds secrets, so this resolves to
       # empty and generate-swapkit-secrets.js writes its placeholder, which is
       # what lets a fork's PR compile and test at all.
+      # Without debuginfo: Jest reads src/native.node whole, and with Nym 4 the
+      # Linux debuginfo build passes Node's 512 MB string limit.
       - name: Run tests
         env:
           SWAPKIT_API_KEY: ${{ secrets.SWAPKIT_API_KEY }}
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
         run: yarn test:run
 
       # The LavaMoat policy is generated from the dependency graph and
