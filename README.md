@@ -197,6 +197,8 @@ focus shows a ring on every control, and the app follows the system's
   says the funds go to Ironwood. Receive and the address book mark Sapling
   addresses as legacy, and Pools names Sapling as legacy. The address book refuses new Sapling contacts.
   A saved one shows dimmed, offers only Copy and Delete, and an info button says why
+- Max fills in what fits one transaction. A wallet with more notes keeps the rest, which a later send
+  can move
 - Encrypted memos
 - Shielding of the transparent balance, reviewed first: what moves into Ironwood, the fee and the route,
   then the shield running and its transactions (or why it failed, with Try again)
