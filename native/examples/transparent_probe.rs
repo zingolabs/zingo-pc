@@ -33,8 +33,9 @@ async fn main() {
         .expect("usage: transparent_probe <uri> [blocks]");
     let span: u64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(20);
 
-    let mut client = GrpcIndexer::new(uri.parse().expect("a valid uri"))
+    let mut client = zl_netutils::indexer_channel(uri.parse().expect("a valid uri"))
         .await
+        .map(GrpcIndexer::over_channel)
         .expect("the server answers");
     let tip = client
         .get_latest_block(TIMEOUT)

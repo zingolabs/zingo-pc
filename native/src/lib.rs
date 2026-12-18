@@ -21,6 +21,13 @@ const INDEXER_REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_s
 
 static WALLET_BASE_DIR: once_cell::sync::OnceCell<std::path::PathBuf> = once_cell::sync::OnceCell::new();
 
+// Where the Nym client keeps its identity and topology between launches. Main sets
+// it once, before any wallet opens.
+static NYM_CACHE_DIR: once_cell::sync::OnceCell<std::path::PathBuf> = once_cell::sync::OnceCell::new();
+
+// The per-session opt-out: on at every launch and never saved.
+static MIXNET_ON: AtomicBool = AtomicBool::new(true);
+
 /// How much room a refreshed security-scoped bookmark gets, base64 encoded.
 #[cfg(target_os = "macos")]
 const REFRESHED_BOOKMARK_CAP: usize = 16 * 1024;
@@ -35,6 +42,7 @@ use std::panic::{self, PanicHookInfo, UnwindSafe};
 use std::backtrace::Backtrace;
 use std::sync::Once;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use once_cell::sync::Lazy;
 
 use bip0039::Mnemonic;
@@ -70,9 +78,14 @@ use zcash_protocol::{value::Zatoshis};
 use tokio::runtime::Runtime;
 use zcash_protocol::memo::MemoBytes;
 use zingolib::data::receivers::transaction_request_from_receivers;
-use zingolib::mixnet::ExitNodeId;
 use zingolib::wallet::transparent::OpReturnData;
 use zl_netutils::{GrpcIndexer, Indexer};
+use zingolib::netutils::{NymConfig, NymStatus};
+
+/// One indexer outside any wallet session, dialled before it returns.
+async fn dial_indexer(uri: http::Uri) -> Result<GrpcIndexer, zl_netutils::GetClientError> {
+    zl_netutils::indexer_channel(uri).await.map(GrpcIndexer::over_channel)
+}
 
 // Minimal `log` backend so zingolib's log records surface instead of vanishing
 // (nothing registered a logger before, so every log::warn!/info! was dropped —
@@ -106,6 +119,7 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     let _ = log::set_logger(&STDERR_LOGGER).map(|()| log::set_max_level(log::LevelFilter::Info));
 
     cx.export_function("set_wallet_base_dir", set_wallet_base_dir)?;
+    cx.export_function("set_nym_cache_dir", set_nym_cache_dir)?;
     cx.export_function("start_security_scoped_access", neon_start_security_scoped_access)?;
     cx.export_function("deinitialize", deinitialize)?;
     cx.export_function("wallet_exists", wallet_exists)?;
@@ -150,14 +164,9 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("get_total_value_to_address", get_total_value_to_address)?;
     cx.export_function("get_total_spends_to_address", get_total_spends_to_address)?;
     cx.export_function("zec_price_over_mixnet", zec_price_over_mixnet)?;
-    cx.export_function("mixnet_fetch", mixnet_fetch)?;
-    cx.export_function("mixnet_status", mixnet_status)?;
-    cx.export_function("detach_mixnet", detach_mixnet)?;
-    cx.export_function("mixnet_doctor_snapshot", mixnet_doctor_snapshot)?;
-    cx.export_function("mixnet_probe_tunnel", mixnet_probe_tunnel)?;
-    cx.export_function("mixnet_probe_direct", mixnet_probe_direct)?;
-    cx.export_function("attach_mixnet", attach_mixnet)?;
-    cx.export_function("stop_mixnet", stop_mixnet)?;
+    cx.export_function("network_status", network_status)?;
+    cx.export_function("set_mixnet", set_mixnet)?;
+    cx.export_function("restart_mixnet", restart_mixnet)?;
     cx.export_function("drain_orchard_to_ironwood", drain_orchard_to_ironwood)?;
     cx.export_function("drain_status", drain_status)?;
     cx.export_function("get_ironwood_activation_height", get_ironwood_activation_height)?;
@@ -453,6 +462,15 @@ static DRAIN_PROGRESS: Lazy<Mutex<Option<ImmediateMigrationProgressHandle>>> = L
 // execute_due_parts_status() without the client lock. Same pattern as DRAIN_PROGRESS.
 static BATCH_PROGRESS: Lazy<Mutex<Option<BatchProgressHandle>>> = Lazy::new(|| Mutex::new(None));
 
+// The open wallet's network status, kept beside the client so a read needs no lock on it.
+type NetworkStatusWatch = tokio::sync::watch::Receiver<Option<zingolib::lightclient::NetworkStatus>>;
+static NETWORK_STATUS: Lazy<Mutex<Option<NetworkStatusWatch>>> = Lazy::new(|| Mutex::new(None));
+
+fn keep_network_status(watch: Option<NetworkStatusWatch>) {
+    let mut slot = NETWORK_STATUS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    *slot = watch;
+}
+
 lazy_static! {
     pub static ref RT: Runtime = tokio::runtime::Runtime::new().unwrap();
 }
@@ -494,6 +512,7 @@ fn retire_client(slot: &Option<LightClient>) {
 }
 
 fn reset_lightclient() {
+    keep_network_status(None);
     with_lightclient_write(|slot| {
         retire_client(slot);
         *slot = None;
@@ -501,11 +520,19 @@ fn reset_lightclient() {
 }
 
 fn store_client(lightclient: LightClient) -> Result<(), ZingolibError> {
+    keep_network_status(Some(lightclient.network_status()));
     with_lightclient_write(|slot| {
         retire_client(slot);
         *slot = Some(lightclient);
     });
     Ok(())
+}
+
+/// Sets the Nym cache directory, answering false when one was already set.
+fn set_nym_cache_dir(mut cx: FunctionContext) -> JsResult<JsBoolean> {
+    let path_str = cx.argument::<JsString>(0)?.value(&mut cx);
+    let stored = NYM_CACHE_DIR.set(std::path::PathBuf::from(path_str)).is_ok();
+    Ok(cx.boolean(stored))
 }
 
 /// Sets the wallet base directory, answering false when one was already set.
@@ -619,7 +646,8 @@ fn construct_uri_load_config(
 
     let mut builder = ClientConfig::builder()
         .set_chain_type(chaintype)
-        .set_wallet_name(wallet_name);
+        .set_wallet_name(wallet_name)
+        .set_nym(session_nym());
     if let Some(dir) = wallet_dir {
         builder = builder.set_wallet_dir(dir);
     }
@@ -731,7 +759,7 @@ fn init_new(mut cx: FunctionContext) -> JsResult<JsString> {
             // `transport::Error`, whose Display is the bare words "transport
             // error" — the DNS/TLS/refused-connection cause that names what
             // actually failed lives in `source()`.
-            let mut indexer = GrpcIndexer::new(lightwalletd_uri)
+            let mut indexer = dial_indexer(lightwalletd_uri)
                 .await
                 .map_err(|e| cause_chain(&e))?;
             indexer
@@ -1308,7 +1336,7 @@ fn get_latest_block_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
             match RT.block_on(async move {
                 // "transport error" alone says nothing about which server
                 // the user typed is unreachable, or why. Walk the chain.
-                let mut indexer = GrpcIndexer::new(lightwalletd_uri)
+                let mut indexer = dial_indexer(lightwalletd_uri)
                     .await
                     .map_err(|e| cause_chain(&e))?;
                 indexer
@@ -1337,7 +1365,7 @@ fn get_lightd_info_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 }
             };
             match RT.block_on(async move {
-                let mut indexer = GrpcIndexer::new(lightwalletd_uri)
+                let mut indexer = dial_indexer(lightwalletd_uri)
                     .await
                     .map_err(|e| cause_chain(&e))?;
                 indexer
@@ -2553,10 +2581,9 @@ fn execute_due_parts_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
     })
 }
 
-// The one price entry point, and it is mixnet-only (ADR 0024 arc 6): the
-// fetch refuses while Mixnet Mode is anything but ready, and never falls
-// back to clearnet. Until pc gains mode wiring the refusal is permanent and
-// the UI's `USD --` fallback stands.
+// The one price entry point, and it is mixnet-only (ADR 0024 arc 6): zingolib
+// refuses it while the mixnet is off for the session, and never falls back to
+// clearnet.
 fn zec_price_over_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_initialized_lightclient_read(|lightclient| {
@@ -2570,259 +2597,100 @@ fn zec_price_over_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
     })
 }
 
-/// Sends an HTTPS GET to `url` over the mixnet and answers its `status`, `body`, `via_socks5` and `rtt_ms`.
-fn mixnet_fetch(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    let url = cx.argument::<JsString>(0)?.value(&mut cx);
-    let timeout_ms = cx.argument::<JsNumber>(1)?.value(&mut cx) as u64;
-    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        let uri = url
-            .parse::<http::Uri>()
-            .map_err(|e| ZingolibError::Read(format!("url: {e}")))?;
-        let fetch = with_initialized_lightclient_read(|lightclient| {
-            RT.block_on(async move {
-                lightclient
-                    .fetch_over_mixnet(uri, std::time::Duration::from_millis(timeout_ms))
-                    .await
-                    .map_err(|e| ZingolibError::Read(cause_chain(&e)))
-            })
-        })?;
-        Ok(object! {
-            "status" => fetch.status,
-            "body" => fetch.body,
-            "via_socks5" => fetch.via_socks5,
-            "rtt_ms" => u64::try_from(fetch.round_trip.as_millis()).unwrap_or(u64::MAX),
+/// The Nym setting a new wallet session starts with.
+fn session_nym() -> Option<NymConfig> {
+    MIXNET_ON
+        .load(Ordering::SeqCst)
+        .then(|| NymConfig { cache: NYM_CACHE_DIR.get().cloned() })
+}
+
+fn nym_json(nym: NymStatus) -> serde_json::Value {
+    match nym {
+        NymStatus::Starting => serde_json::json!({ "state": "starting" }),
+        NymStatus::Ready => serde_json::json!({ "state": "ready" }),
+        NymStatus::Stalled => serde_json::json!({ "state": "stalled" }),
+        NymStatus::Reconnecting { attempt, cause } => {
+            serde_json::json!({ "state": "reconnecting", "attempt": attempt, "cause": cause })
         }
-        .pretty(2))
-    })
+        NymStatus::Stopped => serde_json::json!({ "state": "stopped" }),
+    }
 }
 
-// The current Mixnet Mode snapshot as zingolib's serde wire (the shared
-// MixnetStatus schema, ADR 0024), for the renderer's initial read before the
-// status subscription delivers its first transition. A borrow of the session
-// status channel, so it is the same value a subscriber would see now.
-fn mixnet_status_string() -> Result<String, ZingolibError> {
-    with_initialized_lightclient_read(|lightclient| {
-        let status = lightclient.subscribe_mixnet_status().borrow().clone();
-        serde_json::to_string(&status).map_err(|e| ZingolibError::Read(cause_chain(&e)))
-    })
+// The open wallet's indexer link and Nym client, or null with no wallet open or
+// offline. Read from the copy store_client keeps, without the client lock.
+fn network_status_string() -> Result<String, ZingolibError> {
+    let status = NETWORK_STATUS
+        .lock()
+        .map_err(|_| ZingolibError::LightclientLockPoisoned)?
+        .as_ref()
+        .and_then(|watch| watch.borrow().clone());
+    Ok(match status {
+        None => serde_json::Value::Null,
+        Some(status) => serde_json::json!({
+            "indexer": {
+                "status": format!("{:?}", status.indexer),
+                "label": status.indexer.to_string(),
+                "severity": format!("{:?}", status.indexer.severity()).to_lowercase(),
+            },
+            "nym": status.nym.map(nym_json),
+        }),
+    }
+    .to_string())
 }
 
-fn mixnet_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    spawn_promise(&mut cx, mixnet_status_string)
+fn network_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    spawn_promise(&mut cx, network_status_string)
 }
 
-// What the Nym doctor reads from the session without touching the network: the
-// route a send would take, the server the mixnet has to reach (the attach proves
-// readiness against it since zingolib 8.0.0), and this session's record of attempts
-// against it.
-fn mixnet_doctor_snapshot_string() -> Result<String, ZingolibError> {
-    with_initialized_lightclient_read(|lightclient| {
-        let indexer = lightclient.indexer_uri();
-        let timing = zingolib::mixnet::mixnet_timing();
-        let attempts = lightclient
-            .indexer_history_handle()
-            .load()
-            .iter()
-            .map(|attempt| {
-                serde_json::json!({
-                    "at": attempt.unix_secs,
-                    "host": attempt.host.to_string(),
-                    "route": format!("{:?}", attempt.route),
-                    "kind": format!("{:?}", attempt.kind),
-                    "millis": attempt.millis,
-                    "failure": attempt.outcome.as_ref().err().map(|kind| format!("{kind:?}")),
-                    "fault_domain": attempt.fault_domain.map(|domain| format!("{domain:?}")),
-                })
-            })
-            .collect::<Vec<_>>();
-        Ok(serde_json::json!({
-            "transmit_policy": format!("{:?}", lightclient.transmit_policy()),
-            "indexer": indexer.as_ref().map(ToString::to_string),
-            "default_indexer": zingolib::config::default_indexer_for(&lightclient.chain_type())
-                .map(|uri| uri.to_string()),
-            "attach_budget_ms": timing.attach_readiness_budget.as_millis() as u64,
-            "round_trip_bound_ms": timing.mixnet_round_trip_bound.as_millis() as u64,
-            "attempts": attempts,
-        })
-        .to_string())
-    })
+// Turns the mixnet on or off for the rest of the session, and for the open wallet
+// at once: a changed setting reconnects to the same server on a new network access.
+fn set_mixnet_string(on: bool) -> Result<String, ZingolibError> {
+    MIXNET_ON.store(on, Ordering::SeqCst);
+    let applied = with_initialized_lightclient(|lightclient| {
+        lightclient.set_nym(session_nym());
+        let Some(uri) = lightclient.connected_indexer_uri() else {
+            return Ok(());
+        };
+        RT.block_on(lightclient.set_indexer_uri(uri))
+            .map_err(|e| ZingolibError::Read(cause_chain(&e)))
+    });
+    match applied {
+        Ok(()) | Err(ZingolibError::LightclientNotInitialized) => Ok(object! { "status" => "ok" }.pretty(2)),
+        Err(e) => Err(e),
+    }
 }
 
-fn mixnet_doctor_snapshot(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    spawn_promise(&mut cx, mixnet_doctor_snapshot_string)
+fn set_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let on = cx.argument::<JsBoolean>(0)?.value(&mut cx);
+    spawn_promise(&mut cx, move || set_mixnet_string(on))
 }
 
-// A failure as the same three fields the mixnet status wire carries.
-fn net_failure_json(
-    stage: &impl std::fmt::Display,
-    target: &str,
-    cause_chain: &[String],
-) -> serde_json::Value {
-    serde_json::json!({ "stage": stage.to_string(), "target": target, "cause_chain": cause_chain })
-}
-
-// The wallet's own round trip to the session server through the tunnel. It holds
-// the shared lock for the whole trip, as the price fetch does, which is why only a
-// user pressing the doctor's button runs it. The outcome lands in the indexer
-// history, and it refuses while the transport is anything but ready.
-fn mixnet_probe_tunnel_string() -> Result<String, ZingolibError> {
-    with_initialized_lightclient_read(|lightclient| {
-        RT.block_on(async move {
-            let probes = lightclient
-                .probe_destinations(None, zingolib::netutils::time::PROBE_LEG_TIMEOUT)
+// A new Nym client for the open wallet, with sync resumed if it was running.
+fn restart_mixnet_string() -> Result<String, ZingolibError> {
+    with_initialized_lightclient(|lightclient| {
+        if lightclient.nym().is_none() || !lightclient.is_online() {
+            return Ok(object! { "status" => "ok" }.pretty(2));
+        }
+        RT.block_on(async {
+            let syncing = lightclient.sync_mode() != SyncMode::NotRunning;
+            lightclient.go_offline().await;
+            lightclient
+                .go_online()
                 .await
                 .map_err(|e| ZingolibError::Read(cause_chain(&e)))?;
-            let legs = probes
-                .iter()
-                .map(|probe| match &probe.leg.outcome {
-                    Ok(success) => serde_json::json!({
-                        "host": probe.host.to_string(),
-                        "millis": probe.leg.millis,
-                        "chain": success.chain,
-                        "height": success.height,
-                    }),
-                    Err(failure) => serde_json::json!({
-                        "host": probe.host.to_string(),
-                        "millis": probe.leg.millis,
-                        "failure": net_failure_json(&failure.stage, &failure.target, &failure.cause_chain),
-                    }),
-                })
-                .collect::<Vec<_>>();
-            Ok(serde_json::Value::from(legs).to_string())
-        })
-    })
-}
-
-fn mixnet_probe_tunnel(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    spawn_promise(&mut cx, mixnet_probe_tunnel_string)
-}
-
-// The same server with no tunnel, stage by stage: this is what tells a dead server
-// from a dead tunnel. It leaves from the real IP, the one sync already shows that
-// server, and zingolib keeps it user-invoked. No lock is held across the network.
-fn mixnet_probe_direct_string() -> Result<String, ZingolibError> {
-    let uri = with_initialized_lightclient_read(|lightclient| {
-        lightclient.indexer_uri().ok_or_else(|| {
-            ZingolibError::Read("the session has no server to probe".to_string())
-        })
-    })?;
-    with_panic_guard(move || {
-        let probe = RT.block_on(zingolib::mixnet::probe::probe_sync_server(
-            &uri,
-            zingolib::netutils::time::PROBE_LEG_TIMEOUT,
-        ));
-        let stages = probe
-            .stages
-            .iter()
-            .map(|stage| {
-                serde_json::json!({
-                    "step": stage.step.to_string(),
-                    "millis": stage.millis,
-                    "failure": stage.failure.as_ref().map(|failure| {
-                        net_failure_json(&failure.stage, &failure.target, &failure.cause_chain)
-                    }),
-                })
-            })
-            .collect::<Vec<_>>();
-        Ok(serde_json::json!({
-            "server": probe.server,
-            "stages": stages,
-            "chain": probe.info.as_ref().map(|info| info.chain.clone()),
-            "height": probe.info.as_ref().map(|info| info.height),
-        })
-        .to_string())
-    })
-}
-
-fn mixnet_probe_direct(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    spawn_promise(&mut cx, mixnet_probe_direct_string)
-}
-
-// Attach the wallet to the already-running nym-proxy that electron main owns
-// for the session (ADR 0024 attach seam). Main spawns the proxy once and holds
-// it across wallet switches, so a switch just re-attaches the new client to the
-// same `socks5_addr` and the mixnet never re-bootstraps. Returns typed on
-// failure, leaving the mode unattached so a mixnet-only send stays fail-closed.
-//
-// `exits` are the Exit Node identities main collected from the proxy's
-// `NYM_EXIT=` lines. An attach reports them because Ready means an address AND
-// a bound exit: zingolib refuses an empty report rather than mint an exitless
-// Ready that no later announcement could correct.
-fn attach_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    let socks5_addr = cx.argument::<JsString>(0)?.value(&mut cx);
-    let exit_ids = cx.argument::<JsArray>(1)?.to_vec(&mut cx)?;
-    let exits = exit_ids
-        .into_iter()
-        .map(|value| {
-            value
-                .downcast::<JsString, _>(&mut cx)
-                .map(|s| s.value(&mut cx))
-        })
-        .collect::<Result<Vec<_>, _>>()
-        .or_else(|_| cx.throw_error("every mixnet exit identity must be a string"))?;
-
-    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        with_initialized_lightclient(|lightclient| {
-            let exits = exits
-                .iter()
-                .map(|candidate| ExitNodeId::parse(candidate))
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| ZingolibError::Read(cause_chain(&e)))?;
-            RT.block_on(async move {
-                match lightclient.attach_mixnet(&socks5_addr, &exits).await {
-                    Ok(()) => Ok(object! { "status" => "ok" }.pretty(2)),
-                    Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
-                }
-            })
-        })
-    })
-}
-
-// The user's deliberate per-session clearnet consent: send over clearnet from
-// here on, and tear the transport down. Not a death; the supervisor cancels
-// its liveness watch first.
-//
-// Both halves, because zingolib now separates them. Transmissions follow the
-// session's `TransmitPolicy`, which `disable_mixnet` deliberately does not
-// touch — it only vacates the slot. A session starts under `Mixnet`, so
-// switching Mixnet Mode off without this would leave every send refusing with
-// "the Nym mixnet is not enabled", which is not what turning it off means
-// here. The policy goes first: after the slot is vacated there is no
-// transport, and a send racing between the two must find clearnet already
-// consented rather than a refusal.
-//
-// The price fetch does not follow the policy — it is mixnet-only, and refuses
-// while Mixnet Mode is off by design (zingolib 6.x, ADR 0011).
-fn stop_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        with_initialized_lightclient(|lightclient| {
-            RT.block_on(async move {
-                lightclient.set_transmit_policy(zingolib::mixnet::TransmitPolicy::Nakednet);
-                lightclient.disable_mixnet().await;
-            });
+            if syncing {
+                lightclient
+                    .sync()
+                    .await
+                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
+            }
             Ok(object! { "status" => "ok" }.pretty(2))
         })
     })
 }
 
-// Takes the wallet off a transport that is being replaced, with no consent to
-// clearnet. Sends follow the policy and not the transport, so one left at Nakednet
-// goes out in the open at once, however the transport reads: this is what stands
-// between a restart and an automatic broadcast leaving from the real IP. The policy
-// goes first, as in `stop_mixnet` and for the same race. A send in the gap refuses
-// as not enabled, which the callers already treat as "not ready yet".
-fn detach_mixnet_string() -> Result<String, ZingolibError> {
-    with_initialized_lightclient(|lightclient| {
-        RT.block_on(async move {
-            lightclient.set_transmit_policy(zingolib::mixnet::TransmitPolicy::Mixnet);
-            lightclient.disable_mixnet().await;
-        });
-        Ok(object! { "status" => "ok" }.pretty(2))
-    })
-}
-
-fn detach_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    spawn_promise(&mut cx, detach_mixnet_string)
+fn restart_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    spawn_promise(&mut cx, restart_mixnet_string)
 }
 
 fn remove_transaction(mut cx: FunctionContext) -> JsResult<JsPromise> {
