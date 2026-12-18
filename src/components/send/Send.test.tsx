@@ -111,7 +111,10 @@ const StatefulSend = ({ initial }: { initial: SendPageStateClass }) => {
 };
 
 // What a row would report once it has checked its address and amount.
-const reportRow = (index: number, status: { valid: boolean; addressKind?: AddressKindEnum }) => {
+const reportRow = (
+  index: number,
+  status: { valid: boolean; addressKind?: AddressKindEnum; publicReceiver?: boolean },
+) => {
   act(() => {
     rowProps(index).onStatusChange(status);
   });
@@ -527,6 +530,16 @@ describe("Send", () => {
       expect(screen.queryByText(/publicly linked/)).not.toBeInTheDocument();
     });
 
+    it("Tests that the privacy row says public when a unified address turns out to have only a transparent receiver.", () => {
+      render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
+        contextOverrides: { sendPageState: stateWith({ to: "tu1abc", amount: 1 }) },
+      });
+      reportRow(0, { valid: true, addressKind: AddressKindEnum.unified, publicReceiver: false });
+      expect(screen.getByText("Fully shielded")).toBeInTheDocument();
+      reportRow(0, { valid: true, addressKind: AddressKindEnum.unified, publicReceiver: true });
+      expect(screen.queryByText("Fully shielded")).toBeNull();
+    });
+
     it("folds what a mixed batch shows into the privacy row until it is opened", () => {
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: {
@@ -618,6 +631,16 @@ describe("Send", () => {
         contextOverrides: { sendPageState: stateWith({ to: "t1abc", amount: 0 }) },
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.transparent });
+      await wait(450);
+      expect(native.send).not.toHaveBeenCalled();
+    });
+
+    it("Tests that no fee is asked when a unified address with only a transparent receiver is still at zero.", async () => {
+      spendable(2);
+      render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
+        contextOverrides: { sendPageState: stateWith({ to: "tu1abc", amount: 0 }) },
+      });
+      reportRow(0, { valid: true, addressKind: AddressKindEnum.unified, publicReceiver: true });
       await wait(450);
       expect(native.send).not.toHaveBeenCalled();
     });

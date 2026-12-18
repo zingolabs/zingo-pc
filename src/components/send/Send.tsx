@@ -153,7 +153,12 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   const setRowStatus = useCallback((id: number, status: RecipientStatusType) => {
     setRowStatuses((previous: { [id: number]: RecipientStatusType }) => {
       const current: RecipientStatusType | undefined = previous[id];
-      if (current && current.valid === status.valid && current.addressKind === status.addressKind) {
+      if (
+        current &&
+        current.valid === status.valid &&
+        current.addressKind === status.addressKind &&
+        current.publicReceiver === status.publicReceiver
+      ) {
         return previous;
       }
       return { ...previous, [id]: status };
