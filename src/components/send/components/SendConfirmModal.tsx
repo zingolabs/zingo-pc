@@ -16,7 +16,8 @@ import { isSameZnsAlias } from "../../../utils/zns";
 import routes from "../../../constants/routes.json";
 import getSendManyJSON from "./getSendManyJSON";
 import SendManyJsonType from "./SendManyJSONType";
-import { native } from "../../../electronBridge";
+import { ipcRenderer, native } from "../../../electronBridge";
+import { showSnackbar } from "../../ui/Snackbar";
 import type { ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
 import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
@@ -133,6 +134,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   const [creating, setCreating] = useState<boolean>(true);
   /** The last step the send was seen at, which tells where it expired. */
   const [reached, setReached] = useState<SendStep>("nym");
+  const [authorizing, setAuthorizing] = useState<boolean>(false);
 
   // Every opening starts at the review.
   useEffect(() => {
@@ -332,9 +334,21 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   const fiatOf = (amount: number): string =>
     currency === "ZEC" && fiat.price > 0 && amount > 0 ? Utils.getZecToFiatString(fiat, amount) : "";
 
-  // The device lock is asked by the main process when the transaction is
-  // signed, not here. The send runs once: a failure is shown, never retried.
+  // The main process asks for the device lock before the progress starts, and
+  // a decline leaves the review open. The send runs once: a failure is shown,
+  // never retried.
   const confirmSend = async () => {
+    setAuthorizing(true);
+    let authorized: boolean = false;
+    try {
+      authorized = !!(await ipcRenderer.invoke("spend:authorize"));
+    } finally {
+      setAuthorizing(false);
+    }
+    if (!authorized) {
+      showSnackbar(t("send.not-authorized"));
+      return;
+    }
     const sendJson: SendManyJsonType[] = getSendManyJSON(sendPageState);
     const first: ToAddrClass = recipients[0];
     setSent({
@@ -491,7 +505,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         <Button variant="quiet" onClick={closeModal}>
           {t("cancel")}
         </Button>
-        <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend}>
+        <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend} disabled={authorizing}>
           {anyChanged ? t("send.confirm-nym-new") : t("sendscreen.confirm-send")}
         </Button>
       </>

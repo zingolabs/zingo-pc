@@ -1803,27 +1803,52 @@ ipcMain.handle("native:set_config_wallet_to_prod", (_e, perf, min_conf) =>
  * A shield pays this same wallet, so the confirm right after a successful
  * shield proposal is not asked. Any other proposal, or a failed shield that
  * may have left an earlier one stored, clears that.
+ *
+ * The Send screen asks first (`spend:authorize`), so its progress starts only
+ * after the person answered. That answer is spent by the next confirm alone,
+ * and only within SPEND_AUTHORIZATION_MS.
  */
 const SPEND_DECLINED = "The transaction was not authorized.";
+const SPEND_AUTHORIZATION_MS = 2 * 60 * 1000;
 let shieldProposed = false;
 let spendInFlight = false;
-async function guardedSpend(reason, run) {
+let spendAuthorizedAt = 0;
+const askSpend = async (reason) =>
+  !(await getRequireAuth()) ||
+  (await confirmPresence(reason, {
+    message: `${reason}?`,
+    detail: "Funds will leave this wallet.",
+    button: "Authorize",
+  }));
+/** Takes the authorization the Send screen asked for, which holds for one confirm. */
+function takeSpendAuthorization() {
+  const at = spendAuthorizedAt;
+  spendAuthorizedAt = 0;
+  const elapsed = Date.now() - at;
+  return at > 0 && elapsed >= 0 && elapsed <= SPEND_AUTHORIZATION_MS;
+}
+async function guardedSpend(reason, run, preauthorized = false) {
   if (spendInFlight) throw new Error("A transaction is already waiting for authorization.");
   spendInFlight = true;
   try {
-    const authorized =
-      !(await getRequireAuth()) ||
-      (await confirmPresence(reason, {
-        message: `${reason}?`,
-        detail: "Funds will leave this wallet.",
-        button: "Authorize",
-      }));
-    if (!authorized) throw new Error(SPEND_DECLINED);
+    if (!(preauthorized || (await askSpend(reason)))) throw new Error(SPEND_DECLINED);
     return await run();
   } finally {
     spendInFlight = false;
   }
 }
+ipcMain.handle("spend:authorize", async () => {
+  if (spendInFlight) throw new Error("A transaction is already waiting for authorization.");
+  spendInFlight = true;
+  spendAuthorizedAt = 0;
+  try {
+    const authorized = await askSpend("Authorize transaction");
+    spendAuthorizedAt = authorized ? Date.now() : 0;
+    return authorized;
+  } finally {
+    spendInFlight = false;
+  }
+});
 const answersWithoutError = (raw) => {
   try {
     return !!raw && !JSON.parse(raw).error;
@@ -1845,9 +1870,10 @@ ipcMain.handle("native:clear_proposal", () => {
 ipcMain.handle("native:confirm", async () => {
   const shield = shieldProposed;
   shieldProposed = false;
+  const preauthorized = takeSpendAuthorization();
   if (shield) return requireNative("confirm").confirm();
   try {
-    return await guardedSpend("Authorize transaction", () => requireNative("confirm").confirm());
+    return await guardedSpend("Authorize transaction", () => requireNative("confirm").confirm(), preauthorized);
   } catch (e) {
     // Answered the way confirm answers its own failures, so the send flow
     // shows it like any other.

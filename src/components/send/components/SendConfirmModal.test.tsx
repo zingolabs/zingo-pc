@@ -38,7 +38,7 @@ beforeAll(() => {
 });
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { native } = require("../../../electronBridge");
+const { ipcRenderer, native } = require("../../../electronBridge");
 
 const installElectronAPI = (overrides: { loadSettings?: any; authVerify?: any } = {}) => {
   const invoke = jest.fn(async (channel: string) => {
@@ -307,15 +307,31 @@ describe("SendConfirmModal", () => {
 
   describe("confirm and send", () => {
     const send = () => fireEvent.click(screen.getByRole("button", { name: /Confirm & send/ }));
+    const authorize = ipcRenderer.invoke as jest.Mock;
 
-    // The main process asks for the lock when the transaction is signed.
-    it("Tests that the send goes ahead without asking the renderer for the lock, even when it is required", async () => {
-      const invoke = installElectronAPI({ loadSettings: { requireDeviceAuth: true } });
+    beforeEach(() => authorize.mockReset().mockResolvedValue(true));
+
+    it("Tests that the progress waits for the person to answer the device lock when the send is confirmed.", async () => {
+      let answer: (authorized: boolean) => void = () => {};
+      authorize.mockReturnValue(new Promise<boolean>((resolve) => (answer = resolve)));
       const sendTransaction = jest.fn().mockResolvedValue("txid-1");
       render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
       send();
+      expect(authorize).toHaveBeenCalledWith("spend:authorize");
+      expect(screen.queryByText("Creating your transaction", { selector: "div" })).toBeNull();
+      expect(sendTransaction).not.toHaveBeenCalled();
+      answer(true);
       await waitFor(() => expect(sendTransaction).toHaveBeenCalledTimes(1));
-      expect(invoke).not.toHaveBeenCalledWith("auth:verify", expect.anything());
+    });
+
+    it("Tests that the review stays open with nothing sent when the device lock is declined.", async () => {
+      authorize.mockResolvedValue(false);
+      const sendTransaction = jest.fn();
+      render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
+      send();
+      expect(await screen.findByText("The transaction was not authorized.")).toBeInTheDocument();
+      expect(sendTransaction).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeEnabled();
     });
 
     it("Tests that the send is told as being created while the wallet works, with no way out", async () => {

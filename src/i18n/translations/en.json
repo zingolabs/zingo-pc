@@ -4,6 +4,7 @@
   "save": "Save",
   "confirm": "Confirm",
   "send": {
+    "not-authorized": "The transaction was not authorized.",
     "title": "Send",
     "to": "To",
     "amount": "Amount",
