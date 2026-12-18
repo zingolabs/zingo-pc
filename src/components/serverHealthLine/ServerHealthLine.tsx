@@ -22,7 +22,7 @@ const TONE: Record<ServerHealthLevel, string> = {
 
 // What the colour is telling you. Amber and red are the ones that need saying:
 // a light nobody can read is a light nobody acts on.
-const DOT_TOOLTIP: Record<ServerHealthLevel, string> = {
+export const DOT_TOOLTIP: Record<ServerHealthLevel, string> = {
   unknown: "Waiting for the first check of this server.",
   ok: "This server is answering.",
   slow: "This server is answering, but taking seconds to do it. The wallet will feel stuck.",
