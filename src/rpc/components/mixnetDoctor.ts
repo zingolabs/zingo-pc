@@ -2,7 +2,8 @@ import { RPCMixnetStatusType } from "./RPCMixnetStatusType";
 
 // What main reports for the Nym doctor (public/electron.js, `mixnet:doctor-state`).
 // Everything here is read and rendered; nothing decides a route, which stays with
-// mixnetPresenter and the wallet core.
+// mixnetPresenter and the wallet core. Verdict, steps and report follow mobile's
+// Mixnet Doctor, so both apps say the same thing about the same state.
 
 export type DoctorJournalEntry = {
   at: number;
@@ -33,10 +34,41 @@ export type DoctorState = {
   journal: DoctorJournalEntry[];
 };
 
+// The selected server asked directly, with no tunnel: what tells a dead server
+// from a dead mixnet. It leaves from the real IP, so it runs only when asked.
+export type DoctorDirect =
+  | { kind: "not-run" }
+  | { kind: "failed"; cause: string }
+  | { kind: "answered"; chainName: string; blockHeight: number; latencyMs: number };
+
+export const NOT_RUN: DoctorDirect = { kind: "not-run" };
+
+export type DoctorRun = {
+  serverUri: string;
+  chainName: string;
+  state: DoctorState;
+  direct: DoctorDirect;
+};
+
 export type DoctorTone = "ok" | "warn" | "bad" | "neutral";
-// What the screen offers to do about it: a new Nym client.
-export type DoctorAction = "restart";
-export type DoctorVerdict = { tone: DoctorTone; headline: string; detail?: string; action?: DoctorAction };
+export type DoctorAction = "none" | "server" | "restart";
+export type DoctorVerdict = { tone: DoctorTone; headline: string; detail: string; action: DoctorAction };
+
+export type DoctorStepState = "ok" | "fail" | "running" | "unchecked";
+export type DoctorStep = { label: string; state: DoctorStepState };
+
+const LOSS_WINDOW_MS = 10 * 60 * 1000;
+const KEEPS_FAILING_LOSSES = 3;
+
+const RUN_TO_CHECK = "Run diagnostics to check your server.";
+const SERVER_FINE = "Your server answers directly, so the fault is on the way through Nym.";
+
+/** The reconnects and stalls the journal holds from the last ten minutes. */
+export function recentLosses(state: DoctorState): number {
+  return state.journal.filter(
+    (entry) => entry.source === "nym" && entry.level === "warn" && state.at - entry.at <= LOSS_WINDOW_MS,
+  ).length;
+}
 
 /** The reconnect attempt and its cause, or the stall, while the Nym client is not ready. */
 export function lastCause(state: DoctorState): string | null {
@@ -46,71 +78,172 @@ export function lastCause(state: DoctorState): string | null {
   return null;
 }
 
-/** What the screen says about the mixnet now. */
-export function diagnose(state: DoctorState): DoctorVerdict {
-  const cause = lastCause(state);
-  switch (state.status.mode) {
-    case "switched_off":
-      return {
-        tone: "neutral",
-        headline: "Off for this session",
-        detail: "Your sends travel over clearnet, so your server sees your IP.",
-      };
-    case "ready":
-      return { tone: "ok", headline: "Connected", detail: "Your sends travel over the Nym mixnet." };
-    case "bootstrapping":
-      return state.status.retrying
-        ? {
-            tone: "warn",
-            headline: "Can't reach the mixnet yet",
-            detail: cause ? `Still trying (${cause}).` : "Still trying.",
-            action: "restart",
-          }
-        : { tone: "neutral", headline: "Connecting…" };
-    case "died":
-      return {
-        tone: "bad",
-        headline: "The mixnet stopped",
-        detail: "Restart it to start a new Nym client.",
-        action: "restart",
-      };
-    default:
-      return { tone: "bad", headline: "Not connected", detail: "The mixnet starts with the open wallet." };
+/** The indicator mobile reads from the same `network_status`. */
+export function indicator(state: DoctorState): "bootstrapping" | "ready" | "off" | "died" {
+  if (state.status.mode === "switched_off") return "off";
+  const nym = state.network?.nym;
+  if (nym?.state === "ready") return "ready";
+  if (nym?.state === "stopped") return "died";
+  return "bootstrapping";
+}
+
+const directFailed = (direct: DoctorDirect) => direct.kind === "failed";
+
+/** What the state adds up to and what to do about it. */
+export function diagnose(state: DoctorState, direct: DoctorDirect = NOT_RUN): DoctorVerdict {
+  if (state.status.mode === "switched_off") {
+    return {
+      tone: "neutral",
+      headline: "Off for this session",
+      detail: "Your sends travel over clearnet, so your server sees your IP.",
+      action: "none",
+    };
   }
+  if (state.status.mode === "unattached") {
+    return {
+      tone: "bad",
+      headline: "Not connected",
+      detail: "The mixnet starts with the open wallet.",
+      action: "none",
+    };
+  }
+  const ready = indicator(state) === "ready";
+  const attachInFlight = state.status.mode === "bootstrapping";
+  if (ready) {
+    if (directFailed(direct)) {
+      return {
+        tone: "warn",
+        headline: "Your server isn't answering",
+        detail:
+          "Sends go through the mixnet, but syncing goes direct and won't work. Something may be blocking this server.",
+        action: "server",
+      };
+    }
+    return {
+      tone: "ok",
+      headline: "Connected",
+      detail:
+        recentLosses(state) > 0
+          ? "The wallet reports a working route through the mixnet. It disconnected recently."
+          : "The wallet reports a working route through the mixnet.",
+      action: "none",
+    };
+  }
+  if (directFailed(direct)) {
+    return {
+      tone: "bad",
+      headline: "Your server isn't answering",
+      detail:
+        "The wallet checks the mixnet against your server, so it can't come up without it. It could also be your connection.",
+      action: "server",
+    };
+  }
+  if (recentLosses(state) >= KEEPS_FAILING_LOSSES) {
+    return {
+      tone: "bad",
+      headline: "The mixnet keeps disconnecting",
+      detail: direct.kind === "not-run" ? RUN_TO_CHECK : SERVER_FINE,
+      action: attachInFlight ? "none" : "restart",
+    };
+  }
+  if (attachInFlight) {
+    return {
+      tone: "neutral",
+      headline: "Connecting…",
+      detail: "The app is still connecting to the mixnet.",
+      action: "none",
+    };
+  }
+  return {
+    tone: "bad",
+    headline: "The connection to the mixnet was lost",
+    detail: direct.kind === "not-run" ? RUN_TO_CHECK : SERVER_FINE,
+    action: "restart",
+  };
+}
+
+/** The server first, then the mixnet that rests on it. */
+export function doctorSteps(state: DoctorState, direct: DoctorDirect, running: boolean): DoctorStep[] {
+  const server: DoctorStepState = running
+    ? "running"
+    : direct.kind === "not-run"
+      ? "unchecked"
+      : directFailed(direct)
+        ? "fail"
+        : "ok";
+  const mixnet: DoctorStepState =
+    indicator(state) === "ready"
+      ? "ok"
+      : directFailed(direct)
+        ? "unchecked"
+        : state.status.mode === "bootstrapping"
+          ? "running"
+          : "fail";
+  return [
+    { label: "Your server", state: server },
+    { label: "Mixnet", state: mixnet },
+  ];
+}
+
+function directText(direct: DoctorDirect): string {
+  switch (direct.kind) {
+    case "not-run":
+      return "not run";
+    case "failed":
+      return `failed: ${direct.cause}`;
+    case "answered":
+      return `${direct.chainName} at height ${direct.blockHeight}, ${direct.latencyMs} ms`;
+  }
+}
+
+export type DoctorRow = { label: string; value: string };
+
+/** The run as labelled rows for the details list, one value per row. */
+export function doctorRows(run: DoctorRun): DoctorRow[] {
+  const cause = lastCause(run.state);
+  const indexer = run.state.network?.indexer;
+  return [
+    { label: "Server", value: run.serverUri },
+    { label: "Chain", value: run.chainName },
+    { label: "Indicator", value: indicator(run.state) },
+    ...(cause ? [{ label: "Detail", value: cause }] : []),
+    ...(indexer ? [{ label: "Indexer", value: indexer.label }] : []),
+    { label: "Direct to server", value: directText(run.direct) },
+    { label: "App", value: `${run.state.app} on ${run.state.platform}` },
+  ];
 }
 
 const stamp = (at: number) => new Date(at).toISOString();
 
-export const journalLine = (entry: DoctorJournalEntry) =>
-  `${stamp(entry.at)} ${entry.level.toUpperCase().padEnd(5)} ${entry.source}: ${entry.text}`;
-
-/** The Nym client's state in a few words. */
-export function nymLine(nym: DoctorNym | null | undefined): string {
-  if (!nym) return "none";
-  return nym.state === "reconnecting" ? `reconnecting (attempt ${nym.attempt}: ${nym.cause})` : nym.state;
-}
+export const journalLine = (entry: DoctorJournalEntry) => `${stamp(entry.at)} ${entry.source}: ${entry.text}`;
 
 // The same first line mobile's report starts with, so a support reply can key on
 // it whichever app it came from. Untranslated and stable: it is meant for pasting.
 export const DOCTOR_HEADLINE = "zingo mixnet doctor report";
 
-// No keys, addresses or balances are anywhere in this: only states, times and
-// errors. It is still the record of when this wallet was active, which is why it
-// goes nowhere unless the user pastes it somewhere.
-export function doctorReport(state: DoctorState): string {
-  const verdict = diagnose(state);
-  const indexer = state.network?.indexer;
-  const lines = [
+// States, servers, times and errors only, never keys, addresses or balances. It
+// is still the record of when this wallet was active, which is why it goes
+// nowhere unless the user pastes it somewhere.
+export function doctorReport(run: DoctorRun): string {
+  const cause = lastCause(run.state);
+  const indexer = run.state.network?.indexer;
+  const status = [
+    `indicator ${indicator(run.state)}`,
+    ...(cause ? [`"${cause}"`] : []),
+    ...(indexer ? [`indexer ${indexer.label}`] : []),
+  ].join(", ");
+  return [
     `## ${DOCTOR_HEADLINE}`,
-    `- taken: ${stamp(state.at)}`,
-    `- verdict: ${verdict.headline}${verdict.detail ? ` — ${verdict.detail}` : ""}`,
-    `- app: ${state.app} on ${state.platform}, online ${state.online}`,
-    `- status: ${state.status.mode}${state.status.retrying ? " (retrying)" : ""}, intent ${state.intent}`,
-    `- indexer: ${indexer ? `${indexer.label} (${indexer.severity})` : "no wallet open"}`,
-    `- nym: ${nymLine(state.network?.nym)}`,
-  ];
-  const cause = lastCause(state);
-  if (cause) lines.push(`- last cause: ${cause}`);
-  lines.push("", "### journal", "```", ...state.journal.map(journalLine), "```");
-  return lines.join("\n");
+    `- taken: ${stamp(run.state.at)}`,
+    `- app: ${run.state.app} on ${run.state.platform}, online ${run.state.online}`,
+    `- server: ${run.serverUri}`,
+    `- chain: ${run.chainName}`,
+    `- status: ${status}`,
+    `- direct to server: ${directText(run.direct)}`,
+    "",
+    "### journal",
+    "```",
+    ...run.state.journal.map(journalLine),
+    "```",
+  ].join("\n");
 }

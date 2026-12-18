@@ -6,7 +6,10 @@ import Button from "../../ui/Button";
 import AlertBanner from "../../ui/AlertBanner";
 import { StatusPill, type Tone } from "../../ui/Badge";
 import { DetailList, DetailRow } from "../../ui/DetailList";
-import { DoctorTechnicalDetails, TONE_CLASS, useMixnetDoctor } from "./MixnetDoctor";
+import ServerModal from "../../serverHealthLine/ServerModal";
+import { DOT_TOOLTIP } from "../../serverHealthLine/ServerHealthLine";
+import { deriveServerHealth } from "../../../rpc/components/serverHealth";
+import { DoctorTechnicalDetails, STEP_CLASS, STEP_MARK, TONE_CLASS, useMixnetDoctor } from "./MixnetDoctor";
 import styles from "./Mixnet.module.css";
 
 type MixnetModalProps = {
@@ -36,10 +39,11 @@ const PILL: Record<string, { tone: Tone; label: string }> = {
 
 // Its own component so the doctor reads main only while the modal is open.
 const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
-  const { mixnetView } = useContext(ContextApp);
+  const { mixnetView, currentWallet, info, serverHealth } = useContext(ContextApp);
   const doctor = useMixnetDoctor();
   const [busy, setBusy] = useState<boolean>(false);
   const [detailsOpen, setDetailsOpen] = useState<boolean>(false);
+  const [serverOpen, setServerOpen] = useState<boolean>(false);
 
   const ready = mixnetView.statusKey === "mixnet.status.ready";
   // Active while the transport is up or coming up; anything else (off,
@@ -65,9 +69,12 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
   };
 
   const verdict = doctor.verdict;
-  const offerRestart =
-    mixnetView.statusKey === "mixnet.status.died" || mixnetView.statusKey === "mixnet.status.retrying";
-  const offerReport = verdict?.tone === "bad" || verdict?.tone === "warn";
+  const offerRestart = verdict?.action === "restart";
+  const restart = () => {
+    doctor.forgetDirect();
+    return run(RPC.restartMixnet);
+  };
+  const health = deriveServerHealth(serverHealth);
   const pill = PILL[mixnetView.statusKey];
 
   const broadcasts = ready
@@ -90,14 +97,9 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
       }
       footer={
         <>
-          {offerReport && (
-            <Button variant="quiet" onClick={doctor.copyReport}>
-              Copy report
-            </Button>
-          )}
           {offerRestart && (
-            <Button variant="secondary" onClick={() => run(RPC.restartMixnet)} disabled={busy}>
-              Restart
+            <Button variant="secondary" onClick={restart} disabled={busy}>
+              Restart connection
             </Button>
           )}
           {off ? (
@@ -130,6 +132,22 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
               </span>
             }
           />
+          {doctor.steps.length > 0 && (
+            <DetailRow
+              label="Diagnostics"
+              value={
+                <ul className={styles.steps}>
+                  {doctor.steps.map((step) => (
+                    <li key={step.label} className={`${styles.step} ${STEP_CLASS[step.state]}`}>
+                      <span className={styles.stepMark}>{STEP_MARK[step.state]}</span>
+                      {step.label}
+                      {step.state === "unchecked" && <span className={styles.muted}>not checked</span>}
+                    </li>
+                  ))}
+                </ul>
+              }
+            />
+          )}
           <DetailRow label="Transaction broadcasts" value={broadcasts} />
           <DetailRow label="ZEC price (USD)" value={price} />
           <DetailRow label="ZEC price (other currencies)" value={otherPrices} />
@@ -146,14 +164,50 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
           </AlertBanner>
         )}
 
-        <Button variant="text" size="small" className={styles.detailsLink} onClick={() => setDetailsOpen(true)}>
-          Technical details
-        </Button>
+        <p className={styles.fine}>
+          Diagnostics contact your server directly from your real IP, as syncing does. They don't send test traffic
+          through the mixnet.
+        </p>
+        <div className={styles.doctorActions}>
+          {verdict?.action === "server" && currentWallet && (
+            <Button variant="primary" size="small" onClick={() => setServerOpen(true)}>
+              Choose server
+            </Button>
+          )}
+          {!off && currentWallet && (
+            <Button
+              variant={verdict?.action === "none" ? "secondary" : "text"}
+              size="small"
+              onClick={doctor.runDiagnostics}
+              disabled={doctor.running}
+            >
+              {doctor.running ? "Running…" : "Run diagnostics"}
+            </Button>
+          )}
+          {doctor.run && (
+            <Button variant="text" size="small" onClick={doctor.copyReport}>
+              Copy report
+            </Button>
+          )}
+          <Button variant="text" size="small" onClick={() => setDetailsOpen(true)}>
+            Technical details
+          </Button>
+        </div>
       </div>
 
-      {detailsOpen && doctor.state && (
-        <DoctorTechnicalDetails doctor={doctor} closeModal={() => setDetailsOpen(false)} />
+      {serverOpen && currentWallet && (
+        <ServerModal
+          closeModal={() => setServerOpen(false)}
+          chainName={currentWallet.chain_name}
+          currentUri={currentWallet.uri || info.serverUri || ""}
+          mode={currentWallet.selection}
+          walletName={currentWallet.alias}
+          level={health}
+          levelText={DOT_TOOLTIP[health]}
+        />
       )}
+
+      {detailsOpen && doctor.run && <DoctorTechnicalDetails doctor={doctor} closeModal={() => setDetailsOpen(false)} />}
     </Modal>
   );
 };
