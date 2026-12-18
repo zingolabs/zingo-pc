@@ -293,9 +293,15 @@ crate-type = ["cdylib"]
 # librustzcash release cohort from crates.io, so the [patch.crates-io] table
 # is gone. A send-all covers the most valuable notes that fit one transaction,
 # and max_send_value can answer less than the shielded balance.
-zingolib = { git = "https://github.com/zingolabs/zingolib", rev = "1b088d2c63fb798e92799186a2061bcae17260d1", features = ["nym", "perspective"] }
-pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "1b088d2c63fb798e92799186a2061bcae17260d1" }
-zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "1b088d2c63fb798e92799186a2061bcae17260d1" }
+#
+# This bump (1b088d2c -> c50a0bdf) runs Nym 4.0.0 inside the wallet. The
+# nym-proxy binary and its SOCKS5 tunnel are gone: the client config takes a
+# NymConfig, and the wallet publishes its indexer link and Nym client state on
+# a status channel. Sync goes straight to the indexer, sends and the USD price
+# go over Nym, and with Nym off sends go direct and the price is refused.
+zingolib ={ git = "https://github.com/zingolabs/zingolib", rev = "c50a0bdf1c393eca7a7b9431d723c273582206e2", features = ["nym", "perspective"] }
+pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "c50a0bdf1c393eca7a7b9431d723c273582206e2" }
+zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "c50a0bdf1c393eca7a7b9431d723c273582206e2" }
 # The txid list zingolib's transmit_calculated takes; the version zingolib uses.
 nonempty = "0.11.0"
 

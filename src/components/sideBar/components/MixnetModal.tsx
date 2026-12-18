@@ -1,14 +1,12 @@
 import { useContext, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { ContextApp } from "../../../context/ContextAppState";
 import RPC from "../../../rpc/rpc";
-import routes from "../../../constants/routes.json";
 import { Modal } from "../../ui/Modal";
 import Button from "../../ui/Button";
 import AlertBanner from "../../ui/AlertBanner";
 import { StatusPill, type Tone } from "../../ui/Badge";
 import { DetailList, DetailRow } from "../../ui/DetailList";
-import { DoctorSteps, DoctorTechnicalDetails, TONE_CLASS, useMixnetDoctor } from "./MixnetDoctor";
+import { DoctorTechnicalDetails, TONE_CLASS, useMixnetDoctor } from "./MixnetDoctor";
 import styles from "./Mixnet.module.css";
 
 type MixnetModalProps = {
@@ -22,7 +20,7 @@ const STATUS_TEXT: Record<string, string> = {
   "mixnet.status.retrying": "Can't reach the mixnet yet",
   "mixnet.status.off": "Off for this session",
   "mixnet.status.unattached": "Not connected",
-  "mixnet.status.died": "Connection to the mixnet was lost",
+  "mixnet.status.died": "The mixnet stopped",
   "mixnet.status.unknown": "Unknown",
 };
 
@@ -39,7 +37,6 @@ const PILL: Record<string, { tone: Tone; label: string }> = {
 // Its own component so the doctor reads main only while the modal is open.
 const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
   const { mixnetView } = useContext(ContextApp);
-  const navigate = useNavigate();
   const doctor = useMixnetDoctor();
   const [busy, setBusy] = useState<boolean>(false);
   const [detailsOpen, setDetailsOpen] = useState<boolean>(false);
@@ -52,9 +49,8 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
     mixnetView.statusKey === "mixnet.status.bootstrapping" ||
     mixnetView.statusKey === "mixnet.status.retrying";
   const off = mixnetView.statusKey === "mixnet.status.off";
-  // The transport is absent and nobody consented to clearnet, so sends refuse.
-  // A build with no proxy binary can never start one, so the opt-out must stay
-  // on offer: switching off needs no proxy, it only records the consent.
+  // The mixnet is absent and nobody consented to clearnet, so sends refuse.
+  // The opt-out stays on offer.
   const stranded = !active && !off;
 
   const run = async (action: () => Promise<void>) => {
@@ -69,13 +65,8 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
   };
 
   const verdict = doctor.verdict;
-  const chooseServer = () => {
-    closeModal();
-    navigate(routes.ADDNEWWALLET, { state: { mode: "settings" } });
-  };
-  // A stranded transport already offers Restart, which is this same restart.
-  const offerRestart = verdict?.action === "restart" && !stranded;
-  const offerServer = verdict?.action === "server";
+  const offerRestart =
+    mixnetView.statusKey === "mixnet.status.died" || mixnetView.statusKey === "mixnet.status.retrying";
   const offerReport = verdict?.tone === "bad" || verdict?.tone === "warn";
   const pill = PILL[mixnetView.statusKey];
 
@@ -85,6 +76,7 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
       ? "Direct to server (this session)"
       : "Paused until the mixnet is ready";
   const price = ready ? "Fetched through the mixnet" : off ? "Not fetched while off" : "Waiting for the mixnet";
+  const otherPrices = <span className={styles.muted}>Direct from CoinGecko and Coinbase</span>;
 
   return (
     <Modal
@@ -98,25 +90,13 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
       }
       footer={
         <>
-          <Button variant="quiet" onClick={doctor.runDiagnostics} disabled={doctor.running}>
-            {doctor.steps ? "Run again" : "Run diagnostics"}
-          </Button>
           {offerReport && (
             <Button variant="quiet" onClick={doctor.copyReport}>
               Copy report
             </Button>
           )}
-          {offerServer && (
-            <Button variant="secondary" onClick={chooseServer}>
-              Choose server
-            </Button>
-          )}
-          {(stranded || offerRestart) && (
-            <Button
-              variant="secondary"
-              onClick={() => run(stranded ? RPC.startMixnet : RPC.restartMixnet)}
-              disabled={busy}
-            >
+          {offerRestart && (
+            <Button variant="secondary" onClick={() => run(RPC.restartMixnet)} disabled={busy}>
               Restart
             </Button>
           )}
@@ -136,26 +116,23 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
       }
     >
       <p className={styles.intro}>
-        The mixnet hides your IP address by routing your payments and the ZEC price through several mix nodes. Syncing
+        The mixnet hides your IP address by routing your payments and the USD price through several mix nodes. Syncing
         goes straight to the server. It starts on in every session; turning it off lasts only until you reopen the app.
       </p>
       <div className={styles.section}>
         <DetailList>
           <DetailRow
-            label="Tunnel status"
+            label="Mixnet status"
             value={
-              doctor.running ? (
-                <span className={styles.muted}>Checking…</span>
-              ) : (
-                <span className={verdict ? TONE_CLASS[verdict.tone] : undefined}>
-                  {verdict?.headline ?? STATUS_TEXT[mixnetView.statusKey] ?? "Unknown"}
-                  {verdict?.detail && <span className={styles.verdictDetail}>{verdict.detail}</span>}
-                </span>
-              )
+              <span className={verdict ? TONE_CLASS[verdict.tone] : undefined}>
+                {verdict?.headline ?? STATUS_TEXT[mixnetView.statusKey] ?? "Unknown"}
+                {verdict?.detail && <span className={styles.verdictDetail}>{verdict.detail}</span>}
+              </span>
             }
           />
           <DetailRow label="Transaction broadcasts" value={broadcasts} />
-          <DetailRow label="ZEC fiat price" value={price} />
+          <DetailRow label="ZEC price (USD)" value={price} />
+          <DetailRow label="ZEC price (other currencies)" value={otherPrices} />
           <DetailRow
             label="Swaps (SwapKit)"
             value={<span className={styles.muted}>Always direct, never via Nym</span>}
@@ -169,10 +146,6 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
           </AlertBanner>
         )}
 
-        {doctor.running && <AlertBanner tone="info">This can take up to a minute.</AlertBanner>}
-        {doctor.steps && <DoctorSteps steps={doctor.steps} />}
-
-        <p className={styles.fine}>Diagnostics check each step, contacting Nym and your server from your IP.</p>
         <Button variant="text" size="small" className={styles.detailsLink} onClick={() => setDetailsOpen(true)}>
           Technical details
         </Button>

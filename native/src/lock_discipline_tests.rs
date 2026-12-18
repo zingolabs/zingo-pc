@@ -225,43 +225,25 @@ fn balance_answers_beside_a_held_read_guard() {
     assert!(fields > 0, "the balance answer names its pools: {answer}");
 }
 
-/// A restart must not open clearnet on the way past: with the transport gone a send
-/// refuses, whatever the policy was before, including one the user had switched off.
+/// Switching the mixnet off and on applies to the open wallet's next connect.
 #[test]
-fn detaching_refuses_sends_instead_of_consenting_to_clearnet() {
+fn set_mixnet_changes_the_open_wallet_nym_setting_when_a_wallet_is_open() {
     let _serial = serialized();
     init_offline_wallet();
-    with_initialized_lightclient(|lightclient| {
-        lightclient.set_transmit_policy(zingolib::mixnet::TransmitPolicy::Nakednet);
-        Ok(())
-    })
-    .expect("a wallet is open");
 
-    detach_mixnet_string().expect("a wallet is open");
-
+    set_mixnet_string(false).expect("a wallet is open");
     with_initialized_lightclient_read(|lightclient| {
-        assert_eq!(
-            lightclient.transmit_policy(),
-            zingolib::mixnet::TransmitPolicy::Mixnet
-        );
-        assert!(
-            lightclient.send_route().is_err(),
-            "with no transport a send must refuse, never route"
-        );
+        assert!(lightclient.nym().is_none(), "the mixnet was switched off");
         Ok(())
     })
     .expect("a wallet is open");
-}
 
-/// The doctor is opened while something is already wrong, so it must answer beside
-/// whatever else is reading. The session history is empty until an attempt runs.
-#[test]
-fn mixnet_doctor_snapshot_answers_beside_a_held_read_guard() {
-    let _serial = serialized();
-    init_offline_wallet();
-    let answer = answer_under_held_read_lock(mixnet_doctor_snapshot_string);
-    assert_eq!(answer["transmit_policy"].as_str(), Some("Mixnet"), "{answer}");
-    assert!(answer["attempts"].is_empty(), "{answer}");
+    set_mixnet_string(true).expect("a wallet is open");
+    with_initialized_lightclient_read(|lightclient| {
+        assert!(lightclient.nym().is_some(), "the mixnet was switched back on");
+        Ok(())
+    })
+    .expect("a wallet is open");
 }
 
 #[test]
@@ -439,16 +421,15 @@ fn latest_block_wallet_answers_beside_a_held_read_guard() {
     );
 }
 
+/// The status is read from a copy kept beside the client, never through the client lock.
 #[test]
-fn mixnet_status_answers_beside_a_held_read_guard() {
+fn network_status_answers_beside_a_held_read_guard_when_the_wallet_is_offline() {
     let _serial = serialized();
     init_offline_wallet();
-    let answer = answer_under_held_read_lock(mixnet_status_string);
-    // The snapshot is a borrow of the session status channel, so it exists
-    // from the moment the client does.
+    let answer = answer_under_held_read_lock(network_status_string);
     assert!(
-        !answer.is_null(),
-        "the status snapshot is a value, not null: {answer}"
+        answer.is_null() || answer["indexer"]["label"].is_string(),
+        "the status is null or names the indexer link: {answer}"
     );
 }
 

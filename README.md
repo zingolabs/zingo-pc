@@ -66,15 +66,6 @@ our own `postinstall`. A plain `yarn add` or `yarn remove` re-links
 behind: run `yarn allow-scripts` again afterwards. Electron has no install
 script: it downloads its binary the first time `yarn start` runs it.
 
-`yarn build` also builds `nym-proxy`, the mixnet transport, whose source lives
-in zingolib. Nothing to set up for it: the build fetches zingolib into
-`.zingolib-src/` at the exact revision `native/Cargo.lock` pins, the same
-revision the Rust SDK is compiled from, so the proxy and the wallet core are
-always the same zingolib. CI runs these same steps.
-
-`yarn mixnet` rebuilds only `nym-proxy`, which is all that is needed after the
-pinned revision changes.
-
 ### Hardened JavaScript
 
 The renderer runs under [SES](https://github.com/endojs/endo/tree/master/packages/ses)
@@ -100,10 +91,6 @@ that package. To find every such gap in one session, run
 `yarn start:prod --debug-policy`, use the app, and run `LM_printPolicyDebug()` in
 the DevTools console: it prints the entries `policy-override.json` still
 needs. Never ship a debug-runtime build.
-
-To build the proxy from a zingolib working copy instead — when developing
-`nym-proxy` itself — point `ZINGOLIB_PATH` at it. That opts out of the pinning,
-so it warns, and the `dist:*` scripts refuse it outright.
 
 ### Build distributable binaries
 
@@ -270,17 +257,19 @@ focus shows a ring on every control, and the app follows the system's
 - Discreet mode, from the eye on the Dashboard or Settings → App Security: ZEC and fiat amounts are masked
   on the Dashboard, History, Messages, the transfer details and the available balance in Send and Swap,
   until the app restarts
-- Nym mixnet transport for sending a payment and for the price lookup, with a status indicator in
+- Nym mixnet, run inside the wallet, for sending a payment and for the USD price, with a status indicator in
   the sidebar and an on/off control under Settings → General → Manage Nym (or the Nym Mixnet menu item). Syncing is not covered; what rides
   it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)
-- ZEC price is fetched over the mixnet only; while the transport is not ready the USD figures read
-  `USD --` rather than falling back to clearnet
+- The USD price is fetched over the mixnet only; while the mixnet is off the USD figures read
+  `USD --` rather than falling back to clearnet. Prices in other currencies come from CoinGecko and
+  Coinbase over clearnet
 - Sending fails closed: a payment goes out over the mixnet, or not at all, unless the mixnet has been
   switched off deliberately. Shielding the transparent balance is a payment by another name and waits
   the same way
-- Nym Mixnet panel: tunnel status, what travels over it (broadcasts, the price) and what never does
-  (swaps), turn on / off for the session, and Nym Doctor, which diagnoses the transport and the server
-  through the tunnel, with a report to copy. Its journal is kept in memory and is gone with the session
+- Nym Mixnet panel: mixnet status, what travels over it (broadcasts, the USD price) and what never does
+  (swaps, other currencies), turn on / off for the session, Restart for a stopped or reconnecting Nym
+  client, and Nym Doctor, which shows the Nym client and indexer state, the reconnect cause and a
+  journal, with a report to copy. The journal is kept in memory and is gone with the session
 
 **Swaps**
 
@@ -425,29 +414,24 @@ focus shows a ring on every control, and the app follows the system's
 
 ## The Nym mixnet
 
-Zingo PC bundles `nym-proxy` and starts it with the app, on one Exit Node drawn at random from the Nym
-directory; a start that fails or stalls draws again. What the mixnet covers
+The wallet runs its own Nym client, which starts when a wallet opens. It watches the
+network route and reconnects by itself after a change or a stall. What the mixnet covers
 is the two surfaces zingolib judged highest-linkage (its ADR 0011): sending a
 payment, and fetching the price. Syncing is not one of them.
 
 **Goes through the mixnet**
 
-- **Broadcasting a payment.** The transaction is transmitted through the tunnel,
+- **Broadcasting a payment.** The transaction is transmitted through the mixnet,
   so the indexer it is submitted to does not learn the IP it came from. This is
   what the mixnet is for: a broadcast is handed to the same indexer that has
-  been serving your wallet, and without the tunnel that indexer sees a person
+  been serving your wallet, and without the mixnet that indexer sees a person
   and a transaction at the same address
 - **Shielding the transparent balance**, which is a transmission like any other:
   the Shield button waits for the transport exactly as Send and Swap do
 - **The transmissions of the Ironwood migration**, which are payments by another
   name and follow the same rule
-- **The ZEC price.** Mixnet-only: no setting sends it over clearnet, and while
-  the transport is not ready the figures read `USD --` rather than falling
-  back
-- **The ZEC price in another currency.** CoinGecko and Coinbase are asked once
-  a minute through the tunnel, and every 12.5 seconds until the first price
-  arrives; the first valid answer is kept. Only the
-  chosen currency is asked for, and nothing is asked while it is USD
+- **The ZEC price in USD.** Mixnet-only: no setting sends it over clearnet, and
+  while the mixnet is off the figures read `USD --` rather than falling back
 
 **Goes over clearnet**
 
@@ -460,6 +444,10 @@ payment, and fetching the price. Syncing is not one of them.
   against its own server
 - The server health check behind the indicator next to the active server, which
   asks each server for its latest block over an ordinary connection
+- **The ZEC price in another currency.** CoinGecko and Coinbase are asked once
+  a minute, and every 12.5 seconds until the first price arrives; the first
+  valid answer is kept. Only the chosen currency is asked for, and nothing is
+  asked while it is USD
 - Swap traffic: quotes, the commit, tracking, the token catalog with its
   logos, Maya's deposit settings read from mayanode, and the Midgard queries
   that follow a Maya or THORChain swap. The provider therefore sees the IP the request came from, beside the
@@ -479,13 +467,13 @@ If you want the rest covered too, that is a job for a system-level VPN or
 NymVPN; the wallet does not embed one.
 
 **Sending fails closed.** A payment goes out through the mixnet or not at all.
-While the transport is bootstrapping, unattached or lost, sending refuses rather
+While the Nym client is starting, reconnecting or stopped, sending refuses rather
 than falling back — losing the transport is not consent to clearnet. That covers
 shielding and a swap deposit too: the screens hold their buttons back and say
 what they are waiting for, instead of letting the wallet refuse afterwards.
 
 **Turning it on and off.** The sidebar carries the current state, and the Nym
-Mixnet screen (from the sidebar, Settings → General or the Settings menu) turns the transport off and on. Switching it off also puts that
+Mixnet screen (from the sidebar, Settings → General or the Settings menu) turns the mixnet off and on. Switching it off also puts that
 session's payments on clearnet, which is the one way a payment travels that way:
 by being asked for. The choice is deliberately not saved, so the next launch
 starts on the mixnet again.
@@ -665,7 +653,7 @@ In order of preference:
 
 **Q: My antivirus warns about `dns.quad9.net` or `cloudflare-dns.com` every time I open Zingo PC**
 
-A: Expected, and it comes from **Mixnet Mode**. Zingo PC bundles the `nym-proxy` binary, which starts with the app. So that its own lookups cannot be intercepted or redirected by whatever DNS your network hands out, the Nym client resolves the hostnames it needs (its API and gateways) through a fixed group of encrypted resolvers instead of the system one: Quad9 and Cloudflare over DNS-over-TLS (port 853) and DNS-over-HTTPS (port 443). This happens once per launch, as the mixnet goes from "Connecting" to "Ready" — which is why the warning is tied to opening the wallet.
+A: Expected, and it comes from **Mixnet Mode**. Zingo PC runs a Nym client, which starts when a wallet opens. So that its own lookups cannot be intercepted or redirected by whatever DNS your network hands out, the Nym client resolves the hostnames it needs (its API and gateways) through a fixed group of encrypted resolvers instead of the system one: Quad9 and Cloudflare over DNS-over-TLS (port 853) and DNS-over-HTTPS (port 443). This happens once per launch, as the mixnet goes from "Connecting" to "Ready" — which is why the warning is tied to opening the wallet.
 
 Antivirus products that inspect HTTPS traffic cannot decrypt those connections, so they report that the site "may not be displayed correctly". Only hostname lookups travel over them; no wallet data is involved. To confirm, open the **Nym Mixnet** panel in the sidebar and press "Turn off for this session" — the connections stop for that session. Note the choice is deliberately not saved: the mixnet re-enables on the next launch, and so does the warning.
 

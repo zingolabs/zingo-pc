@@ -1,8 +1,5 @@
-import { native } from "../electronBridge";
+import { ipcRenderer } from "../electronBridge";
 import { FiatCode } from "./fiatCurrencies";
-
-/** Each source gets this long: a mixnet fetch spends about ten seconds building its client. */
-const SOURCE_TIMEOUT_MS = 25_000;
 
 type Source = {
   url: (currency: FiatCode) => string;
@@ -45,10 +42,10 @@ export function readFiatPrice(source: number, status: number, body: string, curr
   }
 }
 
-/** Asks one source for ZEC's price in `currency` over the mixnet. */
+/** Asks one source for ZEC's price in `currency`. */
 async function ask(source: number, currency: FiatCode): Promise<FiatPriceOutcome> {
   try {
-    const answer = JSON.parse(await native.mixnet_fetch(SOURCES[source].url(currency), SOURCE_TIMEOUT_MS));
+    const answer = await ipcRenderer.invoke("fiat:fetch", SOURCES[source].url(currency));
     return typeof answer?.status === "number" && typeof answer?.body === "string"
       ? readFiatPrice(source, answer.status, answer.body, currency)
       : NONE;
@@ -57,7 +54,7 @@ async function ask(source: number, currency: FiatCode): Promise<FiatPriceOutcome
   }
 }
 
-/** Fetches ZEC's price in `currency` from CoinGecko and Coinbase over the mixnet, keeping the first valid answer. */
+/** Fetches ZEC's price in `currency` from CoinGecko and Coinbase over clearnet, keeping the first valid answer. */
 export function fetchFiatPrice(currency: FiatCode): Promise<FiatPriceOutcome> {
   return new Promise((resolve) => {
     let pending = SOURCES.length;

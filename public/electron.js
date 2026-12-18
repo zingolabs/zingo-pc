@@ -64,15 +64,7 @@ const fs = require("fs");
 const settings = require("electron-settings");
 const storage = require("electron-json-storage");
 const { createServerRegistry } = require("./serverRegistry");
-const { BOOTSTRAP_DEADLINE_MS, drawVerdict } = require("./mixnetDraw");
-const {
-  createJournal,
-  dialLocalProxy,
-  drawExit,
-  parseDiscovery,
-  probeThroughTunnel,
-  withoutCutLegs,
-} = require("./mixnetDoctor");
+const { createJournal } = require("./mixnetDoctor");
 const { isOpenablePaymentUri } = require("./paymentUri");
 const { SWAP_FILE_SUFFIX, mergeSwapRecords } = require("./swapImport");
 const { deriveWalletFingerprint, recordKeyForBucket, isV2, encryptV2, decryptV2 } = require("./swapCrypto");
@@ -1112,6 +1104,34 @@ ipcMain.handle("swapHttp:request", async (_e, request) => {
   }
 });
 
+// ZEC prices in currencies other than USD, from CoinGecko and Coinbase over
+// clearnet: zingolib fetches only the USD price, over the mixnet. Exact hosts,
+// GET only, for the same reasons as the swap layer above.
+const FIAT_HTTP_HOSTS = new Set(["api.coingecko.com", "api.coinbase.com"]);
+const FIAT_HTTP_TIMEOUT_MS = 15000;
+
+ipcMain.handle("fiat:fetch", async (_e, url) => {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("fiat: unparseable url");
+  }
+  if (parsed.protocol !== "https:" || !FIAT_HTTP_HOSTS.has(parsed.hostname)) {
+    throw new Error(`fiat: refusing ${parsed.protocol}//${parsed.hostname}`);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FIAT_HTTP_TIMEOUT_MS);
+  try {
+    const response = await net.fetch(url, { signal: controller.signal });
+    return { status: response.status, body: await response.text() };
+  } catch (error) {
+    throw fetchFailure(error, controller.signal.aborted, FIAT_HTTP_TIMEOUT_MS);
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
 // Hosts SwapKit named as logo sources in its own catalog, which is the only
 // authority on them: `logoURI` arrives inside the `/tokens` response, so an
 // allowlist written here would be a guess that breaks when the CDN moves.
@@ -1600,98 +1620,25 @@ ipcMain.handle("native:zec_price_over_mixnet", async () => {
     throw e;
   }
 });
-ipcMain.handle("native:mixnet_fetch", (_e, url, timeoutMs) =>
-  requireNative("mixnet_fetch").mixnet_fetch(url, timeoutMs),
-);
-// --- Mixnet transport: main-owned, session-level (ADR 0024) ----------------
-// Main spawns and holds the nym-proxy for the whole app session. Switching
-// wallets re-attaches the new LightClient to the same tunnel instead of
-// re-bootstrapping, and the enable/disable intent lives here so a switch
-// respects a per-session opt-out. Main is the single source of the Mixnet Mode
-// status: it emits an RPCMixnetStatusType-shaped snapshot the renderer projects
-// exactly like the wallet-core status it replaced.
-const { spawn: spawnChild } = require("child_process");
-
-// The bundled nym-proxy path (only main knows the packaged layout).
-//
-// Packaged: electron-builder stages it into process.resourcesPath
-// (extraResources).
-//
-// Dev: `yarn mixnet` stages the same binary into the repo's resources/, which
-// is where electron-builder picks it up from, so dev and packaged read the one
-// artifact. ZINGO_NYM_PROXY still wins, for pointing a dev run at some other
-// build. With neither, the bare name falls through to PATH as before.
-function nymProxyPath() {
-  const exe = process.platform === "win32" ? "nym-proxy.exe" : "nym-proxy";
-  if (isDev) {
-    if (process.env.ZINGO_NYM_PROXY) return process.env.ZINGO_NYM_PROXY;
-    const staged = path.join(__dirname, "..", "resources", exe);
-    return fs.existsSync(staged) ? staged : "nym-proxy";
-  }
-  return path.join(process.resourcesPath, exe);
-}
-
+// --- Mixnet: zingolib's in-process Nym client (ADR 0024) -------------------
+// The wallet runs its own Nym client. Main keeps the session's on/off intent,
+// hands it to the native side for every wallet that opens, and turns the
+// wallet's network status into the RPCMixnetStatusType snapshot the renderer
+// projects. The intent is never persisted: every launch starts with it on.
 const mixnet = {
-  intent: "on", // ForcedOn by default (ADR 0024); flipped by the Settings toggle
-  child: null,
-  socks5Addr: null,
-  // Exit Node identities the proxy announced on NYM_EXIT= lines, which precede
-  // the address line. The attach reports them: zingolib treats Ready as an
-  // address AND a bound exit, and refuses an empty report.
-  exits: [],
-  narration: null,
-  phase: "unattached", // unattached | bootstrapping | ready | switched_off | died
-  // True from the first loss until the transport is ready again or switched
-  // off: a bootstrap in between is a retry, and says so.
-  lostSinceReady: false,
-  // The wallet's own published Mixnet Mode, refreshed on the renderer's poll.
-  // Held rather than folded into `phase`, because `phase` is what this side
-  // knows about a child process and that stays true on its own terms; this is
-  // what the wallet knows about having a route through it. Null until read.
-  wallet: null,
-  // The `--discover` run a bootstrap is waiting on, before there is a child.
-  discovery: null,
+  intent: "on",
+  // The last snapshot and Nym state seen, to journal changes once.
+  snapshot: { mode: "unattached" },
+  nym: null,
 };
 
-// ── What the doctor reads ─────────────────────────────────────────────────
-//
-// Everything below is a record of what already happened, kept because the
-// evidence does not wait: a proxy's last words go to a console nobody is reading,
-// and by the time someone opens a screen to look, the backoff has replaced the
-// proxy that said them.
 const mixnetJournal = createJournal();
-const mixnetStats = {
-  bootstraps: 0,
-  proxyExits: 0,
-  attachesFailed: 0,
-  walletDeaths: 0,
-  restarts: 0,
-  redraws: 0,
-  reconnectsScheduled: 0,
-  timesReady: 0,
-  // When each loss happened, so "keeps failing" can be told from "failed once".
-  lossTimes: [],
-  proxyStartedAt: null,
-  proxyPid: null,
-  attachStartedAt: null,
-  lastBootstrapMs: null,
-  lastAttachMs: null,
-  lastReadyAt: null,
-  lastStderr: null,
-  lastExit: null,
-};
-const MIXNET_LOSS_TIMES_KEPT = 50;
+const MIXNET_POLL_MS = 2000;
 
 function noteMixnet(level, source, text) {
   mixnetJournal.note(level, source, text);
 }
 
-function noteMixnetLoss() {
-  mixnetStats.lossTimes.push(Date.now());
-  if (mixnetStats.lossTimes.length > MIXNET_LOSS_TIMES_KEPT) mixnetStats.lossTimes.shift();
-}
-
-// Only when it changes: this runs every few seconds.
 let lastMixnetPriceFailure = null;
 function noteMixnetPrice(failure) {
   if (failure === lastMixnetPriceFailure) return;
@@ -1700,714 +1647,112 @@ function noteMixnetPrice(failure) {
   lastMixnetPriceFailure = failure;
 }
 
-const shortExit = (exit) => (exit.length > 12 ? `${exit.slice(0, 12)}…` : exit);
-
-// A running proxy is not a route. The proxy announcing its address is all
-// `phase: "ready"` has ever meant, and the wallet can be nowhere near able to
-// use it: not yet attached, attached but still proving the tunnel, or having
-// given up on it. Reporting the proxy's readiness as the wallet's was the
-// mirage — green while every mixnet-only surface refused, and a price that
-// never came with nothing on screen to explain it.
-//
-// So while the proxy is up the wallet's answer is the one that ships. Its two
-// unusable-yet states both read as connecting rather than ready, and its
-// narration comes with them when it has one.
-function readyStateOfRecord() {
-  const wallet = mixnet.wallet;
-  // The proxy's own phase says its listener is up. That is not readiness, and
-  // the wallet is the only one who can say otherwise: `attach_readiness` exists
-  // precisely because a listener accepting TCP proves nothing about the mixnet
-  // carrying data.
-  //
-  // So an unheard wallet reports `bootstrapping`, not `ready`. It used to
-  // report ready, and every launch showed a green indicator for the moment
-  // between the proxy coming up and the wallet being open enough to answer
-  // `mixnet_status` — which then turned yellow and spent the next minute
-  // actually building the tunnel. Green, then yellow, then green teaches the
-  // user that the first green means nothing.
-  //
-  // Not cosmetic either: `ready` is one of the two modes that leave sends
-  // unblocked, so the false green was also opening the send screen on a
-  // transport nobody had confirmed. The wallet core refuses such a send on the
-  // route, but the UI is supposed to be fail-closed on its own.
-  //
-  // `bootstrapping` rather than `unattached` because it is what is happening —
-  // the proxy is up and the tunnel is being built — and because `unattached`
-  // paints a red "Mixnet unavailable" over an ordinary launch.
-  if (!wallet) return { mode: "bootstrapping" };
-  switch (wallet.mode) {
-    case "died":
-      return { mode: "died", death: wallet.death || { at: Date.now() } };
-    case "unattached":
-    case "bootstrapping":
-      return wallet.bootstrap_detail
-        ? { mode: "bootstrapping", bootstrap_detail: wallet.bootstrap_detail }
-        : { mode: "bootstrapping" };
-    default:
-      return { mode: "ready", socks5_addr: mixnet.socks5Addr };
-  }
-}
-
-function mixnetStatusSnapshot() {
-  switch (mixnet.phase) {
-    case "ready":
-      return readyStateOfRecord();
-    case "bootstrapping": {
-      const snapshot = mixnet.narration
-        ? { mode: "bootstrapping", bootstrap_detail: mixnet.narration }
-        : { mode: "bootstrapping" };
-      return mixnet.lostSinceReady ? { ...snapshot, retrying: true } : snapshot;
-    }
-    case "switched_off":
-      return { mode: "switched_off" };
-    case "died":
-      return { mode: "died", death: { at: Date.now() } };
-    default:
-      return { mode: "unattached" };
-  }
-}
-
-function emitMixnetStatus() {
-  const win = BrowserWindow.getAllWindows()[0];
-  if (win && !win.isDestroyed()) win.webContents.send("mixnet-status", mixnetStatusSnapshot());
-}
-
-// ── Recovering a lost transport ───────────────────────────────────────────
-//
-// The policy is zingo-mobile's `MixnetCoordinator`, kept deliberately close to
-// it so one Mixnet Mode does not mean two things across the two apps.
-//
-// What it says: a transport that reports `died` is lost and recovers on its
-// own, exponentially backed off from 3s to a 60s ceiling, indefinitely. Only a
-// deliberate switch-off stops the loop, because absence of a transport is
-// never consent to clearnet — the user chooses that or nothing does. Reaching
-// a settled state resets the growth: ready, or the switched-off the user
-// asked for.
-//
-// Two differences from the version this replaces, both learned from mobile.
-// It triggers on the status polled rather than on the child process exiting —
-// the case in front of us is a proxy that is alive, accepts connections and
-// carries nothing, and no exit ever fires for it. And it does not give up
-// after a fixed number of tries: a wallet left open for a day through a bad
-// hour should come back, and one that never does costs a subprocess every
-// minute, which is cheaper than never recovering.
-const MIXNET_RECONNECT_BASE_MS = 3_000;
-const MIXNET_RECONNECT_MAX_MS = 60_000;
-let mixnetReconnectDelay = MIXNET_RECONNECT_BASE_MS;
-let mixnetReconnectTimer = null;
-
-function clearMixnetReconnectTimer() {
-  if (mixnetReconnectTimer !== null) {
-    clearTimeout(mixnetReconnectTimer);
-    mixnetReconnectTimer = null;
-  }
-}
-
-// Timer and growth both, for a transport that settled or that the user took
-// down deliberately.
-function cancelMixnetReconnect() {
-  clearMixnetReconnectTimer();
-  mixnetReconnectDelay = MIXNET_RECONNECT_BASE_MS;
-  mixnet.lostSinceReady = false;
-}
-
-function scheduleMixnetReconnect(reason) {
-  if (mixnet.intent !== "on") return; // deliberately off: leave it off
-  // Every loss comes through here, and only reaching ready or switching off
-  // clears it. Without a network each attempt bootstraps for up to two
-  // minutes, fails, and starts again, and every one of them used to be
-  // reported as a first attempt — "connecting" for as long as the network
-  // stayed down, with the failures in between too brief to be seen.
-  mixnet.lostSinceReady = true;
-  if (mixnetReconnectTimer !== null) return; // one already in flight
-  const wait = mixnetReconnectDelay;
-  console.log(`[mixnet] transport lost (${reason}); reconnecting in ${wait / 1000}s`);
-  mixnetStats.reconnectsScheduled++;
-  noteMixnetLoss();
-  noteMixnet("warn", "recovery", `transport lost (${reason}); trying again in ${wait / 1000}s`);
-  mixnetReconnectTimer = setTimeout(() => {
-    mixnetReconnectTimer = null;
-    // Grown before the attempt, not after it. Reaching ready is what resets
-    // the growth, so an attempt that works never pays for the doubling.
-    mixnetReconnectDelay = Math.min(mixnetReconnectDelay * 2, MIXNET_RECONNECT_MAX_MS);
-    if (mixnet.intent !== "on") return;
-    // A proxy still running has not exited, it has stopped carrying. Taking it
-    // down and bringing a new one up is the only thing that replaces its
-    // gateways; spawning is for the case where it really is gone.
-    if (mixnet.child) restartMixnet("the transport was lost");
-    else spawnProxy();
-  }, wait);
-}
-
-// Consecutive redraws, which only reaching ready or the user asking clears. Unlike
-// the backoff's growth this outlives a loss: past the limit, a transport that keeps
-// failing goes on through the backoff alone, a full wallet gate per attempt.
-let mixnetRedrawsSpent = 0;
-let mixnetDrawTimer = null;
-
-function clearMixnetDrawDeadline() {
-  if (mixnetDrawTimer !== null) {
-    clearTimeout(mixnetDrawTimer);
-    mixnetDrawTimer = null;
-  }
-}
-
-function armMixnetDrawDeadline(after = BOOTSTRAP_DEADLINE_MS) {
-  clearMixnetDrawDeadline();
-  mixnetDrawTimer = setTimeout(() => {
-    mixnetDrawTimer = null;
-    checkMixnetDraw();
-  }, after);
-}
-
-async function checkMixnetDraw() {
-  if (mixnet.intent !== "on") return;
-  // Already lost: the proxy exited or never ran, and the reconnect path owns that.
-  if (mixnet.phase !== "bootstrapping" && mixnet.phase !== "ready") return;
-  const child = mixnet.child;
-  // Read now, not from the renderer's last poll: this decides whether a working
-  // tunnel gets torn down.
-  if (mixnet.socks5Addr) await refreshWalletMixnetStatus();
-  // Replaced while reading; that draw has a deadline of its own.
-  if (mixnet.child !== child) return;
-  const verdict = drawVerdict({
-    hasAddress: !!mixnet.socks5Addr,
-    walletMode: mixnet.wallet ? mixnet.wallet.mode : null,
-    attachAgeMs: mixnetStats.attachStartedAt === null ? null : Date.now() - mixnetStats.attachStartedAt,
-    redrawsSpent: mixnetRedrawsSpent,
-  });
-  if (verdict === "wait") {
-    armMixnetDrawDeadline(1_000);
-  } else if (verdict === "redraw") {
-    mixnetRedrawsSpent++;
-    mixnetStats.redraws++;
-    restartMixnet(`the draw did not prove itself in time (redraw ${mixnetRedrawsSpent})`);
-  }
-}
-
-function setMixnetPhase(phase) {
-  if (phase !== mixnet.phase) noteMixnet("info", "phase", `${mixnet.phase} → ${phase}`);
-  mixnet.phase = phase;
-  emitMixnetStatus();
-}
-
-// Attach whichever LightClient is current to the running tunnel.
-async function attachCurrentWallet() {
-  if (!mixnet.socks5Addr || mixnet.exits.length === 0) return;
-  mixnetStats.attachStartedAt = Date.now();
-  noteMixnet("info", "wallet", `attaching the wallet to ${mixnet.socks5Addr}`);
+// The open wallet's network status, or null with no wallet open or offline.
+async function readNetworkStatus() {
   try {
-    await requireNative("attach_mixnet").attach_mixnet(mixnet.socks5Addr, mixnet.exits);
-    setMixnetPhase("ready");
-  } catch (e) {
-    console.error("[mixnet] attach failed:", e && e.message ? e.message : e);
-    mixnetStats.attachesFailed++;
-    noteMixnet("error", "wallet", `the wallet refused the attach: ${e && e.message ? e.message : e}`);
-    // A proxy that bootstrapped but that the wallet cannot attach to carries
-    // nothing, and it is still alive, so no exit will ever report it. Left as
-    // it was, this was a dead end: the phase stayed at bootstrapping, which
-    // the status poll leaves alone by design, and nothing scheduled another
-    // try — "Mixnet connecting" for good, neither failing nor recovering, even
-    // once the network was back. It is a lost transport, and goes the way
-    // every other one does.
-    if (mixnet.intent === "on" && mixnet.phase === "bootstrapping") {
-      setMixnetPhase("died");
-      scheduleMixnetReconnect("the wallet could not attach to the proxy");
-    }
-  }
-}
-
-// The proxy's one window onto the Nym directory. No stdin pipe to watch, since it
-// answers and exits.
-const MIXNET_DISCOVERY_BOUND_MS = 20_000;
-
-function discoverMixnetExits() {
-  const started = Date.now();
-  const child = spawnChild(nymProxyPath(), ["--discover"], { stdio: ["ignore", "pipe", "pipe"] });
-  let stdout = "";
-  let stderr = "";
-  child.stdout.on("data", (c) => (stdout += c.toString()));
-  child.stderr.on("data", (c) => (stderr += c.toString()));
-  const done = new Promise((resolve) => {
-    const finish = (outcome) => {
-      clearTimeout(timer);
-      resolve({ ...outcome, millis: Date.now() - started });
-    };
-    const timer = setTimeout(() => {
-      child.kill();
-      finish({ ok: false, exits: [], error: `no answer within ${MIXNET_DISCOVERY_BOUND_MS / 1000}s` });
-    }, MIXNET_DISCOVERY_BOUND_MS);
-    child.on("error", (e) =>
-      finish({ ok: false, exits: [], spawnFailed: true, error: e && e.message ? e.message : String(e) }),
-    );
-    child.on("close", (code, signal) => {
-      const exits = parseDiscovery(stdout);
-      if (code === 0 && exits.length > 0) finish({ ok: true, exits });
-      else
-        finish({
-          ok: false,
-          exits,
-          error: stderr.trim() || (code === 0 ? "the directory listed no exits" : `exit ${code ?? signal}`),
-        });
-    });
-  });
-  return { child, done };
-}
-
-// Discovery first, then one drawn exit: nym-proxy binds exactly the `--exit` it
-// is given and refuses a spawn without one. Asking the directory here also splits
-// "the directory did not answer" from "the exit could not be reached".
-// zingolib's own spawned path does the same two steps.
-function spawnProxy() {
-  if (mixnet.child || mixnet.discovery) return;
-  mixnet.narration = null;
-  mixnetStats.bootstraps++;
-  mixnetStats.proxyStartedAt = Date.now();
-  noteMixnet("info", "proxy", `bootstrap ${mixnetStats.bootstraps}: asking the Nym directory for exits`);
-  setMixnetPhase("bootstrapping");
-  // From the attempt, not from the attach: the birth is part of what a draw is given.
-  armMixnetDrawDeadline();
-  const discovery = discoverMixnetExits();
-  mixnet.discovery = discovery;
-  discovery.done.then((outcome) => {
-    // Taken down while it was asking; whoever did that decides what comes next.
-    if (mixnet.discovery !== discovery) return;
-    mixnet.discovery = null;
-    if (outcome.ok) {
-      noteMixnet("info", "proxy", `the directory listed ${outcome.exits.length} exits in ${outcome.millis} ms`);
-      launchProxy(drawExit(outcome.exits));
-      return;
-    }
-    console.error("[mixnet] discovery failed:", outcome.error);
-    noteMixnet("error", "proxy", `the Nym directory query failed after ${outcome.millis} ms: ${outcome.error}`);
-    // The same two ends a proxy that cannot start has always had: a binary that
-    // will not run is not a transport to keep retrying, and anything else is.
-    if (outcome.spawnFailed) {
-      setMixnetPhase("unattached");
-    } else if (mixnet.intent === "on") {
-      setMixnetPhase("died");
-      scheduleMixnetReconnect("the Nym directory did not answer");
-    }
-  });
-}
-
-function launchProxy(exit) {
-  const child = spawnChild(nymProxyPath(), ["--exit", exit], { stdio: ["pipe", "pipe", "pipe"] });
-  mixnet.child = child;
-  mixnetStats.proxyPid = child.pid ?? null;
-  noteMixnet("info", "proxy", `spawned nym-proxy (pid ${child.pid ?? "?"}) on exit ${shortExit(exit)}`);
-
-  let buf = "";
-  child.stdout.on("data", (chunk) => {
-    buf += chunk.toString();
-    let nl;
-    while ((nl = buf.indexOf("\n")) !== -1) {
-      const line = buf.slice(0, nl).trim();
-      buf = buf.slice(nl + 1);
-      if (line.startsWith("NYM_EXIT=")) {
-        const exit = line.slice("NYM_EXIT=".length).trim();
-        if (exit && !mixnet.exits.includes(exit)) mixnet.exits.push(exit);
-        noteMixnet("info", "proxy", `bound exit ${shortExit(exit)}`);
-      } else if (line.startsWith("SOCKS5_ADDR=")) {
-        mixnet.socks5Addr = line.slice("SOCKS5_ADDR=".length).trim();
-        mixnetStats.lastBootstrapMs = Date.now() - mixnetStats.proxyStartedAt;
-        noteMixnet("info", "proxy", `listening on ${mixnet.socks5Addr} after ${mixnetStats.lastBootstrapMs} ms`);
-        attachCurrentWallet();
-      } else if (line.startsWith("NYM_STATUS=")) {
-        mixnet.narration = line.slice("NYM_STATUS=".length).trim();
-        noteMixnet("info", "proxy", mixnet.narration);
-        if (mixnet.phase === "bootstrapping") emitMixnetStatus();
-      }
-    }
-  });
-  child.stderr.on("data", (c) => {
-    const text = c.toString().trim();
-    console.error(`[mixnet] ${text}`);
-    // Startup failures are reported only here, with the typed record of the bind:
-    // its stage, the exit and the cause. An exit code alone says nothing of it.
-    if (text) {
-      mixnetStats.lastStderr = text;
-      noteMixnet("error", "proxy", text);
-    }
-  });
-  child.on("error", (e) => {
-    // Spawn itself failed (binary missing, not executable): no exit event
-    // follows, so surface it here instead of hanging on "bootstrapping".
-    console.error("[mixnet] spawn error:", e && e.message ? e.message : e);
-    noteMixnet("error", "proxy", `could not run nym-proxy: ${e && e.message ? e.message : e}`);
-    if (mixnet.child === child) {
-      mixnet.child = null;
-      mixnet.socks5Addr = null;
-      mixnet.exits = [];
-      setMixnetPhase("unattached");
-    }
-  });
-  child.on("exit", (code, signal) => {
-    const deliberate = mixnet.child !== child; // we null it out before killing
-    if (deliberate) return;
-    mixnetStats.proxyExits++;
-    mixnetStats.lastExit = { at: Date.now(), code, signal };
-    noteMixnet(
-      "error",
-      "proxy",
-      `nym-proxy exited by itself (${signal ?? `code ${code}`}) after ${Date.now() - mixnetStats.proxyStartedAt} ms`,
-    );
-    mixnet.child = null;
-    mixnet.socks5Addr = null;
-    mixnet.exits = [];
-    if (mixnet.intent === "on") {
-      setMixnetPhase("died");
-      scheduleMixnetReconnect("the proxy exited");
-    }
-  });
-}
-
-function killProxy() {
-  // Whoever is killing it decides what happens next; a reconnect scheduled by
-  // an earlier loss would otherwise respawn behind them. The timer only —
-  // a restart is an attempt like any other and keeps the backoff it inherited,
-  // exactly as mobile's start does.
-  clearMixnetReconnectTimer();
-  clearMixnetDrawDeadline();
-  mixnetStats.attachStartedAt = null;
-  const child = mixnet.child;
-  mixnet.child = null;
-  if (mixnet.discovery) {
-    mixnet.discovery.child.kill();
-    mixnet.discovery = null;
-  }
-  mixnetStats.proxyPid = null;
-  mixnet.socks5Addr = null;
-  mixnet.exits = [];
-  // The wallet's verdict was about the transport being torn down, not the one
-  // that replaces it; carrying it over would report the new proxy dead on
-  // arrival.
-  mixnet.wallet = null;
-  if (child) {
-    try {
-      child.stdin.end(); // the proxy's stdin-EOF watchdog tears it down
-    } catch {}
-    try {
-      child.kill();
-    } catch {}
-  }
-}
-
-// Refreshed on the renderer's existing five-second poll rather than on a timer
-// of its own, and only while the proxy is up, which is the only time the answer
-// is consulted.
-//
-// Kept as the wallet's current answer rather than recorded as a verdict here.
-// Writing a death into `phase` made it a one-way door: the next poll saw a
-// phase that was no longer ready, skipped the read that would have noticed the
-// recovery, and left the indicator red until someone pressed a button.
-// A death arrives with a typed cause — the stage it failed at, what it was
-// reaching for, and the cause chain outermost-first — and nothing was reading
-// it. "The connection never establishes" is not something to guess at when the
-// transport says why. Once per distinct death, on the same reasoning as the
-// price failure: this is on a five-second poll.
-let lastReportedDeath = "";
-
-function reportWalletDeath(wallet) {
-  if (!wallet || wallet.mode !== "died") {
-    lastReportedDeath = "";
-    return;
-  }
-  const detail = wallet.death && wallet.death.detail;
-  const story = detail
-    ? `${JSON.stringify(detail.stage)} against ${detail.target}: ${(detail.cause_chain || []).join(" ← ")}`
-    : "no cause held";
-  if (story === lastReportedDeath) return;
-  lastReportedDeath = story;
-  console.log(`[mixnet] the wallet gave up on the transport — ${story}`);
-  mixnetStats.walletDeaths++;
-  noteMixnet("error", "wallet", `the wallet gave up on the transport — ${story}`);
-}
-
-// The wallet's mode as it moves, with how long an attach took to prove itself:
-// the attach returns before the round trip, so this is the only place that shows.
-let lastWalletMode = null;
-function noteWalletMode(wallet) {
-  const mode = wallet ? wallet.mode : null;
-  if (mode === lastWalletMode) return;
-  const earned = mode === "ready" && mixnetStats.attachStartedAt;
-  if (earned) {
-    mixnetStats.lastAttachMs = Date.now() - mixnetStats.attachStartedAt;
-    mixnetStats.attachStartedAt = null;
-    mixnetStats.timesReady++;
-    mixnetStats.lastReadyAt = Date.now();
-  }
-  noteMixnet(
-    mode === "died" ? "error" : "info",
-    "wallet",
-    `wallet mode ${lastWalletMode ?? "none"} → ${mode ?? "none"}${earned ? ` (proven in about ${mixnetStats.lastAttachMs} ms)` : ""}`,
-  );
-  lastWalletMode = mode;
-}
-
-async function refreshWalletMixnetStatus() {
-  try {
-    mixnet.wallet = JSON.parse(await requireNative("mixnet_status").mixnet_status());
-    reportWalletDeath(mixnet.wallet);
-    noteWalletMode(mixnet.wallet);
-  } catch {
-    // No wallet loaded yet, or the read itself failed. Neither is evidence
-    // about the transport, so the proxy's own phase stands.
-    mixnet.wallet = null;
-  }
-}
-
-ipcMain.handle("mixnet:get-status", async () => {
-  if (mixnet.phase === "ready") await refreshWalletMixnetStatus();
-  const snapshot = mixnetStatusSnapshot();
-  // Mobile's rule, on the status rather than the process: a settled transport
-  // ends the cycle and resets the growth, a lost one starts or continues it,
-  // and bootstrapping is left alone so an attempt on its way up is not counted
-  // as another loss.
-  if (snapshot.mode === "ready" || snapshot.mode === "switched_off") {
-    cancelMixnetReconnect();
-    mixnetRedrawsSpent = 0;
-  } else if (snapshot.mode === "died") scheduleMixnetReconnect("the wallet gave up on the transport");
-  return snapshot;
-});
-ipcMain.handle("mixnet:enable", async () => {
-  // Coming back from off, the consent to clearnet ends here and not when the attach
-  // lands, which can be minutes away. Failure means no wallet is open yet, and a new
-  // one starts under the mixnet policy anyway.
-  if (mixnet.intent === "off") {
-    await requireNative("detach_mixnet")
-      .detach_mixnet()
-      .catch(() => {});
-  }
-  mixnet.intent = "on";
-  mixnetRedrawsSpent = 0;
-  // Attaching again to a transport the wallet has given up on is the same
-  // proxy and the same broken tunnel: it returned instantly, went green, and
-  // changed nothing, which is exactly how it looked. A death takes the proxy
-  // down and brings a new one up — the restart the refusal text promises.
-  if (mixnetStatusSnapshot().mode === "died") restartMixnet("the wallet gave up on the transport");
-  else if (mixnet.socks5Addr) await attachCurrentWallet();
-  else spawnProxy();
-  return mixnetStatusSnapshot();
-});
-ipcMain.handle("mixnet:disable", async () => {
-  mixnet.intent = "off";
-  cancelMixnetReconnect();
-  killProxy();
-  try {
-    await requireNative("stop_mixnet").stop_mixnet();
-  } catch (e) {
-    console.error("[mixnet] stop failed:", e && e.message ? e.message : e);
-  }
-  setMixnetPhase("switched_off");
-  return mixnetStatusSnapshot();
-});
-// The wallet's side of the doctor, or null with no wallet open. Never an error:
-// a screen opened because nothing works has to answer in that state too.
-async function readMixnetDoctorSnapshot() {
-  try {
-    return JSON.parse(await requireNative("mixnet_doctor_snapshot").mixnet_doctor_snapshot());
+    return JSON.parse(await requireNative("network_status").network_status());
   } catch {
     return null;
   }
 }
 
-function mixnetProxyFacts() {
-  const proxyPath = nymProxyPath();
-  let binary = { exists: false };
+function nymLine(nym) {
+  if (!nym) return "none";
+  if (nym.state === "reconnecting") return `reconnecting (attempt ${nym.attempt}: ${nym.cause})`;
+  return nym.state;
+}
+
+function snapshotFor(network) {
+  if (mixnet.intent === "off") return { mode: "switched_off" };
+  const nym = network && network.nym;
+  if (!nym) return { mode: "unattached" };
+  switch (nym.state) {
+    case "starting":
+      return { mode: "bootstrapping" };
+    case "ready":
+      return { mode: "ready" };
+    case "stalled":
+      return { mode: "bootstrapping", retrying: true, bootstrap_detail: "the Nym client stalled" };
+    case "reconnecting":
+      return { mode: "bootstrapping", retrying: true, bootstrap_detail: `attempt ${nym.attempt}: ${nym.cause}` };
+    default:
+      return { mode: "died" };
+  }
+}
+
+// Reads the status, journals what changed and pushes a changed snapshot to the window.
+async function refreshMixnet() {
+  const network = await readNetworkStatus();
+  const nym = network ? network.nym : null;
+  const line = nymLine(nym);
+  if (line !== nymLine(mixnet.nym)) {
+    const level =
+      nym && nym.state === "stopped"
+        ? "error"
+        : nym && nym.state !== "ready" && nym.state !== "starting"
+          ? "warn"
+          : "info";
+    noteMixnet(level, "nym", `${nymLine(mixnet.nym)} → ${line}`);
+  }
+  mixnet.nym = nym;
+  const snapshot = snapshotFor(network);
+  if (JSON.stringify(snapshot) !== JSON.stringify(mixnet.snapshot)) {
+    mixnet.snapshot = snapshot;
+    const win = BrowserWindow.getAllWindows()[0];
+    if (win && !win.isDestroyed()) win.webContents.send("mixnet-status", snapshot);
+  }
+  return { network, snapshot };
+}
+
+app.whenReady().then(() => {
+  const native = getNative();
+  if (native && typeof native.set_nym_cache_dir === "function") {
+    native.set_nym_cache_dir(path.join(app.getPath("userData"), "nym"));
+  }
+  setInterval(refreshMixnet, MIXNET_POLL_MS);
+});
+
+ipcMain.handle("mixnet:get-status", async () => (await refreshMixnet()).snapshot);
+
+async function setMixnet(on) {
+  mixnet.intent = on ? "on" : "off";
+  noteMixnet("info", "intent", on ? "turned on" : "turned off for this session");
   try {
-    const stat = fs.statSync(proxyPath);
-    binary = { exists: true, size: stat.size, modifiedAt: stat.mtimeMs };
-  } catch {
-    // A bare name falls through to PATH in a dev run, where only spawning can tell.
-    if (!path.isAbsolute(proxyPath)) binary = { exists: null };
+    await requireNative("set_mixnet").set_mixnet(on);
+  } catch (e) {
+    noteMixnet("error", "wallet", `the wallet refused the change: ${e && e.message ? e.message : e}`);
   }
+  return (await refreshMixnet()).snapshot;
+}
+ipcMain.handle("mixnet:enable", () => setMixnet(true));
+ipcMain.handle("mixnet:disable", () => setMixnet(false));
+
+ipcMain.handle("mixnet:doctor-state", async () => {
+  const { network, snapshot } = await refreshMixnet();
   return {
-    path: proxyPath,
-    ...binary,
-    pid: mixnetStats.proxyPid,
-    running: !!mixnet.child,
-    socks5Addr: mixnet.socks5Addr,
-    exits: mixnet.exits.map(shortExit),
+    at: Date.now(),
+    app: app.getVersion(),
+    platform: `${process.platform} ${os.release()} ${process.arch}`,
+    online: net.isOnline(),
+    intent: mixnet.intent,
+    status: snapshot,
+    network,
+    journal: mixnetJournal.list(),
   };
-}
+});
 
-// What the run in flight has measured so far, so the screen can mark each step as
-// it lands instead of waiting for the slowest leg.
-let mixnetDoctorProgress = null;
-
-// The passive half: read on a timer while the screen is open, so it touches no
-// network at all.
-ipcMain.handle("mixnet:doctor-state", async () => ({
-  at: Date.now(),
-  app: app.getVersion(),
-  platform: `${process.platform} ${os.release()} ${process.arch}`,
-  online: net.isOnline(),
-  intent: mixnet.intent,
-  phase: mixnet.phase,
-  retrying: mixnet.lostSinceReady,
-  nextRetryMs: mixnetReconnectTimer !== null ? mixnetReconnectDelay : null,
-  narration: mixnet.narration,
-  status: mixnetStatusSnapshot(),
-  wallet: mixnet.wallet,
-  proxy: mixnetProxyFacts(),
-  stats: mixnetStats,
-  session: await readMixnetDoctorSnapshot(),
-  doctorProgress: mixnetDoctorProgress,
-  journal: mixnetJournal.list(),
-}));
-
-// The active half, only ever on the user's press, because the direct leg leaves
-// from the real IP. Every leg stands apart from the others so one failure names
-// its own layer, and the tunnel legs ride main's own socket so they still answer
-// while the wallet is refusing: that is when the question gets asked.
-async function runMixnetDoctor() {
-  const started = Date.now();
-  noteMixnet("info", "doctor", "diagnostics started");
-  const facts = await readMixnetDoctorSnapshot();
-  const socks5Addr = mixnet.socks5Addr;
-  const skipped = (reason) => Promise.resolve({ skipped: reason });
-  const noProxy = "the proxy has no address yet";
-
-  const tunnelTo = (uri) => {
-    if (!socks5Addr) return skipped(noProxy);
-    if (!uri) return skipped("no server");
-    const { hostname, port } = new URL(uri);
-    return probeThroughTunnel(socks5Addr, hostname, Number(port) || 443);
-  };
-  const sameHost =
-    !!facts?.indexer &&
-    !!facts?.default_indexer &&
-    new URL(facts.indexer).hostname === new URL(facts.default_indexer).hostname;
-  const native = (name) =>
-    requireNative(name)
-      [name]()
-      .then(JSON.parse)
-      .catch((e) => ({ error: e && e.message ? e.message : String(e) }));
-
-  mixnetDoctorProgress = {};
-  const landing = (leg, measuring) =>
-    measuring.then((outcome) => {
-      mixnetDoctorProgress[leg] = outcome;
-      return outcome;
-    });
-
-  const [directory, measuredListener, measuredServer, measuredControl, measuredWallet, direct] = await Promise.all([
-    landing(
-      "directory",
-      discoverMixnetExits().done.then(({ exits, ...rest }) => ({ ...rest, exitCount: exits.length })),
-    ),
-    landing("listener", socks5Addr ? dialLocalProxy(socks5Addr) : skipped(noProxy)),
-    landing("tunnelServer", tunnelTo(facts?.indexer)),
-    landing("tunnelControl", sameHost ? skipped("the server is the control") : tunnelTo(facts?.default_indexer)),
-    landing("walletProbe", facts ? native("mixnet_probe_tunnel") : skipped("no wallet open")),
-    landing("direct", facts?.indexer ? native("mixnet_probe_direct") : skipped("no server")),
-  ]);
-
-  const { listener, tunnelServer, tunnelControl, walletProbe } = withoutCutLegs(
-    {
-      listener: measuredListener,
-      tunnelServer: measuredServer,
-      tunnelControl: measuredControl,
-      walletProbe: measuredWallet,
-    },
-    socks5Addr,
-    mixnet.socks5Addr,
-  );
-  const run = {
-    startedAt: started,
-    millis: Date.now() - started,
-    socks5Addr,
-    directory,
-    listener,
-    tunnelServer,
-    tunnelControl,
-    walletProbe,
-    direct,
-  };
-  // One word per leg: the whole result is in the report, and this line only has to
-  // say where in the journal a run happened and how it came out.
-  const outcome = (leg) => ("skipped" in leg ? "skipped" : leg.ok === false || leg.error ? "failed" : "ok");
-  noteMixnet(
-    "info",
-    "doctor",
-    `diagnostics finished in ${run.millis} ms: directory ${outcome(directory)}, proxy ${outcome(listener)}, tunnel ${outcome(tunnelServer)}, control ${outcome(tunnelControl)}`,
-  );
-  return run;
-}
-
-// One at a time: a second press joins the run in flight.
-let mixnetDoctorRun = null;
-ipcMain.handle("mixnet:doctor-run", () => {
-  if (!mixnetDoctorRun) {
-    mixnetDoctorRun = runMixnetDoctor().finally(() => {
-      mixnetDoctorRun = null;
-      mixnetDoctorProgress = null;
-    });
+// A new Nym client for the open wallet. A deliberate off stays off.
+async function restartMixnet(reason) {
+  if (mixnet.intent !== "on") return;
+  noteMixnet("warn", "recovery", `restarting the Nym client after ${reason}`);
+  try {
+    await requireNative("restart_mixnet").restart_mixnet();
+  } catch (e) {
+    noteMixnet("error", "recovery", `the restart failed: ${e && e.message ? e.message : e}`);
   }
-  return mixnetDoctorRun;
-});
-// A tunnel can read as up and carry nothing, so this does not go by the status the
-// way `mixnet:enable` does. A deliberate off stays off: restartMixnet refuses it.
-ipcMain.handle("mixnet:restart", () => {
-  mixnetRedrawsSpent = 0;
-  restartMixnet("the user asked from the Nym Doctor");
-});
-
-// Called by the renderer on every wallet load: bring the new client onto the
-// session tunnel (or record the opt-out) without re-bootstrapping.
-ipcMain.handle("mixnet:attach-current", async () => {
-  if (mixnet.intent === "off") {
-    try {
-      await requireNative("stop_mixnet").stop_mixnet();
-    } catch {}
-    setMixnetPhase("switched_off");
-  } else if (mixnet.socks5Addr) {
-    await attachCurrentWallet();
-  } else {
-    spawnProxy();
-  }
-  return mixnetStatusSnapshot();
-});
-
-// ── Recovering the tunnel after the machine sleeps ────────────────────────
-//
-// mixnet.phase is a stored value, not a measurement: it moves on lifecycle
-// events (spawn, socks5 detected, child exit, the Settings toggle) and nothing
-// else. When the machine suspends, nym-proxy survives as a process — so nobody
-// declares it dead — while its gateway connections do not. The phase stays
-// "ready" indefinitely, zec_price_over_mixnet fails every 5s into a catch that
-// deliberately stays quiet, and the indicator reports a tunnel that is gone.
-//
-// Switching wallets does not help: attach-current re-attaches to the same dead
-// socks5 address and asserts "ready" again. What does work is the Settings
-// toggle, because disable/enable kills the child and spawns a fresh one. This
-// runs that same sequence without making the user find the switch.
-const MIXNET_STALE_AFTER_MS = 5 * 60 * 1000;
-let mixnetBlurredAt = null;
-
-function restartMixnet(reason) {
-  if (mixnet.intent !== "on") return; // deliberately off: leave it off
-  console.log(`[mixnet] restarting after ${reason}`);
-  mixnetStats.restarts++;
-  noteMixnet("warn", "recovery", `restarting the proxy after ${reason}`);
-  killProxy();
-  // Detach the native side from the address that is about to disappear, without
-  // consenting to clearnet: nobody chose that, and sends must keep refusing until
-  // the new transport is up. Failure is not interesting — a client that was never
-  // attached throws here — and must not stop the respawn.
-  Promise.resolve()
-    .then(() => requireNative("detach_mixnet").detach_mixnet())
-    .catch(() => {})
-    .finally(() => {
-      if (mixnet.intent === "on") spawnProxy();
-      // Switched off while detaching, and the detach may have landed second.
-      else
-        requireNative("stop_mixnet")
-          .stop_mixnet()
-          .catch(() => {});
-    });
+  await refreshMixnet();
 }
+ipcMain.handle("mixnet:restart", () => restartMixnet("the user asked from the Nym Doctor"));
 
 // No crash reporter, deliberately — not an omission.
 //
@@ -2434,31 +1779,12 @@ function restartMixnet(reason) {
 // memory for longer than the moment it is needed, and only then turn
 // collection on. The other way round ships the hazard first.
 app.whenReady().then(() => {
-  // Waking and unlocking are the two moments a laptop's tunnel is known to be
+  // Waking and unlocking are the two moments a laptop's Nym client is known to be
   // suspect. Not every OS emits both, so both are handled.
   powerMonitor.on("resume", () => restartMixnet("system resume"));
   powerMonitor.on("unlock-screen", () => restartMixnet("screen unlock"));
 });
 
-// Focus is the backstop for the cases the OS does not report: a machine that
-// idled without ever suspending, or a suspend event that never arrived. Time
-// away is the trigger rather than any health signal — after a few minutes
-// unattended the cost of a re-bootstrap is lower than the cost of a wallet
-// showing stale prices with a green indicator. Below the threshold nothing
-// happens, so alt-tabbing does not churn the tunnel.
-app.on("browser-window-blur", () => {
-  mixnetBlurredAt = Date.now();
-});
-app.on("browser-window-focus", () => {
-  if (mixnetBlurredAt === null) return;
-  const away = Date.now() - mixnetBlurredAt;
-  mixnetBlurredAt = null;
-  if (away >= MIXNET_STALE_AFTER_MS) {
-    restartMixnet(`${Math.round(away / 60000)} min unfocused`);
-  }
-});
-
-app.on("before-quit", () => killProxy());
 ipcMain.handle("native:remove_transaction", (_e, txid) => requireNative("remove_transaction").remove_transaction(txid));
 ipcMain.handle("native:get_spendable_balance_with_address", (_e, address) =>
   requireNative("get_spendable_balance_with_address").get_spendable_balance_with_address(address),

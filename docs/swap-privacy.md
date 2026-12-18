@@ -99,16 +99,14 @@ rather than at the beginning.
 
 **Through zingolib.** A mixnet-capable HTTP call in zingolib that zingo-pc
 consumes, the way price already works. What ADR 0024 asks for by rule 1's "one
-mint, N renderers", since zingolib owns the mixnet surface and `zingo-netutils`
-already speaks SOCKS5. Costs a new public surface there and a cross-repo
-change.
+mint, N renderers", since zingolib owns the mixnet surface. zingolib's
+`NetworkAccess::get` already fetches over Nym, so the work is exposing it.
+Costs a new public surface there and a cross-repo change.
 
-**SOCKS5 in main.** A proxy agent over `mixnet.socks5Addr`, which main already
-holds. Self-contained and small. It also puts mixnet transport policy back in a
-renderer, which is the divergence ADR 0024 was written to end, and would be the
-fourth place that policy lives.
+Since the Nym client moved inside the wallet (zingolib c50a0bdf1) there is no
+local SOCKS5 proxy, so a proxy agent in main is no longer an option.
 
-The third option, saying it out loud and leaving the traffic where it is, is
+The other option, saying it out loud and leaving the traffic where it is, is
 what shipped. It costs nothing to keep if either of the above lands later: a
 screen that has stopped claiming privacy it does not have is still telling the
 truth once it does.

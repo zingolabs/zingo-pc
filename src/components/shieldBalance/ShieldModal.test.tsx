@@ -15,7 +15,7 @@ import { deriveMixnetView } from "../../rpc/components/mixnetPresenter";
 
 jest.mock("../../electronBridge");
 
-const READY = deriveMixnetView({ mode: "ready", socks5_addr: "127.0.0.1:1080" });
+const READY = deriveMixnetView({ mode: "ready" });
 const CAUGHT_UP = { percentage_total_outputs_scanned: 100, percentage_total_blocks_scanned: 100 } as SyncStatusType;
 
 const balance = (confirmedTransparentBalance: number): TotalBalanceClass =>

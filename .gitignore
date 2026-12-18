@@ -11,12 +11,10 @@
 # native files
 native.node
 
-# staged nym-proxy binary (built from zingolib by scripts/stage-nym-proxy.js)
+# left over from builds before the Nym client ran in-process (nym-proxy and
+# the zingolib checkout it was built from)
 /resources/nym-proxy
 /resources/nym-proxy.exe
-
-# zingolib checkout that scripts/stage-nym-proxy.js fetches and builds nym-proxy
-# from, pinned to the revision in native/Cargo.lock
 /.zingolib-src
 
 # staged VC++ runtime (copied from the MSVC redist by scripts/stage-vcruntime.js)

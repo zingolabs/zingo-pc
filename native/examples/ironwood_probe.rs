@@ -27,7 +27,7 @@ async fn main() {
                 continue;
             }
         };
-        let mut client = match GrpcIndexer::new(parsed).await {
+        let mut client = match zl_netutils::indexer_channel(parsed).await.map(GrpcIndexer::over_channel) {
             Ok(c) => c,
             Err(e) => {
                 println!("    cannot connect: {e}");

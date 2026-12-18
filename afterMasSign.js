@@ -205,17 +205,6 @@ module.exports = async function afterSign(context) {
     console.log("[afterMasSign] No app.asar.unpacked directory found.");
   }
 
-  // --- 2.5. Sign the bundled nym-proxy with inherit entitlements ---
-  // The wallet spawns it as a child (ADR 0024). It lives in Contents/Resources
-  // (extraResources), untouched by the passes above.
-
-  const nymProxyPath = path.join(appPath, "Contents", "Resources", "nym-proxy");
-  if (fs.existsSync(nymProxyPath)) {
-    resign(nymProxyPath, inheritEntitlementsPath, "inherit");
-  } else {
-    console.log("[afterMasSign] No bundled nym-proxy in Resources (non-mixnet build?).");
-  }
-
   // --- 3. Re-seal the main app bundle with explicit MAS entitlements ---
   // This signature replaces the one electron-builder made, with the identifiers
   // and the application group it adds. The plist has to carry them.
