@@ -2665,14 +2665,15 @@ fn set_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || set_mixnet_string(on))
 }
 
-// A new Nym client for the open wallet, with sync resumed if it was running.
+// A new Nym client for the open wallet. A running sync starts again; a paused one
+// stays stopped, and launch_sync starts it fresh when its owner resumes it.
 fn restart_mixnet_string() -> Result<String, ZingolibError> {
     with_initialized_lightclient(|lightclient| {
         if lightclient.nym().is_none() || !lightclient.is_online() {
             return Ok(object! { "status" => "ok" }.pretty(2));
         }
         RT.block_on(async {
-            let syncing = lightclient.sync_mode() != SyncMode::NotRunning;
+            let syncing = lightclient.sync_mode() == SyncMode::Running;
             lightclient.go_offline().await;
             lightclient
                 .go_online()
