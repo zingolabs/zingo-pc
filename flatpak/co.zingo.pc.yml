@@ -54,8 +54,12 @@ modules:
       - desktop-file-edit --set-key=Exec --set-value='zingo-pc %U' /app/share/applications/co.zingo.pc.desktop
       - desktop-file-edit --set-icon=co.zingo.pc /app/share/applications/co.zingo.pc.desktop
 
-      # App icon
-      - install -Dm644 squashfs-root/zingo-pc.png /app/share/icons/hicolor/512x512/apps/co.zingo.pc.png
+      # App icon, every size: with only 512 some desktops draw it oversized
+      - |
+        for size in 16 24 32 48 64 128 256 512; do
+          install -Dm644 squashfs-root/usr/share/icons/hicolor/${size}x${size}/apps/zingo-pc.png \
+            /app/share/icons/hicolor/${size}x${size}/apps/co.zingo.pc.png
+        done
 
       # AppStream metadata (required by Flathub)
       - install -Dm644 co.zingo.pc.metainfo.xml /app/share/metainfo/co.zingo.pc.metainfo.xml

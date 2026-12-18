@@ -319,7 +319,7 @@
       "artifactName": "${name}_${version}-${buildVersion}_${arch}.${ext}"
     },
     "linux": {
-      "category": "Development",
+      "category": "Office",
       "icon": "./resources/icons",
       "target": [
         "AppImage",
@@ -354,7 +354,7 @@
           "Type": "Application",
           "StartupNotify": true,
           "StartupWMClass": "zingopc",
-          "Categories": "Utility;",
+          "Categories": "Office;Finance;",
           "Keywords": "zingo;",
           "MimeType": "x-scheme-handler/zcash"
         }
