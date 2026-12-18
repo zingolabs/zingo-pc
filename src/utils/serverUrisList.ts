@@ -19,7 +19,7 @@ const serverUrisList = (): ServerClass[] => {
       latency: null,
       obsolete: false,
     },
-    // new servers (not default) (6)
+    // new servers (not default) (8)
     {
       uri: "https://zec.rocks:443",
       chain_name: ServerChainNameEnum.mainChainName,
@@ -50,6 +50,20 @@ const serverUrisList = (): ServerClass[] => {
     },
     {
       uri: "https://ap.zec.rocks:443",
+      chain_name: ServerChainNameEnum.mainChainName,
+      default: false,
+      latency: null,
+      obsolete: false,
+    },
+    {
+      uri: "https://zero.zec.rocks:443",
+      chain_name: ServerChainNameEnum.mainChainName,
+      default: false,
+      latency: null,
+      obsolete: false,
+    },
+    {
+      uri: "https://shield.fastz.cash:443",
       chain_name: ServerChainNameEnum.mainChainName,
       default: false,
       latency: null,
