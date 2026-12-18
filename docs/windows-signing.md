@@ -2,7 +2,7 @@
 
 ## The Visual C++ runtime
 
-`native.node` and `nym-proxy.exe` are built with MSVC and import `VCRUNTIME140.dll`.
+`native.node` is built with MSVC and imports `VCRUNTIME140.dll`.
 Electron does not, so without that DLL the window opens perfectly and then every native
 call fails: `require()` of the module returns *"the specified module could not be found"*,
 `getNative()` yields null, and the app stops on the loading screen.
@@ -50,8 +50,7 @@ an organisation.
 `build.win.signExts` adds `.node` and `.dll` to what gets signed. Without it electron-builder
 signs only `.exe` files, leaving the native addon, keytar's binding and Electron's own DLLs
 unsigned — modules the process loads at runtime, which is exactly what Smart App Control
-inspects. `nym-proxy.exe` needs no special handling: `extraResources` are passed through the
-signing transformer because it ends in `.exe`.
+inspects.
 
 ## Credentials
 
@@ -91,18 +90,12 @@ a restricted system policy, and `-wx` turns that warning into `LGHT1105`).
 Two prerequisites that GitHub's runners carry by default and a developer machine usually does
 not. Both surface as confusing errors rather than a missing-dependency message:
 
-- **pwsh (PowerShell 7)** — electron-builder shells out to it for Azure signing, and
-  `scripts/sign-nym-proxy.ps1` does too. Windows PowerShell 5.1 is not enough: its
+- **pwsh (PowerShell 7)** — electron-builder shells out to it for Azure signing. Windows PowerShell 5.1 is not enough: its
   PowerShellGet cannot load `Install-Module` to pull the `TrustedSigning` module.
   `winget install --id Microsoft.PowerShell -e`
 - **The .NET SDK** — `Invoke-TrustedSigning` installs the `sign` dotnet tool on first use, and
   the runtime alone will not do it (*"No .NET SDKs were found"*).
   `winget install --id Microsoft.DotNet.SDK.8 -e`
-
-That script signs `resources/nym-proxy.exe` before packaging, because electron-builder does not
-sign `extraResources`: its pass covers the app directory, `resources/app.asar.unpacked` and
-`swiftshader`, and the proxy sits in `resources/`. It is spawned as a child process, so Smart
-App Control inspects it independently of the main executable.
 
 ## Reputation
 

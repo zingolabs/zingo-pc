@@ -94,13 +94,6 @@ jobs:
       - name: yarn setup
         run: yarn setup
 
-      # The nym-proxy binary (bundled via extraResources on every platform) is
-      # built from zingolib, a separate repo. Fetching it is scripts/stage-nym-proxy.js'
-      # job, at the exact commit native/Cargo.lock resolved to, so the bundled
-      # binary always matches the zingolib the native addon compiles against —
-      # and so CI and a developer's machine run the same steps. Nothing to set
-      # up here; the dist:* script below drives it.
-
       - name: Decode macOS certificate (DMG)
         if: matrix.platform == 'mac'
         env:
