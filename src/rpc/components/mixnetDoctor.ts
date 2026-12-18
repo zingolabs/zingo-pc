@@ -52,16 +52,14 @@ export type DoctorRun = {
 
 export type DoctorTone = "ok" | "warn" | "bad" | "neutral";
 export type DoctorAction = "none" | "server" | "restart";
-export type DoctorVerdict = { tone: DoctorTone; headline: string; detail: string; action: DoctorAction };
+/** Translation keys under `mixnetdoctor.`, the same as mobile's. */
+export type DoctorVerdict = { tone: DoctorTone; headlineKey: string; detailKey: string; action: DoctorAction };
 
 export type DoctorStepState = "ok" | "fail" | "running" | "unchecked";
-export type DoctorStep = { label: string; state: DoctorStepState };
+export type DoctorStep = { labelKey: string; state: DoctorStepState };
 
 const LOSS_WINDOW_MS = 10 * 60 * 1000;
 const KEEPS_FAILING_LOSSES = 3;
-
-const RUN_TO_CHECK = "Run diagnostics to check your server.";
-const SERVER_FINE = "Your server answers directly, so the fault is on the way through Nym.";
 
 /** The reconnects and stalls the journal holds from the last ten minutes. */
 export function recentLosses(state: DoctorState): number {
@@ -94,16 +92,16 @@ export function diagnose(state: DoctorState, direct: DoctorDirect = NOT_RUN): Do
   if (state.status.mode === "switched_off") {
     return {
       tone: "neutral",
-      headline: "Off for this session",
-      detail: "Your sends travel over clearnet, so your server sees your IP.",
+      headlineKey: "off",
+      detailKey: "off-detail",
       action: "none",
     };
   }
   if (state.status.mode === "unattached") {
     return {
       tone: "bad",
-      headline: "Not connected",
-      detail: "The mixnet starts with the open wallet.",
+      headlineKey: "unattached",
+      detailKey: "unattached-detail",
       action: "none",
     };
   }
@@ -113,51 +111,46 @@ export function diagnose(state: DoctorState, direct: DoctorDirect = NOT_RUN): Do
     if (directFailed(direct)) {
       return {
         tone: "warn",
-        headline: "Your server isn't answering",
-        detail:
-          "Sends go through the mixnet, but syncing goes direct and won't work. Something may be blocking this server.",
+        headlineKey: "server-silent",
+        detailKey: "server-silent-ready",
         action: "server",
       };
     }
     return {
       tone: "ok",
-      headline: "Connected",
-      detail:
-        recentLosses(state) > 0
-          ? "The wallet reports a working route through the mixnet. It disconnected recently."
-          : "The wallet reports a working route through the mixnet.",
+      headlineKey: "connected",
+      detailKey: recentLosses(state) > 0 ? "connected-losses" : "connected-detail",
       action: "none",
     };
   }
   if (directFailed(direct)) {
     return {
       tone: "bad",
-      headline: "Your server isn't answering",
-      detail:
-        "The wallet checks the mixnet against your server, so it can't come up without it. It could also be your connection.",
+      headlineKey: "server-silent",
+      detailKey: "server-silent-down",
       action: "server",
     };
   }
   if (recentLosses(state) >= KEEPS_FAILING_LOSSES) {
     return {
       tone: "bad",
-      headline: "The mixnet keeps disconnecting",
-      detail: direct.kind === "not-run" ? RUN_TO_CHECK : SERVER_FINE,
+      headlineKey: "keeps-failing",
+      detailKey: direct.kind === "not-run" ? "run-to-check" : "server-fine",
       action: attachInFlight ? "none" : "restart",
     };
   }
   if (attachInFlight) {
     return {
       tone: "neutral",
-      headline: "Connecting…",
-      detail: "The app is still connecting to the mixnet.",
+      headlineKey: "connecting",
+      detailKey: "attaching",
       action: "none",
     };
   }
   return {
     tone: "bad",
-    headline: "The connection to the mixnet was lost",
-    detail: direct.kind === "not-run" ? RUN_TO_CHECK : SERVER_FINE,
+    headlineKey: "lost",
+    detailKey: direct.kind === "not-run" ? "run-to-check" : "server-fine",
     action: "restart",
   };
 }
@@ -180,8 +173,8 @@ export function doctorSteps(state: DoctorState, direct: DoctorDirect, running: b
           ? "running"
           : "fail";
   return [
-    { label: "Your server", state: server },
-    { label: "Mixnet", state: mixnet },
+    { labelKey: "step-server", state: server },
+    { labelKey: "step-mixnet", state: mixnet },
   ];
 }
 

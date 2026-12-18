@@ -1,14 +1,8 @@
 .intro {
-  margin: 0 0 var(--space-12);
+  margin: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   color: var(--fg-muted);
-}
-
-.titleRow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
 }
 
 .section {
@@ -17,12 +11,21 @@
   gap: var(--space-12);
 }
 
+.verdict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.headline {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-semibold);
+}
+
 .verdictDetail {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-  font-weight: var(--weight-regular);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   color: var(--fg-muted);
   overflow-wrap: anywhere;
 }
@@ -55,11 +58,6 @@
   width: 14px;
 }
 
-.stepValue {
-  font-size: var(--text-xs);
-  overflow-wrap: anywhere;
-}
-
 .fine {
   margin: 0;
   font-size: var(--text-2xs);
@@ -73,7 +71,7 @@
   gap: var(--space-8);
 }
 
-/* Technical details: the run rows and the journal, scrolling inside the modal. */
+/* Technical details, opened in place: the run rows and the journal. */
 .details {
   display: flex;
   flex-direction: column;

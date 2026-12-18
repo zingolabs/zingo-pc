@@ -55,21 +55,21 @@ describe("diagnose", () => {
   });
 
   it("Tests that the verdict says connected when the Nym client is ready.", () => {
-    expect(diagnose(state())).toMatchObject({ tone: "ok", headline: "Connected", action: "none" });
+    expect(diagnose(state())).toMatchObject({ tone: "ok", headlineKey: "connected", action: "none" });
   });
 
   it("Tests that a ready verdict mentions the recent disconnect when the journal holds a loss.", () => {
-    expect(diagnose(state({ journal: losses(1) })).detail).toContain("disconnected recently");
+    expect(diagnose(state({ journal: losses(1) })).detailKey).toBe("connected-losses");
   });
 
   it("Tests that the verdict says connecting when the Nym client reconnects for the first times.", () => {
-    expect(diagnose(reconnecting())).toMatchObject({ tone: "neutral", headline: "Connecting…", action: "none" });
+    expect(diagnose(reconnecting())).toMatchObject({ tone: "neutral", headlineKey: "connecting", action: "none" });
   });
 
   it("Tests that the verdict says the mixnet keeps disconnecting when the journal holds three losses.", () => {
     expect(diagnose({ ...reconnecting(), journal: losses(3) })).toMatchObject({
       tone: "bad",
-      headline: "The mixnet keeps disconnecting",
+      headlineKey: "keeps-failing",
       action: "none",
     });
   });
@@ -79,20 +79,20 @@ describe("diagnose", () => {
   });
 
   it("Tests that the server is blamed with a server choice when it does not answer directly.", () => {
-    expect(diagnose(stopped(), silent)).toMatchObject({ headline: "Your server isn't answering", action: "server" });
+    expect(diagnose(stopped(), silent)).toMatchObject({ headlineKey: "server-silent", action: "server" });
     expect(diagnose(state(), silent)).toMatchObject({ tone: "warn", action: "server" });
   });
 
   it("Tests that the fault is placed on the way through Nym when the server answers directly.", () => {
-    expect(diagnose(stopped(), answered).detail).toContain("on the way through Nym");
+    expect(diagnose(stopped(), answered).detailKey).toBe("server-fine");
   });
 });
 
 describe("doctorSteps", () => {
   it("Tests that the mixnet step reads not checked when the server failed directly.", () => {
     expect(doctorSteps(stopped(), silent, false)).toEqual([
-      { label: "Your server", state: "fail" },
-      { label: "Mixnet", state: "unchecked" },
+      { labelKey: "step-server", state: "fail" },
+      { labelKey: "step-mixnet", state: "unchecked" },
     ]);
   });
 
