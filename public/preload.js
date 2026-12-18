@@ -147,6 +147,7 @@ const ALLOWED_INVOKE = new Set([
   // Reading a payment QR with the camera, in Send.
   "camera:request-access",
   "auth:verify",
+  "spend:authorize",
   "secrets:reveal",
   "wallet:fingerprint",
   "power:keep-awake",

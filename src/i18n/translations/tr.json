@@ -4,6 +4,7 @@
   "save": "Kaydet",
   "confirm": "Onayla",
   "send": {
+    "not-authorized": "İşlem yetkilendirilmedi.",
     "title": "Gönder",
     "to": "Kime",
     "amount": "Tutar",
