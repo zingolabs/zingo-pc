@@ -212,6 +212,18 @@ describe("Settings", () => {
       expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", { key: "requireDeviceAuth", value: false });
       await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
     });
+
+    it("Tests that names are off until turned on, and that the text says who sees the lookups", async () => {
+      answer({ requireDeviceAuth: true }, "available", true);
+      renderSettings({ tab: "security" });
+      const toggle = screen.getByRole("switch", { name: "Show names from Zcash.me and ZNS" });
+      await waitFor(() => expect(ipcRenderer.invoke).toHaveBeenCalledWith("loadSettings"));
+      expect(toggle).toHaveAttribute("aria-checked", "false");
+      expect(screen.getByText(/Zcash\.me and the ZNS indexer.*see/)).toBeInTheDocument();
+      fireEvent.click(toggle);
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", { key: "name_profiles_enabled", value: true });
+      expect(toggle).toHaveAttribute("aria-checked", "true");
+    });
   });
 
   describe("Background Sync", () => {

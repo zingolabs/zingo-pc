@@ -7,6 +7,7 @@ import { addressNames } from "../../addressBook/AddressbookImpl";
 import { useValueTransfersWithSwaps } from "../../../context/ContextSwapService";
 import { ValueTransferClass, ValueTransferKindEnum } from "../../appstate";
 import { useI18n } from "../../../i18n/i18n";
+import { useRecipientNames } from "../../../utils/reverseNames";
 import { Card } from "../../ui/Card";
 import Button from "../../ui/Button";
 import Segmented from "../../ui/Segmented";
@@ -46,7 +47,7 @@ type RecentTransfersProps = {
 /** The latest transfers, swaps included, with a filter and a way into History. */
 const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfersProps) => {
   const { t } = useI18n();
-  const { valueTransfers, addressBook, removeSwapRecord } = useContext(ContextApp);
+  const { valueTransfers, addressBook, currentWallet, removeSwapRecord } = useContext(ContextApp);
   const [filter, setFilter] = useState<Filter>("all");
 
   // Swaps moved the user's money too, so they belong here as in History.
@@ -60,14 +61,12 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
     };
   }, [swapRecords]);
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
+  const listed = useMemo(() => transfers.filter((vt) => matches(vt, filter)).slice(0, SHOWN), [transfers, filter]);
   const shown: TransferItem[] = useMemo(
-    () =>
-      transfers
-        .filter((vt) => matches(vt, filter))
-        .slice(0, SHOWN)
-        .map((vt, index) => ({ key: `${vt.txid}-${index}`, vt })),
-    [transfers, filter],
+    () => listed.map((vt, index) => ({ key: `${vt.txid}-${index}`, vt })),
+    [listed],
   );
+  const networkNames = useRecipientNames(listed, contactOf, currentWallet?.chain_name);
 
   // A row opens the same detail as in History, stepping through these rows.
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -148,7 +147,9 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
                 <TransferRow
                   key={item.key}
                   item={item}
-                  contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}
+                  contact={
+                    item.vt.address ? contactOf.get(item.vt.address) || networkNames.get(item.vt.address) : undefined
+                  }
                   swapAsset={swapAssetOf(item.vt)}
                   active={item.key === openKey}
                   onOpen={() => {
@@ -172,6 +173,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
           onClose={close}
           onViewDetails={() => setSwapDetail(true)}
           contactOf={contactOf}
+          networkNames={networkNames}
         />
       )}
 
@@ -196,6 +198,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
           move={move}
           onClose={close}
           contactOf={contactOf}
+          networkNames={networkNames}
         />
       )}
     </Card>

@@ -164,6 +164,8 @@ const ALLOWED_INVOKE = new Set([
   "import:scan",
   "import:apply",
   "zns:resolve",
+  "zns:reverse",
+  "zcashme:lookup",
   "servers:fetchList",
   "fiat:fetch",
   "save-png",

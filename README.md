@@ -369,6 +369,11 @@ focus shows a ring on every control, and the app follows the system's
   contact asks the name again; if the owner moved it, the confirmation shows the change and the
   payment goes to the new address, which the contact then keeps. A name nobody holds any more stops
   the send. The Address Book shows the name next to the contact (`ZNS: alice.zec`)
+- Off by default, `Show names from Zcash.me and ZNS` in App Security adds the recipient's Zcash.me profile to Send and to
+  the confirmation, finds the name of a pasted address, and shows names instead of addresses in History, Messages and the
+  Dashboard. While it is on, Zcash.me and the ZNS indexer see whose names and addresses are looked up, and the user's IP
+- Without any request, Send also tells how often the address was paid before, and warns when it starts and ends like a
+  contact or an address paid before but differs in between
 
 **Settings**
 

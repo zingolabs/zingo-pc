@@ -13,11 +13,17 @@ import {
   ValueTransferKindEnum,
   ValueTransferStatusEnum,
 } from "../../appstate";
+import { _clearReverseNamesForTests } from "../../../utils/reverseNames";
 import { UNKNOWN_MIXNET_VIEW } from "../../../rpc/components/mixnetPresenter";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const buttonStyles = require("../../ui/Button.module.css");
 
 jest.mock("../../../electronBridge");
+
+let mockProfilesOn = false;
+jest.mock("../../../utils/useNameProfiles", () => ({
+  useNameProfiles: () => ({ enabled: mockProfilesOn, setEnabled: jest.fn() }),
+}));
 
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => {
@@ -532,6 +538,67 @@ describe("SendConfirmModal review", () => {
       render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />);
       expect(screen.getByText("pepe.zec")).toBeInTheDocument();
       expect(screen.getByText(/ZNS re-check/)).toBeInTheDocument();
+    });
+
+    describe("with a Zcash.me profile", () => {
+      const profile = { username: "pepe", displayName: "Pepe Doe", address: to, addressVerified: true, links: [] };
+      beforeEach(() => {
+        (ipcRenderer.invoke as jest.Mock).mockReset().mockResolvedValue({ ok: true, profile });
+      });
+      afterEach(() => {
+        mockProfilesOn = false;
+      });
+
+      it("Tests that it is verified only for the address being paid", async () => {
+        mockProfilesOn = true;
+        render(
+          <SendConfirmModal
+            {...makeProps({
+              recipients: [
+                { to, znsAlias: "pepe.zec" },
+                { to: "u1somewhereelse", znsAlias: "pepe.zec" },
+              ],
+            })}
+          />,
+        );
+        await waitFor(() => expect(screen.getAllByText("Pepe Doe")).toHaveLength(2));
+        expect(screen.getAllByText("Verified on Zcash.me")).toHaveLength(1);
+        expect(screen.getAllByText("Different address")).toHaveLength(1);
+        expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeEnabled();
+      });
+
+      it("Tests that a contact saved from a name is looked up by it, at the address being paid", async () => {
+        mockProfilesOn = true;
+        const contact = new AddressBookEntryClass("Pepe", to, ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
+        render(<SendConfirmModal {...makeProps({ toaddr: { to } })} />, {
+          contextOverrides: { addressBook: [contact] },
+        });
+        expect(await screen.findByText("Pepe Doe")).toBeInTheDocument();
+        expect(screen.getByText("Verified on Zcash.me")).toBeInTheDocument();
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith("zcashme:lookup", "pepe");
+      });
+
+      it("Tests that a pasted address is named by the ZNS name that points to it", async () => {
+        mockProfilesOn = true;
+        _clearReverseNamesForTests();
+        (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string) =>
+          channel === "zns:reverse"
+            ? { ok: true, names: ["pepe"] }
+            : channel === "zns:resolve"
+              ? { ok: true, address: to }
+              : { ok: true, profile },
+        );
+        render(<SendConfirmModal {...makeProps({ toaddr: { to } })} />);
+        expect(await screen.findByText("Pepe Doe")).toBeInTheDocument();
+        expect(screen.getByText("pepe.zec")).toBeInTheDocument();
+        expect(screen.getByText("Verified on Zcash.me")).toBeInTheDocument();
+      });
+
+      it("Tests that nothing is asked while profiles are off", async () => {
+        render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />);
+        await screen.findByText("Privacy Level");
+        expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("zcashme:lookup", expect.anything());
+      });
     });
 
     it("Tests that only the contact name shows when the address is a contact", () => {

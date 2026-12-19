@@ -49,6 +49,15 @@
   background: var(--bg-canvas);
 }
 
+/* A lone recipient has no list to scroll: its profile's notice stays in view. */
+.recipients:has(> :only-child) {
+  max-height: none;
+}
+
+.recipientProfile {
+  margin-top: var(--space-8);
+}
+
 .numberMark {
   display: grid;
   place-items: center;

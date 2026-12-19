@@ -8,8 +8,17 @@ import {
   ValueTransferStatusEnum,
   ServerChainNameEnum,
 } from "../appstate";
+import { _clearReverseNamesForTests } from "../../utils/reverseNames";
 
 jest.mock("../../electronBridge");
+
+let mockNamesOn = false;
+jest.mock("../../utils/useNameProfiles", () => ({
+  useNameProfiles: () => ({ enabled: mockNamesOn, setEnabled: jest.fn() }),
+}));
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { ipcRenderer } = require("../../electronBridge");
 
 // Stub the transfer detail — it's tested independently.
 jest.mock("../history/components/TransferDrawer", () => ({
@@ -207,5 +216,48 @@ describe("Messages — feed", () => {
       contextOverrides: { messages: [makeVt({ status: ValueTransferStatusEnum.failed, confirmations: 0 })] },
     });
     expect(screen.getByText("Failed")).toBeInTheDocument();
+  });
+});
+
+describe("Messages — names from the network", () => {
+  const sent = ValueTransferKindEnum.sent;
+  const contextOverrides = {
+    currentWallet: { id: 1, chain_name: ServerChainNameEnum.mainChainName } as any,
+    messages: [
+      makeVt({ txid: "tx-maria", address: "u1maria", type: sent, memos: ["Rent"] }),
+      makeVt({ txid: "tx-pedro", address: "u1pedro", type: sent, memos: ["Lunch"] }),
+      makeVt({ txid: "tx-in", address: "u1own", memos: ["Thanks"] }),
+    ],
+    addressBook: [new AddressBookEntryClass("Pedro from work", "u1pedro", ServerChainNameEnum.mainChainName)],
+  };
+  beforeEach(() => {
+    _clearReverseNamesForTests();
+    ipcRenderer.invoke
+      .mockReset()
+      .mockImplementation(async (channel: string) =>
+        channel === "zns:reverse" ? { ok: true, names: ["maria"] } : { ok: true, address: "u1maria" },
+      );
+  });
+  afterEach(() => {
+    mockNamesOn = false;
+  });
+
+  it("Tests that a memo to someone who is not a contact is named, and found by that name.", async () => {
+    mockNamesOn = true;
+    render(<Messages />, { contextOverrides });
+    expect(await screen.findByText("To: maria.zec")).toBeInTheDocument();
+    expect(screen.getByText("To: Pedro from work")).toBeInTheDocument();
+    expect(ipcRenderer.invoke.mock.calls.filter(([c]: string[]) => c === "zns:reverse")).toEqual([
+      ["zns:reverse", "u1maria", ServerChainNameEnum.mainChainName],
+    ]);
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "maria.zec" } });
+    expect(screen.getByText("Rent")).toBeInTheDocument();
+    expect(screen.queryByText("Lunch")).not.toBeInTheDocument();
+  });
+
+  it("Tests that nothing is asked while the setting is off.", () => {
+    render(<Messages />, { contextOverrides });
+    expect(ipcRenderer.invoke).not.toHaveBeenCalled();
   });
 });

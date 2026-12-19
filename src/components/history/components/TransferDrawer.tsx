@@ -43,10 +43,20 @@ type TransferDrawerProps = {
   onClose: () => void;
   /** Addresses saved as contacts, by address. */
   contactOf: ReadonlyMap<string, string>;
+  /** ZNS names of addresses that are not contacts, by address. */
+  networkNames?: ReadonlyMap<string, string>;
 };
 
 /** A transfer's detail, beside the list it was opened from. */
-const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, move, onClose, contactOf }) => {
+const TransferDrawer: React.FC<TransferDrawerProps> = ({
+  item,
+  index,
+  length,
+  move,
+  onClose,
+  contactOf,
+  networkNames,
+}) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
   const navigate = useNavigate();
@@ -88,6 +98,8 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
   // The value at the time of the transfer, which is in USD.
   const pastFiat: boolean = info.currencyName === "ZEC" && fiat.currency === "USD";
   const contact: string | undefined = vt.address ? contactOf.get(vt.address) : undefined;
+  const networkName: string | undefined = vt.address && !contact ? networkNames?.get(vt.address) : undefined;
+  const name: string | undefined = contact || networkName;
   const { memo, replyTo } = splitReplyTo(vt.memos);
   const ownAddress = (address: string): boolean =>
     addressesUnified.some((a) => a.encoded_address === address) ||
@@ -177,7 +189,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
     currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName,
   );
   const failed: boolean = state === "failed";
-  const head: string = sent && contact ? t("history.sent-to", { name: hide(contact) }) : t(transferTitleKey(vt));
+  const head: string = sent && name ? t("history.sent-to", { name: hide(name) }) : t(transferTitleKey(vt));
   /** One slot under the details, as mobile: Save contact, then Send more once saved. */
   const contactAction: boolean = sent && !!vt.address && !recipients && !ownAddress(vt.address);
   const explorerUrl: string =
@@ -309,12 +321,13 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
             <DetailRow
               label={t("history.tx-to")}
               mono
+              stack={!!networkName}
               value={
                 <span className={styles.inlineActions}>
                   {contactAvatar("small")}
                   <CopyInline
                     value={vt.address}
-                    display={shorten(vt.address)}
+                    display={networkName ? undefined : shorten(vt.address)}
                     label={t("history.copy-address")}
                     note={t("history.addresscopied")}
                     mono
@@ -387,13 +400,27 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
         <div className={styles.section}>
           <div className={styles.sectionTitle}>{t("history.recipients", { n: recipients.length })}</div>
           <DetailList>
-            {recipients.map((r, i) => (
-              <DetailRow
-                key={`${r.address}-${i}`}
-                label={(r.address && contactOf.get(r.address)) || shorten(r.address ?? "")}
-                value={hide(`${Utils.maxPrecisionTrimmed(r.amount)} ${info.currencyName}`)}
-              />
-            ))}
+            {recipients.map((r, i) => {
+              const address = r.address ?? "";
+              const contactName = contactOf.get(address);
+              const network = contactName ? undefined : networkNames?.get(address);
+              return (
+                <DetailRow
+                  key={`${address}-${i}`}
+                  label={
+                    network ? (
+                      <>
+                        {network}
+                        <div className={styles.recipientAddress}>{address}</div>
+                      </>
+                    ) : (
+                      contactName || shorten(address)
+                    )
+                  }
+                  value={hide(`${Utils.maxPrecisionTrimmed(r.amount)} ${info.currencyName}`)}
+                />
+              );
+            })}
           </DetailList>
         </div>
       )}

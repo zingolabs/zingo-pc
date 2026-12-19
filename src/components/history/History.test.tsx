@@ -8,6 +8,7 @@ import {
   ValueTransferStatusEnum,
   ServerChainNameEnum,
 } from "../appstate";
+import { _clearReverseNamesForTests } from "../../utils/reverseNames";
 
 jest.mock("../../electronBridge");
 
@@ -41,9 +42,18 @@ jest.mock("../swap/SwapDetailModal", () => ({
   ),
 }));
 
+let mockNamesOn = false;
+jest.mock("../../utils/useNameProfiles", () => ({
+  useNameProfiles: () => ({ enabled: mockNamesOn, setEnabled: jest.fn() }),
+}));
+
 afterEach(() => {
   mockSwapRecords = [];
+  mockNamesOn = false;
 });
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { ipcRenderer } = require("../../electronBridge");
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const History = require("./History").default;
@@ -360,5 +370,61 @@ describe("History — search", () => {
     search("oldest");
     expect(screen.getByText("Oldest")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Load more/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("History — names from the network", () => {
+  const registry: Record<string, string> = { maria: "u1maria", pedro: "u1pedro" };
+  const context = () => ({
+    currentWallet: { id: 1, chain_name: ServerChainNameEnum.mainChainName } as any,
+    valueTransfers: [
+      makeVt({ txid: "tx-maria", address: "u1maria", time: 3000 }),
+      makeVt({ txid: "tx-pedro", address: "u1pedro", time: 2000 }),
+      makeVt({ txid: "tx-self", address: "u1self", time: 1000, type: ValueTransferKindEnum.sendToSelf }),
+    ],
+    addressBook: [labelled("Pedro from work", "u1pedro")],
+  });
+
+  beforeEach(() => {
+    _clearReverseNamesForTests();
+    ipcRenderer.invoke.mockReset();
+    ipcRenderer.invoke.mockImplementation(async (channel: string, asked: string) =>
+      channel === "zns:resolve"
+        ? { ok: true, address: registry[asked] }
+        : { ok: true, names: Object.keys(registry).filter((name) => registry[name] === asked) },
+    );
+  });
+
+  it("names a row and finds it by that name", async () => {
+    mockNamesOn = true;
+    render(<History />, { contextOverrides: context() });
+    expect(await screen.findByText("maria.zec")).toBeInTheDocument();
+
+    search("maria.zec");
+    expect(transferRows()).toHaveLength(1);
+    expect(screen.getByText("maria.zec")).toBeInTheDocument();
+  });
+
+  it("keeps the user's own label, and asks about neither contacts nor the wallet's own addresses", async () => {
+    mockNamesOn = true;
+    render(<History />, { contextOverrides: context() });
+    await screen.findByText("maria.zec");
+    expect(screen.getByText("Pedro from work")).toBeInTheDocument();
+    expect(ipcRenderer.invoke.mock.calls.filter(([c]: string[]) => c === "zns:reverse")).toEqual([
+      ["zns:reverse", "u1maria", ServerChainNameEnum.mainChainName],
+    ]);
+  });
+
+  it("asks nothing while the setting is off", () => {
+    render(<History />, { contextOverrides: context() });
+    expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+    expect(screen.queryByText("maria.zec")).not.toBeInTheDocument();
+  });
+
+  it("opens a detail headed by the name", async () => {
+    mockNamesOn = true;
+    render(<History />, { contextOverrides: context() });
+    fireEvent.click(await screen.findByText("maria.zec"));
+    expect(screen.getByText("Sent to maria.zec")).toBeInTheDocument();
   });
 });

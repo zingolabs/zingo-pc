@@ -35,6 +35,7 @@ type SwapDrawerProps = {
   onViewDetails: () => void;
   /** Addresses saved as contacts, by address. */
   contactOf: ReadonlyMap<string, string>;
+  networkNames?: ReadonlyMap<string, string>;
 };
 
 /** A grouped swap's row opened: the swap, and the transactions it made in this wallet. */
@@ -47,6 +48,7 @@ const SwapDrawer: React.FC<SwapDrawerProps> = ({
   onClose,
   onViewDetails,
   contactOf,
+  networkNames,
 }) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
@@ -83,6 +85,7 @@ const SwapDrawer: React.FC<SwapDrawerProps> = ({
         move={(delta) => setLegIndex(Math.min(legs.length - 1, Math.max(0, legIndex + delta)))}
         onClose={() => setLegIndex(null)}
         contactOf={contactOf}
+        networkNames={networkNames}
       />
     );
   }

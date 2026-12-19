@@ -64,6 +64,7 @@ const fs = require("fs");
 const settings = require("electron-settings");
 const storage = require("electron-json-storage");
 const { createServerRegistry } = require("./serverRegistry");
+const { createZcashMeLookup } = require("./zcashMeLookup");
 const { createJournal } = require("./mixnetDoctor");
 const { isOpenablePaymentUri } = require("./paymentUri");
 const { SWAP_FILE_SUFFIX, mergeSwapRecords } = require("./swapImport");
@@ -959,6 +960,33 @@ ipcMain.handle("zns:resolve", async (_e, name, chain) => {
     clearTimeout(timer);
   }
 });
+
+// Names registered to an address, for the history. The indexer learns which
+// address is asked about, so the renderer only calls this when names are on.
+ipcMain.handle("zns:reverse", async (_e, address, chain) => {
+  const client = getZnsClient(chain);
+  if (!client) return { ok: false, reason: "unsupported-chain" };
+  if (typeof address !== "string" || !client.isValidUnifiedAddress(address)) {
+    return { ok: false, reason: "invalid-address" };
+  }
+  let timer;
+  try {
+    const regs = await Promise.race([
+      client.resolveAddress(address),
+      new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error("ZNS reverse timed out")), ZNS_RESOLVE_TIMEOUT_MS);
+      }),
+    ]);
+    return { ok: true, names: regs.map((reg) => reg.name) };
+  } catch {
+    return { ok: false, reason: "network" };
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
+const zcashMeLookup = createZcashMeLookup();
+ipcMain.handle("zcashme:lookup", (_e, name) => zcashMeLookup(name));
 
 ipcMain.handle("loadSettings", async () => {
   const all = settings.getSync("all");
