@@ -16,10 +16,13 @@ import { useCopy } from "../../common/useCopy";
 import { isSameZnsAlias } from "../../../utils/zns";
 import routes from "../../../constants/routes.json";
 import getSendManyJSON from "./getSendManyJSON";
+import RecipientProfile from "./RecipientProfile";
+import RecipientCheck from "./RecipientCheck";
+import { useFoundName } from "../useFoundName";
 import SendManyJsonType from "./SendManyJSONType";
 import { ipcRenderer, native } from "../../../electronBridge";
 import { showSnackbar } from "../../ui/Snackbar";
-import type { ZnsCheckType } from "../recheckZnsContacts";
+import { znsContactFor, type ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
 import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
 import Icon from "../../ui/Icon";
@@ -683,15 +686,19 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
   const { copy } = useCopy();
   const requestLine: string = [toaddr.label, toaddr.message].filter(Boolean).join(" / ");
   const memoText: string = `${toaddr.memo ?? ""}${toaddr.memoReplyTo ?? ""}`;
-  const { currentWallet } = useContext(ContextApp);
-  const kind = useAddressKind(toaddr.to, currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName);
+  const { currentWallet, addressBook } = useContext(ContextApp);
+  const chain: ServerChainNameEnum = currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName;
+  const kind = useAddressKind(toaddr.to, chain);
+  const foundName: string = useFoundName(toaddr.znsAlias ? "" : toaddr.to, chain);
+  const profileName: string = toaddr.znsAlias || znsContactFor(toaddr, addressBook, chain)?.znsAlias || foundName;
+  const shownName: string | undefined = name || foundName || undefined;
 
   return (
     <div>
       <div className={styles.recipient}>
-        {name ? <Avatar tone={2} name={name} /> : <span className={styles.numberMark}>{index + 1}</span>}
+        {shownName ? <Avatar tone={2} name={shownName} /> : <span className={styles.numberMark}>{index + 1}</span>}
         <div className={styles.recipientMain}>
-          <div className={styles.recipientName}>{name || t("sendscreen.recipient-n", { n: index + 1 })}</div>
+          <div className={styles.recipientName}>{shownName || t("sendscreen.recipient-n", { n: index + 1 })}</div>
           {!!requestLine && <div className={styles.recipientLine}>{requestLine}</div>}
           {!!kind && <div className={styles.recipientLine}>{t(`addressbook.type-${kind}`)}</div>}
           <button
@@ -721,6 +728,9 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
           {privacyLevel !== undefined && <PrivacyBadge level={privacyLevel} />}
         </div>
       </div>
+
+      {!!profileName && <RecipientProfile name={profileName} address={toaddr.to} className={styles.recipientProfile} />}
+      <RecipientCheck address={toaddr.to} className={styles.recipientProfile} />
 
       {znsCheck?.kind === "changed" && (
         <div className={styles.znsDiff}>

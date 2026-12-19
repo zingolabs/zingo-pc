@@ -5,6 +5,7 @@ import AlertBanner from "../ui/AlertBanner";
 import InfoTip from "../ui/InfoTip";
 import { Switch } from "../ui/Choice";
 import { useDiscreet } from "../common/useDiscreet";
+import { useNameProfiles } from "../../utils/useNameProfiles";
 import { SectionHead, SettingRow } from "./parts";
 
 type Availability = "checking" | "available" | "not_configured" | "not_installed_linux" | "not_supported";
@@ -21,6 +22,7 @@ const SecurityTab = () => {
   const [availability, setAvailability] = useState<Availability>("checking");
   const [saving, setSaving] = useState<boolean>(false);
   const { discreet, setDiscreet } = useDiscreet();
+  const nameProfiles = useNameProfiles();
 
   useEffect(() => {
     let live = true;
@@ -91,6 +93,9 @@ const SecurityTab = () => {
       </SettingRow>
       <SettingRow title={t("settings.discreet")} subtitle={t("settings.discreet-desc")}>
         <Switch checked={discreet} onChange={setDiscreet} label={t("settings.discreet")} />
+      </SettingRow>
+      <SettingRow title={t("settings.name-profiles")} subtitle={t("settings.name-profiles-desc")}>
+        <Switch checked={nameProfiles.enabled} onChange={nameProfiles.setEnabled} label={t("settings.name-profiles")} />
       </SettingRow>
     </>
   );

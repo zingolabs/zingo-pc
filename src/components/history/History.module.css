@@ -153,6 +153,14 @@
   text-transform: uppercase;
 }
 
+/* A recipient named by the network: its whole address under the name. */
+.recipientAddress {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  white-space: normal;
+  word-break: break-all;
+}
+
 .inlineActions {
   display: inline-flex;
   align-items: center;

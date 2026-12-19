@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "../../../test-utils";
 import ToAddrBox from "./ToAddrBox";
 import { ToAddrClass, ServerChainNameEnum, AddressBookEntryClass, AddressKindEnum } from "../../appstate";
+import { _clearReverseNamesForTests } from "../../../utils/reverseNames";
 
 jest.mock("../../../electronBridge");
 
@@ -21,6 +22,11 @@ jest.mock("../../../utils/zns", () => {
   };
 });
 
+let mockProfilesOn = false;
+jest.mock("../../../utils/useNameProfiles", () => ({
+  useNameProfiles: () => ({ enabled: mockProfilesOn, setEnabled: jest.fn() }),
+}));
+
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => {
   const actual = jest.requireActual("react-router-dom");
@@ -31,10 +37,12 @@ jest.mock("react-router-dom", () => {
 });
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { native, shell } = require("../../../electronBridge");
+const { ipcRenderer, native, shell } = require("../../../electronBridge");
 
 beforeEach(() => {
   mockResolveImpl = async () => ({ ok: false, reason: "not-found" });
+  mockProfilesOn = false;
+  (ipcRenderer.invoke as jest.Mock).mockReset();
   mockNavigate.mockReset();
   (shell.openExternal as jest.Mock).mockReset();
   (native.parse_address as jest.Mock).mockReset();
@@ -222,6 +230,138 @@ describe("ToAddrBox", () => {
     fireEvent.click(pick);
     expect(updateToField).toHaveBeenCalledWith("u1resolved", null, null);
     expect(updateZnsAlias).toHaveBeenCalledWith("alice.zcash");
+  });
+
+  describe("the Zcash.me profile of a found name", () => {
+    const profile = {
+      username: "alice",
+      displayName: "Alice Doe",
+      address: "u1resolved",
+      addressVerified: true,
+      links: [],
+    };
+    beforeEach(() => {
+      mockResolveImpl = async () => ({ ok: true, address: "u1resolved" });
+      (ipcRenderer.invoke as jest.Mock).mockResolvedValue({ ok: true, profile });
+    });
+
+    it("Tests that it shows before and after the name is picked, asked once", async () => {
+      mockProfilesOn = true;
+      render(<ToAddrBox {...makeProps()} />);
+      typeName("alice.zec");
+      expect(await screen.findByText("Alice Doe", {}, { timeout: 2000 })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Pay alice.zec/ }));
+      expect(screen.getByText("Alice Doe")).toBeInTheDocument();
+      expect(screen.getByText("Verified on Zcash.me")).toBeInTheDocument();
+      expect((ipcRenderer.invoke as jest.Mock).mock.calls).toEqual([["zcashme:lookup", "alice"]]);
+    });
+
+    it("Tests that nothing is asked while profiles are off", async () => {
+      render(<ToAddrBox {...makeProps()} />);
+      typeName("alice.zec");
+      fireEvent.click(await screen.findByRole("button", { name: /Pay alice.zec/ }, { timeout: 2000 }));
+      expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the Zcash.me profile of a saved contact", () => {
+    const main = ServerChainNameEnum.mainChainName;
+    const alice = new AddressBookEntryClass("Alice", "u1alice", main, "ZEC", "alice.zec");
+    const bob = new AddressBookEntryClass("Bob", "u1bob", main, "ZEC");
+    const paying = (to: string) =>
+      render(<ToAddrBox {...makeProps({ toaddr: Object.assign(new ToAddrClass(), { to }) })} />, {
+        contextOverrides: { addressBook: [alice, bob] },
+      });
+    beforeEach(() => {
+      (ipcRenderer.invoke as jest.Mock).mockResolvedValue({
+        ok: true,
+        profile: { username: "alice", displayName: "Alice Doe", address: "u1alice", addressVerified: true, links: [] },
+      });
+    });
+
+    it("Tests that it shows for a contact saved from a name, whose address stays editable", async () => {
+      mockProfilesOn = true;
+      paying("u1alice");
+      expect(await screen.findByText("Alice Doe")).toBeInTheDocument();
+      expect(screen.getByText("Verified on Zcash.me")).toBeInTheDocument();
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith("zcashme:lookup", "alice");
+      expect(screen.getByRole("textbox", { name: /recipient address/i })).not.toHaveAttribute("readonly");
+    });
+
+    it("Tests that nothing is asked while profiles are off", async () => {
+      paying("u1alice");
+      expect(await screen.findByText(/Contact · Alice/)).toBeInTheDocument();
+      expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+    });
+
+    it("Tests that nothing is asked for a contact saved from an address", async () => {
+      mockProfilesOn = true;
+      paying("u1bob");
+      expect(await screen.findByText(/Contact · Bob/)).toBeInTheDocument();
+      expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the ZNS name of a pasted address", () => {
+    const main = ServerChainNameEnum.mainChainName;
+    const showPasted = (to: string, addressBook: AddressBookEntryClass[] = [], updateZnsAlias = jest.fn()) => {
+      const toaddr = Object.assign(new ToAddrClass(), { to });
+      render(<ToAddrBox {...makeProps({ toaddr, updateZnsAlias })} />, { contextOverrides: { addressBook } });
+    };
+    beforeEach(() => {
+      _clearReverseNamesForTests();
+      mockProfilesOn = true;
+      mockResolveImpl = async () => ({ ok: true, address: "u1alice" });
+      (native.parse_address as jest.Mock).mockResolvedValue(
+        JSON.stringify({
+          status: "success",
+          address_kind: "unified",
+          chain_name: "main",
+          receivers_available: ["orchard"],
+        }),
+      );
+      (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string) =>
+        channel === "zns:reverse"
+          ? { ok: true, names: ["alice"] }
+          : {
+              ok: true,
+              profile: {
+                username: "alice",
+                displayName: "Alice Doe",
+                address: "u1alice",
+                addressVerified: true,
+                links: [],
+              },
+            },
+      );
+    });
+
+    it("Tests that the name and the profile show, and the address stays what was pasted", async () => {
+      const updateZnsAlias = jest.fn();
+      showPasted("u1alice", [], updateZnsAlias);
+      expect(await screen.findByText("Alice Doe")).toBeInTheDocument();
+      expect(screen.getByText("ZNS · alice.zec")).toBeInTheDocument();
+      expect(screen.getByText("Verified on Zcash.me")).toBeInTheDocument();
+      expect(updateZnsAlias).not.toHaveBeenCalled();
+      expect(screen.getByRole("textbox", { name: /recipient address/i })).not.toHaveAttribute("readonly");
+    });
+
+    it("Tests that a name that now points elsewhere is not shown", async () => {
+      mockResolveImpl = async () => ({ ok: true, address: "u1someoneelse" });
+      showPasted("u1alice");
+      await waitFor(() => expect(ipcRenderer.invoke).toHaveBeenCalledWith("zns:reverse", "u1alice", main));
+      await screen.findByText("No earlier payments to this address");
+      expect(screen.queryByText(/alice\.zec/)).not.toBeInTheDocument();
+    });
+
+    it("Tests that nothing is asked for a contact, or while names are off", async () => {
+      showPasted("u1alice", [new AddressBookEntryClass("Al", "u1alice", main, "ZEC")]);
+      expect(await screen.findByText(/Contact · Al/)).toBeInTheDocument();
+      mockProfilesOn = false;
+      showPasted("u1other");
+      await screen.findAllByText("No earlier payments to this address");
+      expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+    });
   });
 
   it("opens zcashnames.com explorer when the external-link button is clicked (mainnet)", async () => {

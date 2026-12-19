@@ -13,7 +13,11 @@ import SaveContact from "../../common/SaveContact";
 import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
 import { recipientVerdict } from "../recipientVerdict";
+import { znsContactFor } from "../recheckZnsContacts";
 import NameResult, { NameLookup, nameQueryOf, useNameLookup } from "./NameResult";
+import RecipientProfile from "./RecipientProfile";
+import RecipientCheck from "./RecipientCheck";
+import { useFoundName } from "../useFoundName";
 import {
   ArrowUpDownIcon,
   BookUserIcon,
@@ -194,6 +198,11 @@ const ToAddrBox = ({
   const nameQuery = znsAlias ? "" : nameQueryOf(toLocal);
   const lookup: NameLookup = useNameLookup(nameQuery, serverChainName);
 
+  // A pasted address is asked about only once it is known to be one.
+  const foundName: string = useFoundName(znsAlias || addressIsValid !== 1 ? "" : toLocal, serverChainName);
+  const profileName: string = znsAlias || znsContactFor(toaddr, addressBook, serverChainName)?.znsAlias || foundName;
+  const named = profileName ? { name: profileName, address: toLocal } : lookup.kind === "found" ? lookup : null;
+
   const pickName = (name: string, address: string) => {
     setZnsAlias(name);
     setToLocal(address);
@@ -353,6 +362,8 @@ const ToAddrBox = ({
     <Badge tone="zns">ZNS · {znsAlias}</Badge>
   ) : shownContactLabel ? (
     <Badge tone="contact">{t("sendscreen.contact-tag", { name: shownContactLabel })}</Badge>
+  ) : foundName ? (
+    <Badge tone="zns">ZNS · {foundName}</Badge>
   ) : addressKind !== undefined ? (
     <Badge tone={shielded ? "accent" : "transparent"}>
       {t(`addressbook.type-${pqReceiver ? "pq" : publicReceiver ? AddressKindEnum.transparent : addressKind}`)}
@@ -504,6 +515,9 @@ const ToAddrBox = ({
         />
       )}
 
+      {named && <RecipientProfile name={named.name} address={named.address} />}
+      {addressIsValid === 1 && <RecipientCheck address={toLocal} />}
+
       {scanOpen && (
         <ScanQrModal
           modalIsOpen={scanOpen}
@@ -525,7 +539,7 @@ const ToAddrBox = ({
       {saveContactOpen && (
         <SaveContact
           address={znsAlias ? toLocal : saveTarget}
-          initialLabel={znsAlias || undefined}
+          initialLabel={znsAlias || foundName || undefined}
           chainLabel={zcashChainLabel}
           modalIsOpen={saveContactOpen}
           closeModal={() => setSaveContactOpen(false)}

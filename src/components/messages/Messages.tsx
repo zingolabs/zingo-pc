@@ -7,6 +7,7 @@ import { addressNames } from "../addressBook/AddressbookImpl";
 import { useI18n } from "../../i18n/i18n";
 import { formatMonth } from "../../utils/dates";
 import { messageMatches } from "../../utils/messageSearch";
+import { useRecipientNames } from "../../utils/reverseNames";
 import TransferDrawer from "../history/components/TransferDrawer";
 import Screen from "../ui/Screen";
 import Segmented from "../ui/Segmented";
@@ -30,7 +31,7 @@ export const withMemo = (vts: ValueTransferClass[]): ValueTransferClass[] =>
 /** Every memo the wallet sent or received, newest first, under its month. */
 const Messages: React.FC = () => {
   const { t, language } = useI18n();
-  const { messages, addressBook, fetchError } = useContext(ContextApp);
+  const { messages, addressBook, currentWallet, fetchError } = useContext(ContextApp);
 
   const [query, setQuery] = useState<string>("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -44,6 +45,12 @@ const Messages: React.FC = () => {
     () => withMemo(messages).sort((a, b) => (b.time ?? 0) - (a.time ?? 0)),
     [messages],
   );
+  const networkNames = useRecipientNames(allMemos, contactOf, currentWallet?.chain_name);
+  const nameOf = useCallback(
+    (address: string | undefined): string | undefined =>
+      address ? contactOf.get(address) || networkNames.get(address) : undefined,
+    [contactOf, networkNames],
+  );
 
   // Searched and filtered before the page is cut, so both reach every memo.
   const kept: ValueTransferClass[] = useMemo(
@@ -52,9 +59,9 @@ const Messages: React.FC = () => {
         const incoming = vt.type === ValueTransferKindEnum.received;
         if (filter === "received" && !incoming) return false;
         if (filter === "sent" && incoming) return false;
-        return messageMatches(vt, query, vt.address ? contactOf.get(vt.address) : undefined);
+        return messageMatches(vt, query, nameOf(vt.address));
       }),
-    [allMemos, filter, query, contactOf],
+    [allMemos, filter, query, nameOf],
   );
 
   const shown: ValueTransferClass[] = useMemo(() => kept.slice(0, shownCount), [kept, shownCount]);
@@ -92,7 +99,7 @@ const Messages: React.FC = () => {
       <MessageCard
         key={`${index}-${vt.type}-${vt.txid}`}
         vt={vt}
-        contact={vt.address ? contactOf.get(vt.address) : undefined}
+        contact={nameOf(vt.address)}
         onOpen={() => setOpenIndex(index)}
         fresh={freshTxids.has(vt.txid)}
       />,
@@ -179,6 +186,7 @@ const Messages: React.FC = () => {
           move={move}
           onClose={close}
           contactOf={contactOf}
+          networkNames={networkNames}
         />
       )}
     </Screen>

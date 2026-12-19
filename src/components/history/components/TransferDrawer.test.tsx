@@ -105,6 +105,35 @@ describe("TransferDrawer", () => {
     expect(screen.getByText("To")).toBeInTheDocument();
   });
 
+  it("Tests that a name from the network shows the whole address and is not taken for a contact", () => {
+    const address = "u1somerecipient000000000000000000";
+    renderDrawer(makeVt(), { networkNames: new Map([[address, "maria.zec"]]) });
+    expect(screen.getByText("Sent to maria.zec")).toBeInTheDocument();
+    expect(screen.getByText(address)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save contact" })).toBeInTheDocument();
+  });
+
+  it("Tests that the contact's name wins over the network's", () => {
+    const address = "u1somerecipient000000000000000000";
+    renderDrawer(makeVt(), {
+      contactOf: new Map([[address, "Alice"]]),
+      networkNames: new Map([[address, "maria.zec"]]),
+    });
+    expect(screen.getByText("Sent to Alice")).toBeInTheDocument();
+    expect(screen.queryByText(/maria\.zec/)).not.toBeInTheDocument();
+  });
+
+  it("Tests that a recipient named by the network keeps its whole address beside the name", () => {
+    const address = "u1firstrecipient00000000000000000";
+    const first = makeVt({ address });
+    renderDrawer(first, {
+      item: { key: "k", vt: first, recipients: [first, makeVt()] },
+      networkNames: new Map([[address, "maria.zec"]]),
+    });
+    expect(screen.getByText("maria.zec")).toBeInTheDocument();
+    expect(screen.getByText(address)).toBeInTheDocument();
+  });
+
   it("Tests that a send shows the address type when zingolib parses its address.", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({

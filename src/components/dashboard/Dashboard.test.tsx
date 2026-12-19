@@ -12,8 +12,17 @@ import {
 } from "../appstate";
 import routes from "../../constants/routes.json";
 import { deriveMixnetView, UNKNOWN_MIXNET_VIEW } from "../../rpc/components/mixnetPresenter";
+import { _clearReverseNamesForTests } from "../../utils/reverseNames";
 
 jest.mock("../../electronBridge");
+
+let mockNamesOn = false;
+jest.mock("../../utils/useNameProfiles", () => ({
+  useNameProfiles: () => ({ enabled: mockNamesOn, setEnabled: jest.fn() }),
+}));
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { ipcRenderer } = require("../../electronBridge");
 
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => {
@@ -162,6 +171,51 @@ describe("Dashboard", () => {
       const pending = Object.assign(makeVT(1, 3), { status: ValueTransferStatusEnum.mempool });
       renderDash({ valueTransfers: [pending] });
       expect(screen.getByText("● In mempool")).toBeInTheDocument();
+    });
+
+    describe("to someone with a ZNS name", () => {
+      const to = (address: string, amount: number, type = ValueTransferKindEnum.sent) =>
+        Object.assign(makeVT(5, amount), { address, type });
+      const overrides = {
+        valueTransfers: [
+          to("u1maria", 1),
+          to("u1pedro", 2),
+          to("u1own", 3, ValueTransferKindEnum.received),
+          to("u1maria", 4),
+          to("u1maria", 5),
+          to("u1notlisted", 6),
+        ],
+        addressBook: [{ label: "Pedro from work", address: "u1pedro", chain: ServerChainNameEnum.mainChainName }],
+      };
+      beforeEach(() => {
+        _clearReverseNamesForTests();
+        ipcRenderer.invoke
+          .mockReset()
+          .mockImplementation(async (channel: string) =>
+            channel === "zns:reverse" ? { ok: true, names: ["maria"] } : { ok: true, address: "u1maria" },
+          );
+      });
+      afterEach(() => {
+        mockNamesOn = false;
+        ipcRenderer.invoke.mockReset();
+      });
+
+      it("names the row and its detail, asking only about the listed recipients who are not contacts", async () => {
+        mockNamesOn = true;
+        renderDash(overrides);
+        expect(await screen.findAllByText("maria.zec")).toHaveLength(3);
+        expect(screen.getByText("Pedro from work")).toBeInTheDocument();
+        expect(ipcRenderer.invoke.mock.calls.filter(([c]: string[]) => c === "zns:reverse")).toEqual([
+          ["zns:reverse", "u1maria", ServerChainNameEnum.mainChainName],
+        ]);
+        fireEvent.click(screen.getAllByText("maria.zec")[0]);
+        expect(screen.getByText("Sent to maria.zec")).toBeInTheDocument();
+      });
+
+      it("asks nothing while the setting is off", () => {
+        renderDash(overrides);
+        expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("zns:reverse", expect.anything(), expect.anything());
+      });
     });
   });
 

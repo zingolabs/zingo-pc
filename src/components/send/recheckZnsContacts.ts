@@ -29,7 +29,7 @@ export type ZnsRecheckType = {
 export const znsContactFor = (
   toaddr: ToAddrClass,
   addressBook: AddressBookEntryClass[],
-  chain: ServerChainNameEnum,
+  chain: ServerChainNameEnum | "",
 ): AddressBookEntryClass | undefined =>
   addressBook.find(
     (entry) =>
