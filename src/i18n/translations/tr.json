@@ -17,6 +17,7 @@
     "to-invalid": "Bu bir Zcash adresi, kişi veya Zcash adı değil.",
     "to-sapling": "Sapling'e gönderilemez. Bir Ironwood adresi isteyin.",
     "to-unsupported": "Bu adres türü henüz desteklenmiyor.",
+    "to-expired": "Bu adresin süresi doldu. Yeni bir adres isteyin.",
     "to-legacy-receiver": "Alıcılardan biri eski. Fonlar Ironwood'a gönderilecek.",
     "confirm-title": "İşlemi onayla",
     "step-build": "İşleminiz oluşturuluyor",

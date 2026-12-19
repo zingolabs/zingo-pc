@@ -13,6 +13,8 @@ export type RecipientVerdict = {
   addressError: string | null;
   /** A unified address paid on its transparent receiver. */
   publicReceiver: boolean;
+  /** That transparent receiver is a ZIP 273 post-quantum one. */
+  pqReceiver: boolean;
   /** A unified address whose Sapling receiver is passed over for Ironwood. */
   legacyReceiver: boolean;
   /** An i18n key, or null. */
@@ -33,22 +35,30 @@ export async function recipientVerdict(args: {
   memoReplyTo?: string;
   fromAmount: number;
   chain: "" | ServerChainNameEnum;
+  /** The chain tip an expiry height is checked against, 0 when unknown. */
+  tip?: number;
 }): Promise<RecipientVerdict> {
-  const { to, amount, memo, memoReplyTo = "", fromAmount, chain } = args;
+  const { to, amount, memo, memoReplyTo = "", fromAmount, chain, tip = 0 } = args;
   const info = await Utils.getAddressInfo(to, chain);
   const addressKind: AddressKindEnum | undefined = info?.kind;
   const receivers: string[] = info?.receivers ?? [];
+  const expired: boolean =
+    (info?.expiryHeight !== undefined && tip > 0 && tip >= info.expiryHeight) ||
+    (info?.expiryTime !== undefined && Date.now() / 1000 >= info.expiryTime);
   const addressError: string | null =
     addressKind === AddressKindEnum.sapling ||
     (addressKind === AddressKindEnum.unified && receivers.length === 1 && receivers[0] === "sapling")
       ? "send.to-sapling"
       : addressKind === AddressKindEnum.unified && receivers.length === 0
         ? "send.to-unsupported"
-        : null;
+        : expired
+          ? "send.to-expired"
+          : null;
   const publicReceiver: boolean =
     addressKind === AddressKindEnum.unified && !receivers.includes("orchard") && receivers.includes("transparent");
   const legacyReceiver: boolean =
     addressKind === AddressKindEnum.unified && receivers.includes("orchard") && receivers.includes("sapling");
+  const pqReceiver: boolean = publicReceiver && info?.transparentReceiver === "pq_p2sh";
   const memoAllowed: boolean = addressKind === AddressKindEnum.unified && !publicReceiver;
   const addressIsValid: number = !to ? 0 : addressKind !== undefined && !addressError ? 1 : -1;
 
@@ -69,6 +79,7 @@ export async function recipientVerdict(args: {
     addressIsValid,
     addressError,
     publicReceiver,
+    pqReceiver,
     legacyReceiver,
     amountError,
     memoError,

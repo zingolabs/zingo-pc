@@ -133,11 +133,20 @@ export default class Utils {
     return (await Utils.getAddressInfo(addr, currChain))?.kind;
   }
 
-  /** The kind of an address of `currChain` and, for a unified address, its receivers. */
+  /** The kind of an address of `currChain`, its receivers, its transparent receiver and its expiry. */
   static async getAddressInfo(
     addr: string,
     currChain: "" | ServerChainNameEnum,
-  ): Promise<{ kind: AddressKindEnum; receivers: string[] } | undefined> {
+  ): Promise<
+    | {
+        kind: AddressKindEnum;
+        receivers: string[];
+        transparentReceiver?: "p2pkh" | "p2sh" | "pq_p2sh";
+        expiryHeight?: number;
+        expiryTime?: number;
+      }
+    | undefined
+  > {
     if (!addr) return;
     try {
       const resultParse: string = await native.parse_address(addr);
@@ -160,7 +169,13 @@ export default class Utils {
         resultParseJSON.chain_name &&
         resultParseJSON.chain_name === currChain
       ) {
-        return { kind: resultParseJSON.address_kind, receivers: resultParseJSON.receivers_available ?? [] };
+        return {
+          kind: resultParseJSON.address_kind,
+          receivers: resultParseJSON.receivers_available ?? [],
+          transparentReceiver: resultParseJSON.transparent_receiver ?? undefined,
+          expiryHeight: resultParseJSON.expiry_height ?? undefined,
+          expiryTime: resultParseJSON.expiry_time ?? undefined,
+        };
       } else {
         return;
       }

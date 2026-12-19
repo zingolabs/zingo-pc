@@ -184,6 +184,9 @@ focus shows a ring on every control, and the app follows the system's
   says the funds go to Ironwood. Receive and the address book mark Sapling
   addresses as legacy, and Pools names Sapling as legacy. The address book refuses new Sapling contacts.
   A saved one shows dimmed, offers only Copy and Delete, and an info button says why
+- Send names a unified address by the receivers it carries. A `tu1` address with Ironwood is paid
+  privately, and one with only a post-quantum transparent receiver is tagged "Post-quantum transparent".
+  Send refuses an address past its expiry height or time
 - Max fills in what fits one transaction. A wallet with more notes keeps the rest, which a later send
   can move
 - Encrypted memos

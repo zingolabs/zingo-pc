@@ -48,4 +48,77 @@ describe("recipientVerdict", () => {
     parsesAs("unified", ["orchard"]);
     expect(await check()).toMatchObject({ addressIsValid: 1, legacyReceiver: false, valid: true });
   });
+
+  it("Tests that the post-quantum receiver is marked when a unified address pays a pq_p2sh transparent receiver.", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["transparent"],
+        transparent_receiver: "pq_p2sh",
+      }),
+    );
+    expect(await check()).toMatchObject({ publicReceiver: true, pqReceiver: true, valid: true });
+  });
+
+  it("Tests that the post-quantum receiver stays unmarked when the unified address also has Orchard.", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["transparent", "orchard"],
+        transparent_receiver: "pq_p2sh",
+      }),
+    );
+    expect(await check()).toMatchObject({ publicReceiver: false, pqReceiver: false, valid: true });
+  });
+
+  it("Tests that the address is refused as expired when the chain tip reaches its expiry height.", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+        expiry_height: 100,
+      }),
+    );
+    const verdict = await recipientVerdict({
+      to: "u1abc",
+      amount: 1,
+      memo: "",
+      fromAmount: 10,
+      chain: ServerChainNameEnum.mainChainName,
+      tip: 100,
+    });
+    expect(verdict).toMatchObject({ addressError: "send.to-expired", valid: false });
+  });
+
+  it("Tests that the address is accepted when the chain tip is unknown and it has an expiry height.", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+        expiry_height: 100,
+      }),
+    );
+    expect(await check()).toMatchObject({ addressIsValid: 1, valid: true });
+  });
+
+  it("Tests that the address is refused as expired when its expiry time has passed.", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+        expiry_time: 1,
+      }),
+    );
+    expect(await check()).toMatchObject({ addressError: "send.to-expired", valid: false });
+  });
 });
