@@ -2,7 +2,8 @@ import React, { useContext, useEffect, useMemo, useState } from "react";
 import { BookUserIcon, QrCodeIcon, SearchXIcon } from "lucide-react";
 import styles from "./Addressbook.module.css";
 import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../appstate";
-import Utils from "../../utils/utils";
+import Utils, { type AddressDisplayKind, displayKindOf } from "../../utils/utils";
+import { useAddressKind } from "../common/useAddressKind";
 import { ContextApp } from "../../context/ContextAppState";
 import { useI18n } from "../../i18n/i18n";
 import { isSameZnsAlias, isZnsAlias, resolveZnsAlias } from "../../utils/zns";
@@ -35,7 +36,6 @@ import { EmptyState } from "../ui/EmptyState";
 import { Modal } from "../ui/Modal";
 import ContactRow from "./components/ContactRow";
 import ContactQrModal from "./components/ContactQrModal";
-import { zcashAddressType } from "./contactKind";
 
 type Filter = "all" | "zcash" | "swap";
 
@@ -57,13 +57,6 @@ type AddressBookProps = {
     znsAlias?: string,
   ) => void;
   removeAddressBookEntry: (label: string) => void;
-};
-
-const KIND_KEY: Partial<Record<AddressKindEnum, string>> = {
-  [AddressKindEnum.unified]: "addressbook.type-unified",
-  [AddressKindEnum.sapling]: "addressbook.type-sapling",
-  [AddressKindEnum.transparent]: "addressbook.type-transparent",
-  [AddressKindEnum.tex]: "addressbook.type-tex",
 };
 
 const AddressBook: React.FC<AddressBookProps> = ({
@@ -91,7 +84,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
   const [addButtonEnabled, setAddButtonEnabled] = useState<boolean>(false);
   const [labelError, setLabelError] = useState<string | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
-  const [addressKind, setAddressKind] = useState<AddressKindEnum | undefined>(undefined);
+  const [addressKind, setAddressKind] = useState<AddressDisplayKind | undefined>(undefined);
   const [isZns, setIsZns] = useState<boolean>(false);
   // The name the address in the field was resolved from, while it is still
   // that address: the contact keeps it, to follow the name later.
@@ -111,6 +104,10 @@ const AddressBook: React.FC<AddressBookProps> = ({
   const currentChain: ServerChainNameEnum = currentWallet
     ? currentWallet.chain_name
     : ServerChainNameEnum.mainChainName;
+  const qrKind = useAddressKind(
+    qrFor && (qrFor.swapChain ?? ZEC_SWAP_CHAIN) === ZEC_SWAP_CHAIN ? qrFor.address : "",
+    qrFor?.chain ?? currentChain,
+  );
 
   // The chains that swap with ZEC in either direction, from SwapKit's live
   // lists. Null until they arrive or if they cannot be fetched, and then no
@@ -373,10 +370,10 @@ const AddressBook: React.FC<AddressBookProps> = ({
 
     // A plain Zcash address, checked against the current network.
     const info = await Utils.getAddressInfo(address, currentChain);
-    const _addressKind: AddressKindEnum | undefined = info?.kind;
+    const _addressKind: AddressDisplayKind | undefined = info && displayKindOf(info);
     const saplingOnly: boolean =
-      _addressKind === AddressKindEnum.sapling ||
-      (_addressKind === AddressKindEnum.unified && info?.receivers.length === 1 && info.receivers[0] === "sapling");
+      info?.kind === AddressKindEnum.sapling ||
+      (info?.kind === AddressKindEnum.unified && info.receivers.length === 1 && info.receivers[0] === "sapling");
     let _addressError: string | null =
       address === "" || _addressKind !== undefined ? null : t("addressbook.invalid-address");
     if (!_addressError && saplingOnly) _addressError = t("addressbook.no-sapling");
@@ -386,7 +383,6 @@ const AddressBook: React.FC<AddressBookProps> = ({
 
   const addressProblem: string | null =
     unswappableChains.length > 0 ? unswappableMessage(unswappableChains) : addressError;
-  const kindKey: string | undefined = addressKind !== undefined ? KIND_KEY[addressKind] : undefined;
   const detected: string | null =
     currentAddress === "" || addressProblem
       ? null
@@ -394,8 +390,8 @@ const AddressBook: React.FC<AddressBookProps> = ({
         ? chainDisplayName(swapChain) || swapChain
         : isZns || resolvedAlias
           ? `Zcash · ${t("addressbook.type-zns")}`
-          : kindKey
-            ? `Zcash · ${t(kindKey)}`
+          : addressKind
+            ? `Zcash · ${t(`addressbook.type-${addressKind}`)}`
             : null;
   const formHasContent = currentLabel !== "" || currentAddress !== "";
 
@@ -531,7 +527,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
             (qrFor.swapChain ?? ZEC_SWAP_CHAIN) === ZEC_SWAP_CHAIN
               ? [
                   "Zcash",
-                  zcashAddressType(qrFor.address) && t(`addressbook.type-${zcashAddressType(qrFor.address)}`),
+                  qrKind && t(`addressbook.type-${qrKind}`),
                   qrFor.chain ? Utils.chainDisplayName(qrFor.chain) : "",
                 ]
                   .filter(Boolean)

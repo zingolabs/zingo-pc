@@ -70,6 +70,7 @@ beforeEach(() => {
   mockNavigate.mockReset();
   (clipboard.writeText as jest.Mock).mockReset();
   (native.remove_transaction as jest.Mock).mockReset();
+  (native.parse_address as jest.Mock).mockReset();
 });
 
 describe("TransferDrawer", () => {
@@ -102,6 +103,21 @@ describe("TransferDrawer", () => {
     renderDrawer(makeVt(), { contactOf: new Map([["u1somerecipient000000000000000000", "Alice"]]) });
     expect(screen.getByText("Sent to Alice")).toBeInTheDocument();
     expect(screen.getByText("To")).toBeInTheDocument();
+  });
+
+  it("Tests that a send shows the address type when zingolib parses its address.", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["transparent"],
+        transparent_receiver: "pq_p2sh",
+      }),
+    );
+    renderDrawer(makeVt());
+    expect(await screen.findByText("Post-quantum transparent")).toBeInTheDocument();
+    expect(screen.getByText("Address type")).toBeInTheDocument();
   });
 
   it("Tests that the explorer is offered in the footer on mainnet and not on regtest or for a failed transfer", () => {

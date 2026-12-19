@@ -208,6 +208,7 @@
     "memocopied": "MEMO copiado para a Área de Transferência",
     "tx-explorer": "Ver no explorador de blocos",
     "tx-to": "Para",
+    "tx-address-kind": "Tipo de endereço",
     "tx-fee": "Taxa de rede",
     "sent-to": "Enviado para {name}"
   },
@@ -630,6 +631,7 @@
     "type-sapling": "Sapling",
     "type-transparent": "Transparente",
     "type-tex": "TEX",
+    "type-pq": "Transparente pós-quântico",
     "type-zns": "ZNS",
     "send-to": "Enviar ZEC para {name}",
     "swap-to": "Swap para {name} (vender ZEC)",

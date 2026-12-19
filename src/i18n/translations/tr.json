@@ -208,6 +208,7 @@
     "memocopied": "Not panoya kopyalandı",
     "tx-explorer": "Blok gezgininde görüntüle",
     "tx-to": "Alıcı",
+    "tx-address-kind": "Adres türü",
     "tx-fee": "Ağ ücreti",
     "sent-to": "{name} kişisine gönderildi"
   },
@@ -630,6 +631,7 @@
     "type-sapling": "Sapling",
     "type-transparent": "Şeffaf",
     "type-tex": "TEX",
+    "type-pq": "Kuantum sonrası şeffaf",
     "type-zns": "ZNS",
     "send-to": "{name} kişisine ZEC gönder",
     "swap-to": "{name} için takas (ZEC sat)",

@@ -208,6 +208,7 @@
     "memocopied": "Memo copied to Clipboard",
     "tx-explorer": "View in block explorer",
     "tx-to": "To",
+    "tx-address-kind": "Address type",
     "tx-fee": "Network fee",
     "sent-to": "Sent to {name}"
   },
@@ -630,6 +631,7 @@
     "type-sapling": "Sapling",
     "type-transparent": "Transparent",
     "type-tex": "TEX",
+    "type-pq": "Post-quantum transparent",
     "type-zns": "ZNS",
     "send-to": "Send ZEC to {name}",
     "swap-to": "Swap To {name} (Sell ZEC)",

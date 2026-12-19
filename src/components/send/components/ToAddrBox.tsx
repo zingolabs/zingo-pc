@@ -39,13 +39,6 @@ import { addressName } from "../../addressBook/AddressbookImpl";
 import type { FiatValue } from "../../../price/fiatCurrencies";
 import { useDiscreet } from "../../common/useDiscreet";
 
-const ADDRESS_KIND_LABEL: Record<AddressKindEnum, string> = {
-  [AddressKindEnum.unified]: "Unified",
-  [AddressKindEnum.sapling]: "Sapling",
-  [AddressKindEnum.transparent]: "Transparent",
-  [AddressKindEnum.tex]: "TEX",
-};
-
 type ToAddrBoxProps = {
   toaddr: ToAddrClass;
   // Position in the batch, and the batch's size. A lone recipient shows no
@@ -362,11 +355,7 @@ const ToAddrBox = ({
     <Badge tone="contact">{t("sendscreen.contact-tag", { name: shownContactLabel })}</Badge>
   ) : addressKind !== undefined ? (
     <Badge tone={shielded ? "accent" : "transparent"}>
-      {pqReceiver
-        ? "Post-quantum transparent"
-        : publicReceiver
-          ? ADDRESS_KIND_LABEL[AddressKindEnum.transparent]
-          : ADDRESS_KIND_LABEL[addressKind]}
+      {t(`addressbook.type-${pqReceiver ? "pq" : publicReceiver ? AddressKindEnum.transparent : addressKind}`)}
     </Badge>
   ) : null;
 

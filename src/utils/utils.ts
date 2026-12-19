@@ -14,6 +14,26 @@ import type { FiatValue } from "../price/fiatCurrencies";
 
 export const NO_CONNECTION: string = "Could not connect to the Server";
 
+/** The kind a payment to an address reaches: `pq` is a post-quantum transparent receiver. */
+export type AddressDisplayKind = "unified" | "transparent" | "pq" | "tex" | "sapling";
+
+/** The kind a payment reaches, from an address's parsed kind and receivers. */
+export const displayKindOf = (info: {
+  kind: AddressKindEnum;
+  receivers: string[];
+  transparentReceiver?: "p2pkh" | "p2sh" | "pq_p2sh";
+}): AddressDisplayKind => {
+  if (info.kind === AddressKindEnum.tex) return "tex";
+  if (info.kind === AddressKindEnum.transparent) return "transparent";
+  if (info.kind === AddressKindEnum.sapling) return "sapling";
+  if (info.receivers.includes("orchard") || !info.receivers.includes("transparent")) return "unified";
+  return info.transparentReceiver === "pq_p2sh" ? "pq" : "transparent";
+};
+
+/** Whether a payment of this kind puts its address and amount on the chain. */
+export const isPublicKind = (kind: AddressDisplayKind | undefined): boolean =>
+  kind === "transparent" || kind === "pq" || kind === "tex";
+
 export default class Utils {
   // recover the var from the Global CSS.
   /**
@@ -127,6 +147,15 @@ export default class Utils {
     } catch {
       return undefined;
     }
+  }
+
+  /** The kind a payment to an address of `currChain` reaches, undefined when it is no address of that chain. */
+  static async getDisplayKind(
+    addr: string,
+    currChain: "" | ServerChainNameEnum,
+  ): Promise<AddressDisplayKind | undefined> {
+    const info = await Utils.getAddressInfo(addr, currChain);
+    return info && displayKindOf(info);
   }
 
   static async getAddressKind(addr: string, currChain: "" | ServerChainNameEnum): Promise<AddressKindEnum | undefined> {

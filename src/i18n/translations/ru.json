@@ -208,6 +208,7 @@
     "memocopied": "Заметка скопирована в буфер обмена",
     "tx-explorer": "Открыть в обозревателе блоков",
     "tx-to": "Куда",
+    "tx-address-kind": "Тип адреса",
     "tx-fee": "Сетевая комиссия",
     "sent-to": "Отправлено {name}"
   },
@@ -630,6 +631,7 @@
     "type-sapling": "Sapling",
     "type-transparent": "Прозрачный",
     "type-tex": "TEX",
+    "type-pq": "Постквантовый прозрачный",
     "type-zns": "ZNS",
     "send-to": "Отправить ZEC: {name}",
     "swap-to": "Обмен для {name} (продать ZEC)",

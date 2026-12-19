@@ -118,6 +118,25 @@ describe("AddressBook", () => {
     expect(await screen.findByText("Legacy")).toBeInTheDocument();
   });
 
+  it("Tests that a tu1 contact is tagged Post-quantum transparent when its only paid receiver is pq_p2sh", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["transparent"],
+        transparent_receiver: "pq_p2sh",
+      }),
+    );
+    const entry = new AddressBookEntryClass(
+      "Alice",
+      "tu1pq000000000000000000000000",
+      ServerChainNameEnum.mainChainName,
+    );
+    render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook: [entry] } });
+    expect(await screen.findByText("Post-quantum transparent")).toBeInTheDocument();
+  });
+
   it("Tests that a unified contact carries no Legacy badge when it has an Ironwood receiver", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({

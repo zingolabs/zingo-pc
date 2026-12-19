@@ -10,6 +10,7 @@ import {
   ToAddrClass,
   ServerChainNameEnum,
 } from "../../appstate";
+import { useAddressKind } from "../../common/useAddressKind";
 import Utils from "../../../utils/utils";
 import { useCopy } from "../../common/useCopy";
 import { isSameZnsAlias } from "../../../utils/zns";
@@ -682,6 +683,8 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
   const { copy } = useCopy();
   const requestLine: string = [toaddr.label, toaddr.message].filter(Boolean).join(" / ");
   const memoText: string = `${toaddr.memo ?? ""}${toaddr.memoReplyTo ?? ""}`;
+  const { currentWallet } = useContext(ContextApp);
+  const kind = useAddressKind(toaddr.to, currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName);
 
   return (
     <div>
@@ -690,6 +693,7 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
         <div className={styles.recipientMain}>
           <div className={styles.recipientName}>{name || t("sendscreen.recipient-n", { n: index + 1 })}</div>
           {!!requestLine && <div className={styles.recipientLine}>{requestLine}</div>}
+          {!!kind && <div className={styles.recipientLine}>{t(`addressbook.type-${kind}`)}</div>}
           <button
             type="button"
             className={styles.address}
