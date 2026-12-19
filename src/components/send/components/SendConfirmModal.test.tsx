@@ -1,7 +1,8 @@
 import React from "react";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { render } from "../../../test-utils";
-import SendConfirmModal, { worstPrivacyLevel } from "./SendConfirmModal";
+import SendConfirmModal from "./SendConfirmModal";
+import { worstPrivacyLevel } from "../privacyLevel";
 import {
   AddressBookEntryClass,
   SendPageStateClass,

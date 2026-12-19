@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ipcRenderer } from "../../electronBridge";
 
 /** What fills the column beside Last Transactions. */
-export type RightSlot = "server" | "receive" | "send" | "swap" | "none";
+export type RightSlot = "server" | "receive" | "send" | "request" | "insight" | "none";
 
-export const RIGHT_SLOTS: readonly RightSlot[] = ["server", "receive", "send", "swap", "none"];
+export const RIGHT_SLOTS: readonly RightSlot[] = ["server", "receive", "send", "request", "insight", "none"];
 
 /** The Dashboard as the user arranged it with Customize. */
 export type DashboardLayout = {

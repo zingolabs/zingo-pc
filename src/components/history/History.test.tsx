@@ -281,9 +281,9 @@ describe("History grouped by swap", () => {
     const drawer = screen.getByRole("dialog", { name: "Transaction Details" });
     expect(within(drawer).getByText("Wallet transactions")).toBeInTheDocument();
     const legs = within(drawer)
-      .getAllByRole("button", { name: /^(Sent|Received) · / })
-      .map((el) => el.textContent?.split(" · ")[0]);
-    expect(legs).toEqual(["Sent", "Sent", "Received"]);
+      .getAllByRole("button", { name: /^(Sent to yourself|Payment to|Refund)/ })
+      .map((el) => el.textContent?.match(/^(Sent to yourself|Payment to Flashnet|Refund)/)?.[0]);
+    expect(legs).toEqual(["Sent to yourself", "Payment to Flashnet", "Refund"]);
     expect(screen.queryByText(/^Swap detail/)).not.toBeInTheDocument();
   });
 
@@ -292,7 +292,7 @@ describe("History grouped by swap", () => {
     mockSwapRecords = [swapRecord];
     render(<History />, { contextOverrides: context() });
     fireEvent.click(screen.getByText("Swap refunded"));
-    fireEvent.click(screen.getAllByRole("button", { name: /^Received · / })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /^Refund/ }));
 
     expect(screen.queryByText("Wallet transactions")).not.toBeInTheDocument();
     expect(screen.getByText("3 / 3")).toBeInTheDocument();

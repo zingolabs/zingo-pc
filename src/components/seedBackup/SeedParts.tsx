@@ -34,7 +34,7 @@ export const InfoRows = ({ rows }: { rows: { icon: LucideIcon; text: string }[] 
   </ul>
 );
 
-/** The recovery words in numbered chips; veiled, they are blurred and cannot be selected. */
+/** The recovery words in numbered chips; veiled, only the words blur and cannot be selected. */
 export const SeedWordGrid = ({
   words,
   columns,
@@ -51,7 +51,7 @@ export const SeedWordGrid = ({
     {words.map((word, i) => (
       <li key={i} className={styles.chip}>
         <span className={styles.chipNumber}>{i + 1}</span>
-        {word}
+        <span className={styles.chipWord}>{word}</span>
       </li>
     ))}
   </ol>

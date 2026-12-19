@@ -458,7 +458,12 @@
     "start-failed": "Los intercambios no pudieron iniciarse",
     "start-failed-text": "No se pudo abrir el historial de intercambios de esta billetera. Inténtalo de nuevo; si sigue fallando, vuelve a abrir la billetera.",
     "start-retry": "Reintentar",
-    "route": "Ruta"
+    "route": "Ruta",
+    "leg-refund": "Reembolso",
+    "leg-to-self": "Enviado a ti mismo",
+    "leg-payment-to": "Pago a",
+    "leg-memo-to": "Memo a",
+    "leg-zec-received": "ZEC recibido"
   },
   "messages": {
     "title": "Mensajes",
@@ -598,9 +603,6 @@
     "migration-title": "Migración Orchard → Ironwood",
     "migration-desc": "Migra notas antiguas de Orchard a Ironwood inmediatamente o mediante un plan privado programado por bloques.",
     "migration-open": "Abrir Migración",
-    "backup-title": "Copia de la frase semilla",
-    "backup-desc": "Anota tus palabras de recuperación y verifica 3 de ellas para poder restaurar esta billetera en cualquier dispositivo.",
-    "backup-open": "Hacer copia",
     "wallet-title": "Esta billetera",
     "wallet-sub": "Lo que actúa sobre {name}, la billetera abierta. También en el menú Wallet.",
     "wallet-settings-title": "Ajustes de la billetera",
@@ -634,8 +636,6 @@
     "type-pq": "Transparente post-cuántica",
     "type-zns": "ZNS",
     "send-to": "Enviar ZEC a {name}",
-    "swap-to": "Swap a {name} (vender ZEC)",
-    "swap-from": "Swap desde {name} (comprar ZEC)",
     "show-qr": "Mostrar QR",
     "copy-address": "Copiar dirección",
     "edit": "Editar contacto",
@@ -673,7 +673,12 @@
     "confirm-shape": "Las direcciones de otras cadenas se reconocen por su forma, y algunas cadenas comparten forma.",
     "confirm-chain": "Confirma que es una dirección de {chain}: {address}",
     "dup-address-hidden": "Ya es el contacto {label}, que aparece en tus otras billeteras",
-    "more-actions": "Más acciones para {name}"
+    "more-actions": "Más acciones para {name}",
+    "swap-title": "Swap con {name}",
+    "swap-to-contact": "Swap a {name}",
+    "swap-from-contact": "Swap desde {name}",
+    "swap-to-contact-line": "Pagas con ZEC y {name} recibe una moneda de {chain} en esta dirección.",
+    "swap-from-contact-line": "Pagas con una moneda de {chain} y recibes ZEC. Si el swap falla, vuelve a esta dirección."
   },
   "wallets": {
     "add": "Añadir billetera",
@@ -697,7 +702,8 @@
     "row-syncing": "Sincronizando…",
     "row-syncing-percent": "Sincronizando {percent}%",
     "row-synced": "Sincronizada",
-    "row-failed": "Falló la sincronización"
+    "row-failed": "Falló la sincronización",
+    "not-backed-up": "Sin respaldo"
   },
   "dashboard": {
     "title": "Panel",
@@ -763,8 +769,6 @@
     "slot-receive-sub": "QR + Copiar",
     "slot-send": "Enviar rápido",
     "slot-send-sub": "Envío ágil",
-    "slot-swap": "Swap rápido",
-    "slot-swap-sub": "Entre cadenas",
     "slot-none": "Ocultar el panel derecho",
     "slot-none-sub": "Solo la tabla",
     "saved-automatically": "Se guarda solo",
@@ -773,18 +777,26 @@
     "qr-unified": "Dirección unificada · Protegida",
     "no-address": "Aún no hay dirección.",
     "full-send": "Enviar completo",
-    "full-swap": "Swap completo",
     "quick-contacts": "Contactos",
     "quick-to": "Para ({name})",
     "quick-address": "Dirección Zcash",
     "quick-amount": "Importe en ZEC",
     "quick-memo": "Memo cifrado (opcional)",
-    "open-swap": "Abrir en Swap",
-    "quick-pay": "Pagas",
-    "quick-receive": "Recibes",
-    "quick-asset": "Elige el otro activo",
-    "quick-flip": "Invertir el par",
-    "quote-in-swap": "Se cotiza en Swap"
+    "slot-request": "Solicitar pago",
+    "slot-request-sub": "QR blindado",
+    "slot-insight": "Visión financiera",
+    "slot-insight-sub": "Resumen 4S",
+    "shielded-only": "Solo blindado",
+    "request-amount": "Cantidad (ZEC)",
+    "request-memo": "Memo (opcional)",
+    "request-memo-placeholder": "¿Para qué es?",
+    "request-qr": "ZIP-321 unificada blindada",
+    "request-copy": "Copiar enlace",
+    "request-copied": "Enlace de pago copiado",
+    "insight-range": "4S",
+    "view-all": "Ver todo",
+    "insight-empty": "Sin envíos en las últimas 4 semanas.",
+    "open-insight": "Abrir Visión financiera"
   },
   "sidebar": {
     "collapse": "Contraer la barra lateral",
@@ -932,7 +944,10 @@
     "privacy-transparent-sub": "Dirección e importe públicos",
     "privacy-mixed-note": "Los pagos blindados siguen privados, pero las salidas transparentes quedan visibles en la blockchain.",
     "privacy-shielded-one": "1 destinatario blindado",
-    "privacy-transparent-one": "1 destinatario transparente"
+    "privacy-transparent-one": "1 destinatario transparente",
+    "nym-tag": "Nym",
+    "privacy-turnstile-note": "Blindado, pero cruza entre pools (torniquete): el monto transferido y la comisión de red quedan visibles en la cadena.",
+    "privacy-deshielded-note": "Enviar a una dirección transparente expone el destinatario y el monto en la cadena."
   },
   "insight": {
     "title": "Resumen financiero",
@@ -1306,11 +1321,11 @@
     "hide-words": "Ocultar palabras",
     "no-clipboard": "No copies tu frase semilla al portapapeles",
     "confirm-sub-pc": "Escribe la palabra que va en cada posición ({i} de {n}).",
-    "done-modal": "Copia de la semilla completada",
+    "done-modal": "Frase semilla respaldada",
     "done-body-pc": "Ya puedes restaurar {name} en cualquier dispositivo con tus {n} palabras y el cumpleaños ({birthday}).",
-    "notice-title": "Haz una copia de tu frase semilla",
+    "notice-title": "Respalda tu frase semilla",
     "notice-text": "Anota tus palabras para poder recuperar esta billetera si le pasa algo a este ordenador.",
-    "notice-button": "Hacer copia",
+    "notice-button": "Respaldar",
     "show": "Mostrar",
     "hide": "Ocultar"
   },

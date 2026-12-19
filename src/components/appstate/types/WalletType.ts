@@ -28,6 +28,8 @@ export interface WalletType {
    * view-only wallets and on those from before the check existed.
    */
   backedUp?: boolean;
+  /** The total in ZEC the wallet last read, for the wallet list. Written only through `wallets:setSavedBalance`. */
+  savedBalance?: number;
   /** Written only through `wallets:setAddressTags`; an update keeps the stored ones. */
   addressTags?: AddressTags;
 }

@@ -951,10 +951,22 @@ export default class RPC {
       };
 
       this.fnSetTotalBalance(balance);
+      this.saveBalance(TotalBalanceClass.total(balance));
     } catch (error) {
       this.fnSetFetchError("balance", userFacingError(error));
       console.error(`Critical Error balance ${error}`);
     }
+  }
+
+  // Written when the total changes; the wallet list shows it while the wallet is closed.
+  private savedBalance: number | undefined;
+  private saveBalance(total: number) {
+    const id = this.currentWallet?.id;
+    if (id === undefined || total === this.savedBalance) return;
+    this.savedBalance = total;
+    Promise.resolve(ipcRenderer.invoke("wallets:setSavedBalance", id, total)).catch((error: unknown) => {
+      console.error("save balance", error);
+    });
   }
 
   async fetchAddresses() {

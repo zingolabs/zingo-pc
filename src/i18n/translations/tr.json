@@ -458,7 +458,12 @@
     "start-failed": "Takaslar başlatılamadı",
     "start-failed-text": "Bu cüzdanın takas geçmişi açılamadı. Tekrar deneyin; hata sürerse cüzdanı yeniden açın.",
     "start-retry": "Tekrar dene",
-    "route": "Rota"
+    "route": "Rota",
+    "leg-refund": "İade",
+    "leg-to-self": "Kendinize gönderildi",
+    "leg-payment-to": "Ödeme:",
+    "leg-memo-to": "Not:",
+    "leg-zec-received": "ZEC alındı"
   },
   "messages": {
     "title": "Mesajlar",
@@ -598,9 +603,6 @@
     "migration-title": "Orchard → Ironwood Geçişi",
     "migration-desc": "Eski Orchard notlarını Ironwood'a hemen veya blok takvimli gizli planla taşıyın.",
     "migration-open": "Geçişi Aç",
-    "backup-title": "Kurtarma ifadesini yedekle",
-    "backup-desc": "Kurtarma kelimelerinizi yazın ve bu cüzdanı herhangi bir cihazda geri yükleyebilmek için 3 tanesini doğrulayın.",
-    "backup-open": "Yedekle",
     "wallet-title": "Bu cüzdan",
     "wallet-sub": "Açık cüzdan {name} üzerinde işlemler. Wallet menüsünde de var.",
     "wallet-settings-title": "Cüzdan ayarları",
@@ -634,8 +636,6 @@
     "type-pq": "Kuantum sonrası şeffaf",
     "type-zns": "ZNS",
     "send-to": "{name} kişisine ZEC gönder",
-    "swap-to": "{name} için takas (ZEC sat)",
-    "swap-from": "{name} kaynağından takas (ZEC al)",
     "show-qr": "QR göster",
     "copy-address": "Adresi kopyala",
     "edit": "Kişiyi düzenle",
@@ -673,7 +673,12 @@
     "confirm-shape": "Diğer ağların adresleri biçimlerinden tanınır ve bazı ağlar aynı biçimi paylaşır.",
     "confirm-chain": "Bunun bir {chain} adresi olduğunu onaylayın: {address}",
     "dup-address-hidden": "Zaten {label} kişisi, diğer cüzdanlarınızda listeleniyor",
-    "more-actions": "{name} için diğer işlemler"
+    "more-actions": "{name} için diğer işlemler",
+    "swap-title": "{name} ile takas",
+    "swap-to-contact": "{name} için swap",
+    "swap-from-contact": "{name} adresinden swap",
+    "swap-to-contact-line": "ZEC ile ödersiniz, {name} bu adreste bir {chain} coini alır.",
+    "swap-from-contact-line": "Bir {chain} coini ile ödersiniz ve ZEC alırsınız. Takas başarısız olursa bu adrese geri döner."
   },
   "wallets": {
     "add": "Cüzdan ekle",
@@ -697,7 +702,8 @@
     "row-syncing": "Eşitleniyor…",
     "row-syncing-percent": "Eşitleniyor %{percent}",
     "row-synced": "Eşitlendi",
-    "row-failed": "Eşitleme başarısız"
+    "row-failed": "Eşitleme başarısız",
+    "not-backed-up": "Yedeklenmedi"
   },
   "dashboard": {
     "title": "Panel",
@@ -763,8 +769,6 @@
     "slot-receive-sub": "QR + Kopyala",
     "slot-send": "Hızlı gönder",
     "slot-send-sub": "Hızlı gönderim",
-    "slot-swap": "Hızlı takas",
-    "slot-swap-sub": "Zincirler arası",
     "slot-none": "Sağ paneli gizle",
     "slot-none-sub": "Yalnızca tablo",
     "saved-automatically": "Otomatik kaydedilir",
@@ -773,18 +777,26 @@
     "qr-unified": "Birleşik adres · Korumalı",
     "no-address": "Henüz adres yok.",
     "full-send": "Tam gönderim",
-    "full-swap": "Tam takas",
     "quick-contacts": "Kişiler",
     "quick-to": "Alıcı ({name})",
     "quick-address": "Zcash adresi",
     "quick-amount": "ZEC tutarı",
     "quick-memo": "Şifreli not (isteğe bağlı)",
-    "open-swap": "Takas'ta aç",
-    "quick-pay": "Ödersiniz",
-    "quick-receive": "Alırsınız",
-    "quick-asset": "Diğer varlığı seçin",
-    "quick-flip": "Çifti ters çevir",
-    "quote-in-swap": "Takas'ta fiyatlanır"
+    "slot-request": "Ödeme iste",
+    "slot-request-sub": "Korumalı QR",
+    "slot-insight": "Finansal görünüm",
+    "slot-insight-sub": "4H özet",
+    "shielded-only": "Yalnızca korumalı",
+    "request-amount": "Tutar (ZEC)",
+    "request-memo": "Not (isteğe bağlı)",
+    "request-memo-placeholder": "Ne için?",
+    "request-qr": "Birleşik korumalı ZIP-321",
+    "request-copy": "Bağlantıyı kopyala",
+    "request-copied": "Ödeme bağlantısı kopyalandı",
+    "insight-range": "4H",
+    "view-all": "Tümünü gör",
+    "insight-empty": "Son 4 haftada gönderim yok.",
+    "open-insight": "Finansal görünümü aç"
   },
   "sidebar": {
     "collapse": "Kenar çubuğunu daralt",
@@ -932,7 +944,10 @@
     "privacy-transparent-sub": "Adres ve tutar herkese açık",
     "privacy-mixed-note": "Korumalı ödemeler gizli kalır, ancak şeffaf çıktılar blokzincirde görünür.",
     "privacy-shielded-one": "1 korumalı alıcı",
-    "privacy-transparent-one": "1 şeffaf alıcı"
+    "privacy-transparent-one": "1 şeffaf alıcı",
+    "nym-tag": "Nym",
+    "privacy-turnstile-note": "Korumalı, ancak havuzlar arasında geçiyor (turnike): aktarılan tutar ve ağ ücreti zincirde görünür.",
+    "privacy-deshielded-note": "Şeffaf bir adrese göndermek alıcıyı ve tutarı zincirde açığa çıkarır."
   },
   "insight": {
     "title": "Finansal Özet",

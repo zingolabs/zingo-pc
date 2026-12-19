@@ -1,0 +1,48 @@
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-4) 0 2px;
+  margin-bottom: var(--space-4);
+}
+
+.svg {
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  user-select: none;
+}
+
+.spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbitSpin 8s linear infinite;
+}
+
+.float {
+  animation: floatY 1.8s ease-in-out infinite;
+}
+
+@keyframes orbitSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes floatY {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .float {
+    animation: none;
+  }
+}

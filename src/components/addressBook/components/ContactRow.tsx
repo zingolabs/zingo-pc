@@ -1,15 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowDownToLineIcon,
-  ArrowRightLeftIcon,
-  CopyIcon,
-  EllipsisIcon,
-  PencilIcon,
-  QrCodeIcon,
-  SendIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { ArrowRightLeftIcon, CopyIcon, EllipsisIcon, PencilIcon, QrCodeIcon, SendIcon, Trash2Icon } from "lucide-react";
 import styles from "../Addressbook.module.css";
 import { AddressBookEntryClass, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../../appstate";
 import { ZcashURITarget } from "../../../utils/uris";
@@ -20,13 +11,13 @@ import { useI18n } from "../../../i18n/i18n";
 import { isZnsAlias } from "../../../utils/zns";
 import { useCopy } from "../../common/useCopy";
 import { chainDisplayName } from "../../swap/chainDisplayName";
-import { SwapDirectionEnum } from "../../../swap/enums/SwapDirectionEnum";
 import Avatar from "../../ui/Avatar";
 import { Badge } from "../../ui/Badge";
 import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
 import InfoTip from "../../ui/InfoTip";
+import ContactSwapModal from "./ContactSwapModal";
 import { contactTone, zcashAddressType } from "../contactKind";
 
 type ContactRowProps = {
@@ -45,6 +36,7 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
   const { readOnly, setSendTo, setSwapTo, currentWallet } = useContext(ContextApp);
   const { copy } = useCopy(1500);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const [swapOpen, setSwapOpen] = useState<boolean>(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // A click anywhere else, or Escape, closes the menu.
@@ -142,11 +134,9 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
             variant="secondary"
             size="small"
             icon={ArrowRightLeftIcon}
-            aria-label={t("addressbook.swap-to", { name: item.label })}
-            onClick={() => {
-              setSwapTo({ address: item.address, swapChain, direction: SwapDirectionEnum.Outbound });
-              navigate(routes.SWAP);
-            }}
+            aria-label={t("addressbook.swap-title", { name: item.label })}
+            aria-haspopup="dialog"
+            onClick={() => setSwapOpen(true)}
           >
             {t("swap.title")}
           </Button>
@@ -161,22 +151,6 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
           />
           {menuOpen && (
             <div className={styles.menu} role="menu" aria-label={t("addressbook.more-actions", { name: item.label })}>
-              {/* The other way round: the contact's asset sold for ZEC, the
-                  contact being where a refund returns. */}
-              {swappable && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={styles.menuItem}
-                  onClick={pick(() => {
-                    setSwapTo({ address: item.address, swapChain, direction: SwapDirectionEnum.Inbound });
-                    navigate(routes.SWAP);
-                  })}
-                >
-                  <Icon icon={ArrowDownToLineIcon} size="sm" />
-                  {t("addressbook.swap-from", { name: item.label })}
-                </button>
-              )}
               <button
                 type="button"
                 role="menuitem"
@@ -213,6 +187,18 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
           )}
         </div>
       </div>
+      {swapOpen && (
+        <ContactSwapModal
+          item={item}
+          swapChain={swapChain}
+          onClose={() => setSwapOpen(false)}
+          onChoose={(direction) => {
+            setSwapOpen(false);
+            setSwapTo({ address: item.address, swapChain, direction });
+            navigate(routes.SWAP);
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -266,12 +266,11 @@ describe("Settings", () => {
   describe("Wallet", () => {
     it("Tests that each action on the open wallet opens what the Wallet menu opens", () => {
       renderSettings({ tab: "wallet", overrides: { info: { ...new InfoClass(), orchardMigratable: 1 } } });
-      ["Show seed", "Back up seed", "Open settings", "Rescan", "Open Migration", "Delete wallet"].forEach((name) =>
+      ["Show seed", "Open settings", "Rescan", "Open Migration", "Delete wallet"].forEach((name) =>
         fireEvent.click(screen.getByRole("button", { name })),
       );
       expect(mockRunMenuAction.mock.calls.map((c) => c[0])).toEqual([
         "seed",
-        "backupseed",
         "settingswallet",
         "rescan",
         "migration",
@@ -284,10 +283,9 @@ describe("Settings", () => {
       expect(screen.queryByRole("button", { name: "Open Migration" })).not.toBeInTheDocument();
     });
 
-    it("Tests that a viewing-key wallet gets its viewing key and no backup or migration", () => {
+    it("Tests that a viewing-key wallet gets its viewing key and no migration", () => {
       renderSettings({ tab: "wallet", overrides: { readOnly: true } });
       expect(screen.getByRole("button", { name: "Show viewing key" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Back up seed" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Open Migration" })).not.toBeInTheDocument();
     });
   });

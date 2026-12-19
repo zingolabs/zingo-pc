@@ -852,28 +852,138 @@
   flex-shrink: 0;
 }
 
-.swapBox {
+/* Request payment: amount and memo side by side, then the link as a code and text. */
+.requestFields {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: var(--space-8);
+}
+
+.quickField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.requestBox {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8);
-  padding: 9px 11px;
-  border: 1px solid var(--bottom-sheet-border);
+  gap: var(--space-12);
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-canvas);
 }
 
-.swapBoxMain {
+.requestBox .qrPaper {
+  flex-shrink: 0;
+  padding: 6px;
+}
+
+.requestText {
   display: flex;
   flex: 1;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   min-width: 0;
 }
 
-.swapFlip {
-  align-self: center;
-  margin: -10px 0;
-  z-index: 1;
+.requestUri {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+/* Insight: the four-week ring beside the three largest recipients. */
+.insightBody {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.insightRing {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+}
+
+.insightTotal {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.insightTotalValue {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.insightTotalUnit {
+  font-size: var(--text-2xs);
+  color: var(--fg-muted);
+}
+
+.insightTop {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.insightRow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.insightRowHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--text-xs);
+}
+
+.insightName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.insightAmount {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.insightTrack {
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted-subtle);
+}
+
+.insightFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width var(--duration-base) var(--ease-standard);
+}
+
+.insightCta {
+  width: 100%;
+  margin-top: var(--space-12);
 }
 
 /* Quick send: what stops the send, or its fee and total, above Review. */

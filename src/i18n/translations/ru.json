@@ -458,7 +458,12 @@
     "start-failed": "Не удалось запустить обмены",
     "start-failed-text": "Не удалось открыть историю обменов этого кошелька. Попробуйте снова; если ошибка повторяется, откройте кошелёк заново.",
     "start-retry": "Повторить",
-    "route": "Маршрут"
+    "route": "Маршрут",
+    "leg-refund": "Возврат",
+    "leg-to-self": "Отправлено себе",
+    "leg-payment-to": "Платёж",
+    "leg-memo-to": "Мемо для",
+    "leg-zec-received": "ZEC получен"
   },
   "messages": {
     "title": "Сообщения",
@@ -598,9 +603,6 @@
     "migration-title": "Миграция Orchard → Ironwood",
     "migration-desc": "Перенесите старые ноты Orchard в Ironwood сразу или по приватному расписанию блоков.",
     "migration-open": "Открыть миграцию",
-    "backup-title": "Резервная копия сид-фразы",
-    "backup-desc": "Запишите слова восстановления и подтвердите 3 из них, чтобы восстановить кошелёк на любом устройстве.",
-    "backup-open": "Сохранить",
     "wallet-title": "Этот кошелёк",
     "wallet-sub": "Действия с {name}, открытым кошельком. Также в меню Wallet.",
     "wallet-settings-title": "Настройки кошелька",
@@ -634,8 +636,6 @@
     "type-pq": "Постквантовый прозрачный",
     "type-zns": "ZNS",
     "send-to": "Отправить ZEC: {name}",
-    "swap-to": "Обмен для {name} (продать ZEC)",
-    "swap-from": "Обмен от {name} (купить ZEC)",
     "show-qr": "Показать QR",
     "copy-address": "Копировать адрес",
     "edit": "Изменить контакт",
@@ -673,7 +673,12 @@
     "confirm-shape": "Адреса других сетей распознаются по форме, а у некоторых сетей она совпадает.",
     "confirm-chain": "Подтвердите, что это адрес {chain}: {address}",
     "dup-address-hidden": "Уже контакт {label}, он виден в других ваших кошельках",
-    "more-actions": "Другие действия для {name}"
+    "more-actions": "Другие действия для {name}",
+    "swap-title": "Обмен с {name}",
+    "swap-to-contact": "Обмен для {name}",
+    "swap-from-contact": "Обмен от {name}",
+    "swap-to-contact-line": "Вы платите ZEC, а {name} получает монету сети {chain} на этот адрес.",
+    "swap-from-contact-line": "Вы платите монетой сети {chain} и получаете ZEC. Если обмен не удастся, она вернётся на этот адрес."
   },
   "wallets": {
     "add": "Добавить кошелёк",
@@ -697,7 +702,8 @@
     "row-syncing": "Синхронизация…",
     "row-syncing-percent": "Синхронизация {percent}%",
     "row-synced": "Синхронизирован",
-    "row-failed": "Ошибка синхронизации"
+    "row-failed": "Ошибка синхронизации",
+    "not-backed-up": "Нет копии"
   },
   "dashboard": {
     "title": "Панель",
@@ -763,8 +769,6 @@
     "slot-receive-sub": "QR + копирование",
     "slot-send": "Быстрая отправка",
     "slot-send-sub": "Отправка в пару кликов",
-    "slot-swap": "Быстрый обмен",
-    "slot-swap-sub": "Между сетями",
     "slot-none": "Скрыть правую панель",
     "slot-none-sub": "Только таблица",
     "saved-automatically": "Сохраняется автоматически",
@@ -773,18 +777,26 @@
     "qr-unified": "Единый адрес · Защищённый",
     "no-address": "Адреса пока нет.",
     "full-send": "Полная отправка",
-    "full-swap": "Полный обмен",
     "quick-contacts": "Контакты",
     "quick-to": "Кому ({name})",
     "quick-address": "Адрес Zcash",
     "quick-amount": "Сумма в ZEC",
     "quick-memo": "Зашифрованное мемо (необязательно)",
-    "open-swap": "Открыть в Обмене",
-    "quick-pay": "Отдаёте",
-    "quick-receive": "Получаете",
-    "quick-asset": "Выберите другой актив",
-    "quick-flip": "Поменять местами",
-    "quote-in-swap": "Котировка в Обмене"
+    "slot-request": "Запрос платежа",
+    "slot-request-sub": "Экранированный QR",
+    "slot-insight": "Финансовый обзор",
+    "slot-insight-sub": "Сводка за 4 нед.",
+    "shielded-only": "Только экранированный",
+    "request-amount": "Сумма (ZEC)",
+    "request-memo": "Мемо (необязательно)",
+    "request-memo-placeholder": "За что?",
+    "request-qr": "Единый экранированный ZIP-321",
+    "request-copy": "Копировать ссылку",
+    "request-copied": "Ссылка на платёж скопирована",
+    "insight-range": "4 нед.",
+    "view-all": "Смотреть всё",
+    "insight-empty": "Нет отправок за последние 4 недели.",
+    "open-insight": "Открыть финансовый обзор"
   },
   "sidebar": {
     "collapse": "Свернуть боковую панель",
@@ -932,7 +944,10 @@
     "privacy-transparent-sub": "Адрес и сумма публичны",
     "privacy-mixed-note": "Защищённые платежи остаются приватными, но прозрачные выходы видны в блокчейне.",
     "privacy-shielded-one": "1 защищённый получатель",
-    "privacy-transparent-one": "1 прозрачный получатель"
+    "privacy-transparent-one": "1 прозрачный получатель",
+    "nym-tag": "Nym",
+    "privacy-turnstile-note": "Экранировано, но переходит между пулами (турникет): сумма перевода и комиссия сети видны в блокчейне.",
+    "privacy-deshielded-note": "Отправка на прозрачный адрес раскрывает получателя и сумму в блокчейне."
   },
   "insight": {
     "title": "Финансовая сводка",

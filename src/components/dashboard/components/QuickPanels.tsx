@@ -1,14 +1,11 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { QRCodeCanvas } from "qrcode.react";
-import { ArrowUpDownIcon, CheckIcon, ChevronDownIcon } from "lucide-react";
+import { CheckIcon, CopyIcon } from "lucide-react";
 import { ContextApp } from "../../../context/ContextAppState";
-import { useSwapService } from "../../../context/ContextSwapService";
 import { useI18n } from "../../../i18n/i18n";
 import routes from "../../../constants/routes.json";
 import { ServerChainNameEnum } from "../../appstate";
-import { SwapDirectionEnum } from "../../../swap/enums/SwapDirectionEnum";
-import type { TokenEntryType } from "../../../swap/types/TokensResponseType";
 import { ZcashURITarget } from "../../../utils/uris";
 import Utils from "../../../utils/utils";
 import { SendPageStateClass, ToAddrClass } from "../../appstate";
@@ -18,16 +15,21 @@ import NameResult, { type NameLookup, nameQueryOf, useNameLookup } from "../../s
 import { recipientVerdict, type RecipientVerdict } from "../../send/recipientVerdict";
 import { useSendFlow } from "../../send/useSendFlow";
 import { useCopy } from "../../common/useCopy";
-import { isQuotableToken, isZecWrapper } from "../../swap/swapAssets";
-import AssetPicker from "../../swap/AssetPicker";
 import { contactTone } from "../../addressBook/contactKind";
 import { shorten } from "../../history/components/TransferRow";
 import Avatar from "../../ui/Avatar";
 import Button from "../../ui/Button";
 import { Card } from "../../ui/Card";
-import Icon from "../../ui/Icon";
-import IconButton from "../../ui/IconButton";
 import TextField from "../../ui/TextField";
+import { Badge } from "../../ui/Badge";
+import { useDiscreet } from "../../common/useDiscreet";
+import {
+  buildPaymentRequestUri,
+  PAYMENT_REQUEST_MEMO_MAX_BYTES,
+  validatePaymentRequest,
+} from "../../../utils/paymentRequest";
+import { buildInsight, colorOf, feeTotal, groupTotal, type Group } from "../../insight/insightModel";
+import type { RightSlot } from "../dashboardLayout";
 import styles from "../Dashboard.module.css";
 
 type HeadProps = { title: string; dot?: string; link: string; onLink: () => void };
@@ -318,135 +320,192 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
   );
 };
 
-const DEFAULT_TOKEN = "BTC.BTC";
-
-/** Pick the other asset, the way round and the amount, and Swap opens with them filled in. */
-export const QuickSwap = () => {
+/** Ask to be paid at the first unified address: an amount and a memo make a ZIP 321 link, as a code and text to copy. */
+export const QuickRequest = () => {
   const { t } = useI18n();
-  const navigate = useNavigate();
-  const { setSwapTo } = useContext(ContextApp);
-  const swapService = useSwapService();
-  const [direction, setDirection] = useState<SwapDirectionEnum>(SwapDirectionEnum.Outbound);
-  const [tokens, setTokens] = useState<TokenEntryType[] | null>(null);
-  const [token, setToken] = useState<TokenEntryType | null>(null);
+  const { addressesUnified } = useContext(ContextApp);
+  const { copied, copy } = useCopy(1500);
   const [amount, setAmount] = useState<string>("");
-  const [picking, setPicking] = useState<boolean>(false);
-  const outbound = direction === SwapDirectionEnum.Outbound;
-
-  // The catalog of this direction, as the Swap screen filters it.
-  useEffect(() => {
-    if (!swapService) return;
-    let live = true;
-    setTokens(null);
-    swapService
-      .listRoutableTokens(outbound ? "outbound" : "inbound")
-      .then((all) => {
-        if (!live) return;
-        const catalog = all.filter((x) => isQuotableToken(x) && !(outbound && isZecWrapper(x)));
-        setTokens(catalog);
-        setToken(
-          (cur) =>
-            catalog.find((x) => x.identifier === cur?.identifier) ??
-            catalog.find((x) => x.identifier === DEFAULT_TOKEN) ??
-            catalog[0] ??
-            null,
-        );
-      })
-      .catch(() => live && setTokens([]));
-    return () => {
-      live = false;
-    };
-  }, [swapService, outbound]);
-
-  const open = () => {
-    if (token) {
-      setSwapTo({
-        address: "",
-        swapChain: token.chain,
-        swapKitId: token.identifier,
-        direction,
-        amount: amount || undefined,
-      });
-    }
-    navigate(routes.SWAP);
-  };
-
-  const tokenPill = (
-    <Button
-      variant="secondary"
-      size="small"
-      disabled={!tokens || tokens.length === 0}
-      onClick={() => setPicking(true)}
-      aria-label={t("dashboard.quick-asset")}
-    >
-      {token?.ticker ?? token?.symbol ?? "…"}
-      <Icon icon={ChevronDownIcon} size="sm" />
-    </Button>
-  );
-  const zecPill = <span className={styles.poolsCount}>ZEC</span>;
+  const [memo, setMemo] = useState<string>("");
+  const address = (addressesUnified.find((a) => a.address_index === 0) ?? addressesUnified[0])?.encoded_address ?? "";
+  const { amountError, memoError } = validatePaymentRequest({ amount, memo, allowsMemo: true });
+  const uri: string = address && !amountError && !memoError ? buildPaymentRequestUri({ address, amount, memo }) : "";
 
   return (
     <Card>
-      <PanelHead
-        title={t("dashboard.slot-swap")}
-        link={t("dashboard.full-swap")}
-        onLink={() => navigate(routes.SWAP)}
-      />
-      <div className={styles.quickBody}>
-        <div className={styles.swapBox}>
-          <div className={styles.swapBoxMain}>
-            <span className={styles.widgetLabel}>{t("dashboard.quick-pay")}</span>
-            <TextField
-              aria-label={t("dashboard.quick-pay")}
-              placeholder="0"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </div>
-          {outbound ? zecPill : tokenPill}
+      <div className={styles.cardHead}>
+        <div className={styles.cardTitleRow}>
+          <span className={styles.dot} style={{ background: "var(--fg-ironwood)" }} />
+          <h2 className={styles.cardTitle}>{t("dashboard.slot-request")}</h2>
         </div>
-        <IconButton
-          icon={ArrowUpDownIcon}
-          label={t("dashboard.quick-flip")}
-          className={styles.swapFlip}
-          onClick={() => setDirection(outbound ? SwapDirectionEnum.Inbound : SwapDirectionEnum.Outbound)}
-        />
-        <div className={styles.swapBox}>
-          <div className={styles.swapBoxMain}>
-            <span className={styles.widgetLabel}>{t("dashboard.quick-receive")}</span>
-            <span className={styles.muted}>{t("dashboard.quote-in-swap")}</span>
-          </div>
-          {outbound ? tokenPill : zecPill}
-        </div>
-        <Button variant="primary" disabled={!token} onClick={open}>
-          {t("dashboard.open-swap")} →
-        </Button>
+        <Badge tone="accent">{t("dashboard.shielded-only")}</Badge>
       </div>
-      {tokens && (
-        <AssetPicker
-          tokens={tokens}
-          selected={token}
-          modalIsOpen={picking}
-          closeModal={() => setPicking(false)}
-          onSelect={(x) => {
-            setToken(x);
-            setPicking(false);
-          }}
-        />
+      {address ? (
+        <div className={styles.quickBody}>
+          <div className={styles.requestFields}>
+            <div className={styles.quickField}>
+              <span className={styles.widgetLabel}>{t("dashboard.request-amount")}</span>
+              <TextField
+                aria-label={t("dashboard.request-amount")}
+                placeholder="0.0"
+                inputMode="decimal"
+                value={amount}
+                tone={amountError ? "invalid" : "neutral"}
+                help={amountError ? t(`receive.pr-error.${amountError}`) : undefined}
+                onChange={(e) => setAmount(e.target.value.replace(",", "."))}
+              />
+            </div>
+            <div className={styles.quickField}>
+              <span className={styles.widgetLabel}>{t("dashboard.request-memo")}</span>
+              <TextField
+                aria-label={t("dashboard.request-memo")}
+                placeholder={t("dashboard.request-memo-placeholder")}
+                value={memo}
+                tone={memoError ? "invalid" : "neutral"}
+                help={
+                  memoError ? t(`receive.pr-error.${memoError}`, { max: PAYMENT_REQUEST_MEMO_MAX_BYTES }) : undefined
+                }
+                onChange={(e) => setMemo(e.target.value)}
+              />
+            </div>
+          </div>
+          {!!uri && (
+            <div className={styles.requestBox}>
+              <div className={styles.qrPaper}>
+                <QRCodeCanvas value={uri} size={84} marginSize={0} aria-label={t("dashboard.request-qr")} />
+              </div>
+              <div className={styles.requestText}>
+                <span className={styles.qrCaption}>{t("dashboard.request-qr")}</span>
+                <span className={styles.requestUri} data-testid="quick-request-uri">
+                  {uri.replace(address, shorten(address))}
+                </span>
+                <Button
+                  variant="primary"
+                  size="small"
+                  icon={copied ? CheckIcon : CopyIcon}
+                  onClick={() => copy(uri, t("dashboard.request-copied"))}
+                >
+                  {t("dashboard.request-copy")}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className={styles.emptyRow}>{t("dashboard.no-address")}</div>
       )}
     </Card>
   );
 };
 
-/** Which panel the right column shows, falling back where the wallet cannot use it. */
-export const effectiveSlot = (
-  slot: "server" | "receive" | "send" | "swap" | "none",
-  readOnly: boolean,
-  chain: string | undefined,
-): "server" | "receive" | "send" | "swap" | "none" => {
-  // A view-only wallet cannot spend, and SwapKit routes nothing off mainnet.
-  if (readOnly && (slot === "send" || slot === "swap")) return "receive";
-  if (slot === "swap" && chain !== ServerChainNameEnum.mainChainName) return "receive";
-  return slot;
+const INSIGHT_WEEKS = 4;
+const RING = { size: 88, r: 34, stroke: 10, gap: 5 };
+
+/** The last four weeks of sends, as Financial Insight draws them: a ring by recipient and the three largest. */
+export const QuickInsight = () => {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const { valueTransfers, addressBook, info } = useContext(ContextApp);
+  const { hide } = useDiscreet();
+  const insight = useMemo(() => buildInsight(valueTransfers, addressBook, new Date()), [valueTransfers, addressBook]);
+  const to = insight.weeks - 1;
+  const from = Math.max(0, to - (INSIGHT_WEEKS - 1));
+  const recipients = insight.groups
+    .map((group, g) => ({ group, amount: groupTotal(insight, g, from, to).amount, color: colorOf(group.tone) }))
+    .filter((r) => r.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+  const fees = feeTotal(insight, from, to).amount;
+  const slices = [...recipients.map((r) => ({ amount: r.amount, color: r.color }))];
+  if (fees > 0) slices.push({ amount: fees, color: "var(--fg-warning)" });
+  const total = slices.reduce((sum, x) => sum + x.amount, 0);
+  const circumference = 2 * Math.PI * RING.r;
+  let offset = 0;
+  const name = (group: Group): string =>
+    group.kind === "others" ? t("insight.others") : group.name || shorten(group.address);
+  const open = () => navigate(routes.INSIGHT);
+
+  return (
+    <Card>
+      <div className={styles.cardHead}>
+        <div className={styles.cardTitleRow}>
+          <h2 className={styles.cardTitle}>{t("dashboard.slot-insight")}</h2>
+          <Badge tone="contact">{t("dashboard.insight-range")}</Badge>
+        </div>
+        <Button variant="text" size="small" onClick={open}>
+          {t("dashboard.view-all")} →
+        </Button>
+      </div>
+      <div className={styles.insightBody}>
+        <div className={styles.insightRing}>
+          <svg width={RING.size} height={RING.size} viewBox={`0 0 ${RING.size} ${RING.size}`} aria-hidden="true">
+            {total > 0 ? (
+              slices.map((slice, i) => {
+                const share = slice.amount / total;
+                const length = Math.max(2, share * circumference - RING.gap);
+                const dash = -offset;
+                offset += share * circumference;
+                return (
+                  <circle
+                    key={i}
+                    cx={RING.size / 2}
+                    cy={RING.size / 2}
+                    r={RING.r}
+                    fill="none"
+                    stroke={slice.color}
+                    strokeWidth={RING.stroke}
+                    strokeLinecap="round"
+                    strokeDasharray={`${length.toFixed(1)} ${circumference.toFixed(1)}`}
+                    strokeDashoffset={dash.toFixed(1)}
+                    transform={`rotate(-90 ${RING.size / 2} ${RING.size / 2})`}
+                  />
+                );
+              })
+            ) : (
+              <circle
+                cx={RING.size / 2}
+                cy={RING.size / 2}
+                r={RING.r}
+                fill="none"
+                stroke="var(--bg-muted-subtle)"
+                strokeWidth={RING.stroke}
+              />
+            )}
+          </svg>
+          <div className={styles.insightTotal}>
+            <span className={styles.insightTotalValue}>{hide(Utils.maxPrecisionTrimmed(total))}</span>
+            <span className={styles.insightTotalUnit}>{info.currencyName}</span>
+          </div>
+        </div>
+        <div className={styles.insightTop}>
+          {recipients.length === 0 && <span className={styles.muted}>{t("dashboard.insight-empty")}</span>}
+          {recipients.slice(0, 3).map((r) => (
+            <div key={r.group.kind === "others" ? "others" : r.group.address} className={styles.insightRow}>
+              <div className={styles.insightRowHead}>
+                <span className={styles.insightName}>
+                  <span className={styles.dot} style={{ background: r.color }} />
+                  <span className={styles.ellipsis}>{name(r.group)}</span>
+                </span>
+                <span className={styles.insightAmount}>
+                  {hide(`${Utils.maxPrecisionTrimmed(r.amount)} ${info.currencyName}`)}
+                </span>
+              </div>
+              <div className={styles.insightTrack}>
+                <div
+                  className={styles.insightFill}
+                  style={{ width: `${Math.round((r.amount / total) * 100)}%`, background: r.color }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <Button variant="primary" className={styles.insightCta} onClick={open}>
+        {t("dashboard.open-insight")} →
+      </Button>
+    </Card>
+  );
 };
+
+/** The slot shown: a view-only wallet cannot spend, so Quick Send gives way to Quick Receive. */
+export const effectiveSlot = (slot: RightSlot, readOnly: boolean): RightSlot =>
+  readOnly && slot === "send" ? "receive" : slot;

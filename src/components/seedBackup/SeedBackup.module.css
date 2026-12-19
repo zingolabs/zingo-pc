@@ -123,8 +123,11 @@
 }
 
 .veiled .chip {
-  filter: blur(6px);
   user-select: none;
+}
+
+.veiled .chipWord {
+  filter: blur(6px);
 }
 
 .birthdayRow {

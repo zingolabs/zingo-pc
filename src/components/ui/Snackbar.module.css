@@ -1,9 +1,9 @@
-/* Mobile's info toast: the surface with its sheet border, at the bottom right. */
+/* Mobile's info toast: the surface with its sheet border, at the bottom right, above every modal and drawer. */
 .host {
   position: fixed;
   right: var(--space-24);
   bottom: var(--space-24);
-  z-index: 70;
+  z-index: 1100;
   pointer-events: none;
 }
 

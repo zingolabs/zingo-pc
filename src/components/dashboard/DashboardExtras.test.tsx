@@ -13,7 +13,6 @@ import {
 import UnifiedAddressClass from "../appstate/classes/UnifiedAddressClass";
 import { ContextApp } from "../../context/ContextAppState";
 import routes from "../../constants/routes.json";
-import { SwapDirectionEnum } from "../../swap/enums/SwapDirectionEnum";
 import { DEFAULT_LAYOUT, parseLayout } from "./dashboardLayout";
 
 jest.mock("../../electronBridge");
@@ -46,7 +45,7 @@ jest.mock("../../context/ContextSwapService", () => ({
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Dashboard = require("./Dashboard").default;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { ipcRenderer, native } = require("../../electronBridge");
+const { ipcRenderer, native, clipboard } = require("../../electronBridge");
 
 const info = Object.assign(new InfoClass(), {
   serverUri: "https://lightd.example",
@@ -246,40 +245,41 @@ describe("Dashboard extras", () => {
     expect(screen.getByRole("textbox", { name: "Zcash address" })).toHaveValue("");
   });
 
-  it("Tests that Quick Swap opens Swap on the asset, way round and amount", async () => {
-    const setSwapTo = jest.fn();
-    renderDash({ setSwapTo });
-    pickSlot(/^Quick Swap/);
-    const asset = await screen.findByRole("button", { name: "Choose the other asset" });
-    await waitFor(() => expect(asset).toHaveTextContent("BTC"));
-    fireEvent.click(screen.getByRole("button", { name: "Reverse pair" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Pay" }), { target: { value: "0.01" } });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Open in Swap →" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Open in Swap →" }));
-    expect(setSwapTo).toHaveBeenCalledWith({
-      address: "",
-      swapChain: "BTC",
-      swapKitId: "BTC.BTC",
-      direction: SwapDirectionEnum.Inbound,
-      amount: "0.01",
-    });
-    expect(mockNavigate).toHaveBeenCalledWith(routes.SWAP);
+  it("Tests that Request Payment builds a shielded link from the amount and memo and copies it whole", () => {
+    const address = "u1abcdefghijklmnopqrstuvwxyz";
+    renderDash({ addressesUnified: [new UnifiedAddressClass(0, 0, address, true, true, false)] });
+    pickSlot(/^Request Payment/);
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount (ZEC)" }), { target: { value: "0.5" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Memo (optional)" }), { target: { value: "Lunch" } });
+    const uri = screen.getByTestId("quick-request-uri");
+    expect(uri).toHaveTextContent("u1abcdef…stuvwxyz");
+    expect(uri).toHaveTextContent("amount=0.5");
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    const copied: string = clipboard.writeText.mock.calls[0][0];
+    expect(copied.startsWith(`zcash:${address}?`)).toBe(true);
+    expect(copied).toContain("amount=0.5");
   });
 
-  it("Tests that a view-only wallet is not offered Quick Send or Quick Swap", () => {
+  it("Tests that Financial Insight sums the last weeks and opens the full screen", () => {
+    renderDash();
+    pickSlot(/^Financial Insight/);
+    expect(screen.getByRole("heading", { name: "Financial Insight" })).toBeInTheDocument();
+    expect(screen.getAllByText(/^1\.5/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Open Financial Insight →" }));
+    expect(mockNavigate).toHaveBeenCalledWith(routes.INSIGHT);
+  });
+
+  it("Tests that a view-only wallet is not offered Quick Send but can request a payment", () => {
     renderDash({ readOnly: true });
     openCustomize();
     const dialog = screen.getByRole("dialog", { name: "Customize Dashboard" });
     expect(within(dialog).getByRole("button", { name: /^Quick Send/ })).toBeDisabled();
-    expect(within(dialog).getByRole("button", { name: /^Quick Swap/ })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: /^Request Payment/ })).toBeEnabled();
+    expect(within(dialog).queryByRole("button", { name: /^Quick Swap/ })).not.toBeInTheDocument();
   });
 
-  it("Tests that a testnet wallet is not offered Quick Swap", () => {
-    renderDash({ currentWallet: { ...wallet, chain_name: ServerChainNameEnum.testChainName } });
-    openCustomize();
-    const dialog = screen.getByRole("dialog", { name: "Customize Dashboard" });
-    expect(within(dialog).getByRole("button", { name: /^Quick Swap/ })).toBeDisabled();
-    expect(within(dialog).getByRole("button", { name: /^Quick Send/ })).toBeEnabled();
+  it("Tests that a layout saved with Quick Swap falls back to the default panel", () => {
+    expect(parseLayout({ rightSlot: "swap" }).rightSlot).toBe(DEFAULT_LAYOUT.rightSlot);
   });
 
   it("Tests that a saved layout with an unknown value keeps the rest", () => {

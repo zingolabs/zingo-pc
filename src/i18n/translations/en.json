@@ -458,7 +458,12 @@
     "start-failed": "Swaps could not start",
     "start-failed-text": "This wallet's swap history could not be opened. Try again; if it keeps failing, reopen the wallet.",
     "start-retry": "Try again",
-    "route": "Route"
+    "route": "Route",
+    "leg-refund": "Refund",
+    "leg-to-self": "Sent to yourself",
+    "leg-payment-to": "Payment to",
+    "leg-memo-to": "Memo to",
+    "leg-zec-received": "ZEC received"
   },
   "messages": {
     "title": "Messages",
@@ -598,9 +603,6 @@
     "migration-title": "Orchard → Ironwood Migration",
     "migration-desc": "Migrate legacy Orchard notes to Ironwood immediately or via a private block-scheduled plan.",
     "migration-open": "Open Migration",
-    "backup-title": "Back up seed phrase",
-    "backup-desc": "Write down your recovery words and verify 3 of them so you can restore this wallet on any device.",
-    "backup-open": "Back up seed",
     "wallet-title": "This wallet",
     "wallet-sub": "What acts on {name}, the open wallet. Also in the Wallet menu.",
     "wallet-settings-title": "Wallet settings",
@@ -634,8 +636,6 @@
     "type-pq": "Post-quantum transparent",
     "type-zns": "ZNS",
     "send-to": "Send ZEC to {name}",
-    "swap-to": "Swap To {name} (Sell ZEC)",
-    "swap-from": "Swap From {name} (Buy ZEC)",
     "show-qr": "Show QR",
     "copy-address": "Copy address",
     "edit": "Edit contact",
@@ -673,7 +673,12 @@
     "confirm-shape": "Addresses on other chains are recognised by their shape, and some chains share a shape.",
     "confirm-chain": "Confirm this is a {chain} address: {address}",
     "dup-address-hidden": "Already the contact {label}, listed in your other wallets",
-    "more-actions": "More actions for {name}"
+    "more-actions": "More actions for {name}",
+    "swap-title": "Swap with {name}",
+    "swap-to-contact": "Swap to {name}",
+    "swap-from-contact": "Swap from {name}",
+    "swap-to-contact-line": "You pay with ZEC and {name} gets a coin on {chain} at this address.",
+    "swap-from-contact-line": "You pay with a coin on {chain} and get ZEC. If the swap fails, it comes back to this address."
   },
   "wallets": {
     "add": "Add wallet",
@@ -697,7 +702,8 @@
     "row-syncing": "Syncing…",
     "row-syncing-percent": "Syncing {percent}%",
     "row-synced": "Synced",
-    "row-failed": "Sync failed"
+    "row-failed": "Sync failed",
+    "not-backed-up": "Not backed up"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -763,8 +769,6 @@
     "slot-receive-sub": "QR + Copy",
     "slot-send": "Quick Send",
     "slot-send-sub": "Fast send",
-    "slot-swap": "Quick Swap",
-    "slot-swap-sub": "Cross-chain",
     "slot-none": "Hide right panel",
     "slot-none-sub": "Table only",
     "saved-automatically": "Saved automatically",
@@ -773,18 +777,26 @@
     "qr-unified": "Unified address · Shielded",
     "no-address": "No address yet.",
     "full-send": "Full Send",
-    "full-swap": "Full Swap",
     "quick-contacts": "Contacts",
     "quick-to": "To ({name})",
     "quick-address": "Zcash address",
     "quick-amount": "ZEC amount",
     "quick-memo": "Encrypted memo (optional)",
-    "open-swap": "Open in Swap",
-    "quick-pay": "Pay",
-    "quick-receive": "Receive",
-    "quick-asset": "Choose the other asset",
-    "quick-flip": "Reverse pair",
-    "quote-in-swap": "Quoted in Swap"
+    "slot-request": "Request Payment",
+    "slot-request-sub": "Shielded QR",
+    "slot-insight": "Financial Insight",
+    "slot-insight-sub": "4W summary",
+    "shielded-only": "Shielded only",
+    "request-amount": "Amount (ZEC)",
+    "request-memo": "Memo (optional)",
+    "request-memo-placeholder": "What is it for?",
+    "request-qr": "Unified Shielded ZIP-321",
+    "request-copy": "Copy link",
+    "request-copied": "Payment link copied",
+    "insight-range": "4W",
+    "view-all": "View all",
+    "insight-empty": "No sends in the last 4 weeks.",
+    "open-insight": "Open Financial Insight"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",
@@ -932,7 +944,10 @@
     "privacy-transparent-sub": "Address and amount public",
     "privacy-mixed-note": "The shielded payments stay private, but the transparent outputs are visible on the blockchain.",
     "privacy-shielded-one": "1 shielded recipient",
-    "privacy-transparent-one": "1 transparent recipient"
+    "privacy-transparent-one": "1 transparent recipient",
+    "nym-tag": "Nym",
+    "privacy-turnstile-note": "Shielded, but crosses between pools (turnstile): the transferred amount and network fee are visible on-chain.",
+    "privacy-deshielded-note": "Sending to a transparent address exposes the recipient and amount on-chain."
   },
   "insight": {
     "title": "Financial Insight",

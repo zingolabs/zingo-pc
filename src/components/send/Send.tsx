@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./Send.module.css";
 import {
   AddressKindEnum,
@@ -16,6 +16,7 @@ import { describeSendRoute } from "../../rpc/components/mixnetPresenter";
 import { parseZcashURITargets, ZcashURITarget } from "../../utils/uris";
 import SendManyJsonType from "./components/SendManyJSONType";
 import ToAddrBox from "./components/ToAddrBox";
+import { PrivacyBadge, usePrivacyLevels, worstPrivacyLevel } from "./privacyLevel";
 import SendConfirmModal from "./components/SendConfirmModal";
 import { rowCarriesSomething, toZats, useSendFlow, ZATS_PER_ZEC } from "./useSendFlow";
 import RecipientStatusType from "./components/RecipientStatusType";
@@ -362,6 +363,17 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     }
   }
 
+  // The confirm modal's verdict, here before the review: which pool pays decides what a shielded send reveals.
+  const knownRows: ToAddrClass[] = useMemo(
+    () => rows.filter((r: ToAddrClass) => rowStatuses[r.id]?.addressKind !== undefined),
+    [rows, rowStatuses],
+  );
+  const privacyLevels: string[] = usePrivacyLevels(knownRows, priced ? totalWithFee : totalAmount, totalBalance);
+  const privacyLevel: string | undefined =
+    knownRows.length > 0 && privacyLevels.length === knownRows.length ? worstPrivacyLevel(privacyLevels) : undefined;
+  const levelKnown: boolean = privacyLevel !== undefined && privacyLevel !== "-";
+  const nymTag = mixnetView.statusKey === "mixnet.status.ready" && <Badge tone="nym">{t("sendscreen.nym-tag")}</Badge>;
+
   if (readOnly) {
     return (
       <Screen title={t("send.title")}>
@@ -543,6 +555,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
                     <span className={styles.rowKey}>{t("sendscreen.privacy")}</span>
                     <span className={styles.privacyValue}>
                       <Badge tone="transparent">{t("sendscreen.privacy-mixed", { n: transparentRecipients })}</Badge>
+                      {nymTag}
                       <Icon icon={privacyOpen ? ChevronUpIcon : ChevronDownIcon} size="sm" />
                     </span>
                   </button>
@@ -572,12 +585,15 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
                 anyKnownAddress && (
                   <div className={styles.row}>
                     <span className={styles.rowKey}>{t("sendscreen.privacy")}</span>
-                    <span className={styles.rowValue}>
-                      {transparentRecipients > 0 ? (
+                    <span className={styles.privacyValue}>
+                      {levelKnown ? (
+                        <PrivacyBadge level={privacyLevel ?? "-"} />
+                      ) : transparentRecipients > 0 ? (
                         <Badge tone="transparent">{t("sendscreen.public-recipient")}</Badge>
                       ) : (
                         <Badge tone="accent">{t("sendscreen.fully-shielded")}</Badge>
                       )}
+                      {nymTag}
                     </span>
                   </div>
                 )
@@ -590,6 +606,14 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
                 </span>
               </div>
             </div>
+
+            {!mixedPrivacy && (privacyLevel === "Amount Revealed" || privacyLevel === "Deshielded") && (
+              <div className={styles.noteWarn} data-testid="send-privacy-note">
+                {privacyLevel === "Amount Revealed"
+                  ? t("sendscreen.privacy-turnstile-note")
+                  : t("sendscreen.privacy-deshielded-note")}
+              </div>
+            )}
 
             {/* Always shown: only two of its four states are a problem, and the
               other two are just the route the send will take. */}
