@@ -290,7 +290,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
 
     if (amount !== null) {
       // Check to see the new amount if valid
-      const newAmount: number = parseFloat(amount);
+      const newAmount: number = amount === "" ? 0 : parseFloat(amount);
       if (newAmount < 0 || newAmount > 21 * 10 ** 6) {
         return;
       }

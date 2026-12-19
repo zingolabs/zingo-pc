@@ -391,6 +391,18 @@ describe("Send", () => {
     });
 
     // The new row is the one being edited; the one before it folds to a line.
+    it("Tests that an emptied amount goes back to zero when the field is cleared after typing", async () => {
+      render(<StatefulSend initial={stateWith({ amount: 0 })} />);
+      await act(async () => {
+        await rowProps(0).updateToField(null, "1", null);
+      });
+      await waitFor(() => expect(rowProps(0).toaddr.amount).toBe(1));
+      await act(async () => {
+        await rowProps(0).updateToField(null, "", null);
+      });
+      await waitFor(() => expect(rowProps(0).toaddr.amount).toBe(0));
+    });
+
     it("adds a recipient, which becomes the one being edited", async () => {
       render(<StatefulSend initial={stateWith({ to: "u1first", amount: 1 })} />);
       fireEvent.click(screen.getByRole("button", { name: /add recipient/i }));
