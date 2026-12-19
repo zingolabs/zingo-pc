@@ -165,11 +165,12 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
       memo: row.memo,
       fromAmount: flow.totalAmountAvailable,
       chain,
+      tip: info.latestBlock,
     }).then((v) => !cancelled && setVerdict(v));
     return () => {
       cancelled = true;
     };
-  }, [row.to, row.amount, row.memo, flow.totalAmountAvailable, chain]);
+  }, [row.to, row.amount, row.memo, flow.totalAmountAvailable, chain, info.latestBlock]);
 
   // A Zcash name is looked up as it is typed, and goes in once picked, as in Send.
   const lookup: NameLookup = useNameLookup(row.znsAlias ? "" : nameQueryOf(addressText), chain);

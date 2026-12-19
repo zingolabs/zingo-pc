@@ -9,7 +9,7 @@ export type ZcashAddressType = "unified" | "sapling" | "transparent" | "tex";
  */
 export function zcashAddressType(address: string): ZcashAddressType | undefined {
   const lower = address.toLowerCase();
-  if (/^u(test|regtest)?1/.test(lower)) return "unified";
+  if (/^[tz]?u(test|regtest)?1/.test(lower)) return "unified";
   if (/^zs1|^ztestsapling1|^zregtestsapling1/.test(lower)) return "sapling";
   if (/^tex1|^textest1|^texregtest1/.test(lower)) return "tex";
   if (/^t[123m]/.test(lower)) return "transparent";

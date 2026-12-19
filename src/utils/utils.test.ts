@@ -1,5 +1,6 @@
-import Utils from "./utils";
+import Utils, { displayKindOf, isPublicKind } from "./utils";
 import {
+  AddressKindEnum,
   BlockExplorerEnum,
   ServerChainNameEnum,
   UnifiedAddressClass,
@@ -473,5 +474,41 @@ describe("zecExplorerTxUrl", () => {
     [ServerChainNameEnum.testChainName, "https://testnet.shieldedscan.xyz/tx/abc123"],
   ])("Tests that ShieldedScan links the transaction on %s", (chain, url) => {
     expect(Utils.zecExplorerTxUrl(txid, chain, BlockExplorerEnum.ShieldedScan, "")).toBe(url);
+  });
+});
+
+describe("displayKindOf", () => {
+  it("Tests that a unified address is named unified when it has an Orchard receiver.", () => {
+    expect(
+      displayKindOf({
+        kind: AddressKindEnum.unified,
+        receivers: ["orchard", "transparent"],
+        transparentReceiver: "pq_p2sh",
+      }),
+    ).toBe("unified");
+  });
+
+  it("Tests that a unified address is named post-quantum transparent when its only paid receiver is pq_p2sh.", () => {
+    expect(
+      displayKindOf({ kind: AddressKindEnum.unified, receivers: ["transparent"], transparentReceiver: "pq_p2sh" }),
+    ).toBe("pq");
+  });
+
+  it("Tests that a unified address is named transparent when its only paid receiver is P2PKH.", () => {
+    expect(
+      displayKindOf({ kind: AddressKindEnum.unified, receivers: ["transparent"], transparentReceiver: "p2pkh" }),
+    ).toBe("transparent");
+  });
+
+  it("Tests that a TEX address keeps its kind when it is parsed.", () => {
+    expect(displayKindOf({ kind: AddressKindEnum.tex, receivers: [], transparentReceiver: "p2pkh" })).toBe("tex");
+  });
+
+  it("Tests that the public kinds are transparent, post-quantum transparent and TEX when a payment is judged.", () => {
+    expect(["unified", "transparent", "pq", "tex", "sapling"].filter((k) => isPublicKind(k as never))).toEqual([
+      "transparent",
+      "pq",
+      "tex",
+    ]);
   });
 });

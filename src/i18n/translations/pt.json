@@ -17,6 +17,7 @@
     "to-invalid": "Não é um endereço Zcash, um contato nem um nome Zcash.",
     "to-sapling": "Não é possível enviar para Sapling. Peça um endereço Ironwood.",
     "to-unsupported": "Este tipo de endereço ainda não é suportado.",
+    "to-expired": "Este endereço expirou. Peça um novo.",
     "to-legacy-receiver": "Um dos receptores é antigo. Os fundos serão enviados para Ironwood.",
     "confirm-title": "Confirmar Transação",
     "step-build": "Criando sua transação",
@@ -207,6 +208,7 @@
     "memocopied": "MEMO copiado para a Área de Transferência",
     "tx-explorer": "Ver no explorador de blocos",
     "tx-to": "Para",
+    "tx-address-kind": "Tipo de endereço",
     "tx-fee": "Taxa de rede",
     "sent-to": "Enviado para {name}"
   },
@@ -629,6 +631,7 @@
     "type-sapling": "Sapling",
     "type-transparent": "Transparente",
     "type-tex": "TEX",
+    "type-pq": "Transparente pós-quântico",
     "type-zns": "ZNS",
     "send-to": "Enviar ZEC para {name}",
     "swap-to": "Swap para {name} (vender ZEC)",

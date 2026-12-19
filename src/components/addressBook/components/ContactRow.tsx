@@ -14,7 +14,7 @@ import styles from "../Addressbook.module.css";
 import { AddressBookEntryClass, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../../appstate";
 import { ZcashURITarget } from "../../../utils/uris";
 import routes from "../../../constants/routes.json";
-import Utils from "../../../utils/utils";
+import Utils, { type AddressDisplayKind, displayKindOf, isPublicKind } from "../../../utils/utils";
 import { ContextApp } from "../../../context/ContextAppState";
 import { useI18n } from "../../../i18n/i18n";
 import { isZnsAlias } from "../../../utils/zns";
@@ -74,21 +74,21 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
   const swapChain = item.swapChain ?? ZEC_SWAP_CHAIN;
   const isZec = swapChain === ZEC_SWAP_CHAIN;
   const type = isZec ? zcashAddressType(item.address) : undefined;
-  const [receivers, setReceivers] = useState<string[]>();
+  const [info, setInfo] = useState<Awaited<ReturnType<typeof Utils.getAddressInfo>>>();
   useEffect(() => {
     if (type !== "unified") return;
     let live = true;
     Utils.getAddressInfo(item.address, item.chain ?? currentWallet?.chain_name ?? "").then(
-      (info) => live && setReceivers(info?.receivers),
+      (found) => live && setInfo(found),
     );
     return () => {
       live = false;
     };
   }, [type, item.address, item.chain, currentWallet?.chain_name]);
+  const receivers: string[] | undefined = info?.receivers;
   const legacy: boolean =
     type === "sapling" || (type === "unified" && receivers?.length === 1 && receivers[0] === "sapling");
-  const publicUA: boolean =
-    type === "unified" && !!receivers && !receivers.includes("orchard") && receivers.includes("transparent");
+  const kind: AddressDisplayKind | undefined = type === "unified" && info ? displayKindOf(info) : type;
 
   // Sending a mainnet address from a testnet wallet would fail, and this
   // wallet holds no other asset to send.
@@ -108,8 +108,8 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
       <div className={styles.main}>
         <div className={styles.nameRow}>
           <span className={`${styles.name} ${legacy ? styles.disabled : ""}`}>{item.label}</span>
-          <Badge tone={isZec ? (type === "transparent" || publicUA ? "transparent" : "accent") : "contact"}>
-            {isZec ? (type ? t(`addressbook.type-${type}`) : "Zcash") : chainDisplayName(swapChain) || swapChain}
+          <Badge tone={isZec ? (isPublicKind(kind) ? "transparent" : "accent") : "contact"}>
+            {isZec ? (kind ? t(`addressbook.type-${kind}`) : "Zcash") : chainDisplayName(swapChain) || swapChain}
           </Badge>
           {legacy && <Badge tone="warning">{t("receive.legacy")}</Badge>}
           {legacy && <InfoTip label={t("addressbook.legacy-info-label")}>{t("addressbook.legacy-info")}</InfoTip>}

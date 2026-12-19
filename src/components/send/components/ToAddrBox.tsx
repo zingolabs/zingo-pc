@@ -39,13 +39,6 @@ import { addressName } from "../../addressBook/AddressbookImpl";
 import type { FiatValue } from "../../../price/fiatCurrencies";
 import { useDiscreet } from "../../common/useDiscreet";
 
-const ADDRESS_KIND_LABEL: Record<AddressKindEnum, string> = {
-  [AddressKindEnum.unified]: "Unified",
-  [AddressKindEnum.sapling]: "Sapling",
-  [AddressKindEnum.transparent]: "Transparent",
-  [AddressKindEnum.tex]: "TEX",
-};
-
 type ToAddrBoxProps = {
   toaddr: ToAddrClass;
   // Position in the batch, and the batch's size. A lone recipient shows no
@@ -123,6 +116,7 @@ const ToAddrBox = ({
   const [addressIsValid, setAddressIsValid] = useState<number>(0);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [publicReceiver, setPublicReceiver] = useState<boolean>(false);
+  const [pqReceiver, setPqReceiver] = useState<boolean>(false);
   const [legacyReceiver, setLegacyReceiver] = useState<boolean>(false);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [usdValue, setUsdValue] = useState<string>("");
@@ -227,6 +221,7 @@ const ToAddrBox = ({
         memoReplyTo: toaddr.memoReplyTo,
         fromAmount,
         chain: serverChainName,
+        tip: block,
       });
       if (cancelled) return;
       setAddressKind(verdict.addressKind);
@@ -234,6 +229,7 @@ const ToAddrBox = ({
       setAddressIsValid(verdict.addressIsValid);
       setAddressError(verdict.addressError);
       setPublicReceiver(verdict.publicReceiver);
+      setPqReceiver(verdict.pqReceiver);
       setLegacyReceiver(verdict.legacyReceiver);
       setAmountError(verdict.amountError);
       setMemoError(verdict.memoError);
@@ -359,7 +355,7 @@ const ToAddrBox = ({
     <Badge tone="contact">{t("sendscreen.contact-tag", { name: shownContactLabel })}</Badge>
   ) : addressKind !== undefined ? (
     <Badge tone={shielded ? "accent" : "transparent"}>
-      {publicReceiver ? ADDRESS_KIND_LABEL[AddressKindEnum.transparent] : ADDRESS_KIND_LABEL[addressKind]}
+      {t(`addressbook.type-${pqReceiver ? "pq" : publicReceiver ? AddressKindEnum.transparent : addressKind}`)}
     </Badge>
   ) : null;
 

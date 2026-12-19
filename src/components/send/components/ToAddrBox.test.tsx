@@ -132,6 +132,22 @@ describe("ToAddrBox", () => {
     expect(onStatusChange).toHaveBeenLastCalledWith(expect.objectContaining({ publicReceiver: true }));
   });
 
+  it("Tests that the tag says Post-quantum transparent when the unified address pays a pq_p2sh receiver.", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["transparent"],
+        transparent_receiver: "pq_p2sh",
+      }),
+    );
+    const toaddr = Object.assign(new ToAddrClass(), { to: "tu1abc" });
+    render(<ToAddrBox {...makeProps({ toaddr })} />);
+    expect(await screen.findByText("Post-quantum transparent")).toBeInTheDocument();
+    expect(screen.queryByText("Unified")).toBeNull();
+  });
+
   it("Tests that the help line says Ironwood takes the funds when the unified address also has a Sapling receiver", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({

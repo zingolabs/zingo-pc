@@ -17,6 +17,7 @@
     "to-invalid": "Это не адрес Zcash, не контакт и не имя Zcash.",
     "to-sapling": "Нельзя отправить на Sapling. Попросите адрес Ironwood.",
     "to-unsupported": "Этот тип адреса пока не поддерживается.",
+    "to-expired": "Срок действия адреса истёк. Попросите новый.",
     "to-legacy-receiver": "Один из приёмников устаревший. Средства будут отправлены в Ironwood.",
     "confirm-title": "Подтвердить транзакцию",
     "step-build": "Создаём транзакцию",
@@ -207,6 +208,7 @@
     "memocopied": "Заметка скопирована в буфер обмена",
     "tx-explorer": "Открыть в обозревателе блоков",
     "tx-to": "Куда",
+    "tx-address-kind": "Тип адреса",
     "tx-fee": "Сетевая комиссия",
     "sent-to": "Отправлено {name}"
   },
@@ -629,6 +631,7 @@
     "type-sapling": "Sapling",
     "type-transparent": "Прозрачный",
     "type-tex": "TEX",
+    "type-pq": "Постквантовый прозрачный",
     "type-zns": "ZNS",
     "send-to": "Отправить ZEC: {name}",
     "swap-to": "Обмен для {name} (продать ZEC)",

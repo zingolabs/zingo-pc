@@ -23,6 +23,7 @@ import Avatar from "../../ui/Avatar";
 import CopyInline from "../../ui/CopyInline";
 import TokenLogo from "../../swap/TokenLogo";
 import { ZEC_TOKEN_ENTRY } from "../../swap/swapAssets";
+import { useAddressKind } from "../../common/useAddressKind";
 import { contactTone } from "../../addressBook/contactKind";
 import { splitReplyTo, transferState, transferStateKey, transferTitleKey } from "../transferText";
 import { amountSign, itemAmount, KIND_ICON, POOL_FG, POOL_KEY, shorten, type TransferItem } from "./TransferRow";
@@ -171,6 +172,10 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
     ));
 
   const sent: boolean = vt.type === ValueTransferKindEnum.sent;
+  const addressKind = useAddressKind(
+    sent && vt.address ? vt.address : "",
+    currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName,
+  );
   const failed: boolean = state === "failed";
   const head: string = sent && contact ? t("history.sent-to", { name: hide(contact) }) : t(transferTitleKey(vt));
   /** One slot under the details, as mobile: Save contact, then Send more once saved. */
@@ -317,6 +322,9 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
                 </span>
               }
             />
+          )}
+          {sent && !!vt.address && !recipients && !!addressKind && (
+            <DetailRow label={t("history.tx-address-kind")} value={t(`addressbook.type-${addressKind}`)} />
           )}
           {(poolsFrom.length > 0 || poolsTo.length > 0) && (
             <DetailRow

@@ -17,6 +17,7 @@
     "to-invalid": "Bu bir Zcash adresi, kişi veya Zcash adı değil.",
     "to-sapling": "Sapling'e gönderilemez. Bir Ironwood adresi isteyin.",
     "to-unsupported": "Bu adres türü henüz desteklenmiyor.",
+    "to-expired": "Bu adresin süresi doldu. Yeni bir adres isteyin.",
     "to-legacy-receiver": "Alıcılardan biri eski. Fonlar Ironwood'a gönderilecek.",
     "confirm-title": "İşlemi onayla",
     "step-build": "İşleminiz oluşturuluyor",
@@ -207,6 +208,7 @@
     "memocopied": "Not panoya kopyalandı",
     "tx-explorer": "Blok gezgininde görüntüle",
     "tx-to": "Alıcı",
+    "tx-address-kind": "Adres türü",
     "tx-fee": "Ağ ücreti",
     "sent-to": "{name} kişisine gönderildi"
   },
@@ -629,6 +631,7 @@
     "type-sapling": "Sapling",
     "type-transparent": "Şeffaf",
     "type-tex": "TEX",
+    "type-pq": "Kuantum sonrası şeffaf",
     "type-zns": "ZNS",
     "send-to": "{name} kişisine ZEC gönder",
     "swap-to": "{name} için takas (ZEC sat)",

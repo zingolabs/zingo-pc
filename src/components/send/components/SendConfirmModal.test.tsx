@@ -120,6 +120,20 @@ describe("SendConfirmModal", () => {
     expect(screen.getByText("Confirm Transaction")).toBeInTheDocument();
   });
 
+  it("Tests that the recipient is named Post-quantum transparent when its address pays a pq_p2sh receiver", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: ServerChainNameEnum.mainChainName,
+        receivers_available: ["transparent"],
+        transparent_receiver: "pq_p2sh",
+      }),
+    );
+    render(<SendConfirmModal {...makeProps()} />, { contextOverrides: { currentWallet: mainnetWallet } });
+    expect(await screen.findByText("Post-quantum transparent")).toBeInTheDocument();
+  });
+
   it("Tests that nothing shows when closed", () => {
     render(<SendConfirmModal {...makeProps({ modalIsOpen: false })} />);
     expect(screen.queryByText("Confirm Transaction")).not.toBeInTheDocument();
