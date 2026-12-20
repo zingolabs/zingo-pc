@@ -299,9 +299,9 @@ crate-type = ["cdylib"]
 # NymConfig, and the wallet publishes its indexer link and Nym client state on
 # a status channel. Sync goes straight to the indexer, sends and the USD price
 # go over Nym, and with Nym off sends go direct and the price is refused.
-zingolib ={ git = "https://github.com/zingolabs/zingolib", rev = "a71bd053d4d5d177d787066d9abaf2552ec1753d", features = ["nym", "perspective"] }
-pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "a71bd053d4d5d177d787066d9abaf2552ec1753d" }
-zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "a71bd053d4d5d177d787066d9abaf2552ec1753d" }
+zingolib ={ git = "https://github.com/zingolabs/zingolib", rev = "994eb73c1605cdaf30fd166cbe04117dc9cc656a", features = ["nym", "perspective"] }
+pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "994eb73c1605cdaf30fd166cbe04117dc9cc656a" }
+zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "994eb73c1605cdaf30fd166cbe04117dc9cc656a" }
 # The txid list zingolib's transmit_calculated takes; the version zingolib uses.
 nonempty = "0.11.0"
 
