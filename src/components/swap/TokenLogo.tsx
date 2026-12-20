@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { ipcRenderer } from "../../electronBridge";
 import type { TokenEntryType } from "../../swap";
@@ -41,10 +41,17 @@ type TokenLogoProps = {
    * look balanced.
    */
   forceBadge?: boolean;
+  /** Ask for the logo only once it scrolls near view: a long list would otherwise fetch every logo at once. */
+  lazy?: boolean;
 };
 
-const TokenLogo: React.FC<TokenLogoProps> = ({ token, size, surfaceColor, forceBadge }) => {
+/** How far outside the visible list a logo starts loading. */
+const LAZY_MARGIN = "200px";
+
+const TokenLogo: React.FC<TokenLogoProps> = ({ token, size, surfaceColor, forceBadge, lazy }) => {
   const [dataUri, setDataUri] = useState<string | null>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState<boolean>(!lazy || typeof IntersectionObserver === "undefined");
   // SwapKit's CDN occasionally hosts a `logoURI` pointer to an image that does
   // not actually exist (observed: `strk.xrp-….png` returns 404 even though the
   // response advertises that URL). Fall back to the letter avatar when the
@@ -54,10 +61,26 @@ const TokenLogo: React.FC<TokenLogoProps> = ({ token, size, surfaceColor, forceB
   const logoURI = token?.logoURI;
 
   useEffect(() => {
+    const node = frame.current;
+    if (inView || !node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: LAZY_MARGIN },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [inView]);
+
+  useEffect(() => {
     setDataUri(null);
     setMainLoadFailed(false);
     setBadgeLoadFailed(false);
-    if (!logoURI) return;
+    if (!logoURI || !inView) return;
     let cancelled = false;
     ipcRenderer
       .invoke("swapLogo:get", logoURI)
@@ -72,7 +95,7 @@ const TokenLogo: React.FC<TokenLogoProps> = ({ token, size, surfaceColor, forceB
     return () => {
       cancelled = true;
     };
-  }, [logoURI]);
+  }, [logoURI, inView]);
 
   if (!token) {
     return <LetterAvatar label="?" size={size} bg="#E8E8E8" fg="#040C17" />;
@@ -123,7 +146,7 @@ const TokenLogo: React.FC<TokenLogoProps> = ({ token, size, surfaceColor, forceB
   const mainSrc = dataUri && !mainLoadFailed ? dataUri : bundledMain;
 
   return (
-    <div style={{ width: size, height: size, position: "relative", flexShrink: 0 }}>
+    <div ref={frame} style={{ width: size, height: size, position: "relative", flexShrink: 0 }}>
       {mainSrc ? (
         <img
           src={mainSrc}
