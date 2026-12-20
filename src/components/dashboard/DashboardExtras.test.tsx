@@ -277,6 +277,12 @@ describe("Dashboard extras", () => {
     expect(parseLayout({ rightSlot: "swap" }).rightSlot).toBe(DEFAULT_LAYOUT.rightSlot);
   });
 
+  it("Tests that a send to several recipients reads as one row, as in History", () => {
+    const second = Object.assign(Object.create(Object.getPrototypeOf(sent)), sent, { address: "u1other", amount: 2 });
+    renderDash({ valueTransfers: [sent, second] });
+    expect(screen.getByText("Recipients (2)")).toBeInTheDocument();
+  });
+
   it("Tests that a saved layout with an unknown value keeps the rest", () => {
     expect(parseLayout({ syncBar: false, rightSlot: "nonsense" })).toEqual({
       ...DEFAULT_LAYOUT,
