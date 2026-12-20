@@ -51,7 +51,7 @@
 
 .unit {
   margin-left: var(--space-4);
-  font-size: var(--text-md);
+  font-size: var(--text-body);
   font-weight: var(--weight-semibold);
   color: var(--fg-muted);
   letter-spacing: 0;
@@ -550,9 +550,9 @@
 
 .bottomGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.72fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
   gap: var(--space-16);
-  align-items: start;
+  align-items: stretch;
 }
 
 .cardHead {
@@ -753,17 +753,6 @@
   gap: var(--space-8);
 }
 
-.qrBox {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 12px;
-  border: 1px solid var(--bottom-sheet-border);
-  border-radius: var(--radius-md);
-  background: var(--bg-canvas);
-}
-
 .qrPaper {
   display: grid;
   place-items: center;
@@ -776,20 +765,6 @@
   color: var(--fg-muted);
   font-size: var(--text-2xs);
   text-align: center;
-}
-
-.copyRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8);
-  width: 100%;
-  padding: 6px 10px;
-  border: 1px solid var(--bottom-sheet-border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
 }
 
 .ellipsis {
@@ -855,7 +830,7 @@
 /* Request payment: amount and memo side by side, then the link as a code and text. */
 .requestFields {
   display: grid;
-  grid-template-columns: 1fr 1.25fr;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   gap: var(--space-8);
 }
 
@@ -866,125 +841,95 @@
   min-width: 0;
 }
 
-.requestBox {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  padding: 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-canvas);
-}
-
-.requestBox .qrPaper {
-  flex-shrink: 0;
-  padding: 6px;
-}
-
-.requestText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-}
-
 .requestUri {
+  overflow: hidden;
+  width: 100%;
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  line-height: 1.4;
-  word-break: break-all;
-}
-
-/* Insight: the four-week ring beside the three largest recipients. */
-.insightBody {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.insightRing {
-  position: relative;
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 88px;
-  height: 88px;
-}
-
-.insightTotal {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.15;
-}
-
-.insightTotalValue {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-}
-
-.insightTotalUnit {
-  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
   color: var(--fg-muted);
-}
-
-.insightTop {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-8);
-  min-width: 0;
-}
-
-.insightRow {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.insightRowHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8);
-  font-size: var(--text-xs);
-}
-
-.insightName {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-weight: var(--weight-semibold);
-}
-
-.insightAmount {
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.insightTrack {
-  height: 5px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--bg-muted-subtle);
-}
-
-.insightFill {
+/* A right-column panel as tall as Last transactions beside it. */
+.fillCard {
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  border-radius: var(--radius-pill);
-  transition: width var(--duration-base) var(--ease-standard);
 }
 
-.insightCta {
-  width: 100%;
-  margin-top: var(--space-12);
+.fillCard > :last-child {
+  flex: 1;
 }
+
+.qrPanel,
+.requestQr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-16);
+}
+
+.qrTop,
+.requestQr {
+  flex: 1;
+  justify-content: center;
+}
+
+.qrTop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.qrFoot,
+.panelFoot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.addressBox {
+  overflow: hidden;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spreadRows {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.requestBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.fillCard > .quickBody {
+  flex: 1;
+}
+
+.fillCard > .panelFoot {
+  flex: 0;
+}
+
+/* Insight: the four-week ring beside the three largest recipients. */
 
 /* Quick send: what stops the send, or its fee and total, above Review. */
 .quickProblem,

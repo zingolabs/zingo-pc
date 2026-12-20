@@ -254,19 +254,14 @@ describe("Dashboard extras", () => {
     const uri = screen.getByTestId("quick-request-uri");
     expect(uri).toHaveTextContent("u1abcdef…stuvwxyz");
     expect(uri).toHaveTextContent("amount=0.5");
-    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy payment link" }));
     const copied: string = clipboard.writeText.mock.calls[0][0];
     expect(copied.startsWith(`zcash:${address}?`)).toBe(true);
     expect(copied).toContain("amount=0.5");
   });
 
-  it("Tests that Financial Insight sums the last weeks and opens the full screen", () => {
-    renderDash();
-    pickSlot(/^Financial Insight/);
-    expect(screen.getByRole("heading", { name: "Financial Insight" })).toBeInTheDocument();
-    expect(screen.getAllByText(/^1\.5/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "Open Financial Insight →" }));
-    expect(mockNavigate).toHaveBeenCalledWith(routes.INSIGHT);
+  it("Tests that a layout saved with Financial Insight falls back to the default panel", () => {
+    expect(parseLayout({ rightSlot: "insight" }).rightSlot).toBe(DEFAULT_LAYOUT.rightSlot);
   });
 
   it("Tests that a view-only wallet is not offered Quick Send but can request a payment", () => {

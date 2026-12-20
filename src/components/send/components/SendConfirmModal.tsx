@@ -28,8 +28,8 @@ import Avatar from "../../ui/Avatar";
 import { StatusPill } from "../../ui/Badge";
 import { DetailList, DetailRow } from "../../ui/DetailList";
 import { Modal } from "../../ui/Modal";
-import { StepIndicator, type StepState } from "../../ui/Progress";
 import SendFlight from "./SendFlight";
+import { sendArt } from "../../../theme/sendArt";
 import { PrivacyBadge, usePrivacyLevels, worstPrivacyLevel } from "../privacyLevel";
 import { useI18n } from "../../../i18n/i18n";
 import {
@@ -242,6 +242,17 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
             ? t("send.step-conf", { n: Math.max(1, confirmations), of: MIN_CONFIRMATIONS })
             : t("send.sent-title");
 
+  const sentLine: string = t("sendscreen.sent-to", { amount: zec(sent.total), who: sent.who });
+  /** The step a failure lit red: creating, the way to the network, or the mempool for an expiry after it got there. */
+  const failedAt: number =
+    view?.kind !== "failed"
+      ? 0
+      : view.stage === "create"
+        ? STEPS.indexOf("build")
+        : view.stage === "expired" && expiredInPool(reached)
+          ? STEPS.indexOf("pool")
+          : STEPS.indexOf("nym");
+
   // ---------- The views ----------
 
   let title: string | undefined;
@@ -342,7 +353,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     );
   } else if (view.kind === "progress" && view.step !== "done") {
     const at: number = LISTED.indexOf(view.step);
-    const states = (i: number): StepState => (i < at ? "done" : i === at ? "now" : "todo");
     const txids: string[] = phase.kind === "created" ? phase.txids : view.rows.map((r) => r.txid);
     // Until the wallet answers there is nothing to leave to: the send runs.
     dismissible = txids.length > 0;
@@ -350,22 +360,18 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
       <div className={styles.state}>
         <SendFlight stage={view.step} nymOn={sent.nymOn} confirmations={view.confirmations} />
         <div className={styles.stateTitle}>{stepLabel(view.step, view.confirmations)}</div>
-        <div className={styles.stateSub}>
-          {t("sendscreen.step-of", { n: at + 1, of: LISTED.length })} · {t("sendscreen.up-to-three")}
+        <div className={styles.stateLine}>{sentLine}</div>
+        <div className={styles.stateText}>
+          {t(
+            at < LISTED.indexOf("pool")
+              ? "sendscreen.keep-open"
+              : view.step === "pool"
+                ? "sendscreen.sub-pool"
+                : "sendscreen.sub-conf",
+          )}
         </div>
-        <div className={styles.steps}>
-          <StepIndicator
-            steps={LISTED.map((step: SendStep, i: number) => ({
-              label: stepLabel(step, step === view.step ? view.confirmations : 1),
-              state: states(i),
-            }))}
-          />
-        </div>
-        {at < LISTED.indexOf("pool") ? (
-          <div className={styles.stateSub}>{t("sendscreen.keep-open")}</div>
-        ) : (
-          <TxidList txids={txids} onOpen={canExplore ? openTxid : undefined} />
-        )}
+        <StepDots lit={at} />
+        {at >= LISTED.indexOf("pool") && <TxidList txids={txids} onOpen={canExplore ? openTxid : undefined} />}
       </div>
     );
     footer = dismissible && (
@@ -386,7 +392,9 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         <div className={`${styles.stateTitle} ${styles.titleAccent}`}>
           {txids.length > 1 ? t("sendscreen.sent-many", { n: txids.length }) : t("sendscreen.sent-one")}
         </div>
-        <div className={styles.stateText}>{t("sendscreen.sent-to", { amount: zec(sent.total), who: sent.who })}</div>
+        <div className={styles.stateLine}>{sentLine}</div>
+        <div className={styles.stateText}>{t("sendscreen.sent-body")}</div>
+        <StepDots lit={STEPS.length - 1} />
         <TxidList
           txids={txids}
           onOpen={canExplore ? openTxid : undefined}
@@ -431,7 +439,9 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
       <div className={styles.state}>
         <SendFlight stage="error" nymOn={sent.nymOn} confirmations={0} />
         <div className={`${styles.stateTitle} ${styles.titleDanger}`}>{failTitle}</div>
+        <div className={styles.stateLine}>{sentLine}</div>
         <div className={styles.stateText}>{failBody}</div>
+        <StepDots lit={failedAt - 1} failed={failedAt} />
         {!!error && <div className={`${styles.dangerNote} ${styles.mono}`}>{error}</div>}
         {view.rows.length > 0 && (
           <TxidList txids={view.rows.map((r) => r.txid)} onOpen={canExplore ? openTxid : undefined} />
@@ -566,6 +576,15 @@ type TxidListProps = {
 };
 
 /** The transactions a send made, each copied by a press and opened in the explorer. */
+/** Five dots for the five steps: lit up to `lit`, red at `failed`. */
+const StepDots = ({ lit, failed }: { lit: number; failed?: number }) => (
+  <div className={styles.dots} style={{ "--dot-off": sendArt.nodeStroke } as React.CSSProperties} aria-hidden="true">
+    {STEPS.map((step: SendStep, i: number) => (
+      <span key={step} className={`${styles.dot} ${i === failed ? styles.dotFailed : i <= lit ? styles.dotLit : ""}`} />
+    ))}
+  </div>
+);
+
 export const TxidList: React.FC<TxidListProps> = ({ txids, onOpen, status }) => {
   const { t } = useI18n();
   const { copied, copy } = useCopy(1500);

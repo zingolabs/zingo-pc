@@ -1,6 +1,13 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import styles from "../Send.module.css";
-import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ToAddrClass } from "../../appstate";
+import {
+  AddressBookEntryClass,
+  AddressKindEnum,
+  AddressScopeEnum,
+  ServerChainNameEnum,
+  ToAddrClass,
+} from "../../appstate";
+import { addressNames } from "../../addressBook/AddressbookImpl";
 import Utils from "../../../utils/utils";
 import { ContextApp } from "../../../context/ContextAppState";
 import { isSameZnsAlias, isZnsAlias, extractZnsName } from "../../../utils/zns";
@@ -162,6 +169,17 @@ const ToAddrBox = ({
       ),
     [addressBook, serverChainName, swapAddresses, addressesUnified, addressesTransparent],
   );
+  /** The wallet's own addresses for My wallet: a swap's address belongs to that swap. */
+  const own = useMemo(() => {
+    const names = addressNames(addressBook);
+    return {
+      unified: addressesUnified.map((a) => a.encoded_address).filter((a) => !swapAddresses.has(a)),
+      transparent: addressesTransparent
+        .filter((a) => a.scope === AddressScopeEnum.external)
+        .map((a) => a.encoded_address),
+      nameOf: (address: string) => names.get(address) ?? "",
+    };
+  }, [addressBook, addressesUnified, addressesTransparent, swapAddresses]);
   // Wrap the setter so every local change is mirrored to the parent state.
   const setZnsAlias = (alias: string) => {
     setZnsAliasLocal(alias);
@@ -485,9 +503,7 @@ const ToAddrBox = ({
               <IconButton icon={XIcon} label={t("sendscreen.clear-recipient")} onClick={clearToAddress} />
             )}
             <IconButton icon={ScanLineIcon} label={t("sendscreen.scan")} onClick={() => setScanOpen(true)} />
-            {zcashContacts.length > 0 && (
-              <IconButton icon={BookUserIcon} label={t("sendscreen.contacts")} onClick={() => setContactsOpen(true)} />
-            )}
+            <IconButton icon={BookUserIcon} label={t("sendscreen.contacts")} onClick={() => setContactsOpen(true)} />
           </>
         }
       />
@@ -547,6 +563,7 @@ const ToAddrBox = ({
         <ContactPicker
           contacts={zcashContacts}
           chainLabel={zcashChainLabel}
+          own={own}
           modalIsOpen={contactsOpen}
           closeModal={() => setContactsOpen(false)}
           onSelect={(address) => {

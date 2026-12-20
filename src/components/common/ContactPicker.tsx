@@ -8,7 +8,11 @@ import Button from "../ui/Button";
 import SearchField from "../ui/SearchField";
 import ListRow from "../ui/ListRow";
 import Avatar from "../ui/Avatar";
+import { WalletIcon } from "lucide-react";
 import { contactTone } from "../addressBook/contactKind";
+import Segmented from "../ui/Segmented";
+import { Badge } from "../ui/Badge";
+import { mineEntries } from "./mineEntries";
 import styles from "./ContactModals.module.css";
 
 type ContactPickerProps = {
@@ -20,7 +24,11 @@ type ContactPickerProps = {
   modalIsOpen: boolean;
   closeModal: () => void;
   onSelect: (address: string) => void;
+  /** The wallet's own addresses, for a Zcash send: offered under My wallet. */
+  own?: { unified: string[]; transparent: string[]; nameOf: (address: string) => string };
 };
+
+type Tab = "contacts" | "wallet";
 
 /**
  * Contacts for one chain, to fill an address field.
@@ -28,10 +36,32 @@ type ContactPickerProps = {
  * The empty state says which chain came up empty: a full address book of Zcash
  * contacts opened for Bitcoin would otherwise read as a fault.
  */
-const ContactPicker: React.FC<ContactPickerProps> = ({ contacts, chainLabel, modalIsOpen, closeModal, onSelect }) => {
+const ContactPicker: React.FC<ContactPickerProps> = ({
+  contacts,
+  chainLabel,
+  modalIsOpen,
+  closeModal,
+  onSelect,
+  own,
+}) => {
   const { t } = useI18n();
   const [query, setQuery] = useState<string>("");
+  const [tab, setTab] = useState<Tab>("contacts");
   const shown = filterContacts(contacts, query);
+  const mine =
+    own && tab === "wallet"
+      ? mineEntries(
+          own.unified,
+          own.transparent,
+          own.nameOf,
+          { unified: t("addressbook.mine-unified"), transparent: t("addressbook.mine-transparent") },
+          query,
+        )
+      : [];
+  const choose = (address: string) => {
+    onSelect(address);
+    closeModal();
+  };
   return (
     <Modal
       isOpen={modalIsOpen}
@@ -43,16 +73,58 @@ const ContactPicker: React.FC<ContactPickerProps> = ({ contacts, chainLabel, mod
         </Button>
       }
     >
-      {contacts.length > 0 && (
+      {(contacts.length > 0 || !!own) && (
         <SearchField
           autoFocus
           label={t("contacts.search")}
-          placeholder={t("contacts.search-placeholder")}
+          placeholder={tab === "wallet" ? t("addressbook.search-mine") : t("contacts.search-placeholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
-      {contacts.length === 0 ? (
+      {!!own && (
+        <div className={styles.tabs}>
+          <Segmented
+            fill
+            label={t("contacts.picker-title", { chain: chainLabel })}
+            options={[
+              { value: "contacts", label: t("addressbook.tab-contacts") },
+              { value: "wallet", label: t("addressbook.tab-wallet") },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </div>
+      )}
+      {tab === "wallet" ? (
+        mine.length === 0 ? (
+          <div className={styles.empty}>{t("contacts.no-match")}</div>
+        ) : (
+          <>
+            <div className={styles.list}>
+              {mine.map((m) => (
+                <ListRow
+                  key={m.address}
+                  leading={<Avatar tone={2} icon={WalletIcon} />}
+                  title={
+                    <span className={styles.mineTitle}>
+                      <span>{m.name}</span>
+                      {m.transparent ? (
+                        <Badge tone="transparent">{t("addressbook.public")}</Badge>
+                      ) : (
+                        m.current && <Badge tone="accent">{t("addressbook.in-use")}</Badge>
+                      )}
+                    </span>
+                  }
+                  subtitle={<span className={styles.address}>{Utils.trimToSmall(m.address, 10)}</span>}
+                  onClick={() => choose(m.address)}
+                />
+              ))}
+            </div>
+            <div className={styles.note}>{t("addressbook.mine-note")}</div>
+          </>
+        )
+      ) : contacts.length === 0 ? (
         <div className={styles.empty}>{t("contacts.picker-empty", { chain: chainLabel })}</div>
       ) : shown.length === 0 ? (
         <div className={styles.empty}>{t("contacts.no-match")}</div>
@@ -64,10 +136,7 @@ const ContactPicker: React.FC<ContactPickerProps> = ({ contacts, chainLabel, mod
               leading={<Avatar tone={contactTone(contact.label)} name={contact.label} />}
               title={contact.label}
               subtitle={<span className={styles.address}>{Utils.trimToSmall(contact.address, 10)}</span>}
-              onClick={() => {
-                onSelect(contact.address);
-                closeModal();
-              }}
+              onClick={() => choose(contact.address)}
             />
           ))}
         </div>

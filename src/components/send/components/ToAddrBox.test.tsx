@@ -64,6 +64,11 @@ describe("ToAddrBox", () => {
     render(<ToAddrBox {...makeProps()} />);
   });
 
+  it("Tests that the address book opens beside the scanner when the wallet has no contacts", () => {
+    render(<ToAddrBox {...makeProps()} />, { contextOverrides: { addressBook: [] } });
+    expect(screen.getByRole("button", { name: "Choose from contacts" })).toBeInTheDocument();
+  });
+
   // The fee is the transaction's, so it is stated under the recipients rather
   // than inside any one of them.
   it("renders the recipient address and amount inputs, and no fee", () => {

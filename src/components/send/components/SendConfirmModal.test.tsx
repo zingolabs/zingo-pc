@@ -369,8 +369,8 @@ describe("SendConfirmModal", () => {
       render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
       send();
       expect(await screen.findByText("Creating your transaction", { selector: "div" })).toBeInTheDocument();
-      expect(screen.getByText(/Step 1 of 4/)).toBeInTheDocument();
       expect(screen.getByText(/Keep Zingo PC open/)).toBeInTheDocument();
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     });
 

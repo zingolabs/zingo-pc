@@ -19,32 +19,34 @@ import { contactTone } from "../../addressBook/contactKind";
 import { shorten } from "../../history/components/TransferRow";
 import Avatar from "../../ui/Avatar";
 import Button from "../../ui/Button";
-import { Card } from "../../ui/Card";
+import { Card, Inset } from "../../ui/Card";
 import TextField from "../../ui/TextField";
 import { Badge } from "../../ui/Badge";
-import { useDiscreet } from "../../common/useDiscreet";
 import {
   buildPaymentRequestUri,
   PAYMENT_REQUEST_MEMO_MAX_BYTES,
   validatePaymentRequest,
 } from "../../../utils/paymentRequest";
-import { buildInsight, colorOf, feeTotal, groupTotal, type Group } from "../../insight/insightModel";
 import type { RightSlot } from "../dashboardLayout";
 import styles from "../Dashboard.module.css";
 
-type HeadProps = { title: string; dot?: string; link: string; onLink: () => void };
+type HeadProps = { title: string; dot?: string; badge?: React.ReactNode; link: string; onLink: () => void };
 
-const PanelHead = ({ title, dot, link, onLink }: HeadProps) => (
+const PanelHead = ({ title, dot, badge, link, onLink }: HeadProps) => (
   <div className={styles.cardHead}>
     <div className={styles.cardTitleRow}>
       {dot && <span className={styles.dot} style={{ background: dot }} />}
       <h2 className={styles.cardTitle}>{title}</h2>
+      {badge}
     </div>
     <Button variant="text" size="small" onClick={onLink}>
       {link} →
     </Button>
   </div>
 );
+
+const RECEIVE_QR = 138;
+const REQUEST_QR = 114;
 
 /** The wallet's first unified address, as a code to scan and text to copy. */
 export const QuickReceive = () => {
@@ -55,7 +57,7 @@ export const QuickReceive = () => {
   const address = (addressesUnified.find((a) => a.address_index === 0) ?? addressesUnified[0])?.encoded_address ?? "";
 
   return (
-    <Card>
+    <Card className={styles.fillCard}>
       <PanelHead
         title={t("dashboard.slot-receive")}
         dot="var(--fg-ironwood)"
@@ -63,23 +65,25 @@ export const QuickReceive = () => {
         onLink={() => navigate(routes.RECEIVE)}
       />
       {address ? (
-        <div className={styles.qrBox}>
-          <div className={styles.qrPaper}>
-            <QRCodeCanvas value={address} size={96} marginSize={0} aria-label={t("dashboard.qr-unified")} />
+        <Inset className={styles.qrPanel}>
+          <div className={styles.qrTop}>
+            <div className={styles.qrPaper}>
+              <QRCodeCanvas value={address} size={RECEIVE_QR} marginSize={0} aria-label={t("dashboard.qr-unified")} />
+            </div>
+            <Badge tone="ironwood">{t("dashboard.qr-unified")}</Badge>
           </div>
-          <div className={styles.qrCaption}>{t("dashboard.qr-unified")}</div>
-          <div className={styles.copyRow}>
-            <span className={styles.ellipsis}>{shorten(address)}</span>
+          <div className={styles.qrFoot}>
+            <div className={styles.addressBox}>{shorten(address)}</div>
             <Button
-              variant="text"
+              variant="primary"
               size="small"
-              icon={copied ? CheckIcon : undefined}
+              icon={copied ? CheckIcon : CopyIcon}
               onClick={() => copy(address, t("history.addresscopied"))}
             >
-              {t("settings.copy")}
+              {t("receive.copy-address-button")}
             </Button>
           </div>
-        </div>
+        </Inset>
       ) : (
         <div className={styles.emptyRow}>{t("dashboard.no-address")}</div>
       )}
@@ -224,7 +228,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
   const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
 
   return (
-    <Card>
+    <Card className={styles.fillCard}>
       <SendConfirmModal
         sendPageState={page}
         totalBalance={totalBalance}
@@ -238,7 +242,12 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
         sendFee={flow.sendFee}
         currencyName={info.currencyName}
       />
-      <PanelHead title={t("dashboard.slot-send")} link={t("dashboard.full-send")} onLink={openSend} />
+      <PanelHead
+        title={t("dashboard.slot-send")}
+        badge={nymOn && <Badge tone="nym">{t("sendscreen.nym-tag")}</Badge>}
+        link={t("dashboard.full-send")}
+        onLink={openSend}
+      />
       <div className={styles.quickBody}>
         {contacts.length > 0 && (
           <div className={styles.miniContacts} role="group" aria-label={t("dashboard.quick-contacts")}>
@@ -290,6 +299,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
           placeholder={t("dashboard.quick-amount")}
           inputMode="decimal"
           value={amountText}
+          trailing={info.currencyName}
           onChange={(e) => typeAmount(e.target.value)}
         />
         <TextField
@@ -300,6 +310,8 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
           onChange={(e) => update((r) => (r.memo = e.target.value))}
         />
         {!!problem && <div className={styles.quickProblem}>{problem}</div>}
+      </div>
+      <div className={styles.panelFoot}>
         {!problem && (flow.priced || flow.pricing) && (
           <div className={styles.quickFee} data-testid="quick-fee">
             {flow.priced
@@ -332,64 +344,68 @@ export const QuickRequest = () => {
   const uri: string = address && !amountError && !memoError ? buildPaymentRequestUri({ address, amount, memo }) : "";
 
   return (
-    <Card>
+    <Card className={styles.fillCard}>
       <div className={styles.cardHead}>
         <div className={styles.cardTitleRow}>
           <span className={styles.dot} style={{ background: "var(--fg-ironwood)" }} />
           <h2 className={styles.cardTitle}>{t("dashboard.slot-request")}</h2>
         </div>
-        <Badge tone="accent">{t("dashboard.shielded-only")}</Badge>
+        <Badge tone="accent">ZIP-321</Badge>
       </div>
       {address ? (
-        <div className={styles.quickBody}>
-          <div className={styles.requestFields}>
-            <div className={styles.quickField}>
-              <span className={styles.widgetLabel}>{t("dashboard.request-amount")}</span>
-              <TextField
-                aria-label={t("dashboard.request-amount")}
-                placeholder="0.0"
-                inputMode="decimal"
-                value={amount}
-                tone={amountError ? "invalid" : "neutral"}
-                help={amountError ? t(`receive.pr-error.${amountError}`) : undefined}
-                onChange={(e) => setAmount(e.target.value.replace(",", "."))}
-              />
-            </div>
-            <div className={styles.quickField}>
-              <span className={styles.widgetLabel}>{t("dashboard.request-memo")}</span>
-              <TextField
-                aria-label={t("dashboard.request-memo")}
-                placeholder={t("dashboard.request-memo-placeholder")}
-                value={memo}
-                tone={memoError ? "invalid" : "neutral"}
-                help={
-                  memoError ? t(`receive.pr-error.${memoError}`, { max: PAYMENT_REQUEST_MEMO_MAX_BYTES }) : undefined
-                }
-                onChange={(e) => setMemo(e.target.value)}
-              />
-            </div>
-          </div>
-          {!!uri && (
-            <div className={styles.requestBox}>
-              <div className={styles.qrPaper}>
-                <QRCodeCanvas value={uri} size={84} marginSize={0} aria-label={t("dashboard.request-qr")} />
-              </div>
-              <div className={styles.requestText}>
-                <span className={styles.qrCaption}>{t("dashboard.request-qr")}</span>
+        <div className={styles.requestBody}>
+          <Inset className={styles.requestQr}>
+            {uri ? (
+              <>
+                <div className={styles.qrPaper}>
+                  <QRCodeCanvas value={uri} size={REQUEST_QR} marginSize={0} aria-label={t("dashboard.request-qr")} />
+                </div>
                 <span className={styles.requestUri} data-testid="quick-request-uri">
                   {uri.replace(address, shorten(address))}
                 </span>
-                <Button
-                  variant="primary"
-                  size="small"
-                  icon={copied ? CheckIcon : CopyIcon}
-                  onClick={() => copy(uri, t("dashboard.request-copied"))}
-                >
-                  {t("dashboard.request-copy")}
-                </Button>
+              </>
+            ) : (
+              <span className={styles.qrCaption}>{t("dashboard.request-qr")}</span>
+            )}
+          </Inset>
+          <div className={styles.panelFoot}>
+            <div className={styles.requestFields}>
+              <div className={styles.quickField}>
+                <span className={styles.widgetLabel}>{t("dashboard.request-amount")}</span>
+                <TextField
+                  aria-label={t("dashboard.request-amount")}
+                  placeholder="0.0"
+                  inputMode="decimal"
+                  value={amount}
+                  tone={amountError ? "invalid" : "neutral"}
+                  help={amountError ? t(`receive.pr-error.${amountError}`) : undefined}
+                  onChange={(e) => setAmount(e.target.value.replace(",", "."))}
+                />
+              </div>
+              <div className={styles.quickField}>
+                <span className={styles.widgetLabel}>{t("dashboard.request-memo")}</span>
+                <TextField
+                  aria-label={t("dashboard.request-memo")}
+                  placeholder={t("dashboard.request-memo-placeholder")}
+                  value={memo}
+                  tone={memoError ? "invalid" : "neutral"}
+                  help={
+                    memoError ? t(`receive.pr-error.${memoError}`, { max: PAYMENT_REQUEST_MEMO_MAX_BYTES }) : undefined
+                  }
+                  onChange={(e) => setMemo(e.target.value)}
+                />
               </div>
             </div>
-          )}
+            <Button
+              variant="primary"
+              size="small"
+              icon={copied ? CheckIcon : CopyIcon}
+              disabled={!uri}
+              onClick={() => copy(uri, t("dashboard.request-copied"))}
+            >
+              {t("dashboard.request-copy")}
+            </Button>
+          </div>
         </div>
       ) : (
         <div className={styles.emptyRow}>{t("dashboard.no-address")}</div>
@@ -398,114 +414,5 @@ export const QuickRequest = () => {
   );
 };
 
-const INSIGHT_WEEKS = 4;
-const RING = { size: 88, r: 34, stroke: 10, gap: 5 };
-
-/** The last four weeks of sends, as Financial Insight draws them: a ring by recipient and the three largest. */
-export const QuickInsight = () => {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  const { valueTransfers, addressBook, info } = useContext(ContextApp);
-  const { hide } = useDiscreet();
-  const insight = useMemo(() => buildInsight(valueTransfers, addressBook, new Date()), [valueTransfers, addressBook]);
-  const to = insight.weeks - 1;
-  const from = Math.max(0, to - (INSIGHT_WEEKS - 1));
-  const recipients = insight.groups
-    .map((group, g) => ({ group, amount: groupTotal(insight, g, from, to).amount, color: colorOf(group.tone) }))
-    .filter((r) => r.amount > 0)
-    .sort((a, b) => b.amount - a.amount);
-  const fees = feeTotal(insight, from, to).amount;
-  const slices = [...recipients.map((r) => ({ amount: r.amount, color: r.color }))];
-  if (fees > 0) slices.push({ amount: fees, color: "var(--fg-warning)" });
-  const total = slices.reduce((sum, x) => sum + x.amount, 0);
-  const circumference = 2 * Math.PI * RING.r;
-  let offset = 0;
-  const name = (group: Group): string =>
-    group.kind === "others" ? t("insight.others") : group.name || shorten(group.address);
-  const open = () => navigate(routes.INSIGHT);
-
-  return (
-    <Card>
-      <div className={styles.cardHead}>
-        <div className={styles.cardTitleRow}>
-          <h2 className={styles.cardTitle}>{t("dashboard.slot-insight")}</h2>
-          <Badge tone="contact">{t("dashboard.insight-range")}</Badge>
-        </div>
-        <Button variant="text" size="small" onClick={open}>
-          {t("dashboard.view-all")} →
-        </Button>
-      </div>
-      <div className={styles.insightBody}>
-        <div className={styles.insightRing}>
-          <svg width={RING.size} height={RING.size} viewBox={`0 0 ${RING.size} ${RING.size}`} aria-hidden="true">
-            {total > 0 ? (
-              slices.map((slice, i) => {
-                const share = slice.amount / total;
-                const length = Math.max(2, share * circumference - RING.gap);
-                const dash = -offset;
-                offset += share * circumference;
-                return (
-                  <circle
-                    key={i}
-                    cx={RING.size / 2}
-                    cy={RING.size / 2}
-                    r={RING.r}
-                    fill="none"
-                    stroke={slice.color}
-                    strokeWidth={RING.stroke}
-                    strokeLinecap="round"
-                    strokeDasharray={`${length.toFixed(1)} ${circumference.toFixed(1)}`}
-                    strokeDashoffset={dash.toFixed(1)}
-                    transform={`rotate(-90 ${RING.size / 2} ${RING.size / 2})`}
-                  />
-                );
-              })
-            ) : (
-              <circle
-                cx={RING.size / 2}
-                cy={RING.size / 2}
-                r={RING.r}
-                fill="none"
-                stroke="var(--bg-muted-subtle)"
-                strokeWidth={RING.stroke}
-              />
-            )}
-          </svg>
-          <div className={styles.insightTotal}>
-            <span className={styles.insightTotalValue}>{hide(Utils.maxPrecisionTrimmed(total))}</span>
-            <span className={styles.insightTotalUnit}>{info.currencyName}</span>
-          </div>
-        </div>
-        <div className={styles.insightTop}>
-          {recipients.length === 0 && <span className={styles.muted}>{t("dashboard.insight-empty")}</span>}
-          {recipients.slice(0, 3).map((r) => (
-            <div key={r.group.kind === "others" ? "others" : r.group.address} className={styles.insightRow}>
-              <div className={styles.insightRowHead}>
-                <span className={styles.insightName}>
-                  <span className={styles.dot} style={{ background: r.color }} />
-                  <span className={styles.ellipsis}>{name(r.group)}</span>
-                </span>
-                <span className={styles.insightAmount}>
-                  {hide(`${Utils.maxPrecisionTrimmed(r.amount)} ${info.currencyName}`)}
-                </span>
-              </div>
-              <div className={styles.insightTrack}>
-                <div
-                  className={styles.insightFill}
-                  style={{ width: `${Math.round((r.amount / total) * 100)}%`, background: r.color }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <Button variant="primary" className={styles.insightCta} onClick={open}>
-        {t("dashboard.open-insight")} →
-      </Button>
-    </Card>
-  );
-};
-
-/** The slot shown: a view-only wallet cannot spend, so Quick Send gives way to Quick Receive. */
 export const effectiveSlot = (slot: RightSlot, readOnly: boolean): RightSlot =>
   readOnly && slot === "send" ? "receive" : slot;

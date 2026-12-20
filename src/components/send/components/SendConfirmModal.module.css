@@ -253,10 +253,35 @@
   color: var(--fg-muted);
 }
 
-.steps {
-  align-self: stretch;
-  margin: var(--space-12) 0 var(--space-8);
-  text-align: left;
+.stateLine {
+  margin-top: var(--space-4);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-bold);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dots {
+  display: flex;
+  gap: calc(var(--space-12) / 2);
+  margin: var(--space-16) 0 var(--space-8);
+}
+
+.dot {
+  width: calc(var(--space-12) / 2);
+  height: calc(var(--space-12) / 2);
+  border-radius: var(--radius-pill);
+  background: var(--dot-off);
+  transition: background-color var(--duration-base) var(--ease-standard);
+}
+
+.dotLit {
+  background: var(--fg-accent);
+}
+
+.dotFailed {
+  background: var(--fg-danger);
 }
 
 .dangerNote {

@@ -678,7 +678,15 @@
     "swap-to-contact": "Swap to {name}",
     "swap-from-contact": "Swap from {name}",
     "swap-to-contact-line": "You pay with ZEC and {name} gets a coin on {chain} at this address.",
-    "swap-from-contact-line": "You pay with a coin on {chain} and get ZEC. If the swap fails, it comes back to this address."
+    "swap-from-contact-line": "You pay with a coin on {chain} and get ZEC. If the swap fails, it comes back to this address.",
+    "mine-unified": "Unified",
+    "mine-transparent": "Transparent",
+    "mine-note": "Sending to your own addresses only costs the network fee. Use it to move funds between pools.",
+    "tab-contacts": "Contacts",
+    "tab-wallet": "My wallet",
+    "search-mine": "Search my addresses",
+    "public": "Public",
+    "in-use": "In use"
   },
   "wallets": {
     "add": "Add wallet",
@@ -784,19 +792,12 @@
     "quick-memo": "Encrypted memo (optional)",
     "slot-request": "Request Payment",
     "slot-request-sub": "Shielded QR",
-    "slot-insight": "Financial Insight",
-    "slot-insight-sub": "4W summary",
-    "shielded-only": "Shielded only",
     "request-amount": "Amount (ZEC)",
     "request-memo": "Memo (optional)",
     "request-memo-placeholder": "What is it for?",
     "request-qr": "Unified Shielded ZIP-321",
-    "request-copy": "Copy link",
-    "request-copied": "Payment link copied",
-    "insight-range": "4W",
-    "view-all": "View all",
-    "insight-empty": "No sends in the last 4 weeks.",
-    "open-insight": "Open Financial Insight"
+    "request-copy": "Copy payment link",
+    "request-copied": "Payment link copied"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",
@@ -906,8 +907,6 @@
     "linked": "{n} transparent recipients in one transaction are publicly linked to each other.",
     "watch-only": "This is a watch-only wallet: it cannot spend or send its balance.",
     "step-server": "Sending it to the server",
-    "step-of": "Step {n} of {of}",
-    "up-to-three": "A send can create up to 3 transactions",
     "keep-open": "Keep Zingo PC open until your transaction reaches the mempool.",
     "done": "Done",
     "view-in-history": "View in History",
@@ -947,7 +946,10 @@
     "privacy-transparent-one": "1 transparent recipient",
     "nym-tag": "Nym",
     "privacy-turnstile-note": "Shielded, but crosses between pools (turnstile): the transferred amount and network fee are visible on-chain.",
-    "privacy-deshielded-note": "Sending to a transparent address exposes the recipient and amount on-chain."
+    "privacy-deshielded-note": "Sending to a transparent address exposes the recipient and amount on-chain.",
+    "sub-pool": "Your transaction is on the network, waiting for its first block.",
+    "sub-conf": "Confirming on the blockchain (a few confirmations to go).",
+    "sent-body": "Confirmed on the chain. You can close this window or see the details in History."
   },
   "insight": {
     "title": "Financial Insight",

@@ -29,19 +29,19 @@
 }
 
 .xlarge {
-  font-size: 32px;
+  font-size: var(--text-hero);
 }
 
 .large {
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 
 .normal {
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 .small {
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .fixedfont {
@@ -90,7 +90,7 @@
   color: var(--color-text);
   text-align: center;
   font-weight: bold;
-  font-size: 16px;
+  font-size: var(--text-md);
   padding: 10px 20px;
   border-radius: 4px;
   border-color: var(--color-primary);
@@ -127,7 +127,7 @@
   color: var(--color-text);
   text-align: center;
   font-weight: bold;
-  font-size: 16px;
+  font-size: var(--text-md);
   padding: 10px 20px;
   border: 2px solid var(--color-text);
   border-radius: 4px;
@@ -243,7 +243,7 @@
 
 .fieldinput {
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 600;
   padding: 10px 12px;
   border: none;
@@ -295,7 +295,7 @@
  */
 .fieldamount {
   composes: fieldinput;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   padding: 6px 12px;
@@ -368,7 +368,7 @@
   background: none;
   color: var(--color-primary);
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 /* A field the user cannot type into — the fee, which the wallet computes. */

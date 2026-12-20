@@ -94,13 +94,13 @@ fonts:
 typography:
   2xs: { fontSize: "11px", lineHeight: "16px" }
   xs: { fontSize: "12px", lineHeight: "16px" }
-  sm: { fontSize: "13px", lineHeight: "18px" }
-  body: { fontSize: "14px", lineHeight: "20px" }
-  md: { fontSize: "16px", lineHeight: "22px" }
-  lg: { fontSize: "18px", lineHeight: "24px" }
-  xl: { fontSize: "22px", lineHeight: "28px" }
-  2xl: { fontSize: "28px", lineHeight: "34px" }
-  hero: { fontSize: "36px", lineHeight: "40px" }
+  sm: { fontSize: "12.5px", lineHeight: "18px" }
+  body: { fontSize: "13px", lineHeight: "18px" }
+  md: { fontSize: "14px", lineHeight: "20px" }
+  lg: { fontSize: "15px", lineHeight: "20px" }
+  xl: { fontSize: "16px", lineHeight: "22px" }
+  2xl: { fontSize: "20px", lineHeight: "26px" }
+  hero: { fontSize: "28px", lineHeight: "32px" }
 weights:
   regular: "400"
   semibold: "600"
@@ -244,13 +244,13 @@ Nine sizes, each with its line height (`--text-*`, `--leading-*`):
 
 | Token | Size | Use |
 | --- | --- | --- |
-| `hero` | 36 | The total balance |
-| `2xl` | 28 | The amount in a modal's hero |
-| `xl` | 22 | A view's title |
-| `lg` | 18 | A section heading, the lock screen |
-| `md` | 16 | A card's title, a progress title |
-| `body` | 14 | Body text and buttons: the default |
-| `sm` | 13 | Row titles and inputs |
+| `hero` | 28 | The total balance |
+| `2xl` | 20 | The amount in a modal's hero |
+| `xl` | 16 | A view's title |
+| `lg` | 15 | A section heading, the lock screen |
+| `md` | 14 | A card's title, a progress title |
+| `body` | 13 | Body text and buttons: the default |
+| `sm` | 12.5 | Row titles and inputs |
 | `xs` | 12 | Captions, metadata, tables |
 | `2xs` | 11 | Tags, badges, monospace ids |
 
@@ -349,7 +349,8 @@ session's Nym switch only.
 - `Badge` (square corners) says what a thing is: Fully shielded, Contact,
   ZNS. `StatusPill` (round) says a state that changes: Confirmed, Pending,
   Failed. Both take a tone: accent, warning, danger, muted, nym, viewOnly,
-  transparent, contact (category 2) or zns (category 5).
+  transparent, contact (category 2) or zns (category 5). A `Badge` also
+  takes ironwood (the Ironwood pool colours).
 - `AlertBanner` is a notice inside a view. `warning` sits on `bg-warning`,
   `danger` on `bg-danger-subtle` and is announced as an alert, `info` on
   `bg-muted-subtle`.

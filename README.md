@@ -167,9 +167,9 @@ focus shows a ring on every control, and the app follows the system's
   server card. _Customize_ (saved) opens the pools on arrival, hides the sync bar or the transactions, and
   puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact, a typed address or a Zcash
   name, amount and memo, checked, priced and confirmed in place with the Send screen's own checks and
-  confirmation; _Full Send_ opens that screen with what is typed; pressing the contact again drops it), Request Payment (an
-  amount and a memo make a shielded ZIP 321 link, shown as a QR and copied whole) or Financial Insight (the last four weeks
-  as a ring and the three largest recipients, opening the full screen) in the right column, or nothing. A transaction in the list opens its detail as in History
+  confirmation; _Full Send_ opens that screen with what is typed; pressing the contact again drops it) or Request Payment (an
+  amount and a memo make a shielded ZIP 321 link, shown as a QR and copied whole) in the right column, as tall as the
+  transactions beside it, or nothing. A transaction in the list opens its detail as in History
 - Every other wallet kept close to the tip too: they are synced in the background, one after another, when
   the app starts and every 15 minutes, while the app stays in use — see [Syncing every wallet](#syncing-every-wallet)
 - A birthday below Sapling activation, which never synced, is raised to activation on restore or on opening
@@ -203,8 +203,9 @@ focus shows a ring on every control, and the app follows the system's
   that opens to what each side shows
 - A send is followed after it is confirmed: Creating, through Nym (or to the server with Nym off), in the
   mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves, drawn as a paper plane
-  crossing the three Nym nodes (or flying straight with Nym off) and circling until it lands. A failure says where it
-  stopped (creating, sending, rejected by the network, or expired later) and is never retried
+  crossing the three Nym nodes (or flying straight with Nym off) and circling until it lands, with what was sent, a
+  line on the current step and five dots for the steps. A failure says where it stopped (creating, sending, rejected
+  by the network, or expired later), lights its dot red and is never retried
 - Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen in Settings → General
   or from the fiat value on the Dashboard (ZEC only: testnet and regtest coins have no price), searchable, with the currencies of the system's regions
   first. A first install starts in the currency of the system's region. Past transactions keep their USD
@@ -355,7 +356,8 @@ focus shows a ring on every control, and the app follows the system's
   Swap from it (its chain → ZEC) — the chains that can be swapped with ZEC;
   an address on any other chain is refused by name
 - Search contacts by any part of a name, ZNS name, chain or address, in the book and in the picker that
-  fills an address field
+  fills an address field. On Send the picker is always beside the scanner and also offers My wallet: the
+  wallet's own unified (the newest In use) and transparent (Public) addresses, with their names
 - Each contact shows its main action (Send, or Swap for another chain); the rest (Copy address,
   Show QR, Edit, Delete) sit in its `⋯` menu, which a right-click on the row opens too
 - Edit a contact in place, and delete one after confirming

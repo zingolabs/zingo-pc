@@ -678,7 +678,15 @@
     "swap-to-contact": "Swap a {name}",
     "swap-from-contact": "Swap desde {name}",
     "swap-to-contact-line": "Pagas con ZEC y {name} recibe una moneda de {chain} en esta dirección.",
-    "swap-from-contact-line": "Pagas con una moneda de {chain} y recibes ZEC. Si el swap falla, vuelve a esta dirección."
+    "swap-from-contact-line": "Pagas con una moneda de {chain} y recibes ZEC. Si el swap falla, vuelve a esta dirección.",
+    "mine-unified": "Unificada",
+    "mine-transparent": "Transparente",
+    "mine-note": "Enviar a tus propias direcciones solo cuesta la comisión de red. Úsalo para mover fondos entre pools.",
+    "tab-contacts": "Contactos",
+    "tab-wallet": "Mi billetera",
+    "search-mine": "Buscar mis direcciones",
+    "public": "Pública",
+    "in-use": "En uso"
   },
   "wallets": {
     "add": "Añadir billetera",
@@ -784,19 +792,12 @@
     "quick-memo": "Memo cifrado (opcional)",
     "slot-request": "Solicitar pago",
     "slot-request-sub": "QR blindado",
-    "slot-insight": "Visión financiera",
-    "slot-insight-sub": "Resumen 4S",
-    "shielded-only": "Solo blindado",
     "request-amount": "Cantidad (ZEC)",
     "request-memo": "Memo (opcional)",
     "request-memo-placeholder": "¿Para qué es?",
     "request-qr": "ZIP-321 unificada blindada",
-    "request-copy": "Copiar enlace",
-    "request-copied": "Enlace de pago copiado",
-    "insight-range": "4S",
-    "view-all": "Ver todo",
-    "insight-empty": "Sin envíos en las últimas 4 semanas.",
-    "open-insight": "Abrir Visión financiera"
+    "request-copy": "Copiar enlace de pago",
+    "request-copied": "Enlace de pago copiado"
   },
   "sidebar": {
     "collapse": "Contraer la barra lateral",
@@ -906,8 +907,6 @@
     "linked": "{n} destinatarios transparentes en una misma transacción quedan vinculados públicamente entre sí.",
     "watch-only": "Esta es una billetera de solo lectura: no puede gastar ni enviar su saldo.",
     "step-server": "Enviándola al servidor",
-    "step-of": "Paso {n} de {of}",
-    "up-to-three": "Un envío puede crear hasta 3 transacciones",
     "keep-open": "Mantén Zingo PC abierto hasta que tu transacción llegue al mempool.",
     "done": "Hecho",
     "view-in-history": "Ver en el historial",
@@ -947,7 +946,10 @@
     "privacy-transparent-one": "1 destinatario transparente",
     "nym-tag": "Nym",
     "privacy-turnstile-note": "Blindado, pero cruza entre pools (torniquete): el monto transferido y la comisión de red quedan visibles en la cadena.",
-    "privacy-deshielded-note": "Enviar a una dirección transparente expone el destinatario y el monto en la cadena."
+    "privacy-deshielded-note": "Enviar a una dirección transparente expone el destinatario y el monto en la cadena.",
+    "sub-pool": "Tu transacción ya está en la red esperando el primer bloque.",
+    "sub-conf": "Confirmándose en la blockchain (faltan pocas confirmaciones).",
+    "sent-body": "Confirmada en la cadena. Puedes cerrar esta ventana o ver los detalles en Histórico."
   },
   "insight": {
     "title": "Resumen financiero",

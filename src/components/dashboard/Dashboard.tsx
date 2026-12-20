@@ -12,7 +12,7 @@ import SyncCard from "./components/SyncCard";
 import RecentTransfers from "./components/RecentTransfers";
 import ServerInfoCard from "./components/ServerInfoCard";
 import CustomizePopover from "./components/CustomizePopover";
-import { effectiveSlot, QuickInsight, QuickReceive, QuickRequest, QuickSend } from "./components/QuickPanels";
+import { effectiveSlot, QuickReceive, QuickRequest, QuickSend } from "./components/QuickPanels";
 import { useDashboardLayout } from "./dashboardLayout";
 import { NoWallet, WalletOpenError } from "./components/WalletUnavailable";
 import styles from "./Dashboard.module.css";
@@ -93,8 +93,6 @@ const Dashboard: React.FC<DashboardProps> = ({
       <QuickSend sendTransaction={sendTransaction} followZnsAlias={followZnsAlias} />
     ) : slot === "request" ? (
       <QuickRequest />
-    ) : slot === "insight" ? (
-      <QuickInsight />
     ) : null;
 
   return (

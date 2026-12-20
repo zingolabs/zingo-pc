@@ -678,7 +678,15 @@
     "swap-to-contact": "{name} için swap",
     "swap-from-contact": "{name} adresinden swap",
     "swap-to-contact-line": "ZEC ile ödersiniz, {name} bu adreste bir {chain} coini alır.",
-    "swap-from-contact-line": "Bir {chain} coini ile ödersiniz ve ZEC alırsınız. Takas başarısız olursa bu adrese geri döner."
+    "swap-from-contact-line": "Bir {chain} coini ile ödersiniz ve ZEC alırsınız. Takas başarısız olursa bu adrese geri döner.",
+    "mine-unified": "Birleşik",
+    "mine-transparent": "Şeffaf",
+    "mine-note": "Kendi adreslerinize göndermek yalnızca ağ ücretine mal olur. Fonları havuzlar arasında taşımak için kullanın.",
+    "tab-contacts": "Kişiler",
+    "tab-wallet": "Cüzdanım",
+    "search-mine": "Adreslerimde ara",
+    "public": "Herkese açık",
+    "in-use": "Kullanımda"
   },
   "wallets": {
     "add": "Cüzdan ekle",
@@ -784,19 +792,12 @@
     "quick-memo": "Şifreli not (isteğe bağlı)",
     "slot-request": "Ödeme iste",
     "slot-request-sub": "Korumalı QR",
-    "slot-insight": "Finansal görünüm",
-    "slot-insight-sub": "4H özet",
-    "shielded-only": "Yalnızca korumalı",
     "request-amount": "Tutar (ZEC)",
     "request-memo": "Not (isteğe bağlı)",
     "request-memo-placeholder": "Ne için?",
     "request-qr": "Birleşik korumalı ZIP-321",
-    "request-copy": "Bağlantıyı kopyala",
-    "request-copied": "Ödeme bağlantısı kopyalandı",
-    "insight-range": "4H",
-    "view-all": "Tümünü gör",
-    "insight-empty": "Son 4 haftada gönderim yok.",
-    "open-insight": "Finansal görünümü aç"
+    "request-copy": "Ödeme bağlantısını kopyala",
+    "request-copied": "Ödeme bağlantısı kopyalandı"
   },
   "sidebar": {
     "collapse": "Kenar çubuğunu daralt",
@@ -906,8 +907,6 @@
     "linked": "Tek işlemdeki {n} şeffaf alıcı birbirine açıkça bağlanır.",
     "watch-only": "Bu yalnızca izleme cüzdanı: bakiyesini harcayamaz ya da gönderemez.",
     "step-server": "Sunucuya gönderiliyor",
-    "step-of": "Adım {n} / {of}",
-    "up-to-three": "Bir gönderim en fazla 3 işlem oluşturabilir",
     "keep-open": "İşlemin mempool'a ulaşana kadar Zingo PC'yi açık tut.",
     "done": "Tamam",
     "view-in-history": "Geçmişte gör",
@@ -947,7 +946,10 @@
     "privacy-transparent-one": "1 şeffaf alıcı",
     "nym-tag": "Nym",
     "privacy-turnstile-note": "Korumalı, ancak havuzlar arasında geçiyor (turnike): aktarılan tutar ve ağ ücreti zincirde görünür.",
-    "privacy-deshielded-note": "Şeffaf bir adrese göndermek alıcıyı ve tutarı zincirde açığa çıkarır."
+    "privacy-deshielded-note": "Şeffaf bir adrese göndermek alıcıyı ve tutarı zincirde açığa çıkarır.",
+    "sub-pool": "İşleminiz ağda, ilk bloğu bekliyor.",
+    "sub-conf": "Blokzincirde onaylanıyor (birkaç onay kaldı).",
+    "sent-body": "Zincirde onaylandı. Bu pencereyi kapatabilir veya ayrıntıları Geçmiş'te görebilirsiniz."
   },
   "insight": {
     "title": "Finansal Özet",

@@ -2,8 +2,8 @@ import React from "react";
 import styles from "./Surface.module.css";
 
 /** Label and value rows in an inset box, as on the Dashboard's server card. */
-export const DetailList = ({ children }: { children: React.ReactNode }) => (
-  <dl className={styles.detailList}>{children}</dl>
+export const DetailList = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <dl className={className ? `${styles.detailList} ${className}` : styles.detailList}>{children}</dl>
 );
 
 type DetailRowProps = {
