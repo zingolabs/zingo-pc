@@ -64,6 +64,7 @@ const fs = require("fs");
 const settings = require("electron-settings");
 const storage = require("electron-json-storage");
 const { createServerRegistry } = require("./serverRegistry");
+const { buildClaimUri } = require("./znsClaim");
 const { createJournal } = require("./mixnetDoctor");
 const { isOpenablePaymentUri } = require("./paymentUri");
 const { SWAP_FILE_SUFFIX, mergeSwapRecords } = require("./swapImport");
@@ -923,42 +924,95 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
 //   3. MAS / Flatpak sandboxes grant network access at the app level — main is
 //      the natural place to consume it.
 // The SDK auto-handles endpoint selection and the ZIP-321 protocol details.
-// Clients are cached per chain so we don't reconstruct on every keystroke.
+// Clients are cached per chain: each one downloads the whole list of names,
+// again every 30 seconds, and answers from it, so the resolver never learns
+// which name is looked up. `resolveNameOnServer` and `reverseLookup` would tell
+// it, and are not used.
 const ZNS_RESOLVE_TIMEOUT_MS = 5000;
+// Longer than a lookup waits: a slow download still lands for the next one.
+const ZNS_FETCH_TIMEOUT_MS = 20000;
 const znsClients = new Map();
 function getZnsClient(chain) {
   if (znsClients.has(chain)) return znsClients.get(chain);
   const network = chain === "main" ? "mainnet" : chain === "test" ? "testnet" : null;
   if (!network) return null;
   const { ZNS } = require("zcashname-sdk");
-  const client = new ZNS({ network });
+  const client = new ZNS({ network, timeout: ZNS_FETCH_TIMEOUT_MS });
   znsClients.set(chain, client);
   return client;
 }
 
-ipcMain.handle("zns:resolve", async (_e, name, chain) => {
+// The resolver has to prove it serves the registry the SDK knows before any of
+// its names is trusted. A failed check is tried again on the next lookup.
+const znsVerified = new Map();
+function verifyZnsClient(client) {
+  if (!znsVerified.has(client)) {
+    const check = client.verify().catch((error) => {
+      znsVerified.delete(client);
+      throw error;
+    });
+    znsVerified.set(client, check);
+  }
+  return znsVerified.get(client);
+}
+
+/** Answers `lookup(client)`, or why there is no answer. */
+async function withZns(name, chain, lookup) {
   if (typeof name !== "string" || !/^[a-z0-9]{1,62}$/.test(name)) {
     return { ok: false, reason: "invalid-name" };
   }
   const client = getZnsClient(chain);
   if (!client) return { ok: false, reason: "unsupported-chain" };
-  // The SDK's fetch takes no abort signal: the deadline stops the wait, not the request.
+  // The deadline stops the wait, not the request.
   let timer;
   try {
-    const reg = await Promise.race([
-      client.resolveName(name),
+    return await Promise.race([
+      verifyZnsClient(client).then(() => lookup(client)),
       new Promise((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error("ZNS resolve timed out")), ZNS_RESOLVE_TIMEOUT_MS);
+        timer = setTimeout(() => reject(new Error("ZNS lookup timed out")), ZNS_RESOLVE_TIMEOUT_MS);
       }),
     ]);
-    if (!reg || typeof reg.address !== "string") return { ok: false, reason: "not-found" };
-    return { ok: true, address: reg.address };
-  } catch {
+  } catch (error) {
+    console.error(`ZNS lookup failed: ${error.message}`);
     return { ok: false, reason: "network" };
   } finally {
     clearTimeout(timer);
   }
-});
+}
+
+ipcMain.handle("zns:resolve", (_e, name, chain) =>
+  withZns(name, chain, async (client) => {
+    const reg = await client.resolveName(name);
+    if (!reg || typeof reg.address !== "string") return { ok: false, reason: "not-found" };
+    return { ok: true, address: reg.address };
+  }),
+);
+
+ipcMain.handle("zns:availability", (_e, name, chain) =>
+  withZns(name, chain, async (client) => {
+    const { annualUsd, foreverUsd } = require("zcashname-sdk");
+    return {
+      ok: true,
+      available: await client.isAvailable(name),
+      annualUsd: annualUsd(name),
+      foreverUsd: foreverUsd(name),
+    };
+  }),
+);
+
+// The payment that buys a name, as a zcash: URI for the Pay URI dialog. The
+// name is checked again: it may have gone since the screen showed it free.
+ipcMain.handle("zns:claimUri", (_e, claim, chain) =>
+  withZns(claim?.name, chain, async (client) => {
+    if (!(await client.isAvailable(claim.name))) return { ok: false, reason: "taken" };
+    try {
+      return { ok: true, uri: buildClaimUri(client.network, claim) };
+    } catch (error) {
+      console.error(`ZNS claim refused: ${error.message}`);
+      return { ok: false, reason: "invalid-claim" };
+    }
+  }),
+);
 
 ipcMain.handle("loadSettings", async () => {
   const all = settings.getSync("all");

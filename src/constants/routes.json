@@ -5,6 +5,7 @@
   "SEND": "/send",
   "RECEIVE": "/receive",
   "ADDRESSBOOK": "/addressbook",
+  "MYNAME": "/myname",
   "HISTORY": "/history",
   "MESSAGES": "/messages",
   "ADDNEWWALLET": "/addnewwallet",

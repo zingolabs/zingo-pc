@@ -18,7 +18,7 @@ import IconButton from "../ui/IconButton";
 import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
-import { onMenuAction, runMenuAction, takeAfterSwitch } from "./menuBridge";
+import { onMenuAction, onOpenPayURI, runMenuAction, takeAfterSwitch } from "./menuBridge";
 import { ironwoodReady } from "../../constants/ironwood";
 import { SeedPhraseModal } from "../seedBackup";
 
@@ -26,6 +26,7 @@ import { ipcRenderer } from "../../electronBridge";
 import { migrationOffered } from "../orchardMigration/migrationOffered";
 import {
   ArrowRightLeftIcon,
+  AtSignIcon,
   BookUserIcon,
   CheckIcon,
   CircleXIcon,
@@ -397,6 +398,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       migration,
     };
     subscriptions.push(onMenuAction((action) => fromScreens[action](null)));
+    subscriptions.push(onOpenPayURI((uri) => openPayURIModal(uri)));
 
     return () => subscriptions.forEach((cancel) => cancel());
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -529,6 +531,16 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             routeName={routes.RECEIVE}
             currentRoute={location.pathname}
             iconname={DownloadIcon}
+            compact={rail}
+          />
+        )}
+        {/* Names exist on mainnet and testnet, and buying one is a spend. */}
+        {walletReady && !readOnly && currentWallet.chain_name !== ServerChainNameEnum.regtestChainName && (
+          <SidebarMenuItem
+            name={t("myname.title")}
+            routeName={routes.MYNAME}
+            currentRoute={location.pathname}
+            iconname={AtSignIcon}
             compact={rail}
           />
         )}

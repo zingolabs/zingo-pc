@@ -1,3 +1,78 @@
+# My name in Zingo
+
+A fork of Zingo PC for the Zingo × Zcash Names challenge. The original Zingo PC README follows below.
+
+## 1. Team
+
+- Name: Abzal (abzaliito)
+- Role: Developer
+
+## 2. Project Description
+
+- **What problem does it solve?** Zingo PC could pay a Zcash Name but not buy one, and each lookup told the resolver which
+  name you were looking for
+- **Who is it for?** Zingo PC users who want a readable name instead of a long address, or who pay people by name
+- **How does it work?** The new **My name** screen checks a name, shows its price for 1 year, 5 years or forever, and
+  builds the payment that buys it. The payment opens in the existing Pay URI dialog and goes through the normal Send
+  screen. The screen then finds your claims by their memos in the wallet's history and shows each as Sent, Waiting for the
+  mint, Yours, Not yours or Failed
+
+The code is in `src/components/myName/`, `src/utils/znsMint.ts`, `public/znsClaim.js` and the `zns:*` handlers of
+`public/electron.js`.
+
+## 3. Zcash Integration
+
+- **How does it use Zcash?** A name is bought with a shielded payment to the ZNS mint's treasury. Its memo is
+  `ZNS:claim:<term>:<name>:<unified address>`
+- **Tools and protocols:** zingolib, `zcashname-sdk` 0.19 (up from 0.12), ZIP-321 payment URIs, unified addresses and
+  encrypted memos
+- **What stays private?** The names you look up. The app downloads the whole list of names every 30 seconds and searches
+  it on your device
+- **Who can access what?** The resolver sees your IP address and that you downloaded the list, not the name. The mint reads
+  the claim memo. A registered name and the address it points to are public
+
+## 4. Installation
+
+- **Prerequisites:** Node.js 18 or later, Yarn 1, stable Rust, and a C++ toolchain (Visual Studio Build Tools on Windows)
+- **Dependencies:** installed by the commands below
+- **Steps:**
+
+```
+git clone -b my-name <this repository>
+cd zingo-pc
+yarn setup
+yarn neon
+```
+
+## 5. Running the Project
+
+- **Configuration:** none. Use a testnet wallet that holds some TAZ
+- **Command:** `yarn start`
+
+## 6. Testing
+
+Automated: after `yarn neon`, run `yarn test:run`. The tests of this project are `znsClaim`, `znsMint`, `zns` and `MyName`.
+
+By hand, on testnet:
+
+1. Open **My name** and type `aigerimcakes`, which is registered on testnet. Expected: it is taken and cannot be bought
+2. Type a free name of 10 or more characters. Expected: it is free, at $18 a year
+3. Enter the ZEC price in USD; the wallet fetches none on testnet. Expected: an amount with a 5% margin
+4. Press **Buy**, then **Open in Send →**. Expected: Send holds the treasury address, the amount and the claim memo
+5. Send the payment. If Send waits for the Nym mixnet, switch it off for the session from the sidebar. Expected: the
+   purchase reads Sent, then Waiting for the mint, then Yours
+
+## 7. Project Limitations
+
+- **Not tested yet:** a purchase on chain. Everything up to the filled-in Send screen was run against the live testnet
+  resolver, with stand-in wallet data. The native module was not built from source during the hackathon, so `yarn neon` and
+  step 5 above are untested
+- **Incomplete:** changing, renewing and releasing a name. A payment the mint returns is not recognised, so it stays at
+  Waiting for the mint
+- **Known issues:** on a slow connection the first lookup can time out; the screen tries again by itself
+
+---
+
 ## Zingo PC
 
 Zingo PC is a shielded Zcash light-client wallet for desktop (Windows, macOS, Linux), built with Electron and powered by the [Zingolib](https://github.com/zingolabs/zingolib) Rust SDK.
@@ -361,8 +436,10 @@ focus shows a ring on every control, and the app follows the system's
 
 **Zcash Names (ZNS)**
 
-- Type `alice`, `alice.zcash` or `alice.zec` in the recipient field. The name is looked up through the public ZNS indexer
-  and shown under the field with the address it points to. It goes into the field when you pick it
+- Type `alice`, `alice.zcash` or `alice.zec` in the recipient field. The name is looked up in the list of every
+  registered name, which the app downloads, so no server learns which one you want. It is shown under the field with the
+  address it points to, and goes into the field when you pick it
+- **My name** checks whether a name is free, prices it, and buys it with an ordinary payment
 - Answers are kept for five minutes, a lookup waits at most 5 s, and a lookup that fails says so apart from a name nobody holds
 - Network-aware (`Mainnet` / `Testnet`), with a one-click link to the public ZNS explorer page
 - Save the alias as a contact: it keeps the name and the address it resolves to. Each send to the
