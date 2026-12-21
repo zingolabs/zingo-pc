@@ -97,7 +97,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
     startType = locationState.type;
   }
   const context = useContext(ContextApp);
-  const { openErrorModal, closeErrorModal, currentWallet, wallets, currentWalletOpenError } = context;
+  const { openErrorModal, currentWallet, wallets, currentWalletOpenError } = context;
   const swapService = useSwapService();
 
   const [newWalletType, setNewWalletType] = useState<WalletKind>(startType ?? "new");
@@ -711,12 +711,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         }
         setCurrentWallet(null);
         await delay(1000);
-        if (!!newWallets && newWallets.length > 0) {
-          navigateToLoadingScreenChangingWallet();
-        } else {
-          closeModal();
-          closeErrorModal();
-        }
+        // The start screen opens the next wallet, or Add wallet's first step when none is left.
+        navigateToLoadingScreenChangingWallet();
       } catch (err) {
         console.error(`Critical Error delete wallet ${err}`);
         setError(`${err}`);

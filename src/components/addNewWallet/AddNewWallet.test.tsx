@@ -279,6 +279,18 @@ describe("AddNewWallet delete", () => {
     await waitFor(() => expect(native.delete_wallet).toHaveBeenCalled());
   });
 
+  it("Tests that deleting the last wallet goes back to the start screen, not to the Dashboard", async () => {
+    (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string) =>
+      channel === "wallets:all" ? [] : mockSettings,
+    );
+    baseProps.navigateToLoadingScreenChangingWallet.mockClear();
+    baseProps.closeModal.mockClear();
+    await confirmDelete(CreationTypeEnum.Seed);
+
+    await waitFor(() => expect(baseProps.navigateToLoadingScreenChangingWallet).toHaveBeenCalled(), { timeout: 3000 });
+    expect(baseProps.closeModal).not.toHaveBeenCalled();
+  });
+
   it("Tests that the address book tags of the addresses the swaps made go when the swap bucket is cleared", async () => {
     (SwapStore.madeAddresses as jest.Mock).mockResolvedValue(["u1bought"]);
     await confirmDelete(CreationTypeEnum.Seed);
