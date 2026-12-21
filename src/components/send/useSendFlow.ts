@@ -21,9 +21,6 @@ const FEE_QUOTE_DEBOUNCE_MS: number = 300;
 const FEE_SCAN_WAIT_MS: number = 2_500;
 const FEE_SCAN_WAITS: number = 12;
 
-/** How many times the names are looked up again when a recipient changes during the lookup. */
-const RECHECK_ROUNDS: number = 3;
-
 /** The recipients and the names they were reached by, to tell whether they changed. */
 const reachKey = (toaddrs: ToAddrClass[]): string =>
   JSON.stringify(toaddrs.map((t: ToAddrClass) => [t.id, t.to, t.znsAlias]));
@@ -270,17 +267,16 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   // and the confirmation says it did; a name nobody holds any more stops it.
   const openModal = async () => {
     setCheckingNames(true);
-    // The recipients stay editable during the lookup: a recipient changed
-    // meanwhile is looked up again, and the review opens only on rows checked.
-    let checked: ToAddrClass[] = [];
-    let recheck: ZnsRecheckType | undefined;
-    for (let round = 0; round < RECHECK_ROUNDS && !recheck; round++) {
-      checked = latestToaddrs.current;
-      const key: string = reachKey(checked);
-      const found: ZnsRecheckType = await recheckZnsContacts(checked, addressBook, serverChainName);
-      if (reachKey(latestToaddrs.current) === key) recheck = limitToOwnNames(checked, found);
-    }
-    if (!recheck) {
+    // The recipients stay editable during the lookup. A recipient changed
+    // meanwhile was neither checked nor validated, so the review waits for
+    // the next press.
+    const checked: ToAddrClass[] = latestToaddrs.current;
+    const key: string = reachKey(checked);
+    const recheck: ZnsRecheckType = limitToOwnNames(
+      checked,
+      await recheckZnsContacts(checked, addressBook, serverChainName),
+    );
+    if (reachKey(latestToaddrs.current) !== key) {
       setCheckingNames(false);
       return;
     }

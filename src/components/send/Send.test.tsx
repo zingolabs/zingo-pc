@@ -990,28 +990,27 @@ describe("Send to a contact saved from a ZNS name", () => {
     expect(props.sendPageState.toaddrs[0].to).toBe("u1old");
   });
 
-  it("looks the names up again when a recipient changes during the lookup", async () => {
+  it("opens no review when a recipient changes during the lookup", async () => {
     await readyToSend({ ok: true, address: "u1old" });
-    let edited = false;
-    (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string, name: string) => {
+    (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string) => {
       if (channel !== "zns:resolve") return undefined;
-      if (!edited) {
-        edited = true;
-        // The user picks another name while the first lookup runs.
-        const row: ToAddrClass = lastSendConfirmModalProps().sendPageState.toaddrs[0];
-        row.znsAlias = "ana.zec";
-        row.to = "u1ana";
-        return { ok: true, address: "u1old" };
-      }
-      return { ok: true, address: name === "ana" ? "u1ana" : "u1old" };
+      // The user picks another name while the lookup runs.
+      const row: ToAddrClass = lastSendConfirmModalProps().sendPageState.toaddrs[0];
+      row.znsAlias = "ana.zec";
+      row.to = "u1ana";
+      return { ok: true, address: "u1old" };
     });
 
     fireEvent.click(screen.getByRole("button", { name: /Review & send/ }));
 
-    await waitFor(() => expect(lastSendConfirmModalProps().modalIsOpen).toBe(true));
-    const names: string[] = (ipcRenderer.invoke as jest.Mock).mock.calls
-      .filter(([channel]: [string]) => channel === "zns:resolve")
-      .map(([, name]: [string, string]) => name);
-    expect(names).toEqual(["pepe", "ana"]);
+    await waitFor(() =>
+      expect((ipcRenderer.invoke as jest.Mock).mock.calls.filter(([c]: [string]) => c === "zns:resolve")).toHaveLength(
+        1,
+      ),
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(lastSendConfirmModalProps().modalIsOpen).toBe(false);
   });
 });
