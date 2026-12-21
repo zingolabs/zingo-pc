@@ -266,6 +266,8 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
         closeModal={flow.closeModal}
         znsChecks={flow.znsChecks}
         goneNames={flow.goneNames}
+        newOwnerNames={flow.newOwnerNames}
+        badAddressNames={flow.badAddressNames}
         modalIsOpen={flow.modalIsOpen}
         clearToAddrs={clear}
         sendFee={flow.sendFee}

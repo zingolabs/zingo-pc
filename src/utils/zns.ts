@@ -34,8 +34,11 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 type CacheEntry = { address: string | null; expiresAt: number };
 const cache: Map<string, CacheEntry> = new Map();
 
+/** The registry action that last set where a name points. */
+export type ZnsAction = "CLAIM" | "BUY" | "UPDATE" | "DELIST";
+
 export type ZnsResolveResult =
-  | { ok: true; address: string }
+  | { ok: true; address: string; action?: ZnsAction; height?: number }
   | { ok: false; reason: "not-found" | "network" | "unsupported-chain" | "invalid-name" };
 
 /** True if `s` looks like a ZNS alias (e.g. "alice.zcash" or "alice.zec"). */

@@ -887,6 +887,13 @@ describe("Send to a contact saved from a ZNS name", () => {
       JSON.stringify({ spendable_balance: 2 * 10 ** 8 }),
     );
     (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+    (native.parse_address as jest.Mock).mockImplementation(async (address: string) =>
+      JSON.stringify({
+        status: "success",
+        chain_name: "main",
+        address_kind: address.startsWith("t1") ? AddressKindEnum.transparent : AddressKindEnum.unified,
+      }),
+    );
     (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string) =>
       channel === "zns:resolve" ? answer : undefined,
     );
@@ -958,5 +965,53 @@ describe("Send to a contact saved from a ZNS name", () => {
     // The confirmation opens on the name that is gone, and offers no send.
     await waitFor(() => expect(lastSendConfirmModalProps().goneNames).toHaveLength(1));
     expect(lastSendConfirmModalProps().modalIsOpen).toBe(true);
+  });
+
+  it("sends nothing when the name was claimed again by someone else", async () => {
+    const { followZnsAlias } = await readyToSend({ ok: true, address: "u1new", action: "CLAIM", height: 3_100_000 });
+
+    fireEvent.click(screen.getByRole("button", { name: /Review & send/ }));
+
+    await waitFor(() => expect(lastSendConfirmModalProps().newOwnerNames).toEqual(["pepe.zec"]));
+    const props = lastSendConfirmModalProps();
+    expect(props.modalIsOpen).toBe(true);
+    expect(props.sendPageState.toaddrs[0].to).toBe("u1old");
+    expect(followZnsAlias).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when the name moved a unified address to a transparent one", async () => {
+    await readyToSend({ ok: true, address: "t1new", action: "UPDATE", height: 3_100_000 });
+
+    fireEvent.click(screen.getByRole("button", { name: /Review & send/ }));
+
+    await waitFor(() => expect(lastSendConfirmModalProps().badAddressNames).toEqual(["pepe.zec"]));
+    const props = lastSendConfirmModalProps();
+    expect(props.modalIsOpen).toBe(true);
+    expect(props.sendPageState.toaddrs[0].to).toBe("u1old");
+  });
+
+  it("looks the names up again when a recipient changes during the lookup", async () => {
+    await readyToSend({ ok: true, address: "u1old" });
+    let edited = false;
+    (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string, name: string) => {
+      if (channel !== "zns:resolve") return undefined;
+      if (!edited) {
+        edited = true;
+        // The user picks another name while the first lookup runs.
+        const row: ToAddrClass = lastSendConfirmModalProps().sendPageState.toaddrs[0];
+        row.znsAlias = "ana.zec";
+        row.to = "u1ana";
+        return { ok: true, address: "u1old" };
+      }
+      return { ok: true, address: name === "ana" ? "u1ana" : "u1old" };
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Review & send/ }));
+
+    await waitFor(() => expect(lastSendConfirmModalProps().modalIsOpen).toBe(true));
+    const names: string[] = (ipcRenderer.invoke as jest.Mock).mock.calls
+      .filter(([channel]: [string]) => channel === "zns:resolve")
+      .map(([, name]: [string, string]) => name);
+    expect(names).toEqual(["pepe", "ana"]);
   });
 });

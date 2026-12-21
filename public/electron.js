@@ -940,7 +940,10 @@ ipcMain.handle("zns:resolve", async (_e, name, chain) => {
       }),
     ]);
     if (!reg || typeof reg.address !== "string") return { ok: false, reason: "not-found" };
-    return { ok: true, address: reg.address };
+    // How the name came to point here: a new CLAIM or a BUY means a new owner.
+    const action = ["CLAIM", "BUY", "UPDATE", "DELIST"].includes(reg.lastAction) ? reg.lastAction : undefined;
+    const height = Number.isSafeInteger(reg.height) && reg.height > 0 ? reg.height : undefined;
+    return { ok: true, address: reg.address, action, height };
   } catch {
     return { ok: false, reason: "network" };
   } finally {

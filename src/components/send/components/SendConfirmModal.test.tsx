@@ -613,6 +613,37 @@ describe("SendConfirmModal review", () => {
       expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeInTheDocument();
     });
 
+    it("Tests that the send stays off until the user checked a new address", () => {
+      const contact = new AddressBookEntryClass("Pepe", "u1old", ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
+      const props = makeProps({ toaddr: { to, znsAlias: "pepe.zec" } });
+      const id = props.sendPageState.toaddrs[0].id;
+      render(
+        <SendConfirmModal
+          {...props}
+          znsChecks={{ [id]: { kind: "changed", alias: "pepe.zec", previous: "u1old", height: 3_100_000 } }}
+        />,
+        { contextOverrides: { addressBook: [contact] } },
+      );
+      expect(screen.getByText("Changed at block 3100000")).toBeInTheDocument();
+      const send = screen.getByRole("button", { name: "Send to the new address" });
+      expect(send).toBeDisabled();
+      fireEvent.click(screen.getByLabelText("I checked the new address with Pepe"));
+      expect(send).toBeEnabled();
+    });
+
+    it("Tests that a name claimed again by someone else offers no send", () => {
+      render(<SendConfirmModal {...makeProps()} newOwnerNames={["pepe.zec"]} />);
+      expect(screen.getByText("ZNS name changed")).toBeInTheDocument();
+      expect(screen.getByText(/pepe\.zec was claimed or bought again/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Confirm & send/ })).not.toBeInTheDocument();
+    });
+
+    it("Tests that a name moved to an address the payment may not follow offers no send", () => {
+      render(<SendConfirmModal {...makeProps()} badAddressNames={["pepe.zec"]} />);
+      expect(screen.getByText(/pepe\.zec now points to an address this wallet will not pay/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Confirm & send/ })).not.toBeInTheDocument();
+    });
+
     it("Tests that a name nobody holds any more offers no send", () => {
       render(<SendConfirmModal {...makeProps()} goneNames={["gone.zec"]} />);
       expect(screen.getByText("ZNS name no longer registered")).toBeInTheDocument();

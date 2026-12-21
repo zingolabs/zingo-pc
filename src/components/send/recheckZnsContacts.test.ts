@@ -67,7 +67,7 @@ describe("recheckZnsContacts", () => {
   it("says nothing when the name still points to the saved address", async () => {
     const toaddr = row("u1old", "pepe.zec");
     const result = await recheckZnsContacts([toaddr], [pepe], MAIN, async () => ({ ok: true, address: "u1old" }));
-    expect(result).toEqual({ checks: {}, moved: [], gone: [] });
+    expect(result).toEqual({ checks: {}, moved: [], gone: [], newOwner: [] });
   });
 
   it("finds the contact by its name once an earlier check moved the payment", async () => {
@@ -112,6 +112,44 @@ describe("recheckZnsContacts", () => {
   });
 });
 
+describe("recheckZnsContacts and how a name changed", () => {
+  const pepe = new AddressBookEntryClass("Pepe", "u1old", MAIN, "ZEC", "pepe.zec");
+
+  it("stops the payment when the name was claimed again since the address the contact holds", async () => {
+    const resolve = jest.fn().mockResolvedValue({ ok: true, address: "u1new", action: "CLAIM", height: 3_100_000 });
+    const result = await recheckZnsContacts([row("u1old", "pepe.zec")], [pepe], MAIN, resolve);
+    expect(result).toEqual({ checks: {}, moved: [], gone: [], newOwner: ["pepe.zec"] });
+  });
+
+  it("stops the payment when the name was bought since the address the contact holds", async () => {
+    const resolve = jest.fn().mockResolvedValue({ ok: true, address: "u1new", action: "BUY", height: 3_100_000 });
+    const result = await recheckZnsContacts([row("u1old", "pepe.zec")], [pepe], MAIN, resolve);
+    expect(result.newOwner).toEqual(["pepe.zec"]);
+    expect(result.moved).toEqual([]);
+  });
+
+  it("carries the block of an update by the owner", async () => {
+    const toaddr = row("u1old", "pepe.zec");
+    const resolve = jest.fn().mockResolvedValue({ ok: true, address: "u1new", action: "UPDATE", height: 3_100_000 });
+    const result = await recheckZnsContacts([toaddr], [pepe], MAIN, resolve);
+    expect(result.checks[toaddr.id]).toEqual({
+      kind: "changed",
+      alias: "pepe.zec",
+      previous: "u1old",
+      height: 3_100_000,
+    });
+    expect(result.newOwner).toEqual([]);
+  });
+
+  it("reports a move back to the address the contact holds against the address shown", async () => {
+    const toaddr = row("u1shown", "pepe.zec");
+    const resolve = jest.fn().mockResolvedValue({ ok: true, address: "u1old", action: "UPDATE" });
+    const result = await recheckZnsContacts([toaddr], [pepe], MAIN, resolve);
+    expect(result.checks[toaddr.id]).toEqual({ kind: "changed", alias: "pepe.zec", previous: "u1shown" });
+    expect(result.moved).toEqual([{ id: toaddr.id, alias: "pepe.zec", address: "u1old" }]);
+  });
+});
+
 // A second guard, applied to whatever the recheck answers: should the contact
 // match ever be loosened again, no other name can move a payment.
 describe("limitToOwnNames", () => {
@@ -123,8 +161,9 @@ describe("limitToOwnNames", () => {
       checks: { [toaddr.id]: changed("pepe.zec") },
       moved: [{ id: toaddr.id, alias: "pepe.zec", address: "u1attacker" }],
       gone: [],
+      newOwner: [],
     });
-    expect(result).toEqual({ checks: {}, moved: [], gone: [] });
+    expect(result).toEqual({ checks: {}, moved: [], gone: [], newOwner: [] });
   });
 
   it("drops a move and a check for a name other than the one the recipient was reached by", () => {
@@ -133,8 +172,9 @@ describe("limitToOwnNames", () => {
       checks: { [toaddr.id]: changed("pepe.zec") },
       moved: [{ id: toaddr.id, alias: "pepe.zec", address: "u1attacker" }],
       gone: [],
+      newOwner: [],
     });
-    expect(result).toEqual({ checks: {}, moved: [], gone: [] });
+    expect(result).toEqual({ checks: {}, moved: [], gone: [], newOwner: [] });
   });
 
   it("keeps a move and a check for the name the recipient was reached by", () => {
@@ -143,12 +183,15 @@ describe("limitToOwnNames", () => {
       checks: { [toaddr.id]: changed("pepe.zec") },
       moved: [{ id: toaddr.id, alias: "pepe.zec", address: "u1new" }],
       gone: [],
+      newOwner: [],
     };
     expect(limitToOwnNames([toaddr], recheck)).toEqual(recheck);
   });
 
   it("still stops the payment for a name nobody holds any more", () => {
-    expect(limitToOwnNames([row("u1ana")], { checks: {}, moved: [], gone: ["pepe.zec"] }).gone).toEqual(["pepe.zec"]);
+    expect(limitToOwnNames([row("u1ana")], { checks: {}, moved: [], gone: ["pepe.zec"], newOwner: [] }).gone).toEqual([
+      "pepe.zec",
+    ]);
   });
 });
 
@@ -167,7 +210,7 @@ describe("recheckZnsContacts for a typed name that is no contact", () => {
       ok: true,
       address: "u1ana",
     }));
-    expect(result).toEqual({ checks: {}, moved: [], gone: [] });
+    expect(result).toEqual({ checks: {}, moved: [], gone: [], newOwner: [] });
   });
 
   it("Tests that the payment stops when nobody holds the name any more", async () => {

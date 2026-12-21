@@ -24,6 +24,7 @@ import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlert
 import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
 import Button from "../../ui/Button";
+import { Checkbox } from "../../ui/Choice";
 import Avatar from "../../ui/Avatar";
 import { StatusPill } from "../../ui/Badge";
 import { DetailList, DetailRow } from "../../ui/DetailList";
@@ -76,6 +77,10 @@ type SendConfirmModalProps = {
   znsChecks?: { [id: number]: ZnsCheckType };
   /** ZNS names a recipient was reached by that nobody holds any more: nothing can be sent. */
   goneNames?: string[];
+  /** ZNS names claimed or bought again since the address the user had: nothing can be sent. */
+  newOwnerNames?: string[];
+  /** ZNS names that moved to an address the payment may not follow: nothing can be sent. */
+  badAddressNames?: string[];
 };
 
 const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
@@ -89,6 +94,8 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   sendFee,
   znsChecks = {},
   goneNames = [],
+  newOwnerNames = [],
+  badAddressNames = [],
 }) => {
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -113,6 +120,8 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   /** The last step the send was seen at, which tells where it expired. */
   const [reached, setReached] = useState<SendStep>("nym");
   const [authorizing, setAuthorizing] = useState<boolean>(false);
+  /** The user checked every new address a ZNS name moved the payment to. */
+  const [accepted, setAccepted] = useState<boolean>(false);
 
   // Every opening starts at the review.
   useEffect(() => {
@@ -120,6 +129,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
       setPhase({ kind: "review" });
       setCreating(true);
       setReached("nym");
+      setAccepted(false);
     }
   }, [modalIsOpen]);
 
@@ -263,14 +273,24 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   let footer: React.ReactNode;
   let dismissible: boolean = true;
 
-  if (view === null && goneNames.length > 0) {
+  if (view === null && (goneNames.length > 0 || newOwnerNames.length > 0 || badAddressNames.length > 0)) {
     body = (
       <div className={styles.state}>
         <span className={`${styles.stateIcon} ${styles.stateDanger}`}>
           <Icon icon={TriangleAlertIcon} size="lg" />
         </span>
-        <div className={styles.stateTitle}>{t("sendscreen.gone-title")}</div>
-        <div className={styles.stateText}>{t("send.zns-gone", { name: goneNames.join(", ") })}</div>
+        <div className={styles.stateTitle}>
+          {t(goneNames.length > 0 ? "sendscreen.gone-title" : "sendscreen.changed-title")}
+        </div>
+        {goneNames.length > 0 && (
+          <div className={styles.stateText}>{t("send.zns-gone", { name: goneNames.join(", ") })}</div>
+        )}
+        {newOwnerNames.length > 0 && (
+          <div className={styles.stateText}>{t("send.zns-new-owner", { name: newOwnerNames.join(", ") })}</div>
+        )}
+        {badAddressNames.length > 0 && (
+          <div className={styles.stateText}>{t("send.zns-bad-address", { name: badAddressNames.join(", ") })}</div>
+        )}
         <div className={styles.dangerNote}>{t("sendscreen.gone-note")}</div>
       </div>
     );
@@ -285,7 +305,17 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     const anyChanged: boolean = recipients.some((r: ToAddrClass) => znsChecks[r.id]?.kind === "changed");
     // A name looked up again that still points where it did leaves no check.
     const anyRechecked: boolean = recipients.some((r: ToAddrClass) => !!r.znsAlias && !znsChecks[r.id]);
-    const unchecked: AddressBookEntryClass[] = recipients.flatMap((r: ToAddrClass) => savedFromNameFor(r) ?? []);
+    const unchecked: AddressBookEntryClass[] = [
+      ...new Set(recipients.flatMap((r: ToAddrClass) => savedFromNameFor(r) ?? [])),
+    ];
+    const changedNames: string[] = [
+      ...new Set(
+        recipients.flatMap((r: ToAddrClass) => {
+          const check: ZnsCheckType | undefined = znsChecks[r.id];
+          return check?.kind === "changed" ? [nameOf(r) ?? check.alias] : [];
+        }),
+      ),
+    ];
     const worst: string = privacyLevels.length === recipients.length ? worstPrivacyLevel(privacyLevels) : "…";
     const heroFiat: string = fiatOf(recipientsTotal);
     body = (
@@ -343,6 +373,13 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         </DetailList>
 
         {anyRechecked && <div className={styles.infoNote}>{t("sendscreen.zns-rechecked")}</div>}
+        {anyChanged && (
+          <Checkbox
+            checked={accepted}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAccepted(e.target.checked)}
+            label={t("sendscreen.zns-accept", { name: changedNames.join(", ") })}
+          />
+        )}
         {unchecked.map((entry: AddressBookEntryClass) => (
           <div key={entry.label} className={styles.infoNote}>
             {t("sendscreen.zns-address-only", { name: entry.label, alias: entry.znsAlias })}
@@ -355,7 +392,11 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         <Button variant="quiet" onClick={closeModal}>
           {t("cancel")}
         </Button>
-        <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend} disabled={authorizing}>
+        <Button
+          variant={nymOn ? "nym" : "primary"}
+          onClick={confirmSend}
+          disabled={authorizing || (anyChanged && !accepted)}
+        >
           {anyChanged ? t("send.confirm-nym-new") : t("sendscreen.confirm-send")}
         </Button>
       </>
@@ -567,6 +608,11 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
             <span>{t("sendscreen.zns-now")}</span>
             <span className={`${styles.mono} ${styles.znsNew}`}>{Utils.trimToSmall(toaddr.to, 9)}</span>
           </div>
+          {!!znsCheck.height && (
+            <div className={styles.znsDiffRow}>
+              <span>{t("sendscreen.zns-changed-at", { height: znsCheck.height })}</span>
+            </div>
+          )}
           <div className={styles.znsDiffNote}>
             {t(znsCheck.typed ? "sendscreen.zns-changed-note-typed" : "sendscreen.zns-changed-note", {
               name: name ?? znsCheck.alias,

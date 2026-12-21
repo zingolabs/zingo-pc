@@ -51,6 +51,8 @@
     "zns-changed-title": "{name} points to a new address",
     "zns-unchecked": "Could not check {name} right now, so this pays the address shown.",
     "zns-gone": "{name} no longer points to any address, so nothing was sent. Ask the owner for their address.",
+    "zns-new-owner": "{name} was claimed or bought again since then, so someone else may hold it now. Nothing was sent. Ask the person you are paying for their address.",
+    "zns-bad-address": "{name} now points to an address this wallet will not pay after a name, so nothing was sent. Ask the owner for their address.",
     "confirm-nym-new": "Send to the new address"
   },
   "receive": {
@@ -945,6 +947,7 @@
     "sent-to": "{amount} to {who}",
     "back-to-send": "Back to Send",
     "gone-title": "ZNS name no longer registered",
+    "changed-title": "ZNS name changed",
     "gone-note": "Remove or update this recipient in Send before trying again.",
     "to-one": "to 1 recipient",
     "to-many": "to {n} recipients",
@@ -968,6 +971,8 @@
     "zns-changed-note": "Your payment goes to the new address, and the contact will follow it. Check this change with {name} before confirming.",
     "zns-entered": "Address you entered",
     "zns-changed-note-typed": "Your payment goes to the new address. Check this change with {name} before confirming.",
+    "zns-changed-at": "Changed at block {height}",
+    "zns-accept": "I checked the new address with {name}",
     "summary": "Send summary",
     "privacy-mixed": "Mixed · {n} public",
     "privacy-shielded": "{n} shielded recipients",
