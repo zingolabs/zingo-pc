@@ -1,11 +1,13 @@
 import React, { useContext, useState } from "react";
+import { ArrowLeftRightIcon, GlobeIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { BlockExplorerEnum } from "../appstate";
 import { useI18n } from "../../i18n/i18n";
 import Button from "../ui/Button";
 import Select from "../ui/Select";
 import TextField from "../ui/TextField";
-import { SectionHead } from "./parts";
+import { RowIcon, SectionHead } from "./parts";
 import styles from "./Settings.module.css";
 
 const normalizeCustom = (selected: BlockExplorerEnum, value: string) => {
@@ -27,6 +29,7 @@ type Draft = {
 type Kind = "mainTx" | "mainAddr" | "testTx" | "testAddr";
 
 type ExplorerRowProps = {
+  icon: LucideIcon;
   label: string;
   hint: string;
   placeholder: string;
@@ -39,6 +42,7 @@ type ExplorerRowProps = {
 };
 
 export const ExplorerRow = ({
+  icon,
   label,
   hint,
   placeholder,
@@ -61,6 +65,7 @@ export const ExplorerRow = ({
   return (
     <div className={`${styles.row} ${styles.rowStack}`}>
       <div className={styles.rowLine}>
+        <RowIcon icon={icon} />
         <div className={styles.rowMain}>
           <div className={styles.rowTitle}>{label}</div>
           <div className={styles.rowSub}>{hint}</div>
@@ -70,7 +75,7 @@ export const ExplorerRow = ({
             aria-label={label}
             options={options}
             value={value}
-            onChange={(e) => onChange(e.target.value as BlockExplorerEnum)}
+            onChange={(v) => onChange(v as BlockExplorerEnum)}
           />
         </div>
       </div>
@@ -127,6 +132,7 @@ const ExplorersTab = () => {
 
   const row = (kind: Kind, label: string, placeholder: string) => (
     <ExplorerRow
+      icon={kind === "mainTx" || kind === "testTx" ? ArrowLeftRightIcon : GlobeIcon}
       label={label}
       hint={t("settings.explorer-hint")}
       placeholder={placeholder}

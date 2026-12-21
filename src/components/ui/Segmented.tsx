@@ -11,11 +11,26 @@ type SegmentedProps<T extends string> = {
   onChange: (value: T) => void;
   /** Spread over the row, each option an equal share: tabs over a list. */
   fill?: boolean;
+  /** Smaller, for a card's head that also holds its title. */
+  compact?: boolean;
 };
 
 /** A row of pill filters in one capsule; exactly one is on. */
-export const Segmented = <T extends string>({ label, options, value, onChange, fill = false }: SegmentedProps<T>) => (
-  <div className={`${styles.segmented} ${fill ? styles.segmentedFill : ""}`} role="group" aria-label={label}>
+export const Segmented = <T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  fill = false,
+  compact = false,
+}: SegmentedProps<T>) => (
+  <div
+    className={[styles.segmented, fill ? styles.segmentedFill : "", compact ? styles.segmentedCompact : ""]
+      .filter(Boolean)
+      .join(" ")}
+    role="group"
+    aria-label={label}
+  >
     {options.map((o) => (
       <button
         key={o.value}

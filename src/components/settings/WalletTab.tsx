@@ -19,6 +19,7 @@ const WalletTab = () => {
         subtitle={t("settings.wallet-sub", { name: currentWallet?.alias ?? "" })}
       />
       <SettingRow
+        icon={KeyRoundIcon}
         title={readOnly ? t("settings.ufvk-title") : t("settings.seed-title")}
         subtitle={readOnly ? t("settings.ufvk-desc") : t("settings.seed-desc")}
       >
@@ -26,7 +27,11 @@ const WalletTab = () => {
           {readOnly ? t("settings.ufvk-open") : t("settings.seed-open")}
         </Button>
       </SettingRow>
-      <SettingRow title={t("settings.wallet-settings-title")} subtitle={t("settings.wallet-settings-desc")}>
+      <SettingRow
+        icon={SlidersHorizontalIcon}
+        title={t("settings.wallet-settings-title")}
+        subtitle={t("settings.wallet-settings-desc")}
+      >
         <Button
           variant="secondary"
           size="small"
@@ -36,20 +41,20 @@ const WalletTab = () => {
           {t("settings.wallet-settings-open")}
         </Button>
       </SettingRow>
-      <SettingRow title={t("settings.rescan-title")} subtitle={t("settings.rescan-desc")}>
+      <SettingRow icon={RotateCwIcon} title={t("settings.rescan-title")} subtitle={t("settings.rescan-desc")}>
         <Button variant="secondary" size="small" icon={RotateCwIcon} onClick={() => runMenuAction("rescan")}>
           {t("settings.rescan-open")}
         </Button>
       </SettingRow>
       {/* Offered where the application menu offers it. */}
       {migrationOffered(info, readOnly) && (
-        <SettingRow title={t("settings.migration-title")} subtitle={t("settings.migration-desc")}>
+        <SettingRow icon={LayersIcon} title={t("settings.migration-title")} subtitle={t("settings.migration-desc")}>
           <Button variant="secondary" size="small" icon={LayersIcon} onClick={() => runMenuAction("migration")}>
             {t("settings.migration-open")}
           </Button>
         </SettingRow>
       )}
-      <SettingRow title={t("settings.delete-title")} subtitle={t("settings.delete-desc")}>
+      <SettingRow icon={Trash2Icon} danger title={t("settings.delete-title")} subtitle={t("settings.delete-desc")}>
         <Button variant="danger" size="small" icon={Trash2Icon} onClick={() => runMenuAction("deletewallet")}>
           {t("settings.delete-open")}
         </Button>

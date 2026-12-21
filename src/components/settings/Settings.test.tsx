@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { render } from "../../test-utils";
+import { choose, render } from "../../test-utils";
 import { BlockExplorerEnum, InfoClass } from "../appstate";
 import { SyncAllContext } from "../../syncAll";
 import type { SyncAllRun } from "../../syncAll";
@@ -112,6 +112,14 @@ describe("Settings", () => {
       expect(within(dialog).getByRole("button", { name: /Español/ })).toBeInTheDocument();
     });
 
+    it("Tests that the wallpaper row names Green valley and opens its picker", () => {
+      renderSettings();
+      const row = screen.getByRole("button", { name: /Wallpaper/ });
+      expect(row).toHaveTextContent("Green valley");
+      fireEvent.click(row);
+      expect(screen.getByRole("dialog", { name: "Wallpaper" })).toBeInTheDocument();
+    });
+
     it("Tests that Manage Nym opens the mixnet screen", () => {
       renderSettings();
       fireEvent.click(screen.getByRole("button", { name: "Manage Nym" }));
@@ -136,9 +144,7 @@ describe("Settings", () => {
       renderSettings({ tab: "explorers", overrides: { setBlockExplorer } });
       const save = screen.getByRole("button", { name: "Save" });
       expect(save).toBeDisabled();
-      fireEvent.change(screen.getByRole("combobox", { name: "Mainnet · Addresses" }), {
-        target: { value: BlockExplorerEnum.Custom },
-      });
+      choose(screen.getByRole("combobox", { name: "Mainnet · Addresses" }), "Custom");
       expect(save).toBeDisabled();
       fireEvent.change(screen.getByRole("textbox", { name: "Mainnet · Addresses custom URL" }), {
         target: { value: "https://ex.example/address" },
@@ -157,16 +163,20 @@ describe("Settings", () => {
       renderSettings({ tab: "explorers" });
       const tx = screen.getByRole("combobox", { name: "Mainnet · Transactions" });
       const addr = screen.getByRole("combobox", { name: "Mainnet · Addresses" });
-      expect(within(tx).getByRole("option", { name: "ZecBlock Private" })).toBeInTheDocument();
-      expect(within(addr).queryByRole("option", { name: "ZecBlock Private" })).not.toBeInTheDocument();
+      fireEvent.click(tx);
+      expect(screen.getByRole("option", { name: "ZecBlock Private" })).toBeInTheDocument();
+      fireEvent.click(tx);
+      fireEvent.click(addr);
+      expect(screen.getByRole("option", { name: "ZecBlock" })).toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: "ZecBlock Private" })).not.toBeInTheDocument();
     });
 
     it("Tests that Cancel drops the draft", () => {
       renderSettings({ tab: "explorers" });
       const tx = screen.getByRole("combobox", { name: "Mainnet · Transactions" });
-      fireEvent.change(tx, { target: { value: BlockExplorerEnum.ZecBlock } });
+      choose(tx, "ZecBlock");
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-      expect(tx).toHaveDisplayValue("Zcash Explorer App");
+      expect(tx).toHaveTextContent("Zcash Explorer App");
     });
   });
 

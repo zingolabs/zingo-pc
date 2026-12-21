@@ -39,7 +39,7 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = 
       ? t("messages.to", { name: contact })
       : t("messages.sent");
   // The value at the time of the transfer, which is in USD.
-  const pastFiat: boolean = info.currencyName === "ZEC" && fiat.currency === "USD";
+  const pastFiat: boolean = info.currencyName === "ZEC" && fiat.currency === "USD" && (vt.zec_price ?? 0) > 0;
 
   return (
     <article

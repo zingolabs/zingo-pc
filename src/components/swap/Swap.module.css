@@ -88,7 +88,7 @@
 
 .slippageInput {
   width: 56px;
-  height: var(--control-height-sm);
+  height: var(--button-height-sm);
   padding: 0 var(--space-8);
   border: 1px solid var(--border-focus);
   border-radius: var(--radius-pill);
@@ -221,7 +221,11 @@
 }
 
 .amountOut {
-  color: var(--fg-accent);
+  color: var(--fg-default);
+}
+
+.amountOutEmpty {
+  color: var(--border-focus);
 }
 
 .ticker {

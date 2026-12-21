@@ -62,6 +62,7 @@ import { RPCMixnetStatusType } from "../rpc/components/RPCMixnetStatusType";
 import { ConfirmModal } from "../components/confirmModal";
 import ShieldModal from "../components/shieldBalance/ShieldModal";
 import LockScreen from "../components/lockScreen/LockScreen";
+import AppLock from "../components/lockScreen/AppLock";
 import Settings from "../components/settings";
 import { DEFAULT_FIAT, FiatCode, FiatValue, isFiatCode, regionFiats } from "../price/fiatCurrencies";
 
@@ -127,6 +128,11 @@ const AppRoutes: React.FC = () => {
   const [errorModal, setErrorModalState] = useState(defaultAppState.errorModal);
   const [confirmModal, setConfirmModalState] = useState(defaultAppState.confirmModal);
   const [locked, setLocked] = useState(false);
+  /** Locked from the sidebar, over an app that stays mounted. */
+  const [appLocked, setAppLocked] = useState(false);
+  const [canLock, setCanLock] = useState(false);
+  const lockApp = useCallback(() => setAppLocked(true), []);
+  const unlockApp = useCallback(() => setAppLocked(false), []);
   const [lockChecked, setLockChecked] = useState(false);
   // Servers the user rotated away from this session. Kept here, not persisted:
   // rotating reopens the wallet but leaves this component mounted, so the memory
@@ -335,6 +341,7 @@ const AppRoutes: React.FC = () => {
       ]);
       const isLocked = !!(allSettings?.requireDeviceAuth && authAvailability === "available");
       setLocked(isLocked);
+      setCanLock(authAvailability === "available");
       setLockChecked(true);
       if (isFiatCode(allSettings?.fiatcurrency)) {
         setFiatCurrencyState(allSettings.fiatcurrency);
@@ -993,6 +1000,7 @@ const AppRoutes: React.FC = () => {
   return (
     <ContextAppProvider value={contextAppState}>
       <SyncAllContext.Provider value={syncAll}>
+        {appLocked && <AppLock onUnlock={unlockApp} />}
         {confirmModal.modalIsOpen && <ConfirmModal closeModal={closeConfirmModal} />}
         {shieldModalOpen && (
           <ShieldModal onClose={() => setShieldModalOpen(false)} shield={runRPCShieldTransparentBalanceToOrchard} />
@@ -1018,6 +1026,7 @@ const AppRoutes: React.FC = () => {
                 doRescan={runRPCRescan}
                 navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
                 renameWallet={renameWallet}
+                lockApp={canLock ? lockApp : undefined}
               />
             )}
 

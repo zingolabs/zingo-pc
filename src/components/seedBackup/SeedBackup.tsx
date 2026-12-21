@@ -201,12 +201,7 @@ const SeedBackup: React.FC<SeedBackupProps> = ({ onClose, markBackedUp }) => {
           <CopyInline value={String(birthday ?? "")} display={birthdayText} label={t("seedbackup.birthday")} mono />
         </div>
         <div className={styles.veilRow}>
-          <Button
-            variant="secondary"
-            size="small"
-            icon={veiled ? EyeIcon : EyeOffIcon}
-            onClick={() => setVeiled(!veiled)}
-          >
+          <Button variant="secondary" icon={veiled ? EyeIcon : EyeOffIcon} onClick={() => setVeiled(!veiled)}>
             {veiled ? t("seedbackup.show-words") : t("seedbackup.hide-words")}
           </Button>
           {/* The words are not copyable: any other program running as this

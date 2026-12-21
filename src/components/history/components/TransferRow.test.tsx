@@ -79,12 +79,12 @@ describe("TransferRow", () => {
     expect(screen.queryByText(/· Memo/)).not.toBeInTheDocument();
   });
 
-  it("shows the USD value at the time of the transfer, never the current price", () => {
+  it("shows the USD value at the time of the transfer, and nothing where no price was kept", () => {
     const { unmount } = renderRow(makeVt({ zec_price: 40 }), {}, { contextOverrides: { info: zecInfo, fiat: usd } });
     expect(screen.getByText("USD 50.00")).toBeInTheDocument();
     unmount();
     renderRow(makeVt({ zec_price: 0 }), {}, { contextOverrides: { info: zecInfo, fiat: usd } });
-    expect(screen.getByText("USD --")).toBeInTheDocument();
+    expect(screen.queryByText(/USD/)).not.toBeInTheDocument();
   });
 
   it("Tests that a sent row with 0 ZEC reads Memo sent with its amount, unsigned", () => {

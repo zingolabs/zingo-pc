@@ -1,33 +1,87 @@
 /* The transfers table the Dashboard and History share. */
 
 .tableWrap {
+  container-type: inline-size;
   overflow-x: auto;
 }
 
+/* Fixed widths: the amount keeps its own, the rest share what is left (cqw: a column ignores calc with %). */
 .table {
+  --amount: var(--transfer-amount-width);
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.colTx {
+  width: calc((100cqw - var(--amount)) * 0.34);
+}
+
+.colPool {
+  width: calc((100cqw - var(--amount)) * 0.23);
+}
+
+.colDate {
+  width: calc((100cqw - var(--amount)) * 0.24);
+}
+
+.colStatus {
+  width: calc((100cqw - var(--amount)) * 0.19);
+}
+
+.colAmount {
+  width: var(--amount);
+}
+
+/* The Dashboard's four columns. */
+.table:not(:has(.colStatus)) {
+  --amount: var(--transfer-amount-width-compact);
+}
+
+.table:not(:has(.colStatus)) .colTx {
+  width: calc((100cqw - var(--amount)) * 0.46);
+}
+
+.table:not(:has(.colStatus)) .colPool {
+  width: calc((100cqw - var(--amount)) * 0.25);
+}
+
+.table:not(:has(.colStatus)) .colDate {
+  width: calc((100cqw - var(--amount)) * 0.29);
 }
 
 .table th {
-  padding: 0 var(--space-8) var(--space-8);
+  padding: 0 10px 10px;
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-align: left;
   white-space: nowrap;
   color: var(--fg-muted);
 }
 
 .table td {
-  padding: var(--space-8);
+  padding: 9px 10px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
 }
 
-.table tbody tr:last-child td {
+/* The first and last columns sit flush with the card's padding. */
+.table th:first-child,
+.table td:first-child {
+  padding-left: 0;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
+}
+
+/* No line under the last transfer of a month: its heading follows. */
+.table tbody tr:last-child td,
+.table tbody tr:has(+ .month) td {
   border-bottom: none;
 }
 
@@ -95,7 +149,7 @@
 
 /* A month heading its transfers, in History. */
 .month td {
-  padding: var(--space-16) var(--space-8) var(--space-4);
+  padding: var(--space-20) 0 6px;
   border-bottom: none;
   font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
@@ -104,10 +158,15 @@
   color: var(--fg-muted);
 }
 
+.month:first-child td {
+  padding-top: var(--space-12);
+}
+
 .typeCell {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  gap: 10px;
+  min-width: 0;
 }
 
 .txIcon {
@@ -141,12 +200,31 @@
 }
 
 .txText {
+  flex: 1;
   min-width: 0;
 }
 
-.txName {
+.txNameRow {
   display: flex;
   align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The Dashboard's pending or failed state, beside the title: the title keeps its room, the pill gives way. */
+.inlinePill {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  padding: 1px 6px;
+  font-size: 10px;
+  text-overflow: ellipsis;
+}
+
+.txName {
+  display: block;
+  flex: none;
+  max-width: 100%;
   padding: 0;
   border: none;
   background: none;
@@ -156,6 +234,9 @@
   font-weight: var(--weight-semibold);
   text-align: left;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 button.txName {
@@ -164,20 +245,38 @@ button.txName {
 
 /* The Messages icon, as mobile, where a transfer carries a memo. */
 .txMemo {
-  margin-left: calc(var(--space-12) / 2);
+  display: block;
+  flex: none;
   color: var(--fg-muted);
 }
 
 .txSub {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-12) / 2);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--fg-muted);
   white-space: nowrap;
+  min-width: 0;
+}
+
+.txSubText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .muted {
   font-size: var(--text-xs);
   color: var(--fg-muted);
+}
+
+.pools {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .poolLabel {
@@ -187,9 +286,11 @@ button.txName {
 }
 
 .date {
+  overflow: hidden;
   font-size: var(--text-xs);
   color: var(--fg-muted);
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .txAmount {

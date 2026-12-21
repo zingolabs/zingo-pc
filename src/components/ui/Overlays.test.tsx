@@ -58,6 +58,58 @@ describe("Modal and Drawer", () => {
   });
 });
 
+describe("One overlay taking another's place", () => {
+  // eslint-disable-next-line testing-library/no-node-access -- the scrim has no role of its own
+  const scrim = () => screen.getByRole("dialog").parentElement;
+
+  it("Tests that a drawer opened from the page fades in", () => {
+    withI18n(
+      <Drawer isOpen onClose={jest.fn()} label="First">
+        1
+      </Drawer>,
+    );
+    expect(scrim()).not.toHaveClass("scrimStill");
+  });
+
+  it("Tests that a detail replacing another shows at once, and closes with its own exit after", async () => {
+    const tree = (second: boolean) => (
+      <I18nProvider>
+        {second ? (
+          <Drawer key="b" isOpen onClose={jest.fn()} label="Second">
+            2
+          </Drawer>
+        ) : (
+          <Drawer key="a" isOpen onClose={jest.fn()} label="First">
+            1
+          </Drawer>
+        )}
+      </I18nProvider>
+    );
+    const { rerender } = render(tree(false));
+    rerender(tree(true));
+    expect(screen.getByRole("dialog", { name: "Second" })).toHaveClass("panelStill");
+    expect(scrim()).toHaveClass("scrimStill");
+    await waitFor(() => expect(scrim()).not.toHaveClass("scrimStill"));
+    expect(scrim()).toHaveClass("scrimOpen");
+  });
+
+  it("Tests that a drawer opened later, once the other is gone, fades in again", async () => {
+    const { unmount } = withI18n(
+      <Drawer isOpen onClose={jest.fn()} label="First">
+        1
+      </Drawer>,
+    );
+    unmount();
+    await Promise.resolve();
+    withI18n(
+      <Drawer isOpen onClose={jest.fn()} label="Second">
+        2
+      </Drawer>,
+    );
+    expect(screen.getByRole("dialog", { name: "Second" })).not.toHaveClass("panelStill");
+  });
+});
+
 describe("InfoTip", () => {
   it("Tests that the tip shows on focus, describes the button and hides on Escape", async () => {
     render(<InfoTip label="About fees">Fees go to miners.</InfoTip>);

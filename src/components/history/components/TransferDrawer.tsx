@@ -97,8 +97,8 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
   const amount: number = itemAmount(item);
   const fee: number = Math.max(0, ...(recipients ?? [vt]).map((r) => r.fee ?? 0));
   const price: number = vt.zec_price || 0;
-  // The value at the time of the transfer, which is in USD.
-  const pastFiat: boolean = info.currencyName === "ZEC" && fiat.currency === "USD";
+  // The value at the time of the transfer, which is in USD; an old one has no price kept.
+  const pastFiat: boolean = info.currencyName === "ZEC" && fiat.currency === "USD" && price > 0;
   const contact: string | undefined = vt.address ? contactOf.get(vt.address) : undefined;
   const { memo, replyTo } = splitReplyTo(vt.memos);
   const ownAddress = (address: string): boolean =>
@@ -411,12 +411,12 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
       {contactAction && (
         <div className={styles.contactAction}>
           {!contact ? (
-            <Button variant="text" icon={UserPlusIcon} onClick={() => setSaveContactOpen(true)}>
+            <Button variant="text" size="small" icon={UserPlusIcon} onClick={() => setSaveContactOpen(true)}>
               {t("swap.save-contact")}
             </Button>
           ) : (
             !readOnly && (
-              <Button variant="text" icon={SendIcon} onClick={sendMore}>
+              <Button variant="text" size="small" icon={SendIcon} onClick={sendMore}>
                 {t("history.send-more")}
               </Button>
             )

@@ -85,8 +85,7 @@ fn close_string() -> Result<String, ZingolibError> {
         let mut guard = BACKGROUND
             .write()
             .map_err(|_| ZingolibError::LightclientLockPoisoned)?;
-        retire_client(&guard);
-        *guard = None;
+        retire_client(&mut guard);
         Ok("Background wallet closed.".to_string())
     })
 }

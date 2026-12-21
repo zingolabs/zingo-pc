@@ -4,6 +4,7 @@ import RPC from "../../../rpc/rpc";
 import { Modal } from "../../ui/Modal";
 import Button from "../../ui/Button";
 import AlertBanner from "../../ui/AlertBanner";
+import MixnetIcon, { mixnetPhase } from "../../ui/MixnetIcon";
 import ServerModal from "../../serverHealthLine/ServerModal";
 import { DOT_TOOLTIP } from "../../serverHealthLine/ServerHealthLine";
 import { deriveServerHealth } from "../../../rpc/components/serverHealth";
@@ -59,7 +60,12 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
     <Modal
       isOpen
       onClose={closeModal}
-      title={t("mixnetdoctor.title")}
+      title={
+        <span className={styles.title}>
+          <MixnetIcon phase={mixnetPhase(mixnetView.statusKey)} size={22} />
+          {t("mixnetdoctor.title")}
+        </span>
+      }
       footer={
         <>
           {off ? (
@@ -105,19 +111,18 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
 
         <div className={styles.doctorActions}>
           {verdict?.action === "server" && currentWallet && (
-            <Button variant="primary" size="small" onClick={() => setServerOpen(true)}>
+            <Button variant="primary" onClick={() => setServerOpen(true)}>
               {t("mixnetdoctor.choose-server")}
             </Button>
           )}
           {verdict?.action === "restart" && (
-            <Button variant="primary" size="small" onClick={restart} disabled={busy}>
+            <Button variant="primary" onClick={restart} disabled={busy}>
               {t("mixnetdoctor.restart")}
             </Button>
           )}
           {!off && currentWallet && (
             <Button
               variant={verdict?.action === "none" ? "primary" : "text"}
-              size="small"
               onClick={doctor.runDiagnostics}
               disabled={doctor.running}
             >
@@ -125,17 +130,12 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
             </Button>
           )}
           {doctor.run && (
-            <Button variant="text" size="small" onClick={doctor.copyReport}>
+            <Button variant="text" onClick={doctor.copyReport}>
               {t("mixnetdoctor.copy-report")}
             </Button>
           )}
           {doctor.run && (
-            <Button
-              variant="text"
-              size="small"
-              aria-expanded={detailsOpen}
-              onClick={() => setDetailsOpen(!detailsOpen)}
-            >
+            <Button variant="text" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)}>
               {t(detailsOpen ? "mixnetdoctor.details-hide" : "mixnetdoctor.details")}
             </Button>
           )}

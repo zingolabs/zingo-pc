@@ -75,10 +75,75 @@ textarea.input {
   resize: none;
 }
 
-select.input {
-  appearance: none;
+.select {
+  display: flex;
+  align-items: center;
   padding-right: var(--space-32);
+  text-align: left;
   cursor: pointer;
+}
+
+.select:hover:not(:disabled),
+.selectOpen {
+  border-color: var(--border-focus);
+}
+
+.selectOpen .chevron {
+  transform: rotate(180deg);
+}
+
+.selectValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Portalled to the body, over the modals (1000) a field can sit in. */
+.listbox {
+  position: fixed;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4);
+  border: 1px solid var(--border-focus);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-overlay);
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-height: var(--control-height-sm);
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--fg-default);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.optionActive {
+  background: var(--bg-muted-subtle);
+}
+
+.optionSelected {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.optionDisabled {
+  color: var(--fg-muted);
+  cursor: default;
 }
 
 .chevron {
@@ -86,6 +151,7 @@ select.input {
   right: var(--space-12);
   color: var(--fg-muted);
   pointer-events: none;
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 /* Room for what sits on the right, as measured; one icon button until it is. */

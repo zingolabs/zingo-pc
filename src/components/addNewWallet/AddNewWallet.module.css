@@ -126,3 +126,374 @@
 .error {
   text-align: left;
 }
+
+/* ---------- Add wallet in three steps ---------- */
+
+.stepper {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.back:hover:not(:disabled) {
+  color: var(--fg-default);
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.pills {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-12) / 2);
+}
+
+/* The step now is long and green, the ones done short and dimmer, the ones ahead short and dark. */
+.pill {
+  width: var(--space-16);
+  height: var(--progress-height);
+  border-radius: var(--radius-pill);
+  background: var(--bottom-sheet-border);
+  transition:
+    width var(--duration-base) var(--ease-standard),
+    background var(--duration-base) var(--ease-standard);
+}
+
+.pillOn {
+  width: var(--space-32);
+  background: var(--bg-accent);
+}
+
+.pillDone {
+  background: var(--fg-accent-disabled);
+}
+
+.stepCount {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  text-align: left;
+}
+
+.intro,
+.stepHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--space-12) / 2);
+  text-align: center;
+}
+
+.introTitle,
+.stepTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  font-weight: var(--weight-bold);
+}
+
+.introSub {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  width: 100%;
+  padding: var(--space-16);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  color: var(--fg-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.option:hover,
+.smallOption:hover {
+  border-color: var(--border-focus);
+}
+
+.optionIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
+}
+
+.optionIconAccent {
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.optionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.optionTitle {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-semibold);
+}
+
+.optionSub {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.optionChevron {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.option:hover .optionChevron {
+  transform: translateX(2px);
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+
+.or > span {
+  flex: 1;
+  height: 1px;
+  background: var(--bottom-sheet-border);
+}
+
+.moreGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.smallOption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  padding: 10px 14px;
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  color: var(--fg-default);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.smallIcon {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+}
+
+/* The sandboxed builds only: data from another installation of the app. */
+.importOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px var(--space-12);
+  border: 1px dashed var(--border-view-only-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-view-only-subtle);
+  color: var(--fg-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.importOption:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
+}
+
+.importIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-view-only-subtle);
+  color: var(--fg-view-only);
+}
+
+.importTitle {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.importSub {
+  color: var(--fg-muted);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+}
+
+.importChevron {
+  flex-shrink: 0;
+  color: var(--fg-view-only);
+}
+
+.importIntro {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+/* Glass over the wallpaper, in the window's corner. */
+button.cornerButton {
+  border-color: var(--border-glass);
+  background: var(--bg-glass);
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--shadow-overlay);
+}
+
+button.cornerButton:hover:not(:disabled) {
+  border-color: var(--border-accent);
+  background: var(--bg-surface);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.optional {
+  font-weight: var(--weight-regular);
+  opacity: 0.65;
+}
+
+.useDefault {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-default);
+  font: inherit;
+  font-weight: var(--weight-regular);
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.useDefault:hover {
+  text-decoration: underline;
+}
+
+/* Network, speed and server folded under one line that sums them up. */
+.advanced {
+  overflow: hidden;
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+}
+
+.advancedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.advancedSummary {
+  color: var(--fg-default);
+}
+
+.advancedChevron {
+  flex-shrink: 0;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.advancedChevronOpen {
+  transform: rotate(180deg);
+}
+
+.advancedBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--bottom-sheet-border);
+}
+
+.reviewActions {
+  display: flex;
+  gap: var(--space-12);
+}
+
+.wide {
+  width: 100%;
+}
+
+.reviewActions > .wide {
+  flex: 1;
+}

@@ -94,7 +94,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-16);
+  gap: var(--space-12);
   padding: 13px var(--space-16);
   border: 1px solid var(--bottom-sheet-border);
   border-radius: var(--radius-md);
@@ -230,6 +230,17 @@
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
   color: var(--fg-muted);
+}
+
+.iconNym {
+  border-color: transparent;
+  background: var(--bg-nym-subtle);
+}
+
+.iconDanger {
+  border-color: transparent;
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
 }
 
 .prefValue {

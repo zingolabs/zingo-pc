@@ -348,13 +348,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
       footer={
         <>
           {removable && (
-            <Button
-              variant="dangerText"
-              size="small"
-              icon={Trash2Icon}
-              className={styles.footStart}
-              onClick={confirmRemove}
-            >
+            <Button variant="dangerText" icon={Trash2Icon} className={styles.footStart} onClick={confirmRemove}>
               {t("swap.detail-remove")}
             </Button>
           )}
@@ -698,7 +692,6 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
                   <Button
                     key={tracker.key}
                     variant="secondary"
-                    size="small"
                     icon={SquareArrowOutUpRightIcon}
                     onClick={() => shell.openExternal(tracker.url)}
                   >

@@ -39,8 +39,7 @@ const CustomizePopover = ({ layout, onChange, readOnly }: CustomizePopoverProps)
   }, [open]);
 
   const set = (patch: Partial<DashboardLayout>) => onChange({ ...layout, ...patch });
-  const toggles: { key: "poolsOpen" | "syncBar" | "transfers"; label: string }[] = [
-    { key: "poolsOpen", label: t("dashboard.customize-pools") },
+  const toggles: { key: "syncBar" | "transfers"; label: string }[] = [
     { key: "syncBar", label: t("dashboard.customize-sync") },
     { key: "transfers", label: t("dashboard.customize-transfers") },
   ];

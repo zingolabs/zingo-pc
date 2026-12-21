@@ -152,12 +152,7 @@ const SeedPhraseModal = ({ onClose, withSeed, birthday, backedUp, onVerifyAgain,
 
           {withSeed ? (
             <div className={styles.veilRow}>
-              <Button
-                variant="secondary"
-                size="small"
-                icon={hidden ? EyeIcon : EyeOffIcon}
-                onClick={() => setHidden(!hidden)}
-              >
+              <Button variant="secondary" icon={hidden ? EyeIcon : EyeOffIcon} onClick={() => setHidden(!hidden)}>
                 {showHideLabel(true)}
               </Button>
               {/* The words are not copyable: any other program running as this

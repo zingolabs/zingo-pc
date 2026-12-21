@@ -77,7 +77,6 @@ export const QuickReceive = () => {
             <div className={styles.addressBox}>{shorten(address)}</div>
             <Button
               variant="primary"
-              size="small"
               icon={copied ? CheckIcon : CopyIcon}
               onClick={() => copy(address, t("history.addresscopied"))}
             >
@@ -340,8 +339,8 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
               title={t("sendscreen.max-title")}
               onClick={() => typeAmount(Utils.maxPrecisionTrimmed(flow.totalAmountAvailable))}
             >
-              {t("dashboard.quick-available")} <b>{hide(Utils.maxPrecisionTrimmed(flow.totalAmountAvailable))}</b> ·{" "}
-              <span className={styles.quickMaxWord}>{t("dashboard.quick-max")}</span>
+              {t("dashboard.quick-available")}{" "}
+              <b>{hide(`${Utils.maxPrecisionTrimmed(flow.totalAmountAvailable)} ${info.currencyName}`)}</b>
             </button>
           </div>
         </Inset>
@@ -454,7 +453,6 @@ export const QuickRequest = () => {
             </div>
             <Button
               variant="primary"
-              size="small"
               icon={copied ? CheckIcon : CopyIcon}
               disabled={!uri}
               onClick={() => copy(uri, t("dashboard.request-copied"))}

@@ -1,0 +1,42 @@
+/* The start and lock screens' backdrop: the scene a little larger than the window, blurred, with a vignette. */
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stage::after {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse, var(--wallpaper-vignette-center), transparent 70%),
+    linear-gradient(transparent 72%, var(--wallpaper-vignette-foot));
+  content: "";
+}
+
+.scene {
+  position: absolute;
+  inset: -1.5%;
+  width: 103%;
+  height: 103%;
+  object-fit: cover;
+  filter: blur(var(--wallpaper-blur));
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

@@ -121,12 +121,11 @@ setInterval(() => {
   } catch (_) {}
 }, LOOP_TICK_MS).unref();
 
-// The application menu's labels. The renderer holds the translations and
-// sends these in the chosen language over `menu:labels`; this English copy of
+// The labels of the macOS application menu and of the right-click menus. The
+// renderer holds the translations and sends these in the chosen language over `menu:labels`; this English copy of
 // the same keys (src/i18n/menuLabels.ts) is the fallback. The last labels
 // received are kept, so the next launch opens the menu in that language.
 const MENU_EN = {
-  file: "&File",
   quit: "&Quit",
   wallet: "&Wallet",
   "add-wallet": "&Add new Wallet",
@@ -218,11 +217,9 @@ class MenuBuilder {
   }
 
   buildMenu() {
-    const template = process.platform === "darwin" ? this.buildDarwinTemplate() : this.buildDefaultTemplate();
-
-    const menu = Menu.buildFromTemplate(template);
-    Menu.setApplicationMenu(menu);
-    return menu;
+    // Elsewhere it would be a bar inside the window repeating Settings and the sidebar.
+    const mac = process.platform === "darwin";
+    Menu.setApplicationMenu(mac ? Menu.buildFromTemplate(this.buildDarwinTemplate()) : null);
   }
 
   popupContextMenu(props) {
@@ -258,55 +255,49 @@ class MenuBuilder {
     }
   }
 
-  // The Wallet, Settings and Help menus are the same on every system and
-  // mirror Settings, so nothing lives only here. Shortcuts take Shift with
-  // Ctrl (Cmd on macOS), leaving the editing ones (copy, paste, select all,
-  // undo, redo) to the text fields.
+  // The Wallet, Settings and Help menus mirror Settings, so nothing lives
+  // only here. No shortcuts of their own: only the system's are kept.
   walletMenu() {
     const send = (channel) => () => this.mainWindow.webContents.send(channel);
     return {
       label: L("wallet"),
       submenu: [
-        { label: L("add-wallet"), accelerator: "CommandOrControl+Shift+N", click: send("addnewwallet") },
+        { label: L("add-wallet"), click: send("addnewwallet") },
         { type: "separator" },
-        { label: L("seed"), accelerator: "CommandOrControl+Shift+K", click: send("seed") },
-        { label: L("wallet-settings"), accelerator: "CommandOrControl+Shift+W", click: send("settingswallet") },
-        { label: L("rescan"), accelerator: "CommandOrControl+Shift+R", click: send("rescan") },
+        { label: L("seed"), click: send("seed") },
+        { label: L("wallet-settings"), click: send("settingswallet") },
+        { label: L("rescan"), click: send("rescan") },
         { label: L("migration"), visible: menuMigration, click: send("migration") },
-        { label: L("delete-wallet"), accelerator: "CommandOrControl+Shift+D", click: send("deletewallet") },
+        { label: L("delete-wallet"), click: send("deletewallet") },
         { type: "separator" },
-        { label: L("pay-uri"), accelerator: "CommandOrControl+Shift+P", click: send("payuri") },
-        { label: L("shield"), accelerator: "CommandOrControl+Shift+H", click: send("shield") },
-        { label: L("sync-all"), accelerator: "CommandOrControl+Shift+Y", click: send("syncallwallets") },
-        { label: L("insight"), accelerator: "CommandOrControl+Shift+F", click: send("insight") },
+        { label: L("pay-uri"), click: send("payuri") },
+        { label: L("shield"), click: send("shield") },
+        { label: L("sync-all"), click: send("syncallwallets") },
+        { label: L("insight"), click: send("insight") },
       ],
     };
   }
 
-  settingsMenu(withOpen) {
+  settingsMenu() {
     const send = (channel) => () => this.mainWindow.webContents.send(channel);
     return {
       label: L("settings"),
       submenu: [
-        // On macOS this one sits in the application menu, where the system puts it.
-        ...(withOpen
-          ? [{ label: L("open-settings"), accelerator: "CommandOrControl+,", click: send("opensettings") }, { type: "separator" }]
-          : []),
         { label: L("currency"), click: send("fiatcurrency") },
         { label: L("language"), click: send("language") },
-        { label: L("nym"), accelerator: "CommandOrControl+Shift+M", click: send("mixnet-settings") },
+        { label: L("nym"), click: send("mixnet-settings") },
         {
           label: L("wallets-folder"),
           visible: process.mas === true,
           click: send("change-wallet-dir"),
         },
         { type: "separator" },
-        { label: L("explorers"), accelerator: "CommandOrControl+Shift+E", click: send("blockexplorer") },
-        { label: L("security"), accelerator: "CommandOrControl+Shift+S", click: send("appsecurity") },
-        { label: L("background-sync"), accelerator: "CommandOrControl+B", click: send("syncall-settings") },
+        { label: L("explorers"), click: send("blockexplorer") },
+        { label: L("security"), click: send("appsecurity") },
+        { label: L("background-sync"), click: send("syncall-settings") },
         {
           label: L("import-data"),
-          visible: process.mas === true || !!process.env.FLATPAK_ID,
+          visible: process.mas === true,
           click: send("import-data"),
         },
       ],
@@ -368,7 +359,6 @@ class MenuBuilder {
           selector: "hide:",
         },
         {
-          // The system's own shortcut, which leaves Cmd+Shift+H to Shield.
           label: L("hide-others"),
           accelerator: "Command+Alt+H",
           selector: "hideOtherApplications:",
@@ -418,18 +408,8 @@ class MenuBuilder {
       subMenuAbout,
       subMenuEdit,
       this.walletMenu(),
-      this.settingsMenu(false),
+      this.settingsMenu(),
       subMenuWindow,
-      this.helpMenu(),
-    ];
-  }
-
-  buildDefaultTemplate() {
-    return [
-      // Alt+F4 closes the window as the system does; Ctrl+Q quits.
-      { label: L("file"), submenu: [{ label: L("quit"), accelerator: "Ctrl+Q", role: "quit" }] },
-      this.walletMenu(),
-      this.settingsMenu(true),
       this.helpMenu(),
     ];
   }
@@ -2494,6 +2474,7 @@ function createWindow() {
     height: 700,
     minWidth: 1150,
     minHeight: 600,
+    autoHideMenuBar: true,
     maxWidth: 1500,
     maxHeight: 800,
     webPreferences: {

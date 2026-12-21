@@ -91,24 +91,18 @@
   color: var(--fg-default);
 }
 
-.itemActive {
-  background: var(--bg-muted-subtle);
-  color: var(--fg-default);
-  font-weight: var(--weight-semibold);
-}
-
-.itemActive::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: var(--space-8);
-  bottom: var(--space-8);
-  width: 3px;
-  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-  background: var(--bg-accent);
+/* The open screen: a blue pill, its icon white with the accent part green. */
+.item.itemActive {
+  background: var(--border-focus);
+  color: var(--fg-nav-active);
+  border-radius: var(--radius-nav-item);
 }
 
 .itemActive .itemIcon {
+  color: inherit;
+}
+
+.itemActive .itemIcon :global(.zingoAccent) {
   color: var(--fg-accent);
 }
 
@@ -154,107 +148,125 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.status {
+/* Server and Nym side by side, or stacked in the rail. */
+.tiles {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+
+.rail .tiles {
+  grid-auto-flow: row;
+}
+
+.tile {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  width: 100%;
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-muted-subtle);
+  min-width: 0;
+  padding: 7px var(--space-8);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: 10px;
+  background: var(--bg-canvas);
   color: var(--fg-default);
   font-family: var(--font-sans);
   text-align: left;
-}
-
-.rail .status {
-  justify-content: center;
-  padding: var(--space-8) var(--space-4);
-}
-
-.statusButton {
   cursor: pointer;
-  transition: border-color var(--duration-fast) var(--ease-emphasized);
+  transition:
+    border-color var(--duration-instant) var(--ease-emphasized),
+    background-color var(--duration-instant) var(--ease-emphasized);
 }
 
-.statusButton:hover {
-  border-color: var(--border-muted);
+.rail .tile {
+  justify-content: center;
+  padding: 7px 0;
 }
 
-.dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--fg-muted);
+.tile:hover {
+  border-color: var(--border-focus);
 }
 
-.statusText {
+.tileText {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
+}
+
+.tileTitle,
+.tileSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tileTitle {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.tileSub {
+  color: var(--fg-muted);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+}
+
+.toneNym {
+  border-color: var(--border-nym-subtle);
+  background: var(--bg-nym-subtle);
+}
+
+.toneNym .tileSub {
+  color: var(--fg-nym);
+}
+
+.toneWarn,
+.toneConnecting {
+  border-color: var(--border-warning-subtle);
+  background: var(--bg-warning-subtle);
+}
+
+.toneWarn .tileSub {
+  color: var(--fg-warning);
+}
+
+.toneConnecting .tileSub {
+  color: var(--fg-syncing);
+}
+
+.toneErr {
+  border-color: var(--border-danger-subtle);
+  background: var(--bg-danger-subtle);
+}
+
+.toneErr .tileSub {
+  color: var(--fg-danger);
+}
+
+.settingsLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.settingsLine > a {
   flex: 1;
   min-width: 0;
 }
 
-.statusTitle,
-.statusSub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+.rail .settingsLine {
+  flex-direction: column;
 }
 
-.statusTitle {
-  font-weight: var(--weight-semibold);
+.rail .settingsLine > a {
+  width: 100%;
 }
 
-.statusSub {
-  color: var(--fg-muted);
-}
-
-.ok .dot {
-  background: var(--fg-accent);
-}
-
-.ok .nymDot {
-  background: var(--fg-nym);
-}
-
-.nymButton.ok {
-  border-color: var(--bg-nym-subtle);
-  background: var(--bg-nym-subtle);
-}
-
-.warn {
-  border-color: var(--border-warning);
-  background: var(--bg-warning-subtle);
-}
-
-.warn .dot {
-  background: var(--fg-warning);
-}
-
-.warn .nymDot {
-  background: var(--fg-syncing);
-}
-
-.warn .statusSub {
-  color: var(--fg-warning);
-}
-
-.err {
-  border-color: var(--border-danger);
-  background: var(--bg-danger-subtle);
-}
-
-.err .dot {
-  background: var(--fg-danger);
-}
-
-.err .statusSub {
-  color: var(--fg-danger);
+.lock {
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
 }
 
 .exportedPrivKeys {

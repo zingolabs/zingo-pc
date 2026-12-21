@@ -31,21 +31,65 @@ describe("TextField", () => {
 });
 
 describe("Select", () => {
-  it("Tests that choosing an option reports its value", async () => {
-    const onChange = jest.fn();
-    render(
+  const OPTIONS = [
+    { value: "", label: "Select…", disabled: true },
+    { value: "a", label: "Zcash Explorer App" },
+    { value: "b", label: "ZecBlock" },
+    { value: "c", label: "Custom" },
+  ];
+  const Explorer = ({ onChange }: { onChange: (value: string) => void }) => {
+    const [value, setValue] = useState("a");
+    return (
       <Select
         label="Explorer"
-        defaultValue="a"
-        onChange={(e) => onChange(e.target.value)}
-        options={[
-          { value: "a", label: "Zcash Explorer App" },
-          { value: "b", label: "ZecBlock" },
-        ]}
-      />,
+        value={value}
+        options={OPTIONS}
+        onChange={(v) => {
+          setValue(v);
+          onChange(v);
+        }}
+      />
     );
-    await userEvent.selectOptions(screen.getByLabelText("Explorer"), "b");
+  };
+
+  it("Tests that a click opens the list on the current choice and takes another", async () => {
+    const onChange = jest.fn();
+    render(<Explorer onChange={onChange} />);
+    const field = screen.getByRole("combobox", { name: "Explorer" });
+    expect(field).toHaveTextContent("Zcash Explorer App");
+    await userEvent.click(field);
+    expect(screen.getByRole("option", { name: "Zcash Explorer App" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(screen.getByRole("option", { name: "ZecBlock" }));
     expect(onChange).toHaveBeenCalledWith("b");
+    expect(field).toHaveTextContent("ZecBlock");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("Tests that the arrows, Enter and typed letters work it from the keyboard, past what is disabled", async () => {
+    const onChange = jest.fn();
+    render(<Explorer onChange={onChange} />);
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    expect(onChange).toHaveBeenLastCalledWith("b");
+    await userEvent.keyboard("{Enter}cu{Enter}");
+    expect(onChange).toHaveBeenLastCalledWith("c");
+    await userEvent.keyboard("{Enter}{Home}{Enter}");
+    expect(onChange).toHaveBeenLastCalledWith("a");
+  });
+
+  it("Tests that Escape closes the list and not the dialog around it", async () => {
+    const onChange = jest.fn();
+    const onKeyDown = jest.fn();
+    render(
+      <div role="presentation" onKeyDown={(e) => onKeyDown(e.key)}>
+        <Explorer onChange={onChange} />
+      </div>,
+    );
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(onKeyDown).not.toHaveBeenCalledWith("Escape");
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 

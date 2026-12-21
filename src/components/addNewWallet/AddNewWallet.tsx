@@ -1,4 +1,18 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CoinsIcon,
+  EyeIcon,
+  FolderIcon,
+  FolderInputIcon,
+  ImageIcon,
+  LanguagesIcon,
+  type LucideIcon,
+  PlusIcon,
+  RefreshCwIcon,
+} from "lucide-react";
 import styles from "./AddNewWallet.module.css";
 import { ContextApp } from "../../context/ContextAppState";
 import {
@@ -10,6 +24,7 @@ import {
   ServerChainNameEnum,
 } from "../appstate";
 import serverUrisList from "../../utils/serverUrisList";
+import { userFacingError } from "../../utils/userFacingError";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
 import { withRecommended } from "../../utils/recommendedServers";
@@ -17,7 +32,7 @@ import pickAutoServer from "../../utils/pickAutoServer";
 import Utils from "../../utils/utils";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
 import { defaultWalletAlias } from "../../utils/defaultWalletAlias";
-import { native, ipcRenderer } from "../../electronBridge";
+import { native, ipcRenderer, isFlatpak, isSandboxed } from "../../electronBridge";
 import { useLocation } from "react-router-dom";
 import RPC from "../../rpc/rpc";
 import { useSwapService } from "../../context/ContextSwapService";
@@ -27,7 +42,13 @@ import AlertBanner from "../ui/AlertBanner";
 import { StatusPill } from "../ui/Badge";
 import Button from "../ui/Button";
 import { DetailList, DetailRow } from "../ui/DetailList";
+import FullScreen from "../ui/FullScreen";
+import Icon from "../ui/Icon";
 import { Modal } from "../ui/Modal";
+import Select from "../ui/Select";
+import WallpaperPicker, { useWallpaperLabel } from "../common/WallpaperPicker";
+import { ImportFlow } from "../settings/ImportTab";
+import { CurrencyPicker, LANGUAGE_NAMES, LanguagePicker } from "../settings/Pickers";
 import { Segmented } from "../ui/Segmented";
 import TextField, { TextArea } from "../ui/TextField";
 import ServerChoice from "./ServerChoice";
@@ -67,24 +88,29 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   doSaveWallet,
   clearTimers,
 }) => {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const wallpaperLabel: string = useWallpaperLabel();
   const location = useLocation();
   let mode: "addnew" | "settings" | "delete" = "addnew";
-  // The start screen's Restore opens the form on the seed tab.
-  let startType: "new" | "seed" = "new";
+  // A caller that already knows how the wallet is added skips the first step.
+  let startType: WalletKind | undefined;
   if (location.state) {
     const locationState = location.state as {
       mode: "addnew" | "settings" | "delete";
-      type?: "new" | "seed";
+      type?: WalletKind;
     };
     mode = locationState.mode;
-    startType = locationState.type ?? "new";
+    startType = locationState.type;
   }
   const context = useContext(ContextApp);
-  const { openErrorModal, closeErrorModal, currentWallet, wallets, currentWalletOpenError } = context;
+  const { openErrorModal, currentWallet, wallets, currentWalletOpenError, fiat } = context;
   const swapService = useSwapService();
 
-  const [newWalletType, setNewWalletType] = useState<WalletKind>(startType);
+  const [newWalletType, setNewWalletType] = useState<WalletKind>(startType ?? "new");
+  const [step, setStep] = useState<1 | 2 | 3>(startType ? 2 : 1);
+  const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
+  /** What the first run opens over its steps. */
+  const [overlay, setOverlay] = useState<"language" | "currency" | "wallpaper" | "import" | null>(null);
   const [seedPhrase, setSeedPhrase] = useState<string>("");
   const [birthday, setBirthday] = useState<string>("");
   const [ufvk, setUfvk] = useState<string>("");
@@ -119,6 +145,10 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   const [missing, setMissing] = useState<boolean>(false);
 
   const isSubmittingRef = useRef(false);
+  /** Delete: the wallet was closed for it, so it has to be opened again if the delete fails. */
+  const walletClosedRef = useRef(false);
+  /** Delete: the swap records to clear once the file is gone, kept for a second try, when the wallet is closed. */
+  const swapsRef = useRef<{ fingerprint: string; addresses: string[] } | null>(null);
 
   // Both public chains, once, when the dialog opens — the picker offers either
   // one and refetching on every chain switch would buy nothing. A chain whose
@@ -302,13 +332,20 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         setAlias("");
         setPerformanceLevel(PerformanceLevelEnum.High);
         setFile("");
-        setNewWalletType(startType);
         setSeedPhrase("");
         setBirthday("");
         setUfvk("");
       }
     })();
   }, [currentWallet, mode, startType]);
+
+  // Where the steps start, set at once: the settings read above lands later,
+  // and must not take back a step already chosen.
+  useEffect(() => {
+    if (mode !== "addnew") return;
+    setNewWalletType(startType ?? "new");
+    setStep(startType ? 2 : 1);
+  }, [mode, startType]);
 
   // The countdown while the new server is asked.
   useEffect(() => {
@@ -369,14 +406,15 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       ...(newWalletType === "new" ? { backedUp: false } : newWalletType === "seed" ? { backedUp: true } : {}),
     };
     await ipcRenderer.invoke("wallets:add", currentWallet);
-    // re-fetching wallets
-    const newWallets = await ipcRenderer.invoke("wallets:all");
-    setWallets(newWallets);
-    setCurrentWallet(currentWallet);
   };
 
-  /** The created wallet becomes the current one and opens. */
+  /**
+   * The created wallet becomes the current one and opens. The start screen is
+   * what puts it in the context: doing it here would mount this screen again,
+   * back on its first step, until the start screen shows.
+   */
   const openCreated = async (id: number) => {
+    await clearTimers();
     await ipcRenderer.invoke("saveSettings", { key: "serveruri", value: selectedServer });
     await ipcRenderer.invoke("saveSettings", { key: "serverchain_name", value: selectedChain });
     await ipcRenderer.invoke("saveSettings", { key: "serverselection", value: selectedSelection });
@@ -621,10 +659,12 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
           3,
           currentWallet.fileName,
         );
+        // A wallet opened from an existing file leaves that file where it was.
+        const deletesFile: boolean = walletExistsResult && currentWallet.creationType !== CreationTypeEnum.File;
         if (walletExistsResult) {
           // interrupt syncing, just in case.
           // only if the App is going to delete the DAT file.
-          if (!currentWalletOpenError && currentWallet.creationType !== CreationTypeEnum.File) {
+          if (!currentWalletOpenError && deletesFile) {
             // doesn't matter if stop sync fails, let's delete it.
             try {
               const resultInterrupt: string = await native.stop_sync();
@@ -633,8 +673,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
               console.error(`Stopping sync Error ${err}`);
             }
           }
-          // Before `deinitialize`, which is what takes the UFVK — and with it
-          // the only way to name this wallet's swap bucket — out of reach.
+          // Before the wallet is closed, which is what takes the UFVK — and with
+          // it the only way to name this wallet's swap bucket — out of reach.
           // Skipped rather than guessed when the fingerprint comes back empty:
           // a wrong key would wipe a different wallet's records.
           //
@@ -649,10 +689,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
           } else {
             const fingerprint = await readCurrentWalletFingerprint();
             if (fingerprint) {
-              // The address book is shared by every wallet: the tags of the
-              // addresses this wallet's swaps made go with its swaps.
-              removeAddresses(await SwapStore.madeAddresses());
-              await SwapStore.clearForWallet(fingerprint);
+              swapsRef.current = { fingerprint, addresses: await SwapStore.madeAddresses() };
             } else {
               console.log("Delete Wallet: no fingerprint, leaving the swap bucket alone");
             }
@@ -662,41 +699,47 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
           // where they are; the entry still has to go from the list.
           console.log("Delete Wallet: the wallet file is missing, removing the entry only");
         }
-        await RPC.deinitialize();
+        // The file goes first: a wallet whose file cannot be deleted stays in the
+        // list. `delete_wallet` closes the wallet itself, and waits for its last
+        // save, which would write the file again.
+        walletClosedRef.current = true;
+        if (deletesFile) {
+          const resultDelete: { error?: string } = JSON.parse(
+            await native.delete_wallet(
+              currentWallet.uri,
+              currentWallet.chain_name,
+              currentWallet.performanceLevel,
+              3,
+              currentWallet.fileName ? currentWallet.fileName : "zingo-wallet.dat",
+            ),
+          );
+          if (resultDelete.error) throw new Error(resultDelete.error);
+          if (swapsRef.current) {
+            // The address book is shared by every wallet: the tags of the
+            // addresses this wallet's swaps made go with its swaps.
+            removeAddresses(swapsRef.current.addresses);
+            await SwapStore.clearForWallet(swapsRef.current.fingerprint);
+          }
+        } else {
+          await RPC.deinitialize();
+        }
 
         // remove the actual wallet
         await ipcRenderer.invoke("wallets:remove", currentWallet.id);
         await ipcRenderer.invoke("saveSettings", { key: "currentwalletid", value: null });
 
-        // re-fetching wallets
-        const newWallets: WalletType[] = await ipcRenderer.invoke("wallets:all");
-        setWallets(newWallets);
-
-        // if the wallet was created by a file, don't delete the file.
-        if (walletExistsResult && currentWallet.creationType !== CreationTypeEnum.File) {
-          const resultDelete: string = await native.delete_wallet(
-            currentWallet.uri,
-            currentWallet.chain_name,
-            currentWallet.performanceLevel,
-            3,
-            currentWallet.fileName ? currentWallet.fileName : "zingo-wallet.dat",
-          );
-          console.log("deleting ...", resultDelete);
-        }
-        setCurrentWallet(null);
-        await delay(1000);
-        if (!!newWallets && newWallets.length > 0) {
-          navigateToLoadingScreenChangingWallet();
-        } else {
-          closeModal();
-          closeErrorModal();
-        }
+        // The start screen reads the list again and opens the next wallet, or Add
+        // wallet's first step when none is left.
+        navigateToLoadingScreenChangingWallet();
       } catch (err) {
         console.error(`Critical Error delete wallet ${err}`);
-        setError(`${err}`);
+        setError(t("addwallet.err-delete", { reason: userFacingError(err) }));
       }
     }
   };
+
+  /** After a delete that failed the wallet is closed: leaving opens it again. */
+  const leaveDelete = () => (walletClosedRef.current ? navigateToLoadingScreenChangingWallet() : closeModal());
 
   /** Checks the form before anything is created: each refusal says why. */
   const invalidReason = async (): Promise<string> => {
@@ -795,7 +838,11 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
 
   const footer = (
     <>
-      <Button variant="quiet" onClick={closeModal} disabled={working && mode !== "addnew"}>
+      <Button
+        variant="quiet"
+        onClick={mode === "delete" ? leaveDelete : closeModal}
+        disabled={working && mode !== "addnew"}
+      >
         {t("addwallet.cancel")}
       </Button>
       {mode === "delete" ? (
@@ -862,7 +909,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
     return (
       <Modal
         isOpen
-        onClose={closeModal}
+        onClose={leaveDelete}
         dismissible={!busy}
         title={missing ? t("addwallet.remove-title") : t("addwallet.delete-title")}
         footer={footer}
@@ -924,102 +971,329 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
     );
   }
 
+  // The first wallet is added full screen, on the wallpaper; any other in a dialog over the app.
+  const firstRun: boolean = !wallets || wallets.length === 0;
+  // Only where the sandbox keeps the old installation out of reach, as in Settings.
+  const offersImport: boolean = isSandboxed || isFlatpak;
   const restoring = newWalletType !== "new";
-  return (
-    <Modal isOpen onClose={closeModal} dismissible={!busy} size="wide" title={t("addwallet.title")} footer={footer}>
-      <Segmented<WalletKind>
-        label={t("addwallet.kind")}
-        value={newWalletType}
-        onChange={(k) => {
-          setError("");
-          setNewWalletType(k);
-        }}
-        options={[
-          { value: "new", label: t("addwallet.tab-new") },
-          { value: "seed", label: t("addwallet.tab-seed") },
-          { value: "ufvk", label: t("addwallet.tab-ufvk") },
-          { value: "file", label: t("addwallet.tab-file") },
-        ]}
-      />
-      <TextField
-        label={t("addwallet.name")}
-        placeholder={newWalletAlias}
-        value={alias}
-        onChange={(e) => setAlias(e.target.value)}
-      />
-      {newWalletType === "seed" && (
-        <TextArea
-          label={t("addwallet.seed")}
-          mono
-          rows={3}
-          placeholder={t("addwallet.seed-placeholder")}
-          value={seedPhrase}
-          onChange={(e) => {
-            setError("");
-            setSeedPhrase(e.target.value);
-          }}
-        />
-      )}
-      {newWalletType === "ufvk" && (
-        <TextArea
-          label={t("addwallet.ufvk")}
-          mono
-          rows={2}
-          placeholder={t("addwallet.ufvk-placeholder")}
-          value={ufvk}
-          onChange={(e) => {
-            setError("");
-            setUfvk(e.target.value);
-          }}
-        />
-      )}
-      {newWalletType === "file" && (
-        <TextField
-          label={t("addwallet.file")}
-          labelAside={<span className={styles.aside}>{t("addwallet.file-aside")}</span>}
-          mono
-          placeholder="legacy-wallet.dat"
-          value={file}
-          onChange={(e) => {
-            setError("");
-            setFile(e.target.value);
-          }}
-          help={t("addwallet.file-help")}
-        />
-      )}
-      <div className={styles.pair}>
-        <div className={styles.group}>
-          <span className={styles.groupLabel}>{t("addwallet.network")}</span>
-          <Segmented<ServerChainNameEnum | "">
-            label={t("addwallet.network")}
-            value={selectedChain}
-            onChange={(c) => c && changeChain(c)}
-            options={[
-              ServerChainNameEnum.mainChainName,
-              ServerChainNameEnum.testChainName,
-              ServerChainNameEnum.regtestChainName,
-            ].map((c) => ({ value: c, label: Utils.chainDisplayName(c) }))}
-          />
+  const floor = activationHeight[selectedChain];
+  const selectionName: string =
+    selectedSelection === ServerSelectionEnum.list
+      ? t("addwallet.server-list")
+      : selectedSelection === ServerSelectionEnum.custom
+        ? t("addwallet.server-custom")
+        : t("addwallet.server-auto");
+  const performanceName: string = t(`addwallet.perf-${performanceLevel.toLowerCase()}`);
+
+  const pickKind = (kind: WalletKind) => {
+    setError("");
+    setNewWalletType(kind);
+    setStep(2);
+  };
+
+  const back = () => {
+    setError("");
+    setStep((s) => (s === 3 ? 2 : 1));
+  };
+
+  /** Step two goes on only once what it holds would be accepted. */
+  const toReview = async () => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setError("");
+    setBusy(true);
+    try {
+      const reason = await invalidReason();
+      if (reason) {
+        setError(reason);
+        return;
+      }
+      setStep(3);
+    } finally {
+      setBusy(false);
+      isSubmittingRef.current = false;
+    }
+  };
+
+  const stepper = (
+    <div className={styles.stepper}>
+      <button
+        type="button"
+        className={`${styles.back} ${step === 1 ? styles.hidden : ""}`}
+        onClick={back}
+        disabled={step === 1 || working}
+        aria-hidden={step === 1 || undefined}
+        tabIndex={step === 1 ? -1 : undefined}
+      >
+        <Icon icon={ChevronLeftIcon} size="md" />
+        {t("addwallet.back")}
+      </button>
+      <span className={styles.pills} aria-hidden="true">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={`${styles.pill} ${n === step ? styles.pillOn : n < step ? styles.pillDone : ""}`} />
+        ))}
+      </span>
+      <span className={styles.stepCount}>{`${step} / 3`}</span>
+    </div>
+  );
+
+  const option = (kind: WalletKind, icon: LucideIcon, accent: boolean) => (
+    <button type="button" className={styles.option} onClick={() => pickKind(kind)}>
+      <span className={`${styles.optionIcon} ${accent ? styles.optionIconAccent : ""}`}>
+        <Icon icon={icon} size="md" />
+      </span>
+      <span className={styles.optionText}>
+        <span className={styles.optionTitle}>{t(`addwallet.opt-${kind}-title`)}</span>
+        <span className={styles.optionSub}>{t(`addwallet.opt-${kind}-sub`)}</span>
+      </span>
+      <Icon icon={ChevronRightIcon} size="md" className={styles.optionChevron} />
+    </button>
+  );
+
+  const stepOne = (
+    <>
+      <div className={styles.intro}>
+        <h1 className={styles.introTitle}>{t("addwallet.wizard-title")}</h1>
+        <p className={styles.introSub}>{t("addwallet.wizard-sub")}</p>
+      </div>
+      <div className={styles.options}>
+        {option("new", PlusIcon, true)}
+        {option("seed", RefreshCwIcon, false)}
+      </div>
+      <div className={styles.more}>
+        <div className={styles.or}>
+          <span />
+          {t("addwallet.or")}
+          <span />
         </div>
-        {restoring && newWalletType !== "file" ? (
+        <div className={styles.moreGrid}>
+          <button type="button" className={styles.smallOption} onClick={() => pickKind("ufvk")}>
+            <Icon icon={EyeIcon} size="md" className={styles.smallIcon} />
+            {t("addwallet.opt-ufvk")}
+          </button>
+          <button type="button" className={styles.smallOption} onClick={() => pickKind("file")}>
+            <Icon icon={FolderIcon} size="md" className={styles.smallIcon} />
+            {t("addwallet.opt-file")}
+          </button>
+        </div>
+        {firstRun && offersImport && (
+          <button type="button" className={styles.importOption} onClick={() => setOverlay("import")}>
+            <span className={styles.importIcon}>
+              <Icon icon={FolderInputIcon} size="md" />
+            </span>
+            <span className={styles.optionText}>
+              <span className={styles.importTitle}>{t("addwallet.opt-import-title")}</span>
+              <span className={styles.importSub}>{t("addwallet.opt-import-sub")}</span>
+            </span>
+            <Icon icon={ChevronRightIcon} size="md" className={styles.importChevron} />
+          </button>
+        )}
+      </div>
+    </>
+  );
+
+  const stepTwo = (
+    <>
+      <div className={styles.stepHead}>
+        <h2 className={styles.stepTitle}>{t(`addwallet.step2-title-${newWalletType}`)}</h2>
+        <p className={styles.introSub}>{t(`addwallet.step2-sub-${newWalletType}`)}</p>
+      </div>
+      <div className={styles.fields}>
+        <TextField
+          label={t("addwallet.name")}
+          labelAside={<span className={styles.optional}>{t("addwallet.optional")}</span>}
+          placeholder={newWalletAlias}
+          value={alias}
+          onChange={(e) => setAlias(e.target.value)}
+          help={newWalletType === "new" ? t("addwallet.wallet-seed-help") : undefined}
+        />
+        {newWalletType === "seed" && (
+          <TextArea
+            label={t("addwallet.seed")}
+            mono
+            rows={3}
+            placeholder={t("addwallet.seed-placeholder")}
+            value={seedPhrase}
+            onChange={(e) => {
+              setError("");
+              setSeedPhrase(e.target.value);
+            }}
+          />
+        )}
+        {newWalletType === "ufvk" && (
+          <TextArea
+            label={t("addwallet.ufvk")}
+            mono
+            rows={3}
+            placeholder={t("addwallet.ufvk-placeholder")}
+            value={ufvk}
+            onChange={(e) => {
+              setError("");
+              setUfvk(e.target.value);
+            }}
+          />
+        )}
+        {restoring && newWalletType !== "file" && (
           <TextField
             label={t("addwallet.birthday")}
+            labelAside={
+              <button
+                type="button"
+                className={styles.useDefault}
+                onClick={() => {
+                  setError("");
+                  setBirthday(String(floor));
+                }}
+              >
+                {t("addwallet.use-default", { floor })}
+              </button>
+            }
             mono
             inputMode="numeric"
-            placeholder={t("addwallet.birthday-placeholder", { floor: activationHeight[selectedChain] })}
+            placeholder={t("addwallet.birthday-placeholder", { floor })}
             value={birthday}
             onChange={updateBirthday}
           />
-        ) : newWalletType === "new" ? (
-          <div className={styles.group}>
-            <span className={styles.groupLabel}>{t("addwallet.wallet-seed")}</span>
-            <div className={styles.help}>{t("addwallet.wallet-seed-help")}</div>
-          </div>
-        ) : null}
+        )}
+        {newWalletType === "file" && (
+          <TextField
+            label={t("addwallet.file")}
+            mono
+            placeholder="zingo-wallet.dat"
+            value={file}
+            onChange={(e) => {
+              setError("");
+              setFile(e.target.value);
+            }}
+            help={t("addwallet.file-help")}
+          />
+        )}
+        <div className={styles.advanced}>
+          <button
+            type="button"
+            className={styles.advancedHead}
+            aria-expanded={advancedOpen}
+            onClick={() => setAdvancedOpen((o) => !o)}
+          >
+            <span>
+              {t("addwallet.advanced")} ·{" "}
+              <span className={styles.advancedSummary}>
+                {networkName} · {selectionName} · {performanceName}
+              </span>
+            </span>
+            <Icon
+              icon={ChevronDownIcon}
+              size="md"
+              className={`${styles.advancedChevron} ${advancedOpen ? styles.advancedChevronOpen : ""}`}
+            />
+          </button>
+          {advancedOpen && (
+            <div className={styles.advancedBody}>
+              <div className={styles.pair}>
+                <Select
+                  label={t("addwallet.network")}
+                  value={selectedChain}
+                  onChange={(chain) => changeChain(chain as ServerChainNameEnum)}
+                  options={[
+                    ServerChainNameEnum.mainChainName,
+                    ServerChainNameEnum.testChainName,
+                    ServerChainNameEnum.regtestChainName,
+                  ].map((c) => ({ value: c, label: Utils.chainDisplayName(c) }))}
+                />
+                <Select
+                  label={t("addwallet.sync-speed")}
+                  value={performanceLevel}
+                  onChange={(level) => setPerformanceLevel(level as PerformanceLevelEnum)}
+                  options={PERFORMANCE.map((p) => ({ value: p, label: t(`addwallet.perf-${p.toLowerCase()}`) }))}
+                />
+              </div>
+              {serverChoice(t("addwallet.per-wallet-aside"))}
+            </div>
+          )}
+        </div>
       </div>
-      {performance(t("addwallet.perf-default"))}
-      {serverChoice(t("addwallet.per-wallet-aside"))}
       {errorBanner}
+      <Button variant="primary" className={styles.wide} busy={busy} disabled={working} onClick={toReview}>
+        {t("addwallet.continue")}
+      </Button>
+    </>
+  );
+
+  const stepThree = (
+    <>
+      <div className={styles.stepHead}>
+        <h2 className={styles.stepTitle}>{t("addwallet.review-title")}</h2>
+        <p className={styles.introSub}>{t("addwallet.review-sub")}</p>
+      </div>
+      <DetailList>
+        <DetailRow label={t("addwallet.review-method")} value={t(`addwallet.step2-title-${newWalletType}`)} />
+        <DetailRow label={t("addwallet.review-name")} value={alias.trim() || newWalletAlias} />
+        <DetailRow label={t("addwallet.network")} value={networkName} />
+        <DetailRow label={t("addwallet.review-server")} value={selectionName} />
+        <DetailRow label={t("addwallet.sync-speed")} value={performanceName} />
+      </DetailList>
+      {errorBanner}
+      <div className={styles.reviewActions}>
+        <Button variant="secondary" className={styles.wide} disabled={working} onClick={back}>
+          {t("addwallet.back")}
+        </Button>
+        <Button variant="primary" className={styles.wide} busy={busy} disabled={working} onClick={submitAction}>
+          {t(restoring ? "addwallet.submit-seed" : "addwallet.submit-new")}
+        </Button>
+      </div>
+    </>
+  );
+
+  const wizard = <div className={styles.wizard}>{step === 1 ? stepOne : step === 2 ? stepTwo : stepThree}</div>;
+
+  if (firstRun) {
+    const preferences = [
+      {
+        kind: "language",
+        icon: LanguagesIcon,
+        label: t("addwallet.change-language"),
+        value: LANGUAGE_NAMES[language].native,
+      },
+      { kind: "currency", icon: CoinsIcon, label: t("addwallet.change-currency"), value: fiat.currency },
+      { kind: "wallpaper", icon: ImageIcon, label: t("addwallet.change-wallpaper"), value: wallpaperLabel },
+    ] as const;
+    return (
+      <FullScreen
+        size="wizard"
+        corner={
+          <>
+            {preferences.map(({ kind, icon, label, value }) => (
+              <Button
+                key={kind}
+                variant="secondary"
+                icon={icon}
+                title={label}
+                aria-label={`${label}: ${value}`}
+                className={styles.cornerButton}
+                onClick={() => setOverlay(kind)}
+              >
+                {value}
+              </Button>
+            ))}
+          </>
+        }
+      >
+        {stepper}
+        {wizard}
+        <LanguagePicker isOpen={overlay === "language"} onClose={() => setOverlay(null)} />
+        <CurrencyPicker isOpen={overlay === "currency"} onClose={() => setOverlay(null)} />
+        <WallpaperPicker isOpen={overlay === "wallpaper"} onClose={() => setOverlay(null)} />
+        <Modal isOpen={overlay === "import"} onClose={() => setOverlay(null)} title={t("settings.import-title")}>
+          <p className={styles.importIntro}>{t("settings.import-sub")}</p>
+          <ImportFlow pickFolder={false} onCancel={() => setOverlay(null)} />
+        </Modal>
+      </FullScreen>
+    );
+  }
+
+  return (
+    <Modal isOpen onClose={closeModal} dismissible={!busy} label={t("addwallet.title")} headStart={stepper}>
+      {wizard}
     </Modal>
   );
 };

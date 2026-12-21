@@ -125,13 +125,12 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
                 <div className={styles.slipActions}>
                   <Button
                     variant="quiet"
-                    size="small"
                     icon={linkCopied ? CheckIcon : CopyIcon}
                     onClick={() => copy(paymentLink, t("linkcopied"))}
                   >
                     {t("swap.copy-payment-link")}
                   </Button>
-                  <Button variant="secondary" size="small" icon={SquareArrowOutUpRightIcon} onClick={openPaymentLink}>
+                  <Button variant="secondary" icon={SquareArrowOutUpRightIcon} onClick={openPaymentLink}>
                     {t("swap.open-in-wallet")}
                   </Button>
                 </div>

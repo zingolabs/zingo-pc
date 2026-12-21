@@ -8,14 +8,12 @@ export const RIGHT_SLOTS: readonly RightSlot[] = ["server", "receive", "send", "
 
 /** The Dashboard as the user arranged it with Customize. */
 export type DashboardLayout = {
-  poolsOpen: boolean;
   syncBar: boolean;
   transfers: boolean;
   rightSlot: RightSlot;
 };
 
 export const DEFAULT_LAYOUT: DashboardLayout = {
-  poolsOpen: false,
   syncBar: true,
   transfers: true,
   rightSlot: "server",
@@ -26,7 +24,6 @@ export const parseLayout = (saved: unknown): DashboardLayout => {
   const s = (saved ?? {}) as Partial<Record<keyof DashboardLayout, unknown>>;
   const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
   return {
-    poolsOpen: bool(s.poolsOpen, DEFAULT_LAYOUT.poolsOpen),
     syncBar: bool(s.syncBar, DEFAULT_LAYOUT.syncBar),
     transfers: bool(s.transfers, DEFAULT_LAYOUT.transfers),
     rightSlot: RIGHT_SLOTS.includes(s.rightSlot as RightSlot) ? (s.rightSlot as RightSlot) : DEFAULT_LAYOUT.rightSlot,

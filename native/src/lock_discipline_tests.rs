@@ -553,3 +553,51 @@ fn the_background_wallet_has_not_caught_up_before_it_syncs() {
         "a closed background has no wallet to ask"
     );
 }
+
+/// The save task holds the wallet on its own, so it outlives the client: a
+/// change that arrives once the file is deleted must not write it again.
+#[test]
+fn a_deleted_wallet_file_is_not_written_again() {
+    let _serial = serialized();
+    init_offline_wallet();
+    with_initialized_lightclient(save_wallet_report).expect("the fixture wallet is written");
+    let (wallet, wallet_path) = with_initialized_lightclient(|lightclient| {
+        Ok((lightclient.wallet().clone(), lightclient.wallet_path()))
+    })
+    .expect("the fixture wallet is open");
+
+    let answer = delete_wallet_string(
+        String::new(),
+        "main".to_string(),
+        "Medium".to_string(),
+        1.0,
+        "lock-discipline-fixture".to_string(),
+    )
+    .expect("the fixture wallet can be deleted");
+    assert!(answer.contains("status"), "{answer}");
+    assert!(!wallet_path.exists(), "the file is deleted");
+
+    RT.block_on(async { wallet.write().await.mark_dirty() });
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    assert!(!wallet_path.exists(), "the file came back");
+}
+
+/// Closing a wallet ends its save task, with no one waiting for it.
+#[test]
+fn a_closed_wallet_stops_saving() {
+    let _serial = serialized();
+    init_offline_wallet();
+    let (wallet, wallet_path) = with_initialized_lightclient(|lightclient| {
+        Ok((lightclient.wallet().clone(), lightclient.wallet_path()))
+    })
+    .expect("the fixture wallet is open");
+
+    reset_lightclient();
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    assert!(wallet_path.exists(), "the last save is written");
+    std::fs::remove_file(&wallet_path).expect("nothing holds the file");
+
+    RT.block_on(async { wallet.write().await.mark_dirty() });
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    assert!(!wallet_path.exists(), "a closed wallet was saved again");
+}

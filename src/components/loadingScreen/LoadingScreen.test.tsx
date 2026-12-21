@@ -373,9 +373,9 @@ describe("opening a wallet", () => {
 });
 
 describe("the start screen", () => {
-  it("Tests that with no wallets it offers to create one and stays put", async () => {
+  it("Tests that with no wallets it hands over to Add wallet and does not open the dashboard", async () => {
     render(<LoadingScreen {...baseProps} />);
-    expect(await screen.findByText("No wallets yet")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Zingo PC" })).not.toBeInTheDocument());
     expect(baseProps.navigateToDashboard).not.toHaveBeenCalled();
   });
 

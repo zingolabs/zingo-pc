@@ -24,6 +24,8 @@
   --border-muted: #4A6487;
   --bg-muted: #8DA0B8;
   --bg-muted-subtle: #8DA0B81F;
+  --bg-secondary: #08182F;
+  --border-secondary: #16498A;
 
   /* Accent (the one green) */
   --fg-accent: #149D05;
@@ -47,13 +49,17 @@
   --border-danger: #E5484D;
   --bg-danger: #E5484D;
   --bg-danger-subtle: #E5484D1F;
+  --border-warning-subtle: #F99D006B;
+  --border-danger-subtle: #E5484D73;
 
   /* Special roles */
   --fg-view-only: #8FB4E6;
   --bg-view-only-subtle: #8FB4E61F;
+  --border-view-only-subtle: #8FB4E661;
   --bg-nym: #07FF94;
   --fg-nym: #07FF94;
   --bg-nym-subtle: #07FF941F;
+  --border-nym-subtle: #07FF9440;
   --bg-switch-nym: #14E76F;
   --bg-switch-nym-deep: #049959;
 
@@ -97,6 +103,15 @@
   --fg-category-5: #B79CF2;
   --bg-category-5: #B79CF21F;
 
+  /* Sidebar: the open screen's label and icon on its blue pill */
+  --fg-nav-active: #FFFFFF;
+
+  /* Wallpaper (start and lock screens) */
+  --wallpaper-vignette-center: #02101D4A;
+  --wallpaper-vignette-foot: #0209149E;
+  --bg-glass: #031124AD;
+  --border-glass: #D3E2F838;
+
   /* Fonts: the system's own UI and monospace faces */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -139,11 +154,15 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-nav-item: 11px;
   --radius-pill: 999px;
 
   /* Desktop sizes */
   --control-height: 38px;
   --control-height-sm: 32px;
+  --button-height: 34px;
+  --button-height-sm: 30px;
+  --button-pad-x: 15px;
   --content-max: 1120px;
   --sidebar-width: 260px;
   --sidebar-rail-width: 68px;
@@ -167,6 +186,11 @@
   --tooltip-width: 280px;
   --full-screen-card-width: 440px;
   --full-screen-wide-width: 460px;
+  --full-screen-lock-width: 380px;
+  --lock-mark-size: 56px;
+  --splash-mark-size: 52px;
+  --splash-bar-width: 220px;
+  --glass-blur: 10px;
   --modal-wide-width: 520px;
   --server-list-height: 140px;
   --server-modal-list-height: 260px;
@@ -176,6 +200,11 @@
   --sync-all-list-height: 260px;
   --modal-large-width: 580px;
   --migration-pool-size: 96px;
+  --pool-tile-size: 36px;
+  --transfer-amount-width: 142px;
+  --transfer-amount-width-compact: 136px;
+  --dashboard-side-width: 300px;
+  --segment-height-compact: 24px;
   --migration-done-size: 72px;
   --migration-state-size: 54px;
   --migration-note-size: 52px;
@@ -186,6 +215,7 @@
   --seed-done-size: 72px;
   --avatar-medium-size: 36px;
   --avatar-compact-size: 28px;
+  --wallpaper-blur: 2.2px;
   --insight-bar-height: 5px;
   --progress-height: 6px;
   --shadow-overlay: 0 24px 64px #000000B3;

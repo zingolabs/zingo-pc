@@ -335,6 +335,18 @@ button.row:hover {
   flex: 1;
 }
 
+.segmentedCompact {
+  flex: none;
+  gap: 1px;
+  padding: 2px;
+}
+
+.segmentedCompact .segment {
+  height: var(--segment-height-compact);
+  padding: 0 var(--space-8);
+  font-size: var(--text-2xs);
+}
+
 .segmentOn {
   background: var(--bg-muted-subtle);
   color: var(--fg-default);
