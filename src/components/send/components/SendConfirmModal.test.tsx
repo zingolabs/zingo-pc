@@ -644,6 +644,21 @@ describe("SendConfirmModal review", () => {
       expect(screen.queryByRole("button", { name: /Confirm & send/ })).not.toBeInTheDocument();
     });
 
+    it("Tests that a contact on another network never names a recipient reached by a name", () => {
+      const testnetPepe = new AddressBookEntryClass(
+        "TestnetPepe",
+        "utest1x",
+        ServerChainNameEnum.testChainName,
+        "ZEC",
+        "pepe.zec",
+      );
+      render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />, {
+        contextOverrides: { addressBook: [testnetPepe], currentWallet: mainnetWallet },
+      });
+      expect(screen.queryByText("TestnetPepe")).not.toBeInTheDocument();
+      expect(screen.getByText("pepe.zec")).toBeInTheDocument();
+    });
+
     it("Tests that a name nobody holds any more offers no send", () => {
       render(<SendConfirmModal {...makeProps()} goneNames={["gone.zec"]} />);
       expect(screen.getByText("ZNS name no longer registered")).toBeInTheDocument();

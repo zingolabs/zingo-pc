@@ -122,6 +122,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   const [authorizing, setAuthorizing] = useState<boolean>(false);
   /** The user checked every new address a ZNS name moved the payment to. */
   const [accepted, setAccepted] = useState<boolean>(false);
+  const chain: ServerChainNameEnum = currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName;
 
   // Every opening starts at the review.
   useEffect(() => {
@@ -163,14 +164,17 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
 
   /** The name a recipient is filed under, or the name it was reached through. */
   const nameOf = (toaddr: ToAddrClass): string | undefined =>
-    addressBook?.find((entry: AddressBookEntryClass) => namesRecipient(entry, toaddr.to, toaddr.znsAlias))?.label ||
-    toaddr.znsAlias;
+    addressBook?.find(
+      (entry: AddressBookEntryClass) => entry.chain === chain && namesRecipient(entry, toaddr.to, toaddr.znsAlias),
+    )?.label || toaddr.znsAlias;
 
   /** A contact saved from a ZNS name that holds an address entered without that name. */
   const savedFromNameFor = (toaddr: ToAddrClass): AddressBookEntryClass | undefined =>
     toaddr.znsAlias
       ? undefined
-      : addressBook?.find((entry: AddressBookEntryClass) => !!entry.znsAlias && entry.address === toaddr.to);
+      : addressBook?.find(
+          (entry: AddressBookEntryClass) => entry.chain === chain && !!entry.znsAlias && entry.address === toaddr.to,
+        );
 
   const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
   const zec = (amount: number): string => `${Utils.maxPrecisionTrimmed(amount)} ${currency}`;

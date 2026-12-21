@@ -314,7 +314,12 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
                   lookup={lookup}
                   contact={
                     lookup.kind === "found"
-                      ? addressBook.find((e) => !e.own && namesRecipient(e, lookup.address, lookup.name))?.label
+                      ? addressBook.find(
+                          (e) =>
+                            !e.own &&
+                            (e.chain ?? ServerChainNameEnum.mainChainName) === currentWallet?.chain_name &&
+                            namesRecipient(e, lookup.address, lookup.name),
+                        )?.label
                       : undefined
                   }
                   onPick={(name, address) => pick(address, name)}
