@@ -155,8 +155,9 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   const nameOf = (toaddr: ToAddrClass): string | undefined =>
     addressBook?.find(
       (entry: AddressBookEntryClass) =>
-        entry.address === toaddr.to ||
-        (!!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias ?? entry.address, toaddr.znsAlias)),
+        (!!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias ?? entry.address, toaddr.znsAlias)) ||
+        // Reached by a name, a contact saved from another one is not who this is.
+        (entry.address === toaddr.to && !(toaddr.znsAlias && entry.znsAlias)),
     )?.label || toaddr.znsAlias;
 
   const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";

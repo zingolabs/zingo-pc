@@ -382,6 +382,7 @@ focus shows a ring on every control, and the app follows the system's
   contact asks the name again; if the owner moved it, the confirmation shows the change and the
   payment goes to the new address, which the contact then keeps. A name nobody holds any more stops
   the send. The Address Book shows the name next to the contact (`ZNS: alice.zec`)
+- An address pasted, scanned or sent to again from History is paid as it is, even when a contact saved from a name holds it
 
 **Settings**
 

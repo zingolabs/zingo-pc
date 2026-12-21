@@ -544,6 +544,15 @@ describe("SendConfirmModal review", () => {
       expect(screen.queryByText("pepe.zec")).not.toBeInTheDocument();
     });
 
+    it("Tests that the name typed shows when the contact at that address was saved from another name", () => {
+      const contact = new AddressBookEntryClass("Pepe", to, ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
+      render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "ana.zec" } })} />, {
+        contextOverrides: { addressBook: [contact] },
+      });
+      expect(screen.getByText("ana.zec")).toBeInTheDocument();
+      expect(screen.queryByText("Pepe")).not.toBeInTheDocument();
+    });
+
     it("Tests that a contact that still holds the alias is recognised", () => {
       const contact = new AddressBookEntryClass("Pepe", "pepe.zcash", ServerChainNameEnum.mainChainName, "ZEC");
       render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />, {

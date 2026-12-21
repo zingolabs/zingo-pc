@@ -505,6 +505,27 @@ describe("ToAddrBox recipient actions", () => {
     expect(screen.getByRole("button", { name: /choose from contacts/i })).toBeInTheDocument();
   });
 
+  it("Tests that a contact picked from the list brings the name it was saved from", () => {
+    const main = ServerChainNameEnum.mainChainName;
+    const updateZnsAlias = jest.fn();
+    const updateToField = jest.fn();
+    render(<ToAddrBox {...makeProps({ updateZnsAlias, updateToField })} />, {
+      contextOverrides: {
+        addressBook: [
+          new AddressBookEntryClass("Pepe", "u1pepe", main, "ZEC", "pepe.zec"),
+          new AddressBookEntryClass("Bob", "u1bob", main, "ZEC"),
+        ],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /choose from contacts/i }));
+    fireEvent.click(screen.getByText("Pepe"));
+    expect(updateZnsAlias).toHaveBeenLastCalledWith("pepe.zec");
+    expect(updateToField).toHaveBeenLastCalledWith("u1pepe", null, null);
+    fireEvent.click(screen.getByRole("button", { name: /choose from contacts/i }));
+    fireEvent.click(screen.getByText("Bob"));
+    expect(updateZnsAlias).toHaveBeenLastCalledWith("");
+  });
+
   // It used to appear only while the field was empty, which is the one moment
   // a user who has just pasted the wrong address cannot reach for it.
   it("keeps the contact list reachable once something is typed", () => {

@@ -856,9 +856,19 @@ describe("Send to a contact saved from a ZNS name", () => {
   const { ipcRenderer } = require("../../electronBridge");
   const pepe = new AddressBookEntryClass("Pepe", "u1old", ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
 
-  const SendWith = ({ sendTransaction, followZnsAlias }: { sendTransaction: jest.Mock; followZnsAlias: jest.Mock }) => {
+  const SendWith = ({
+    sendTransaction,
+    followZnsAlias,
+    znsAlias,
+  }: {
+    sendTransaction: jest.Mock;
+    followZnsAlias: jest.Mock;
+    znsAlias: string;
+  }) => {
     const context = useContext(ContextApp);
-    const [sendPageState, setSendPageState] = useState<SendPageStateClass>(stateWith({ to: "u1old", amount: 0.5 }));
+    const [sendPageState, setSendPageState] = useState<SendPageStateClass>(
+      stateWith({ to: "u1old", amount: 0.5, znsAlias }),
+    );
     return (
       <ContextApp.Provider value={{ ...context, sendPageState }}>
         <Send
@@ -871,7 +881,7 @@ describe("Send to a contact saved from a ZNS name", () => {
     );
   };
 
-  const readyToSend = async (answer: unknown, openErrorModal = jest.fn()) => {
+  const readyToSend = async (answer: unknown, znsAlias = "pepe.zec", openErrorModal = jest.fn()) => {
     (native.get_spendable_balance_with_address as jest.Mock).mockResolvedValue(
       JSON.stringify({ spendable_balance: 2 * 10 ** 8 }),
     );
@@ -881,7 +891,7 @@ describe("Send to a contact saved from a ZNS name", () => {
     );
     const sendTransaction = jest.fn().mockResolvedValue("txid1");
     const followZnsAlias = jest.fn();
-    render(<SendWith sendTransaction={sendTransaction} followZnsAlias={followZnsAlias} />, {
+    render(<SendWith sendTransaction={sendTransaction} followZnsAlias={followZnsAlias} znsAlias={znsAlias} />, {
       contextOverrides: {
         addressBook: [pepe],
         openErrorModal,
@@ -913,6 +923,17 @@ describe("Send to a contact saved from a ZNS name", () => {
       await props.sendTransaction([]);
     });
     expect(followZnsAlias).toHaveBeenCalledWith(ServerChainNameEnum.mainChainName, "pepe.zec", "u1new");
+  });
+
+  it("Tests that a pasted address is paid as it is when a contact saved from a name holds it", async () => {
+    await readyToSend({ ok: true, address: "u1new" }, "");
+
+    fireEvent.click(screen.getByRole("button", { name: /Review & send/ }));
+
+    await waitFor(() => expect(lastSendConfirmModalProps().modalIsOpen).toBe(true));
+    const props = lastSendConfirmModalProps();
+    expect(props.sendPageState.toaddrs[0].to).toBe("u1old");
+    expect(props.znsChecks).toEqual({});
   });
 
   it("sends nothing when nobody holds the name any more", async () => {

@@ -168,7 +168,9 @@ describe("Dashboard extras", () => {
     const setSendTo = jest.fn();
     renderDash({
       setSendTo,
-      addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
+      addressBook: [
+        new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC", "alice.zec"),
+      ],
     });
     pickSlot(/^Quick Send/);
     expect(screen.getByRole("textbox", { name: "Zcash address" })).toBeInTheDocument();
@@ -181,7 +183,7 @@ describe("Dashboard extras", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Encrypted memo (optional)" }), { target: { value: "hi" } });
     fireEvent.click(screen.getByRole("button", { name: "Complete →" }));
     expect(setSendTo).toHaveBeenCalledWith(
-      expect.objectContaining({ address: "u1alice", amount: 0.5, memoString: "hi" }),
+      expect.objectContaining({ address: "u1alice", amount: 0.5, memoString: "hi", znsAlias: "alice.zec" }),
     );
     expect(mockNavigate).toHaveBeenCalledWith(routes.SEND);
   });

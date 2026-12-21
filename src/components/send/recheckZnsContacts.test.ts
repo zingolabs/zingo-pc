@@ -17,7 +17,7 @@ const bob = new AddressBookEntryClass("Bob", "u1bob", MAIN, ZEC_SWAP_CHAIN);
 
 describe("recheckZnsContacts", () => {
   it("moves a payment to where the name points now, and says it changed", async () => {
-    const toaddr = row("u1old");
+    const toaddr = row("u1old", "pepe.zec");
     const resolve = jest.fn(async () => ({ ok: true as const, address: "u1new" }));
 
     const result = await recheckZnsContacts([toaddr], [pepe], MAIN, resolve);
@@ -29,7 +29,7 @@ describe("recheckZnsContacts", () => {
   });
 
   it("says nothing when the name still points to the saved address", async () => {
-    const toaddr = row("u1old");
+    const toaddr = row("u1old", "pepe.zec");
     const result = await recheckZnsContacts([toaddr], [pepe], MAIN, async () => ({ ok: true, address: "u1old" }));
     expect(result).toEqual({ checks: {}, moved: [], gone: [] });
   });
@@ -42,7 +42,7 @@ describe("recheckZnsContacts", () => {
   });
 
   it("stops the payment when nobody holds the name any more", async () => {
-    const result = await recheckZnsContacts([row("u1old")], [pepe], MAIN, async () => ({
+    const result = await recheckZnsContacts([row("u1old", "pepe.zec")], [pepe], MAIN, async () => ({
       ok: false,
       reason: "not-found",
     }));
@@ -50,7 +50,7 @@ describe("recheckZnsContacts", () => {
   });
 
   it("pays the saved address, and says so, when the resolver does not answer", async () => {
-    const toaddr = row("u1old");
+    const toaddr = row("u1old", "pepe.zec");
     const slow = () => new Promise<never>(() => undefined);
     const result = await recheckZnsContacts([toaddr], [pepe], MAIN, slow, 10);
     expect(result.checks[toaddr.id]).toEqual({ kind: "unchecked", alias: "pepe.zec" });
@@ -71,7 +71,21 @@ describe("recheckZnsContacts", () => {
 
   it("asks each name once however many recipients pay it", async () => {
     const resolve = jest.fn(async () => ({ ok: true as const, address: "u1old" }));
-    await recheckZnsContacts([row("u1old"), row("u1old")], [pepe], MAIN, resolve);
+    await recheckZnsContacts([row("u1old", "pepe.zec"), row("u1old", "pepe.zec")], [pepe], MAIN, resolve);
     expect(resolve).toHaveBeenCalledTimes(1);
+  });
+
+  it("Tests that an address is paid as it is when a contact saved from a name holds it", async () => {
+    const resolve = jest.fn(async () => ({ ok: true as const, address: "u1new" }));
+    const result = await recheckZnsContacts([row("u1old")], [pepe], MAIN, resolve);
+    expect(resolve).not.toHaveBeenCalled();
+    expect(result).toEqual({ checks: {}, moved: [], gone: [] });
+  });
+
+  it("Tests that a recipient reached by one name does not follow another that shares its address", async () => {
+    const resolve = jest.fn(async () => ({ ok: true as const, address: "u1new" }));
+    const result = await recheckZnsContacts([row("u1old", "ana.zec")], [pepe], MAIN, resolve);
+    expect(resolve).not.toHaveBeenCalled();
+    expect(result).toEqual({ checks: {}, moved: [], gone: [] });
   });
 });

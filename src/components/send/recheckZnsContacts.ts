@@ -22,9 +22,8 @@ export type ZnsRecheckType = {
 };
 
 /**
- * The contact saved from a ZNS name that this recipient pays: by the address
- * the contact holds, or by the name, once an earlier check moved the
- * recipient to where the name points now.
+ * The contact saved from the ZNS name this recipient was reached by. Never one
+ * that only holds the same address: a plain address is paid as it is.
  */
 export const znsContactFor = (
   toaddr: ToAddrClass,
@@ -33,14 +32,12 @@ export const znsContactFor = (
 ): AddressBookEntryClass | undefined =>
   addressBook.find(
     (entry) =>
-      entry.chain === chain &&
-      !!entry.znsAlias &&
-      (entry.address === toaddr.to || (!!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias, toaddr.znsAlias))),
+      entry.chain === chain && !!entry.znsAlias && !!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias, toaddr.znsAlias),
   );
 
 /**
- * Resolve again, skipping the cache, the name of every recipient that is a
- * contact saved from one, and compare it with the address the contact holds.
+ * Resolve again, skipping the cache, the name of every recipient reached
+ * through a contact saved from one, and compare it with the address the contact holds.
  * Each name is asked once, all at the same time, each bounded.
  */
 export const recheckZnsContacts = async (
