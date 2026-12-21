@@ -1,0 +1,55 @@
+.sub {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+/* Two by two, each wallpaper in 16:9 over its name. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: calc(var(--space-12) / 2) calc(var(--space-12) / 2) 0;
+  border: 1.5px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  color: var(--fg-default);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.tile:hover {
+  border-color: var(--border-focus);
+}
+
+.selected,
+.selected:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-muted-subtle);
+}
+
+.label {
+  padding: var(--space-8) var(--space-4) 9px;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-semibold);
+}
+
+.selected .label {
+  color: var(--fg-accent);
+}
+
+.done {
+  width: 100%;
+}

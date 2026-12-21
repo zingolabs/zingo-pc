@@ -1,33 +1,105 @@
-.tile {
+/* The device's mark in a ring, which pulses while the system asks. */
+.mark {
+  position: relative;
   display: grid;
   place-items: center;
   align-self: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-lg);
-  background: var(--bg-accent-subtle);
-  color: var(--fg-accent);
+  width: var(--lock-mark-size);
+  height: var(--lock-mark-size);
 }
 
-.title {
+.markIcon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+  color: var(--fg-default);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--border-accent);
+  border-radius: var(--radius-pill);
+  animation: pulse 1.3s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-12) / 2);
+}
+
+.title,
+.doneTitle {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-2xl);
   font-weight: var(--weight-bold);
 }
 
-.version {
-  color: var(--fg-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+.doneTitle {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-semibold);
 }
 
 .text {
   margin: 0;
   color: var(--fg-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.unlock {
+  width: 100%;
+}
+
+.version {
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
 }
 
 .failed {
   text-align: left;
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-20) 0;
+}
+
+.doneMark {
+  display: grid;
+  place-items: center;
+  width: var(--space-48);
+  height: var(--space-48);
+  border-radius: var(--radius-pill);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.7;
+  }
+  75%,
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
 }

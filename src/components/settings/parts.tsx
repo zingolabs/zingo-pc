@@ -42,20 +42,25 @@ export const SettingRow = ({ title, subtitle, children }: SettingRowProps) => (
 type PrefRowProps = {
   icon: LucideIcon;
   title: string;
+  /** Beside the title: a New tag. */
+  badge?: React.ReactNode;
   subtitle: string;
   value: string;
   onClick: () => void;
 };
 
-/** A preference that opens its picker: language, currency. */
-export const PrefRow = ({ icon, title, subtitle, value, onClick }: PrefRowProps) => (
+/** A preference that opens its picker: language, currency, wallpaper. */
+export const PrefRow = ({ icon, title, badge, subtitle, value, onClick }: PrefRowProps) => (
   <button type="button" className={styles.prefRow} onClick={onClick}>
     <span className={styles.prefLeft}>
       <span className={styles.prefIcon}>
         <Icon icon={icon} size="sm" />
       </span>
       <span>
-        <span className={styles.rowTitle}>{title}</span>
+        <span className={styles.rowTitle}>
+          {title}
+          {badge}
+        </span>
         <span className={styles.rowSub}>{subtitle}</span>
       </span>
     </span>

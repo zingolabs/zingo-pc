@@ -1,4 +1,15 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  EyeIcon,
+  FolderIcon,
+  ImageIcon,
+  type LucideIcon,
+  PlusIcon,
+  RefreshCwIcon,
+} from "lucide-react";
 import styles from "./AddNewWallet.module.css";
 import { ContextApp } from "../../context/ContextAppState";
 import {
@@ -27,7 +38,11 @@ import AlertBanner from "../ui/AlertBanner";
 import { StatusPill } from "../ui/Badge";
 import Button from "../ui/Button";
 import { DetailList, DetailRow } from "../ui/DetailList";
+import FullScreen from "../ui/FullScreen";
+import Icon from "../ui/Icon";
 import { Modal } from "../ui/Modal";
+import Select from "../ui/Select";
+import WallpaperPicker from "../common/WallpaperPicker";
 import { Segmented } from "../ui/Segmented";
 import TextField, { TextArea } from "../ui/TextField";
 import ServerChoice from "./ServerChoice";
@@ -70,21 +85,24 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   const { t } = useI18n();
   const location = useLocation();
   let mode: "addnew" | "settings" | "delete" = "addnew";
-  // The start screen's Restore opens the form on the seed tab.
-  let startType: "new" | "seed" = "new";
+  // A caller that already knows how the wallet is added skips the first step.
+  let startType: WalletKind | undefined;
   if (location.state) {
     const locationState = location.state as {
       mode: "addnew" | "settings" | "delete";
-      type?: "new" | "seed";
+      type?: WalletKind;
     };
     mode = locationState.mode;
-    startType = locationState.type ?? "new";
+    startType = locationState.type;
   }
   const context = useContext(ContextApp);
   const { openErrorModal, closeErrorModal, currentWallet, wallets, currentWalletOpenError } = context;
   const swapService = useSwapService();
 
-  const [newWalletType, setNewWalletType] = useState<WalletKind>(startType);
+  const [newWalletType, setNewWalletType] = useState<WalletKind>(startType ?? "new");
+  const [step, setStep] = useState<1 | 2 | 3>(startType ? 2 : 1);
+  const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
+  const [wallpaperOpen, setWallpaperOpen] = useState<boolean>(false);
   const [seedPhrase, setSeedPhrase] = useState<string>("");
   const [birthday, setBirthday] = useState<string>("");
   const [ufvk, setUfvk] = useState<string>("");
@@ -302,13 +320,20 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         setAlias("");
         setPerformanceLevel(PerformanceLevelEnum.High);
         setFile("");
-        setNewWalletType(startType);
         setSeedPhrase("");
         setBirthday("");
         setUfvk("");
       }
     })();
   }, [currentWallet, mode, startType]);
+
+  // Where the steps start, set at once: the settings read above lands later,
+  // and must not take back a step already chosen.
+  useEffect(() => {
+    if (mode !== "addnew") return;
+    setNewWalletType(startType ?? "new");
+    setStep(startType ? 2 : 1);
+  }, [mode, startType]);
 
   // The countdown while the new server is asked.
   useEffect(() => {
@@ -924,102 +949,290 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
     );
   }
 
+  // The first wallet is added full screen, on the wallpaper; any other in a dialog over the app.
+  const firstRun: boolean = !wallets || wallets.length === 0;
   const restoring = newWalletType !== "new";
-  return (
-    <Modal isOpen onClose={closeModal} dismissible={!busy} size="wide" title={t("addwallet.title")} footer={footer}>
-      <Segmented<WalletKind>
-        label={t("addwallet.kind")}
-        value={newWalletType}
-        onChange={(k) => {
-          setError("");
-          setNewWalletType(k);
-        }}
-        options={[
-          { value: "new", label: t("addwallet.tab-new") },
-          { value: "seed", label: t("addwallet.tab-seed") },
-          { value: "ufvk", label: t("addwallet.tab-ufvk") },
-          { value: "file", label: t("addwallet.tab-file") },
-        ]}
-      />
-      <TextField
-        label={t("addwallet.name")}
-        placeholder={newWalletAlias}
-        value={alias}
-        onChange={(e) => setAlias(e.target.value)}
-      />
-      {newWalletType === "seed" && (
-        <TextArea
-          label={t("addwallet.seed")}
-          mono
-          rows={3}
-          placeholder={t("addwallet.seed-placeholder")}
-          value={seedPhrase}
-          onChange={(e) => {
-            setError("");
-            setSeedPhrase(e.target.value);
-          }}
-        />
-      )}
-      {newWalletType === "ufvk" && (
-        <TextArea
-          label={t("addwallet.ufvk")}
-          mono
-          rows={2}
-          placeholder={t("addwallet.ufvk-placeholder")}
-          value={ufvk}
-          onChange={(e) => {
-            setError("");
-            setUfvk(e.target.value);
-          }}
-        />
-      )}
-      {newWalletType === "file" && (
-        <TextField
-          label={t("addwallet.file")}
-          labelAside={<span className={styles.aside}>{t("addwallet.file-aside")}</span>}
-          mono
-          placeholder="legacy-wallet.dat"
-          value={file}
-          onChange={(e) => {
-            setError("");
-            setFile(e.target.value);
-          }}
-          help={t("addwallet.file-help")}
-        />
-      )}
-      <div className={styles.pair}>
-        <div className={styles.group}>
-          <span className={styles.groupLabel}>{t("addwallet.network")}</span>
-          <Segmented<ServerChainNameEnum | "">
-            label={t("addwallet.network")}
-            value={selectedChain}
-            onChange={(c) => c && changeChain(c)}
-            options={[
-              ServerChainNameEnum.mainChainName,
-              ServerChainNameEnum.testChainName,
-              ServerChainNameEnum.regtestChainName,
-            ].map((c) => ({ value: c, label: Utils.chainDisplayName(c) }))}
-          />
+  const floor = activationHeight[selectedChain];
+  const selectionName: string =
+    selectedSelection === ServerSelectionEnum.list
+      ? t("addwallet.server-list")
+      : selectedSelection === ServerSelectionEnum.custom
+        ? t("addwallet.server-custom")
+        : t("addwallet.server-auto");
+  const performanceName: string = t(`addwallet.perf-${performanceLevel.toLowerCase()}`);
+
+  const pickKind = (kind: WalletKind) => {
+    setError("");
+    setNewWalletType(kind);
+    setStep(2);
+  };
+
+  const back = () => {
+    setError("");
+    setStep((s) => (s === 3 ? 2 : 1));
+  };
+
+  /** Step two goes on only once what it holds would be accepted. */
+  const toReview = async () => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setError("");
+    setBusy(true);
+    try {
+      const reason = await invalidReason();
+      if (reason) {
+        setError(reason);
+        return;
+      }
+      setStep(3);
+    } finally {
+      setBusy(false);
+      isSubmittingRef.current = false;
+    }
+  };
+
+  const stepper = (
+    <div className={styles.stepper}>
+      <button
+        type="button"
+        className={`${styles.back} ${step === 1 ? styles.hidden : ""}`}
+        onClick={back}
+        disabled={step === 1 || working}
+        aria-hidden={step === 1 || undefined}
+        tabIndex={step === 1 ? -1 : undefined}
+      >
+        <Icon icon={ChevronLeftIcon} size="md" />
+        {t("addwallet.back")}
+      </button>
+      <span className={styles.pills} aria-hidden="true">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={`${styles.pill} ${n === step ? styles.pillOn : n < step ? styles.pillDone : ""}`} />
+        ))}
+      </span>
+      <span className={styles.stepCount}>{`${step} / 3`}</span>
+    </div>
+  );
+
+  const option = (kind: WalletKind, icon: LucideIcon, accent: boolean) => (
+    <button type="button" className={styles.option} onClick={() => pickKind(kind)}>
+      <span className={`${styles.optionIcon} ${accent ? styles.optionIconAccent : ""}`}>
+        <Icon icon={icon} size="md" />
+      </span>
+      <span className={styles.optionText}>
+        <span className={styles.optionTitle}>{t(`addwallet.opt-${kind}-title`)}</span>
+        <span className={styles.optionSub}>{t(`addwallet.opt-${kind}-sub`)}</span>
+      </span>
+      <Icon icon={ChevronRightIcon} size="md" className={styles.optionChevron} />
+    </button>
+  );
+
+  const stepOne = (
+    <>
+      <div className={styles.intro}>
+        <span className={styles.brand} aria-hidden="true">
+          Z
+        </span>
+        <h1 className={styles.introTitle}>{t("addwallet.wizard-title")}</h1>
+        <p className={styles.introSub}>{t("addwallet.wizard-sub")}</p>
+      </div>
+      <div className={styles.options}>
+        {option("new", PlusIcon, true)}
+        {option("seed", RefreshCwIcon, false)}
+      </div>
+      <div className={styles.more}>
+        <div className={styles.or}>
+          <span />
+          {t("addwallet.or")}
+          <span />
         </div>
-        {restoring && newWalletType !== "file" ? (
+        <div className={styles.moreGrid}>
+          <button type="button" className={styles.smallOption} onClick={() => pickKind("ufvk")}>
+            <Icon icon={EyeIcon} size="md" className={styles.smallIcon} />
+            {t("addwallet.opt-ufvk")}
+          </button>
+          <button type="button" className={styles.smallOption} onClick={() => pickKind("file")}>
+            <Icon icon={FolderIcon} size="md" className={styles.smallIcon} />
+            {t("addwallet.opt-file")}
+          </button>
+        </div>
+      </div>
+      {firstRun && (
+        <div className={styles.wallpaperLink}>
+          <Button variant="text" size="small" icon={ImageIcon} onClick={() => setWallpaperOpen(true)}>
+            {t("addwallet.change-wallpaper")}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+
+  const stepTwo = (
+    <>
+      <div className={styles.stepHead}>
+        <h2 className={styles.stepTitle}>{t(`addwallet.step2-title-${newWalletType}`)}</h2>
+        <p className={styles.introSub}>{t(`addwallet.step2-sub-${newWalletType}`)}</p>
+      </div>
+      <div className={styles.fields}>
+        <TextField
+          label={t("addwallet.name")}
+          labelAside={<span className={styles.optional}>{t("addwallet.optional")}</span>}
+          placeholder={newWalletAlias}
+          value={alias}
+          onChange={(e) => setAlias(e.target.value)}
+          help={newWalletType === "new" ? t("addwallet.wallet-seed-help") : undefined}
+        />
+        {newWalletType === "seed" && (
+          <TextArea
+            label={t("addwallet.seed")}
+            mono
+            rows={3}
+            placeholder={t("addwallet.seed-placeholder")}
+            value={seedPhrase}
+            onChange={(e) => {
+              setError("");
+              setSeedPhrase(e.target.value);
+            }}
+          />
+        )}
+        {newWalletType === "ufvk" && (
+          <TextArea
+            label={t("addwallet.ufvk")}
+            mono
+            rows={3}
+            placeholder={t("addwallet.ufvk-placeholder")}
+            value={ufvk}
+            onChange={(e) => {
+              setError("");
+              setUfvk(e.target.value);
+            }}
+          />
+        )}
+        {restoring && newWalletType !== "file" && (
           <TextField
             label={t("addwallet.birthday")}
+            labelAside={
+              <button
+                type="button"
+                className={styles.useDefault}
+                onClick={() => {
+                  setError("");
+                  setBirthday(String(floor));
+                }}
+              >
+                {t("addwallet.use-default", { floor })}
+              </button>
+            }
             mono
             inputMode="numeric"
-            placeholder={t("addwallet.birthday-placeholder", { floor: activationHeight[selectedChain] })}
+            placeholder={t("addwallet.birthday-placeholder", { floor })}
             value={birthday}
             onChange={updateBirthday}
           />
-        ) : newWalletType === "new" ? (
-          <div className={styles.group}>
-            <span className={styles.groupLabel}>{t("addwallet.wallet-seed")}</span>
-            <div className={styles.help}>{t("addwallet.wallet-seed-help")}</div>
-          </div>
-        ) : null}
+        )}
+        {newWalletType === "file" && (
+          <TextField
+            label={t("addwallet.file")}
+            mono
+            placeholder="zingo-wallet.dat"
+            value={file}
+            onChange={(e) => {
+              setError("");
+              setFile(e.target.value);
+            }}
+            help={t("addwallet.file-help")}
+          />
+        )}
+        <div className={styles.advanced}>
+          <button
+            type="button"
+            className={styles.advancedHead}
+            aria-expanded={advancedOpen}
+            onClick={() => setAdvancedOpen((o) => !o)}
+          >
+            <span>
+              {t("addwallet.advanced")} ·{" "}
+              <span className={styles.advancedSummary}>
+                {networkName} · {selectionName} · {performanceName}
+              </span>
+            </span>
+            <Icon
+              icon={ChevronDownIcon}
+              size="md"
+              className={`${styles.advancedChevron} ${advancedOpen ? styles.advancedChevronOpen : ""}`}
+            />
+          </button>
+          {advancedOpen && (
+            <div className={styles.advancedBody}>
+              <div className={styles.pair}>
+                <Select
+                  label={t("addwallet.network")}
+                  value={selectedChain}
+                  onChange={(e) => e.target.value && changeChain(e.target.value as ServerChainNameEnum)}
+                  options={[
+                    ServerChainNameEnum.mainChainName,
+                    ServerChainNameEnum.testChainName,
+                    ServerChainNameEnum.regtestChainName,
+                  ].map((c) => ({ value: c, label: Utils.chainDisplayName(c) }))}
+                />
+                <Select
+                  label={t("addwallet.sync-speed")}
+                  value={performanceLevel}
+                  onChange={(e) => setPerformanceLevel(e.target.value as PerformanceLevelEnum)}
+                  options={PERFORMANCE.map((p) => ({ value: p, label: t(`addwallet.perf-${p.toLowerCase()}`) }))}
+                />
+              </div>
+              {serverChoice(t("addwallet.per-wallet-aside"))}
+            </div>
+          )}
+        </div>
       </div>
-      {performance(t("addwallet.perf-default"))}
-      {serverChoice(t("addwallet.per-wallet-aside"))}
       {errorBanner}
+      <Button variant="primary" className={styles.wide} busy={busy} disabled={working} onClick={toReview}>
+        {t("addwallet.continue")}
+      </Button>
+    </>
+  );
+
+  const stepThree = (
+    <>
+      <div className={styles.stepHead}>
+        <h2 className={styles.stepTitle}>{t("addwallet.review-title")}</h2>
+        <p className={styles.introSub}>{t("addwallet.review-sub")}</p>
+      </div>
+      <DetailList>
+        <DetailRow label={t("addwallet.review-method")} value={t(`addwallet.step2-title-${newWalletType}`)} />
+        <DetailRow label={t("addwallet.review-name")} value={alias.trim() || newWalletAlias} />
+        <DetailRow label={t("addwallet.network")} value={networkName} />
+        <DetailRow label={t("addwallet.review-server")} value={selectionName} />
+        <DetailRow label={t("addwallet.sync-speed")} value={performanceName} />
+      </DetailList>
+      {errorBanner}
+      <div className={styles.reviewActions}>
+        <Button variant="secondary" className={styles.wide} disabled={working} onClick={back}>
+          {t("addwallet.back")}
+        </Button>
+        <Button variant="primary" className={styles.wide} busy={busy} disabled={working} onClick={submitAction}>
+          {t(restoring ? "addwallet.submit-seed" : "addwallet.submit-new")}
+        </Button>
+      </div>
+    </>
+  );
+
+  const wizard = <div className={styles.wizard}>{step === 1 ? stepOne : step === 2 ? stepTwo : stepThree}</div>;
+
+  if (firstRun) {
+    return (
+      <FullScreen size="wizard">
+        {stepper}
+        {wizard}
+        <WallpaperPicker isOpen={wallpaperOpen} onClose={() => setWallpaperOpen(false)} />
+      </FullScreen>
+    );
+  }
+
+  return (
+    <Modal isOpen onClose={closeModal} dismissible={!busy} label={t("addwallet.title")} headStart={stepper}>
+      {wizard}
     </Modal>
   );
 };

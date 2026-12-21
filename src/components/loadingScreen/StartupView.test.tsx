@@ -72,11 +72,8 @@ describe("StartupView", () => {
     );
   });
 
-  it("Tests that with no wallets Create and Restore open Add wallet on their tab", () => {
+  it("Tests that with no wallets it hands over to Add wallet's first step", () => {
     render(<StartupView kind="empty" />);
-    fireEvent.click(screen.getByRole("button", { name: /Create new wallet/ }));
-    expect(mockNavigate).toHaveBeenCalledWith(routes.ADDNEWWALLET, { state: { mode: "addnew", type: "new" } });
-    fireEvent.click(screen.getByRole("button", { name: "Restore wallet" }));
-    expect(mockNavigate).toHaveBeenCalledWith(routes.ADDNEWWALLET, { state: { mode: "addnew", type: "seed" } });
+    expect(mockNavigate).toHaveBeenCalledWith(routes.ADDNEWWALLET, { replace: true, state: { mode: "addnew" } });
   });
 });

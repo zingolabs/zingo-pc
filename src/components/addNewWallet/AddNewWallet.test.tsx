@@ -60,46 +60,79 @@ const baseProps = {
 const NEW = "/addnewwallet";
 const inMode = (mode: "settings" | "delete") => ({ pathname: NEW, state: { mode } }) as never;
 
-describe("AddNewWallet modes", () => {
-  it("Tests that Add wallet opens on Create new with Cancel before Create wallet", () => {
+const ONE_WALLET = { wallets: [{ id: 1, alias: "Main" }] as never };
+
+/** Picks how the wallet is added, waits for the settings read, and opens Advanced. */
+const openForm = async (option: string, contextOverrides = {}) => {
+  render(<AddNewWallet {...baseProps} />, { initialRoute: NEW, contextOverrides });
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(option) }));
+  fireEvent.click(screen.getByRole("button", { name: /^Advanced/ }));
+  await screen.findByRole("button", { name: "List" });
+};
+
+describe("AddNewWallet steps", () => {
+  it("Tests that the first wallet starts on the four ways in, full screen with the wallpaper switch", () => {
     render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
-    expect(screen.getByRole("heading", { name: "Add wallet" })).toBeInTheDocument();
-    const buttons = screen.getAllByRole("button");
-    const cancelIdx = buttons.findIndex((b) => /^cancel$/i.test(b.textContent ?? ""));
-    const actionIdx = buttons.findIndex((b) => /^create wallet$/i.test(b.textContent ?? ""));
-    expect(cancelIdx).toBeGreaterThanOrEqual(0);
-    expect(cancelIdx).toBeLessThan(actionIdx);
+    expect(screen.getByRole("heading", { name: "Add a wallet" })).toBeInTheDocument();
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create a new wallet/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Restore from seed phrase/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import UFVK" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open .dat file" })).toBeInTheDocument();
+    expect(screen.getByTestId("wallpaper")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Change wallpaper" }));
+    expect(screen.getByRole("dialog", { name: "Wallpaper" })).toBeInTheDocument();
   });
 
-  it("Tests that each way in has its own fields and action", () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
-    fireEvent.click(screen.getByRole("button", { name: "From seed" }));
-    expect(screen.getByLabelText("24-word seed phrase")).toBeInTheDocument();
-    expect(screen.getByLabelText("Birthday block *")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Restore wallet" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Viewing key" }));
-    expect(screen.getByLabelText("Unified Full Viewing Key (view-only)")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Import view-only" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "DAT file" }));
-    expect(screen.getByLabelText("Existing DAT filename")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Birthday block *")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add DAT wallet" })).toBeInTheDocument();
+  it("Tests that another wallet is added in a dialog, without the wallpaper", () => {
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW, contextOverrides: ONE_WALLET });
+    expect(screen.getByRole("dialog", { name: "Add wallet" })).toBeInTheDocument();
+    expect(screen.queryByTestId("wallpaper")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Change wallpaper" })).not.toBeInTheDocument();
   });
 
-  it("Tests that the start screen's Restore opens on the seed tab", () => {
+  it("Tests that each way in has its own fields", async () => {
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    fireEvent.click(screen.getByRole("button", { name: /Restore from seed phrase/ }));
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+    expect(screen.getByLabelText("Seed phrase (24 words)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Wallet birthday")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Use default (419200)" }));
+    expect(screen.getByLabelText("Wallet birthday")).toHaveValue("419200");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import UFVK" }));
+    expect(screen.getByLabelText("Unified Full Viewing Key")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open .dat file" }));
+    expect(screen.getByLabelText("Wallet filename (in Zcash folder)")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Wallet birthday")).not.toBeInTheDocument();
+  });
+
+  it("Tests that a caller naming the way in opens on its fields", () => {
     render(<AddNewWallet {...baseProps} />, {
       initialRoute: { pathname: NEW, state: { mode: "addnew", type: "seed" } } as never,
     });
-    expect(screen.getByLabelText("24-word seed phrase")).toBeInTheDocument();
+    expect(screen.getByLabelText("Seed phrase (24 words)")).toBeInTheDocument();
   });
 
-  it("Tests that a refusal says why in the dialog", async () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
-    await screen.findByRole("button", { name: "List" });
-    fireEvent.click(screen.getByRole("button", { name: "From seed" }));
+  it("Tests that Continue says why it cannot go on", async () => {
+    await openForm("Restore from seed phrase");
     fireEvent.click(screen.getByRole("button", { name: "List" }));
-    fireEvent.click(screen.getByRole("button", { name: "Restore wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Enter your seed phrase.")).toBeInTheDocument();
+  });
+
+  it("Tests that the review sums up the wallet and creates it from there", async () => {
+    (native.init_new as jest.Mock).mockRejectedValue(new Error("offline"));
+    (native.wallet_exists as jest.Mock).mockResolvedValue(false);
+    await openForm("Create a new wallet");
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("heading", { name: "Ready to go" })).toBeInTheDocument();
+    expect(screen.getByText("Wallet 1")).toBeInTheDocument();
+    expect(screen.getByText("Mainnet")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create wallet" }));
+    await waitFor(() => expect(native.init_new).toHaveBeenCalled());
   });
 
   it("Tests that Wallet settings shows the name, network and file", async () => {
@@ -125,8 +158,8 @@ describe("AddNewWallet modes", () => {
 describe("AddNewWallet server picker", () => {
   // The server block only appears once the settings read has resolved a chain.
   const openList = async () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
-    fireEvent.click(await screen.findByRole("button", { name: "List" }));
+    await openForm("Create a new wallet");
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
     return screen.findByRole("listbox");
   };
 
@@ -160,15 +193,15 @@ describe("AddNewWallet server picker", () => {
   });
 
   it("Tests that a regtest wallet can only use a custom server", async () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
-    fireEvent.click(await screen.findByRole("button", { name: "Regtest" }));
+    await openForm("Create a new wallet");
+    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "regtest" } });
     expect(screen.getByText("Regtest wallets need a custom lightwalletd URI.")).toBeInTheDocument();
     expect(screen.getByLabelText("Custom server URI")).toBeInTheDocument();
   });
 
   it("Tests that a custom server can be tested before the wallet is created", async () => {
-    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
-    fireEvent.click(await screen.findByRole("button", { name: "Regtest" }));
+    await openForm("Create a new wallet");
+    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "regtest" } });
     fireEvent.change(screen.getByLabelText("Custom server URI"), { target: { value: "http://127.0.0.1:9067" } });
     expect(screen.getByRole("button", { name: "Test server" })).toBeInTheDocument();
   });
@@ -180,10 +213,10 @@ describe("AddNewWallet automatic server", () => {
   // never the app's saved URI, which belongs to whatever chain it was last on.
   it("resolves a server for the chain being created, not the one last used", async () => {
     liveList.mockResolvedValue([liveServer("https://testnet.example:443", ServerChainNameEnum.testChainName)]);
-    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    await openForm("Create a new wallet");
 
-    fireEvent.click(await screen.findByRole("button", { name: "Testnet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Automatic" }));
 
     await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
   });
@@ -193,14 +226,14 @@ describe("AddNewWallet automatic server", () => {
   // resolved for the previous chain must not.
   it("re-resolves when the chain changes underneath it", async () => {
     liveList.mockResolvedValue([liveServer("https://mainnet.example:443")]);
-    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    await openForm("Create a new wallet");
 
-    fireEvent.click(await screen.findByRole("button", { name: "Mainnet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "main" } });
+    fireEvent.click(screen.getByRole("button", { name: "Automatic" }));
     await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.mainChainName));
 
     liveList.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Testnet" }));
+    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "test" } });
 
     await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
   });

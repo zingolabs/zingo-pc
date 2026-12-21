@@ -112,6 +112,15 @@ describe("Settings", () => {
       expect(within(dialog).getByRole("button", { name: /Español/ })).toBeInTheDocument();
     });
 
+    it("Tests that the wallpaper row names Green valley, tagged New, and opens its picker", () => {
+      renderSettings();
+      const row = screen.getByRole("button", { name: /Wallpaper/ });
+      expect(row).toHaveTextContent("New");
+      expect(row).toHaveTextContent("Green valley");
+      fireEvent.click(row);
+      expect(screen.getByRole("dialog", { name: "Wallpaper" })).toBeInTheDocument();
+    });
+
     it("Tests that Manage Nym opens the mixnet screen", () => {
       renderSettings();
       fireEvent.click(screen.getByRole("button", { name: "Manage Nym" }));

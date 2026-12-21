@@ -145,9 +145,11 @@ focus shows a ring on every control, and the app follows the system's
   for that session only
 - Multi-network — Mainnet, Testnet and Regtest; the network is chosen when the wallet is created and
   fixed from then on, so several wallets can sit on different networks side by side
-- Add wallet: create one from a fresh BIP-39 seed, restore from a seed phrase, import a Unified Full Viewing Key
-  (read-only mode) or open a .dat file already in the wallets folder; each with its network, birthday,
-  performance level and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
+- Add wallet, in three steps (how, the details, a review before Create): create one from a fresh BIP-39 seed,
+  restore from a seed phrase, import a Unified Full Viewing Key (read-only mode) or open a .dat file already in
+  the wallets folder. The first wallet is added full screen on the wallpaper, with _Change wallpaper_ on the first
+  step; later ones in a dialog. Each takes a name, its birthday (with _Use default_), and under Advanced its
+  network, sync speed and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
   only). A custom server can be tried first with _Test server_, which asks it for its info without touching
   the wallet. Wallet settings test a new server for up to 15 s before the wallet reopens on it
 - Seed backup: a wallet created here asks, from a Dashboard notice, to write its words down and type
@@ -385,8 +387,10 @@ focus shows a ring on every control, and the app follows the system's
 
 **Settings**
 
+- Wallpaper for the start and lock screens: Green valley (default), Jade islands, Cypherpunk or none, still or
+  moving (never with reduced motion), chosen in Settings → General or on Add wallet's first step
 - One Settings screen, at the foot of the sidebar, with a tab for each group: General (language,
-  currency, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
+  currency, wallpaper, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
   Wallet (for the open wallet: seed phrase / viewing key, whose dialog holds the backup, wallet settings, rescan,
   Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
   Tools & Insight (Pay URI, Financial Insight; Mixnet Doctor opens from Manage Nym under General) and About & Help (version, license, updates
@@ -411,7 +415,7 @@ focus shows a ring on every control, and the app follows the system's
 - Hardened JavaScript: SES lockdown freezes the language intrinsics in the renderer and in the main
   process, every npm package runs in its own LavaMoat Compartment with only the globals its policy
   grants, and dependency install scripts run only when allowlisted — see [Hardened JavaScript](#hardened-javascript)
-- Optional device authentication for opening the wallet (a lock screen with Unlock, before anything else opens) and signing sends, switched in Settings → App
+- Optional device authentication for opening the wallet (a lock screen that names the system's own authentication, Windows Hello, Touch ID or the system password, before anything else opens) and signing sends, switched in Settings → App
   Security (turning it off asks the system first). Where the system has no authentication set up, the
   switch still works: sends then ask in a confirmation dialog, and opening the app is not locked:
   - macOS: Touch ID

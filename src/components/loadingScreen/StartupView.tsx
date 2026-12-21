@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleAlertIcon, CheckIcon, CopyIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, CheckIcon, CopyIcon } from "lucide-react";
 import { WalletType } from "../appstate";
 import { useI18n } from "../../i18n/i18n";
 import routes from "../../constants/routes.json";
@@ -46,34 +46,21 @@ const serverName = (uri: string): string => uri.replace(/^[a-z]+:\/\//i, "");
 
 /**
  * The window while Zingo PC starts: the wallet being opened and its steps, a
- * notice when a step stalls, a fatal error to copy into a report, or the way
- * in when there is no wallet yet.
+ * notice when a step stalls, a fatal error to copy into a report; with no
+ * wallet yet, it hands over to Add wallet.
  */
 const StartupView = (props: StartupViewProps) => {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { copied, copy } = useCopy(1500);
+  const empty: boolean = props.kind === "empty";
 
-  if (props.kind === "empty") {
-    const add = (type: "new" | "seed") => navigate(routes.ADDNEWWALLET, { state: { mode: "addnew", type } });
-    return (
-      <FullScreen>
-        <span className={styles.brand} aria-hidden="true">
-          Z
-        </span>
-        <h1 className={styles.title}>{t("startup.empty-title")}</h1>
-        <p className={styles.text}>{t("startup.empty-text")}</p>
-        <div className={styles.actions}>
-          <Button variant="primary" icon={PlusIcon} onClick={() => add("new")}>
-            {t("startup.create")}
-          </Button>
-          <Button variant="secondary" onClick={() => add("seed")}>
-            {t("startup.restore")}
-          </Button>
-        </div>
-      </FullScreen>
-    );
-  }
+  // No wallet yet: the way in is Add wallet's first step, on the wallpaper.
+  useEffect(() => {
+    if (empty) navigate(routes.ADDNEWWALLET, { replace: true, state: { mode: "addnew" } });
+  }, [empty, navigate]);
+
+  if (props.kind === "empty") return null;
 
   if (props.kind === "fatal") {
     const report = `Step: ${props.step} | Error: ${props.detail} | Zingo PC ${APP_VERSION}`;

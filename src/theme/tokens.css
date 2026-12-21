@@ -97,6 +97,10 @@
   --fg-category-5: #B79CF2;
   --bg-category-5: #B79CF21F;
 
+  /* Wallpaper (start and lock screens) */
+  --wallpaper-vignette-center: #02101D4A;
+  --wallpaper-vignette-foot: #0209149E;
+
   /* Fonts: the system's own UI and monospace faces */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -167,6 +171,8 @@
   --tooltip-width: 280px;
   --full-screen-card-width: 440px;
   --full-screen-wide-width: 460px;
+  --full-screen-lock-width: 380px;
+  --lock-mark-size: 56px;
   --modal-wide-width: 520px;
   --server-list-height: 140px;
   --server-modal-list-height: 260px;
@@ -186,6 +192,7 @@
   --seed-done-size: 72px;
   --avatar-medium-size: 36px;
   --avatar-compact-size: 28px;
+  --wallpaper-blur: 2.2px;
   --insight-bar-height: 5px;
   --progress-height: 6px;
   --shadow-overlay: 0 24px 64px #000000B3;

@@ -11,7 +11,8 @@ export const native = {
   start_security_scoped_access: jest.fn(),
   get_latest_block_server: jest.fn(),
   get_lightd_info_server: jest.fn(),
-  // AddNewWallet (delete)
+  // AddNewWallet
+  init_new: jest.fn(),
   stop_sync: jest.fn(),
   delete_wallet: jest.fn(),
   // Sync

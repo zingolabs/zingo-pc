@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { CoinsIcon, CheckIcon, CopyIcon, FolderIcon, LanguagesIcon } from "lucide-react";
+import { CoinsIcon, CheckIcon, CopyIcon, FolderIcon, ImageIcon, LanguagesIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { SyncAllContext } from "../../syncAll";
 import { useI18n } from "../../i18n/i18n";
@@ -10,6 +10,8 @@ import Button from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { useCopy } from "../common/useCopy";
 import { runMenuAction } from "../sideBar/menuBridge";
+import WallpaperPicker from "../common/WallpaperPicker";
+import { useWallpaper } from "../../wallpaper/WallpaperProvider";
 import { PrefRow, SectionHead, SettingRow } from "./parts";
 import { CurrencyPicker, LANGUAGE_NAMES, LanguagePicker } from "./Pickers";
 import styles from "./Settings.module.css";
@@ -67,7 +69,9 @@ const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "off", "unattache
 const GeneralTab = () => {
   const { t, language } = useI18n();
   const { fiat, mixnetView } = useContext(ContextApp);
-  const [picker, setPicker] = useState<"language" | "currency" | null>(null);
+  const [picker, setPicker] = useState<"language" | "currency" | "wallpaper" | null>(null);
+  const { wallpaper, animate } = useWallpaper();
+  const wallpaperName: string = t(`settings.wallpaper-options.${wallpaper}`);
 
   const nymKey = mixnetView.statusKey.replace("mixnet.status.", "");
   const nymStatus = t(`settings.nym-status.${NYM_STATUS_KEYS.includes(nymKey) ? nymKey : "unknown"}`);
@@ -92,6 +96,16 @@ const GeneralTab = () => {
           value={fiat.currency}
           onClick={() => setPicker("currency")}
         />
+        <PrefRow
+          icon={ImageIcon}
+          title={t("settings.wallpaper-title")}
+          badge={<Badge tone="accent">{t("settings.new")}</Badge>}
+          subtitle={t("settings.wallpaper-desc")}
+          value={
+            wallpaper === "none" || animate ? wallpaperName : t("settings.wallpaper-still", { name: wallpaperName })
+          }
+          onClick={() => setPicker("wallpaper")}
+        />
       </div>
 
       <SettingRow
@@ -114,6 +128,7 @@ const GeneralTab = () => {
 
       <LanguagePicker isOpen={picker === "language"} onClose={() => setPicker(null)} />
       <CurrencyPicker isOpen={picker === "currency"} onClose={() => setPicker(null)} />
+      <WallpaperPicker isOpen={picker === "wallpaper"} onClose={() => setPicker(null)} />
     </>
   );
 };
