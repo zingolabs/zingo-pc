@@ -1054,7 +1054,7 @@
     "network": "Ağ",
     "birthday": "Cüzdan doğum bloğu",
     "birthday-placeholder": ">= {floor}",
-    "wallet-seed-help": "Oluşturma sırasında güvenle üretilir. Daha sonra cüzdan menüsünden yedekleyebilirsiniz.",
+    "wallet-seed-help": "Kurtarma ifadesi oluşturma sırasında güvenle üretilir. Daha sonra cüzdan menüsünden yedekleyebilirsiniz.",
     "performance": "Performans",
     "perf-default": "Varsayılan: Yüksek",
     "perf-help": "Daha yüksek seviye daha hızlı eşitler, daha fazla işlemci ve bellek kullanır.",

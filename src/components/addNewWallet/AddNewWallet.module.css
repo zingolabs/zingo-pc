@@ -437,6 +437,9 @@
 }
 
 .wide {
-  flex: 1;
   width: 100%;
+}
+
+.reviewActions > .wide {
+  flex: 1;
 }

@@ -1054,7 +1054,7 @@
     "network": "Rede",
     "birthday": "Aniversário da carteira",
     "birthday-placeholder": ">= {floor}",
-    "wallet-seed-help": "Gerada com segurança na criação. Você pode fazer backup depois pelo menu da carteira.",
+    "wallet-seed-help": "A frase-semente é gerada com segurança na criação. Você pode fazer backup depois pelo menu da carteira.",
     "performance": "Desempenho",
     "perf-default": "Padrão: Alto",
     "perf-help": "Quanto mais alto, mais rápida a sincronização e mais CPU e memória usa.",

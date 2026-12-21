@@ -1054,7 +1054,7 @@
     "network": "Red",
     "birthday": "Cumpleaños de la billetera",
     "birthday-placeholder": ">= {floor}",
-    "wallet-seed-help": "Se genera de forma segura al crearla. Puedes guardarla después desde el menú de la billetera.",
+    "wallet-seed-help": "La frase semilla se genera de forma segura al crearla. Puedes guardarla después desde el menú de la billetera.",
     "performance": "Rendimiento",
     "perf-default": "Por defecto: Alto",
     "perf-help": "Cuanto más alto, más rápida la sincronización y más CPU y memoria usa.",

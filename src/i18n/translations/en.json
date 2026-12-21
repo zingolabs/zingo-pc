@@ -1054,7 +1054,7 @@
     "network": "Network",
     "birthday": "Wallet birthday",
     "birthday-placeholder": ">= {floor}",
-    "wallet-seed-help": "Generated securely on creation. You can back it up afterwards from the wallet menu.",
+    "wallet-seed-help": "The seed phrase is generated securely on creation. You can back it up afterwards from the wallet menu.",
     "performance": "Performance",
     "perf-default": "Default: High",
     "perf-help": "Higher is faster to sync and uses more CPU and memory.",
