@@ -186,6 +186,18 @@ describe("Dashboard extras", () => {
     expect(mockNavigate).toHaveBeenCalledWith(routes.SEND);
   });
 
+  it("Tests that Full Send carries the ZNS name of a contact picked in Quick Send", () => {
+    const setSendTo = jest.fn();
+    renderDash({
+      setSendTo,
+      addressBook: [new AddressBookEntryClass("Pepe", "u1old", ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec")],
+    });
+    pickSlot(/^Quick Send/);
+    fireEvent.click(screen.getByRole("button", { name: "Send to Pepe" }));
+    fireEvent.click(screen.getByRole("button", { name: "Complete →" }));
+    expect(setSendTo).toHaveBeenCalledWith(expect.objectContaining({ address: "u1old", znsAlias: "pepe.zec" }));
+  });
+
   it("Tests that Quick Send prices the send and opens the confirmation here when it is ready", async () => {
     native.parse_address.mockResolvedValue(
       JSON.stringify({

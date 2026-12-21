@@ -55,6 +55,7 @@ jest.mock("../common/ScanQrModal", () => ({
 }));
 let mockParseTargets: (text: string) => Promise<any> = async (text) => text;
 jest.mock("../../utils/uris", () => ({
+  ...jest.requireActual("../../utils/uris"),
   parseZcashURITargets: (text: string) => mockParseTargets(text),
 }));
 
@@ -86,6 +87,28 @@ describe("AddressBook", () => {
     render(<AddressBook {...baseProps} />);
     expect(screen.getByRole("textbox", { name: /label/i })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /address/i })).toBeInTheDocument();
+  });
+
+  it("Tests that Send on a contact saved from a ZNS name pays the contact by its name", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
+    );
+    const setSendTo = jest.fn();
+    const pepe = new AddressBookEntryClass("Pepe", "u1old", ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
+    render(<AddressBook {...baseProps} />, {
+      contextOverrides: {
+        addressBook: [pepe],
+        setSendTo,
+        currentWallet: { chain_name: ServerChainNameEnum.mainChainName } as any,
+      },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Send ZEC to Pepe" }));
+    expect(setSendTo).toHaveBeenCalledWith(expect.objectContaining({ address: "u1old", znsAlias: "pepe.zec" }));
   });
 
   it("renders existing address book entries", () => {
