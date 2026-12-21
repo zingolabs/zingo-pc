@@ -400,14 +400,15 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       ...(newWalletType === "new" ? { backedUp: false } : newWalletType === "seed" ? { backedUp: true } : {}),
     };
     await ipcRenderer.invoke("wallets:add", currentWallet);
-    // re-fetching wallets
-    const newWallets = await ipcRenderer.invoke("wallets:all");
-    setWallets(newWallets);
-    setCurrentWallet(currentWallet);
   };
 
-  /** The created wallet becomes the current one and opens. */
+  /**
+   * The created wallet becomes the current one and opens. The start screen is
+   * what puts it in the context: doing it here would mount this screen again,
+   * back on its first step, until the start screen shows.
+   */
   const openCreated = async (id: number) => {
+    await clearTimers();
     await ipcRenderer.invoke("saveSettings", { key: "serveruri", value: selectedServer });
     await ipcRenderer.invoke("saveSettings", { key: "serverchain_name", value: selectedChain });
     await ipcRenderer.invoke("saveSettings", { key: "serverselection", value: selectedSelection });
@@ -721,13 +722,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         await ipcRenderer.invoke("wallets:remove", currentWallet.id);
         await ipcRenderer.invoke("saveSettings", { key: "currentwalletid", value: null });
 
-        // re-fetching wallets
-        const newWallets: WalletType[] = await ipcRenderer.invoke("wallets:all");
-        setWallets(newWallets);
-
-        setCurrentWallet(null);
-        await delay(1000);
-        // The start screen opens the next wallet, or Add wallet's first step when none is left.
+        // The start screen reads the list again and opens the next wallet, or Add
+        // wallet's first step when none is left.
         navigateToLoadingScreenChangingWallet();
       } catch (err) {
         console.error(`Critical Error delete wallet ${err}`);

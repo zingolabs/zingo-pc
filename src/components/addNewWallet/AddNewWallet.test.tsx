@@ -43,6 +43,9 @@ beforeEach(() => {
   (native.wallet_exists as jest.Mock).mockResolvedValue(true);
   (native.stop_sync as jest.Mock).mockResolvedValue("ok");
   (native.delete_wallet as jest.Mock).mockResolvedValue('{"status":"File deleted successfully"}');
+  baseProps.navigateToLoadingScreenChangingWallet.mockClear();
+  baseProps.setWallets.mockClear();
+  baseProps.setCurrentWallet.mockClear();
 });
 
 const FINGERPRINT = "ufvktail16charss";
@@ -133,6 +136,21 @@ describe("AddNewWallet steps", () => {
     expect(screen.getByText("Mainnet")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Create wallet" }));
     await waitFor(() => expect(native.init_new).toHaveBeenCalled());
+  });
+
+  // Setting the new wallet in the context mounts this screen again, on its first step.
+  it("Tests that a created wallet stays on the review until the start screen takes over", async () => {
+    (native.init_new as jest.Mock).mockResolvedValue("{}");
+    (native.wallet_exists as jest.Mock).mockResolvedValue(false);
+    await openForm("Create a new wallet");
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create wallet" }));
+
+    await waitFor(() => expect(baseProps.navigateToLoadingScreenChangingWallet).toHaveBeenCalled(), { timeout: 3000 });
+    expect(screen.getByRole("heading", { name: "Ready to go" })).toBeInTheDocument();
+    expect(baseProps.setWallets).not.toHaveBeenCalled();
+    expect(baseProps.setCurrentWallet).not.toHaveBeenCalled();
   });
 
   it("Tests that Wallet settings shows the name, network and file", async () => {
@@ -283,7 +301,6 @@ describe("AddNewWallet delete", () => {
     (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string) =>
       channel === "wallets:all" ? [] : mockSettings,
     );
-    baseProps.navigateToLoadingScreenChangingWallet.mockClear();
     baseProps.closeModal.mockClear();
     await confirmDelete(CreationTypeEnum.Seed);
 
@@ -295,7 +312,6 @@ describe("AddNewWallet delete", () => {
     (native.delete_wallet as jest.Mock).mockResolvedValue('{"error":"deleting file: access denied"}');
     (ipcRenderer.invoke as jest.Mock).mockClear();
     (SwapStore.clearForWallet as jest.Mock).mockClear();
-    baseProps.navigateToLoadingScreenChangingWallet.mockClear();
     await confirmDelete(CreationTypeEnum.Seed);
 
     expect(await screen.findByText(/still in the list: .*access denied/)).toBeInTheDocument();
@@ -318,7 +334,7 @@ describe("AddNewWallet delete", () => {
   it("keeps the swap bucket when the wallet was opened from a file left on disk", async () => {
     await confirmDelete(CreationTypeEnum.File);
 
-    await waitFor(() => expect(baseProps.setCurrentWallet).toHaveBeenCalledWith(null));
+    await waitFor(() => expect(baseProps.navigateToLoadingScreenChangingWallet).toHaveBeenCalled());
     expect(SwapStore.clearForWallet).not.toHaveBeenCalled();
     expect(baseProps.removeAddresses).not.toHaveBeenCalled();
     expect(native.delete_wallet).not.toHaveBeenCalled();
@@ -335,7 +351,7 @@ describe("AddNewWallet delete", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(ipcRenderer.invoke).toHaveBeenCalledWith("wallets:remove", 1));
-    await waitFor(() => expect(baseProps.setCurrentWallet).toHaveBeenCalledWith(null));
+    await waitFor(() => expect(baseProps.navigateToLoadingScreenChangingWallet).toHaveBeenCalled());
     expect(native.stop_sync).not.toHaveBeenCalled();
     expect(readCurrentWalletFingerprint).not.toHaveBeenCalled();
     expect(SwapStore.clearForWallet).not.toHaveBeenCalled();
