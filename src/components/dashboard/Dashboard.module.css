@@ -773,58 +773,167 @@
   white-space: nowrap;
 }
 
-.miniContacts {
+/* Quick send, as a guided mini Send: recipient, an amount card, a memo on demand. */
+.quickSection {
   display: flex;
-  gap: 6px;
-}
-
-.miniContact {
-  display: flex;
-  flex: 1;
   flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-  padding: 6px var(--space-4);
-  border: 1px solid var(--bottom-sheet-border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-canvas);
-  color: var(--fg-muted);
-  font: inherit;
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-semibold);
-  overflow: hidden;
-  cursor: pointer;
+  gap: calc(var(--space-12) / 2);
 }
 
-/* A long ZNS name ends in an ellipsis inside the tile instead of widening it. */
-.miniContactLabel {
-  max-width: 100%;
-  text-align: center;
-}
-
-.miniContactActive {
-  border-color: var(--fg-accent);
-  background: var(--bg-accent-subtle);
-  color: var(--fg-default);
-}
-
-.widgetLabel {
+.quickLabel {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-8);
   color: var(--fg-muted);
   font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
   font-weight: var(--weight-semibold);
 }
 
-/* A long contact or ZNS name gives way; the shortened address stays whole. */
-.widgetLabel > * {
+.quickLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.quickPicked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) 10px;
+}
+
+.quickPickedText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
 }
 
-.widgetLabel > :last-child {
+.quickPickedName {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.quickPickedAddress {
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+}
+
+.quickContacts {
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-4);
+  padding-right: var(--space-4);
+}
+
+.quickContact {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+
+.quickAmount {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+}
+
+.quickAmountRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.quickAmountInput {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--fg-default);
+  font: inherit;
+  font-size: var(--text-2xl);
+  line-height: var(--leading-2xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.quickAmountInput::placeholder {
+  color: var(--fg-muted);
+}
+
+.quickAmountUnit {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+
+.quickAmountFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding-top: calc(var(--space-12) / 2);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--fg-muted);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.quickMax {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-default);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.quickMax:hover {
+  text-decoration: underline;
+}
+
+.quickMaxWord {
+  color: var(--fg-accent);
+}
+
+.quickMemoToggle {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.quickMemoToggle:disabled {
+  cursor: not-allowed;
+}
+
+.quickTotal {
+  color: var(--fg-default);
 }
 
 /* Request payment: amount and memo side by side, then the link as a code and text. */
@@ -943,6 +1052,11 @@
 }
 
 .quickFee {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
   color: var(--fg-muted);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
   font-variant-numeric: tabular-nums;
 }

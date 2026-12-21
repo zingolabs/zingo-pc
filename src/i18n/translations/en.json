@@ -210,7 +210,9 @@
     "tx-to": "To",
     "tx-address-kind": "Address type",
     "tx-fee": "Network fee",
-    "sent-to": "Sent to {name}"
+    "sent-to": "Sent to {name}",
+    "recipient-n": "Recipient #{n}",
+    "back-recipients": "Back to recipients ({n})"
   },
   "swap": {
     "title": "Swap",
@@ -361,9 +363,7 @@
     "create-slip": "Create deposit slip",
     "back-to-routes": "Back to the routes",
     "submitting": "Submitting swap deposit…",
-    "submitting-text": "Broadcasting the deposit to {provider}.",
     "creating": "Creating the deposit slip…",
-    "creating-text": "Reserving the swap with {provider}.",
     "slip-title": "Deposit slip · {provider}",
     "slip-summary": "Send {amount} on {chain} to receive ≈ {receive}.",
     "open-in-wallet": "Open in wallet",
@@ -463,7 +463,9 @@
     "leg-to-self": "Sent to yourself",
     "leg-payment-to": "Payment to",
     "leg-memo-to": "Memo to",
-    "leg-zec-received": "ZEC received"
+    "leg-zec-received": "ZEC received",
+    "flight-line": "{sell} → ≈ {receive} via {provider}",
+    "flight-line-nym": "{sell} → ≈ {receive} via {provider} · by Nym"
   },
   "messages": {
     "title": "Messages",
@@ -784,9 +786,8 @@
     "all-addresses": "All addresses",
     "qr-unified": "Unified address · Shielded",
     "no-address": "No address yet.",
-    "full-send": "Full Send",
+    "full-send": "Complete",
     "quick-contacts": "Contacts",
-    "quick-to": "To ({name})",
     "quick-address": "Zcash address",
     "quick-amount": "ZEC amount",
     "quick-memo": "Encrypted memo (optional)",
@@ -797,7 +798,13 @@
     "request-memo-placeholder": "What is it for?",
     "request-qr": "Unified Shielded ZIP-321",
     "request-copy": "Copy payment link",
-    "request-copied": "Payment link copied"
+    "request-copied": "Payment link copied",
+    "quick-recipient": "Recipient",
+    "quick-change": "Change",
+    "quick-send-to": "Send to {name}",
+    "quick-available": "Avail.",
+    "quick-max": "Max",
+    "quick-memo-add": "Add encrypted memo (optional)"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",
@@ -1334,11 +1341,9 @@
   "seedphrase": {
     "title": "Seed phrase & viewing key",
     "title-ufvk": "Viewing key",
-    "show": "Show seed phrase / viewing key",
-    "show-ufvk": "Show viewing key",
-    "backed-up-sub": "Confirmed 3 words · ready to recover on any device",
+    "backed-up-sub": "3 words confirmed · ready to recover",
     "verify-again": "Verify again",
-    "warning": "Anyone who sees the seed phrase can spend your funds. Viewing the seed phrase always requires authentication.",
+    "warning": "Requires authentication. Anyone with your seed phrase can spend your funds.",
     "warning-ufvk": "Anyone who sees the viewing key can see all your transactions and balance.",
     "ufvk": "Unified Full Viewing Key",
     "copy-ufvk": "Copy viewing key",

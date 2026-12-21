@@ -444,7 +444,7 @@
 
 .keyText {
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
   color: var(--fg-default);
 }

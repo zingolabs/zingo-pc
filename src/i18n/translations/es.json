@@ -210,7 +210,9 @@
     "tx-to": "Para",
     "tx-address-kind": "Tipo de dirección",
     "tx-fee": "Comisión de red",
-    "sent-to": "Enviado a {name}"
+    "sent-to": "Enviado a {name}",
+    "recipient-n": "Destinatario #{n}",
+    "back-recipients": "Volver a destinatarios ({n})"
   },
   "swap": {
     "title": "Swap",
@@ -361,9 +363,7 @@
     "create-slip": "Crear hoja de depósito",
     "back-to-routes": "Volver a las rutas",
     "submitting": "Enviando el depósito del intercambio…",
-    "submitting-text": "Emitiendo el depósito a {provider}.",
     "creating": "Creando la hoja de depósito…",
-    "creating-text": "Reservando el intercambio con {provider}.",
     "slip-title": "Hoja de depósito · {provider}",
     "slip-summary": "Envía {amount} en {chain} para recibir ≈ {receive}.",
     "open-in-wallet": "Abrir en la billetera",
@@ -463,7 +463,9 @@
     "leg-to-self": "Enviado a ti mismo",
     "leg-payment-to": "Pago a",
     "leg-memo-to": "Memo a",
-    "leg-zec-received": "ZEC recibido"
+    "leg-zec-received": "ZEC recibido",
+    "flight-line": "{sell} → ≈ {receive} vía {provider}",
+    "flight-line-nym": "{sell} → ≈ {receive} vía {provider} · por Nym"
   },
   "messages": {
     "title": "Mensajes",
@@ -784,9 +786,8 @@
     "all-addresses": "Todas las direcciones",
     "qr-unified": "Dirección unificada · Protegida",
     "no-address": "Aún no hay dirección.",
-    "full-send": "Enviar completo",
+    "full-send": "Completo",
     "quick-contacts": "Contactos",
-    "quick-to": "Para ({name})",
     "quick-address": "Dirección Zcash",
     "quick-amount": "Importe en ZEC",
     "quick-memo": "Memo cifrado (opcional)",
@@ -797,7 +798,13 @@
     "request-memo-placeholder": "¿Para qué es?",
     "request-qr": "ZIP-321 unificada blindada",
     "request-copy": "Copiar enlace de pago",
-    "request-copied": "Enlace de pago copiado"
+    "request-copied": "Enlace de pago copiado",
+    "quick-recipient": "Destinatario",
+    "quick-change": "Cambiar",
+    "quick-send-to": "Enviar a {name}",
+    "quick-available": "Disp.",
+    "quick-max": "Máx",
+    "quick-memo-add": "Añadir memo cifrado (opcional)"
   },
   "sidebar": {
     "collapse": "Contraer la barra lateral",
@@ -1334,11 +1341,9 @@
   "seedphrase": {
     "title": "Frase semilla y clave de visualización",
     "title-ufvk": "Clave de visualización",
-    "show": "Mostrar frase semilla / clave de visualización",
-    "show-ufvk": "Mostrar clave de visualización",
-    "backed-up-sub": "3 palabras confirmadas · lista para recuperar en cualquier dispositivo",
+    "backed-up-sub": "3 palabras confirmadas · lista para recuperar",
     "verify-again": "Verificar de nuevo",
-    "warning": "Cualquiera que vea la frase semilla puede gastar tus fondos. Verla siempre requiere autenticación.",
+    "warning": "Requiere autenticación. Cualquiera con tu frase semilla puede gastar tus fondos.",
     "warning-ufvk": "Cualquiera que vea la clave de visualización puede ver todas tus transacciones y tu saldo.",
     "ufvk": "Clave de visualización completa unificada",
     "copy-ufvk": "Copiar clave de visualización",

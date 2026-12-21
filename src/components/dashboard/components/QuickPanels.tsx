@@ -15,6 +15,7 @@ import NameResult, { type NameLookup, nameQueryOf, useNameLookup } from "../../s
 import { recipientVerdict, type RecipientVerdict } from "../../send/recipientVerdict";
 import { useSendFlow } from "../../send/useSendFlow";
 import { useCopy } from "../../common/useCopy";
+import { useDiscreet } from "../../common/useDiscreet";
 import { contactTone } from "../../addressBook/contactKind";
 import { shorten } from "../../history/components/TransferRow";
 import Avatar from "../../ui/Avatar";
@@ -114,7 +115,10 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
     info,
     totalBalance,
     mixnetView,
+    fiat,
   } = useContext(ContextApp);
+  const { hide } = useDiscreet();
+  const [memoOpen, setMemoOpen] = useState<boolean>(false);
   // Zcash contacts on this wallet's network, as the Address Book files them.
   const contacts = useMemo(
     () =>
@@ -153,6 +157,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
     setAddressText("");
     setAmountText("");
     setVerdict(null);
+    setMemoOpen(false);
   };
 
   const flow = useSendFlow({
@@ -226,6 +231,29 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
           ? t(verdict.memoError)
           : flow.batchError;
   const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
+  const fiatOf = (amount: number): string =>
+    info.currencyName === "ZEC" && fiat.price > 0 && amount > 0
+      ? `≈ ${hide(Utils.getZecToFiatString(fiat, amount))}`
+      : "";
+  // The contacts not picked, one click each, beside the picked one or the address field.
+  const others = contacts.filter((c) => c.address !== row.to);
+  const otherContacts =
+    others.length > 0 ? (
+      <span className={styles.quickContacts} role="group" aria-label={t("dashboard.quick-contacts")}>
+        {others.map((c) => (
+          <button
+            key={c.address}
+            type="button"
+            className={styles.quickContact}
+            title={t("dashboard.quick-send-to", { name: c.label })}
+            aria-label={t("dashboard.quick-send-to", { name: c.label })}
+            onClick={() => pick(c.address, c.znsAlias ?? "")}
+          >
+            <Avatar tone={contactTone(c.label)} name={c.label} size="mini" />
+          </button>
+        ))}
+      </span>
+    ) : undefined;
 
   return (
     <Card className={styles.fillCard}>
@@ -249,74 +277,102 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
         onLink={openSend}
       />
       <div className={styles.quickBody}>
-        {contacts.length > 0 && (
-          <div className={styles.miniContacts} role="group" aria-label={t("dashboard.quick-contacts")}>
-            {contacts.map((c) => (
-              <button
-                key={c.address}
-                type="button"
-                aria-pressed={c.address === row.to}
-                className={`${styles.miniContact} ${c.address === row.to ? styles.miniContactActive : ""}`}
-                onClick={() => (c.address === row.to ? pick("", "") : pick(c.address, c.znsAlias ?? ""))}
-                title={c.label}
-              >
-                <Avatar tone={contactTone(c.label)} name={c.label} />
-                <span className={`${styles.ellipsis} ${styles.miniContactLabel}`}>{c.label}</span>
+        <div className={styles.quickSection}>
+          <div className={styles.quickLabel}>
+            <span>{t("dashboard.quick-recipient")}</span>
+            {!!pickedName && (
+              <button type="button" className={styles.quickLink} onClick={() => pick("", "")}>
+                {t("dashboard.quick-change")}
               </button>
-            ))}
-          </div>
-        )}
-        {pickedName ? (
-          <div className={styles.widgetLabel}>
-            <span className={styles.ellipsis}>{t("dashboard.quick-to", { name: pickedName })}</span>
-            <span className={styles.ellipsis}>{shorten(row.to)}</span>
-          </div>
-        ) : (
-          <>
-            <TextField
-              aria-label={t("dashboard.quick-address")}
-              placeholder={t("dashboard.quick-address")}
-              mono
-              value={addressText}
-              tone={verdict?.addressIsValid === -1 && lookup.kind === "none" ? "invalid" : "neutral"}
-              onChange={(e) => typeAddress(e.target.value)}
-            />
-            {lookup.kind !== "none" && (
-              <NameResult
-                lookup={lookup}
-                contact={
-                  lookup.kind === "found"
-                    ? addressBook.find((e) => !e.own && e.address === lookup.address)?.label
-                    : undefined
-                }
-                onPick={(name, address) => pick(address, name)}
-              />
             )}
-          </>
+          </div>
+          {pickedName ? (
+            <Inset className={styles.quickPicked}>
+              <Avatar tone={contactTone(pickedName)} name={pickedName} size="compact" />
+              <span className={styles.quickPickedText}>
+                <span className={`${styles.ellipsis} ${styles.quickPickedName}`}>{pickedName}</span>
+                <span className={`${styles.ellipsis} ${styles.quickPickedAddress}`}>{shorten(row.to)}</span>
+              </span>
+              {otherContacts}
+            </Inset>
+          ) : (
+            <>
+              <TextField
+                aria-label={t("dashboard.quick-address")}
+                placeholder={t("dashboard.quick-address")}
+                mono
+                value={addressText}
+                tone={verdict?.addressIsValid === -1 && lookup.kind === "none" ? "invalid" : "neutral"}
+                onChange={(e) => typeAddress(e.target.value)}
+                trailing={otherContacts}
+              />
+              {lookup.kind !== "none" && (
+                <NameResult
+                  lookup={lookup}
+                  contact={
+                    lookup.kind === "found"
+                      ? addressBook.find((e) => !e.own && e.address === lookup.address)?.label
+                      : undefined
+                  }
+                  onPick={(name, address) => pick(address, name)}
+                />
+              )}
+            </>
+          )}
+        </div>
+        <Inset className={styles.quickAmount}>
+          <div className={styles.quickAmountRow}>
+            <input
+              className={styles.quickAmountInput}
+              aria-label={t("dashboard.quick-amount")}
+              placeholder="0"
+              inputMode="decimal"
+              value={amountText}
+              onChange={(e) => typeAmount(e.target.value)}
+            />
+            <span className={styles.quickAmountUnit}>{info.currencyName}</span>
+          </div>
+          <div className={styles.quickAmountFoot}>
+            <span>{fiatOf(row.amount)}</span>
+            <button
+              type="button"
+              className={styles.quickMax}
+              title={t("sendscreen.max-title")}
+              onClick={() => typeAmount(Utils.maxPrecisionTrimmed(flow.totalAmountAvailable))}
+            >
+              {t("dashboard.quick-available")} <b>{hide(Utils.maxPrecisionTrimmed(flow.totalAmountAvailable))}</b> ·{" "}
+              <span className={styles.quickMaxWord}>{t("dashboard.quick-max")}</span>
+            </button>
+          </div>
+        </Inset>
+        {memoOpen && !memoOff ? (
+          <TextField
+            aria-label={t("dashboard.quick-memo")}
+            placeholder={t("send.memo-placeholder")}
+            autoFocus
+            value={row.memo}
+            onChange={(e) => update((r) => (r.memo = e.target.value))}
+          />
+        ) : (
+          <button type="button" className={styles.quickMemoToggle} disabled={memoOff} onClick={() => setMemoOpen(true)}>
+            {memoOff ? t("sendscreen.memo-off") : `+ ${t("dashboard.quick-memo-add")}`}
+          </button>
         )}
-        <TextField
-          aria-label={t("dashboard.quick-amount")}
-          placeholder={t("dashboard.quick-amount")}
-          inputMode="decimal"
-          value={amountText}
-          trailing={info.currencyName}
-          onChange={(e) => typeAmount(e.target.value)}
-        />
-        <TextField
-          aria-label={t("dashboard.quick-memo")}
-          placeholder={memoOff ? t("sendscreen.memo-off") : t("dashboard.quick-memo")}
-          disabled={memoOff}
-          value={memoOff ? "" : row.memo}
-          onChange={(e) => update((r) => (r.memo = e.target.value))}
-        />
         {!!problem && <div className={styles.quickProblem}>{problem}</div>}
       </div>
       <div className={styles.panelFoot}>
         {!problem && (flow.priced || flow.pricing) && (
           <div className={styles.quickFee} data-testid="quick-fee">
-            {flow.priced
-              ? `${t("send.network-fee")} ${zec(flow.sendFee)} · ${t("send.total")} ${zec(flow.totalWithFee)}`
-              : t("sendscreen.calculating-fee")}
+            {flow.priced ? (
+              <>
+                <span>{t("send.fee-line", { fee: zec(flow.sendFee) })}</span>
+                <span>
+                  {t("send.total")} <b className={styles.quickTotal}>{hide(zec(flow.totalWithFee))}</b>
+                </span>
+              </>
+            ) : (
+              <span>{t("sendscreen.calculating-fee")}</span>
+            )}
           </div>
         )}
         <Button
@@ -325,7 +381,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
           busy={flow.checkingNames}
           onClick={flow.openModal}
         >
-          {flow.checkingNames ? t("sendscreen.checking-names") : t("sendscreen.review-send")}
+          {flow.checkingNames ? t("sendscreen.checking-names") : `${t("sendscreen.review-send")} →`}
         </Button>
       </div>
     </Card>

@@ -210,7 +210,9 @@
     "tx-to": "Alıcı",
     "tx-address-kind": "Adres türü",
     "tx-fee": "Ağ ücreti",
-    "sent-to": "{name} kişisine gönderildi"
+    "sent-to": "{name} kişisine gönderildi",
+    "recipient-n": "Alıcı #{n}",
+    "back-recipients": "Alıcılara dön ({n})"
   },
   "swap": {
     "title": "Takas",
@@ -361,9 +363,7 @@
     "create-slip": "Yatırım fişi oluştur",
     "back-to-routes": "Rotalara dön",
     "submitting": "Takas yatırımı gönderiliyor…",
-    "submitting-text": "Yatırım {provider} için yayınlanıyor.",
     "creating": "Yatırım fişi oluşturuluyor…",
-    "creating-text": "Takas {provider} ile ayrılıyor.",
     "slip-title": "Yatırım fişi · {provider}",
     "slip-summary": "≈ {receive} almak için {chain} üzerinde {amount} gönderin.",
     "open-in-wallet": "Cüzdanda aç",
@@ -463,7 +463,9 @@
     "leg-to-self": "Kendinize gönderildi",
     "leg-payment-to": "Ödeme:",
     "leg-memo-to": "Not:",
-    "leg-zec-received": "ZEC alındı"
+    "leg-zec-received": "ZEC alındı",
+    "flight-line": "{sell} → ≈ {receive} · {provider} üzerinden",
+    "flight-line-nym": "{sell} → ≈ {receive} · {provider} üzerinden · Nym ile"
   },
   "messages": {
     "title": "Mesajlar",
@@ -784,9 +786,8 @@
     "all-addresses": "Tüm adresler",
     "qr-unified": "Birleşik adres · Korumalı",
     "no-address": "Henüz adres yok.",
-    "full-send": "Tam gönderim",
+    "full-send": "Tam form",
     "quick-contacts": "Kişiler",
-    "quick-to": "Alıcı ({name})",
     "quick-address": "Zcash adresi",
     "quick-amount": "ZEC tutarı",
     "quick-memo": "Şifreli not (isteğe bağlı)",
@@ -797,7 +798,13 @@
     "request-memo-placeholder": "Ne için?",
     "request-qr": "Birleşik korumalı ZIP-321",
     "request-copy": "Ödeme bağlantısını kopyala",
-    "request-copied": "Ödeme bağlantısı kopyalandı"
+    "request-copied": "Ödeme bağlantısı kopyalandı",
+    "quick-recipient": "Alıcı",
+    "quick-change": "Değiştir",
+    "quick-send-to": "{name} kişisine gönder",
+    "quick-available": "Kul.",
+    "quick-max": "Maks",
+    "quick-memo-add": "Şifreli not ekle (isteğe bağlı)"
   },
   "sidebar": {
     "collapse": "Kenar çubuğunu daralt",
@@ -1334,11 +1341,9 @@
   "seedphrase": {
     "title": "Kurtarma ifadesi ve görüntüleme anahtarı",
     "title-ufvk": "Görüntüleme anahtarı",
-    "show": "Kurtarma ifadesini / görüntüleme anahtarını göster",
-    "show-ufvk": "Görüntüleme anahtarını göster",
-    "backed-up-sub": "3 kelime onaylandı · her cihazda kurtarmaya hazır",
+    "backed-up-sub": "3 kelime onaylandı · kurtarmaya hazır",
     "verify-again": "Yeniden doğrula",
-    "warning": "Kurtarma ifadesini gören herkes fonlarınızı harcayabilir. Görüntülemek her zaman kimlik doğrulama gerektirir.",
+    "warning": "Kimlik doğrulama gerekir. Kurtarma ifadenize sahip olan herkes fonlarınızı harcayabilir.",
     "warning-ufvk": "Görüntüleme anahtarını gören herkes tüm işlemlerinizi ve bakiyenizi görebilir.",
     "ufvk": "Birleşik tam görüntüleme anahtarı",
     "copy-ufvk": "Görüntüleme anahtarını kopyala",

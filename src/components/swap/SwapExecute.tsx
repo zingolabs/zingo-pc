@@ -1,11 +1,12 @@
 import React, { useCallback, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckIcon, ShieldCheckIcon } from "lucide-react";
+import { ShieldCheckIcon } from "lucide-react";
 
 import styles from "./SwapExecute.module.css";
 import swapStyles from "./Swap.module.css";
 import DepositSlip from "./DepositSlip";
 import PairHero from "./PairHero";
+import SwapFlight from "./SwapFlight";
 import { useShieldedRoutes } from "./useShieldedRoutes";
 import { native } from "../../electronBridge";
 import {
@@ -43,7 +44,6 @@ import CopyInline from "../ui/CopyInline";
 import { Badge } from "../ui/Badge";
 import { Checkbox } from "../ui/Choice";
 import { DetailList, DetailRow } from "../ui/DetailList";
-import { ProgressRing } from "../ui/Progress";
 import Utils from "../../utils/utils";
 import routes from "../../constants/routes.json";
 import { useI18n } from "../../i18n/i18n";
@@ -371,6 +371,14 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
   const mainVariant = isOutbound && nymOn ? "nym" : "primary";
   const etaText: string = route.estimatedTimeText ?? "";
+  const flight = (
+    <SwapFlight
+      from={sellEntry}
+      to={receiveEntry}
+      provider={providerShortLabel(route.provider)}
+      nym={isOutbound && nymOn}
+    />
+  );
   const toHistory = () => {
     onDone();
     navigate(routes.HISTORY);
@@ -391,9 +399,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     dismissible = true;
     body = (
       <div className={styles.state}>
-        <span className={`${styles.stateIcon} ${styles.stateAccent}`}>
-          <Icon icon={CheckIcon} size="lg" />
-        </span>
+        {flight}
         <div className={styles.stateTitle}>{t("swap.tracking-title")}</div>
         <div className={styles.stateText}>
           {t("swap.tracking-text", {
@@ -519,14 +525,14 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   } else if (committing) {
     body = (
       <div className={styles.state}>
-        <span className={`${styles.stateIcon} ${styles.stateSyncing}`}>
-          <ProgressRing label={isOutbound ? t("swap.submitting") : t("swap.creating")} size={24} tone="syncing" />
-        </span>
+        {flight}
         <div className={styles.stateTitle}>{isOutbound ? t("swap.submitting") : t("swap.creating")}</div>
-        <div className={styles.stateText}>
-          {isOutbound
-            ? t("swap.submitting-text", { provider: providerName })
-            : t("swap.creating-text", { provider: providerName })}
+        <div className={styles.stateLine}>
+          {t(isOutbound && nymOn ? "swap.flight-line-nym" : "swap.flight-line", {
+            sell: `${formatAmountForDisplay(quoteInput.sellAmountHumanDecimal)} ${sellSymbol}`,
+            receive: `${formatAmountForDisplay(route.expectedReceiveAmount)} ${receiveSymbol}`,
+            provider: providerName,
+          })}
         </div>
       </div>
     );

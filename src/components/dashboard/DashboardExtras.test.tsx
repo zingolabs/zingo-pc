@@ -172,12 +172,14 @@ describe("Dashboard extras", () => {
     });
     pickSlot(/^Quick Send/);
     expect(screen.getByRole("textbox", { name: "Zcash address" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
-    expect(screen.getByText("To (Alice)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Send to Alice" }));
+    expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Zcash address" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Encrypted memo (optional)" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "ZEC amount" }), { target: { value: "0.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add encrypted memo (optional)" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Encrypted memo (optional)" }), { target: { value: "hi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Full Send →" }));
+    fireEvent.click(screen.getByRole("button", { name: "Complete →" }));
     expect(setSendTo).toHaveBeenCalledWith(
       expect.objectContaining({ address: "u1alice", amount: 0.5, memoString: "hi" }),
     );
@@ -203,11 +205,12 @@ describe("Dashboard extras", () => {
       addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
     });
     pickSlot(/^Quick Send/);
-    const review = screen.getByRole("button", { name: "Review & send" });
+    const review = screen.getByRole("button", { name: "Review & send →" });
     expect(review).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
+    fireEvent.click(screen.getByRole("button", { name: "Send to Alice" }));
     fireEvent.change(screen.getByRole("textbox", { name: "ZEC amount" }), { target: { value: "0.5" } });
-    expect(await screen.findByText("Network fee 0.0001 ZEC · Total 0.5001 ZEC")).toBeInTheDocument();
+    expect(await screen.findByText("Fee 0.0001 ZEC")).toBeInTheDocument();
+    expect(screen.getByTestId("quick-fee")).toHaveTextContent("Total 0.5001 ZEC");
     await waitFor(() => expect(review).toBeEnabled());
     fireEvent.click(review);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
@@ -228,20 +231,34 @@ describe("Dashboard extras", () => {
       addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
     });
     pickSlot(/^Quick Send/);
-    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
+    fireEvent.click(screen.getByRole("button", { name: "Send to Alice" }));
     fireEvent.change(screen.getByRole("textbox", { name: "ZEC amount" }), { target: { value: "5" } });
     expect(await screen.findByText("Amount Exceeds Balance")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Review & send" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Review & send →" })).toBeDisabled();
   });
 
-  it("Tests that Quick Send drops the picked contact when it is pressed again", () => {
+  it("Tests that Quick Send fills in the most that can be sent with Max", async () => {
+    native.get_spendable_balance_with_address.mockResolvedValue(JSON.stringify({ spendable_balance: 2 * 10 ** 8 }));
+    renderDash({
+      totalBalance: { ...new TotalBalanceClass(), totalSpendableBalance: 2 },
+      addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
+    });
+    pickSlot(/^Quick Send/);
+    fireEvent.click(screen.getByRole("button", { name: "Send to Alice" }));
+    const max = await screen.findByRole("button", { name: /Avail\. 2 · Max/ });
+    fireEvent.click(max);
+    expect(screen.getByRole("textbox", { name: "ZEC amount" })).toHaveValue("2");
+  });
+
+  it("Tests that Quick Send drops the picked contact with Change", () => {
     renderDash({
       addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
     });
     pickSlot(/^Quick Send/);
-    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: false }));
-    fireEvent.click(screen.getByRole("button", { name: /Alice/, pressed: true }));
-    expect(screen.queryByText("To (Alice)")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Send to Alice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(screen.queryByText("Alice")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send to Alice" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Zcash address" })).toHaveValue("");
   });
 

@@ -63,7 +63,8 @@ const SeedPhraseModal = ({ onClose, withSeed, birthday, backedUp, onVerifyAgain,
     <Modal
       isOpen
       onClose={onClose}
-      size="large"
+      // The standard width for two lines of warning; wide once the words or the key show.
+      size={secrets ? "large" : "regular"}
       title={withSeed ? t("seedphrase.title") : t("seedphrase.title-ufvk")}
       footer={
         secrets ? (
@@ -83,13 +84,7 @@ const SeedPhraseModal = ({ onClose, withSeed, birthday, backedUp, onVerifyAgain,
               {t("cancel")}
             </Button>
             <Button variant="primary" busy={busy} onClick={reveal}>
-              {busy
-                ? osAuth
-                  ? t("seedbackup.authenticating")
-                  : t("seedbackup.confirming")
-                : withSeed
-                  ? t("seedphrase.show")
-                  : t("seedphrase.show-ufvk")}
+              {busy ? (osAuth ? t("seedbackup.authenticating") : t("seedbackup.confirming")) : t("seedbackup.show")}
             </Button>
           </>
         )
@@ -99,7 +94,7 @@ const SeedPhraseModal = ({ onClose, withSeed, birthday, backedUp, onVerifyAgain,
 
       {!secrets ? (
         <>
-          <p className={`${styles.text} ${styles.centered}`}>
+          <p className={`${styles.small} ${styles.centered}`}>
             {withSeed ? t("seedphrase.warning") : t("seedphrase.warning-ufvk")}
           </p>
           {!!error && <p className={styles.error}>{error}</p>}

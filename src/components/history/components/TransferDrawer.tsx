@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDownIcon, ArrowUpIcon, SendIcon, Trash2Icon, UserPlusIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, SendIcon, Trash2Icon, UserPlusIcon } from "lucide-react";
 import { ContextApp } from "../../../context/ContextAppState";
 import { ServerChainNameEnum, ValueTransferKindEnum, ValueTransferStatusEnum, ZEC_SWAP_CHAIN } from "../../appstate";
 import { native, shell } from "../../../electronBridge";
@@ -43,10 +43,20 @@ type TransferDrawerProps = {
   onClose: () => void;
   /** Addresses saved as contacts, by address. */
   contactOf: ReadonlyMap<string, string>;
+  /** One recipient of a send to several, opened from its list: its place in it, from 1. */
+  recipientNumber?: number;
 };
 
 /** A transfer's detail, beside the list it was opened from. */
-const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, move, onClose, contactOf }) => {
+const TransferDrawer: React.FC<TransferDrawerProps> = ({
+  item,
+  index,
+  length,
+  move,
+  onClose,
+  contactOf,
+  recipientNumber,
+}) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
   const navigate = useNavigate();
@@ -69,16 +79,18 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
   const [removeArmed, setRemoveArmed] = useState<boolean>(false);
   const [removing, setRemoving] = useState<boolean>(false);
   const [removeError, setRemoveError] = useState<string>("");
+  const [recipientIndex, setRecipientIndex] = useState<number | null>(null);
 
   // The arrow keys step the list while a detail is open, as the buttons do.
   useEffect(() => {
+    if (recipientIndex !== null) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowUp") move(-1);
       else if (event.key === "ArrowDown") move(1);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [move]);
+  }, [move, recipientIndex]);
 
   const state = transferState(vt);
   const pending: boolean = state === "pending" || (state === "confirmed" && vt.confirmations < MIN_CONFIRMATIONS);
@@ -177,7 +189,12 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
     currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName,
   );
   const failed: boolean = state === "failed";
-  const head: string = sent && contact ? t("history.sent-to", { name: hide(contact) }) : t(transferTitleKey(vt));
+  const head: string =
+    sent && contact
+      ? t("history.sent-to", { name: hide(contact) })
+      : recipientNumber
+        ? t("history.recipient-n", { n: recipientNumber })
+        : t(transferTitleKey(vt));
   /** One slot under the details, as mobile: Save contact, then Send more once saved. */
   const contactAction: boolean = sent && !!vt.address && !recipients && !ownAddress(vt.address);
   const explorerUrl: string =
@@ -202,6 +219,22 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
         }
       />
     ) : null;
+
+  const recipient = recipients && recipientIndex !== null ? recipients[recipientIndex] : undefined;
+  if (recipients && recipient && recipientIndex !== null) {
+    // Closing one recipient goes back to the list, as a swap's legs do.
+    return (
+      <TransferDrawer
+        item={{ key: `${recipient.txid}-${recipientIndex}`, vt: recipient }}
+        index={recipientIndex}
+        length={recipients.length}
+        move={(delta) => setRecipientIndex(Math.min(recipients.length - 1, Math.max(0, recipientIndex + delta)))}
+        onClose={() => setRecipientIndex(null)}
+        contactOf={contactOf}
+        recipientNumber={recipientIndex + 1}
+      />
+    );
+  }
 
   return (
     <Drawer
@@ -257,6 +290,13 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
         )
       }
     >
+      {!!recipientNumber && (
+        <div className={styles.recipientBack}>
+          <Button variant="text" size="small" onClick={onClose}>
+            ← {t("history.back-recipients", { n: length })}
+          </Button>
+        </div>
+      )}
       <div className={styles.hero}>
         {sent && contact ? (
           <div className={styles.heroAvatar}>{contactAvatar("large")}</div>
@@ -309,12 +349,13 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
             <DetailRow
               label={t("history.tx-to")}
               mono
+              stack={!!recipientNumber}
               value={
                 <span className={styles.inlineActions}>
                   {contactAvatar("small")}
                   <CopyInline
                     value={vt.address}
-                    display={shorten(vt.address)}
+                    display={recipientNumber ? undefined : shorten(vt.address)}
                     label={t("history.copy-address")}
                     note={t("history.addresscopied")}
                     mono
@@ -386,15 +427,34 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
       {!!recipients && (
         <div className={styles.section}>
           <div className={styles.sectionTitle}>{t("history.recipients", { n: recipients.length })}</div>
-          <DetailList>
-            {recipients.map((r, i) => (
-              <DetailRow
-                key={`${r.address}-${i}`}
-                label={(r.address && contactOf.get(r.address)) || shorten(r.address ?? "")}
-                value={hide(`${Utils.maxPrecisionTrimmed(r.amount)} ${info.currencyName}`)}
-              />
-            ))}
-          </DetailList>
+          <div className={styles.legs}>
+            {recipients.map((r, i) => {
+              const name: string | undefined = r.address ? contactOf.get(r.address) : undefined;
+              return (
+                <button
+                  key={`${r.address}-${i}`}
+                  type="button"
+                  className={styles.legRow}
+                  onClick={() => setRecipientIndex(i)}
+                >
+                  <span className={styles.legMain}>
+                    {name ? (
+                      <>
+                        <span className={styles.legTitle}>{hide(name)}</span>
+                        <span className={styles.legAddress}>{shorten(r.address ?? "")}</span>
+                      </>
+                    ) : (
+                      <span className={`${styles.legTitle} ${styles.legAddressTitle}`}>{shorten(r.address ?? "")}</span>
+                    )}
+                  </span>
+                  <span className={styles.legAmount}>
+                    {hide(`${Utils.maxPrecisionTrimmed(r.amount)} ${info.currencyName}`)}
+                    <Icon icon={ChevronRightIcon} size="sm" className={styles.legChevron} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 

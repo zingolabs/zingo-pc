@@ -230,6 +230,18 @@ button.row:hover {
   font-size: var(--text-2xs);
 }
 
+.avatarMini {
+  width: var(--space-24);
+  height: var(--space-24);
+  font-size: var(--text-2xs);
+}
+
+.avatarCompact {
+  width: var(--avatar-compact-size);
+  height: var(--avatar-compact-size);
+  font-size: var(--text-xs);
+}
+
 .avatarMedium {
   width: var(--avatar-medium-size);
   height: var(--avatar-medium-size);
@@ -378,6 +390,7 @@ button.row:hover {
 
 .detailMono {
   font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   font-weight: var(--weight-regular);
 }
 

@@ -163,6 +163,7 @@ sizes:
   seedSlotFieldHeight: "58px"
   seedDoneSize: "72px"
   avatarMediumSize: "36px"
+  avatarCompactSize: "28px"
   insightBarHeight: "5px"
   tooltipWidth: "280px"
   progressHeight: "6px"
@@ -237,7 +238,8 @@ Names are mobile's roles in kebab case: `bgCanvas` is `--bg-canvas`.
 ## Typography
 
 The system's own faces: `--font-sans` for text and `--font-mono` for
-addresses, transaction ids and keys. Every figure uses
+addresses, transaction ids and keys, always at `2xs`: a monospace face
+reads larger than the sans at the same size. Every figure uses
 `font-variant-numeric: tabular-nums`.
 
 Nine sizes, each with its line height (`--text-*`, `--leading-*`):
@@ -331,9 +333,10 @@ and a help line below. The control sits on `bg-canvas` with a
   `border-accent` when the content is valid and `border-danger` when it is
   not. The help line takes the same tone, and `warning` colours only the
   help line.
-- `mono` sets addresses, keys and ids in `--font-mono`.
-- `trailing` puts up to three `IconButton`s inside the field, on its right
-  (paste, scan, contacts).
+- `mono` sets addresses, keys and ids in `--font-mono` at `2xs`.
+- `trailing` puts `IconButton`s inside the field, on its right (paste,
+  scan, contacts), or a unit such as the ticker; the text stops where they
+  start, measured, so one icon leaves no gap for three.
 - `Select` is the system's own select, drawn as a field.
 
 `Checkbox` and `Radio` carry their label, and the whole line toggles them.
@@ -356,7 +359,9 @@ session's Nym switch only.
   `bg-muted-subtle`.
 - `EmptyState` is what a list shows with nothing in it. `Skeleton` holds
   the place of loading content.
-- `Avatar` is a round mark, 32, 36 (`--avatar-medium-size`, a ranked
+- `Avatar` is a round mark, 20 (small, inside a detail row), 24 (mini, a
+  contact to pick beside a field), 28 (`--avatar-compact-size`, a picked
+  contact), 32, 36 (`--avatar-medium-size`, a ranked
   list's rows) or 48: contacts take their category colour and their first
   letter, transactions a neutral icon, or danger when failed, network fees
   warning, with an optional corner mark (the other asset of a swap). A mark

@@ -14,7 +14,14 @@ const toneClass = (tone: AvatarTone): string =>
         ? styles.toneDanger
         : styles[`category${tone}`];
 
-const sizeClass = { small: styles.avatarSmall, regular: "", medium: styles.avatarMedium, large: styles.avatarLarge };
+const sizeClass = {
+  small: styles.avatarSmall,
+  mini: styles.avatarMini,
+  compact: styles.avatarCompact,
+  regular: "",
+  medium: styles.avatarMedium,
+  large: styles.avatarLarge,
+};
 
 type AvatarProps = {
   /** Contacts: their category, kept for life. Transactions: neutral, or danger when failed. Fees: warning. */
@@ -23,8 +30,8 @@ type AvatarProps = {
   icon?: LucideIcon;
   text?: string;
   name?: string;
-  /** Small sits inside a detail row, beside the value it names. */
-  size?: "small" | "regular" | "medium" | "large";
+  /** Small sits inside a detail row, beside the value it names; mini is a contact to pick beside a field; compact a picked one. */
+  size?: keyof typeof sizeClass;
   /** A mark on the lower right corner: the other asset of a swap. */
   corner?: React.ReactNode;
   testId?: string;

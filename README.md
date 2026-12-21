@@ -165,9 +165,11 @@ focus shows a ring on every control, and the app follows the system's
   still confirming, and its action: Shield on Transparent, Migrate or Simulate on legacy Orchard; the legacy Orchard and
   Sapling pools only when they hold funds, other empty pools dimmed; four cards fall to two by two in a narrow window), the last five transactions with filters (received, sent, swaps, memos), and the
   server card. _Customize_ (saved) opens the pools on arrival, hides the sync bar or the transactions, and
-  puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact, a typed address or a Zcash
-  name, amount and memo, checked, priced and confirmed in place with the Send screen's own checks and
-  confirmation; _Full Send_ opens that screen with what is typed; pressing the contact again drops it) or Request Payment (an
+  puts Server Info, Quick Receive (the address and its QR), Quick Send (a guided mini Send: a contact, a typed address or a Zcash
+  name as the recipient, the other contacts one click beside it and _Change_ to drop the pick; an amount card
+  with its fiat value and Available · Max; a memo only when added; the fee and total over Review & send; checked,
+  priced and confirmed in place with the Send screen's own checks and confirmation; _Complete_ opens that screen
+  with what is typed) or Request Payment (an
   amount and a memo make a shielded ZIP 321 link, shown as a QR and copied whole) in the right column, as tall as the
   transactions beside it, or nothing. A transaction in the list opens its detail as in History
 - Every other wallet kept close to the tip too: they are synced in the background, one after another, when
@@ -220,7 +222,7 @@ focus shows a ring on every control, and the app follows the system's
   takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
   with each swap folded into one row, which opens the swap with its wallet transactions (each a row named as on
-  mobile, Payment to the provider, ZEC received or Refund, with its date, amount and `›`, opening its own detail) and the swap's full detail from there; a send to several recipients is one row; the first step of a TEX or
+  mobile, Payment to the provider, ZEC received or Refund, with its date, amount and `›`, opening its own detail) and the swap's full detail from there; a send to several recipients is one row, its detail listing each recipient as a row with its amount and `›` that opens that recipient (full address to copy, address type, memo, Save contact or Send more, stepping through them and back to the list); a transfer with a memo carries the Messages icon; the first step of a TEX or
   OP_RETURN send reads TEX first step and counts under sent. The detail opens beside the
   list and steps through it with the arrow keys. As in mobile, a send to a contact heads with the contact; a send
   to someone else's address offers Save contact, then Send more once saved; the block explorer is in the footer,
@@ -292,6 +294,9 @@ focus shows a ring on every control, and the app follows the system's
   stay listed with their reason. Slippage tolerance from presets or a custom value, and the slippage realised
 - Both sides of a swap show their value in the chosen currency: ZEC at the live price, the other asset at
   its quoted price. A completed swap keeps its USD values, shown only while the currency is USD
+- While the deposit goes out, the swap is drawn as on mobile: the coin sent, the provider and the coin
+  received, with a token that crosses the route (lighting the mix nodes when it goes over Nym), and the
+  amounts and provider in one line under it
 - Swap status and history, with links to each chain's explorer and refund tracking. A completed swap
   shows the value sent and the fees charged, each fee itemised under the total, and Swap more starts a
   new one the same way. Explorers opens the record of how the swap ran: ids, route addresses and every

@@ -75,7 +75,8 @@ describe("TransferRow", () => {
 
   it("marks a transfer carrying a memo", () => {
     renderRow(makeVt({ memos: ["hi"] }));
-    expect(screen.getByText(/· Memo/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Memo" })).toBeInTheDocument();
+    expect(screen.queryByText(/· Memo/)).not.toBeInTheDocument();
   });
 
   it("shows the USD value at the time of the transfer, never the current price", () => {

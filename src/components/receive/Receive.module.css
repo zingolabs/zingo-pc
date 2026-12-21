@@ -316,7 +316,7 @@
   background: var(--bg-canvas);
   color: var(--fg-muted);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   line-height: 1.65;
   text-align: left;
   word-break: break-all;
