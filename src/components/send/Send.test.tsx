@@ -856,9 +856,20 @@ describe("Send to a contact saved from a ZNS name", () => {
   const { ipcRenderer } = require("../../electronBridge");
   const pepe = new AddressBookEntryClass("Pepe", "u1old", ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
 
-  const SendWith = ({ sendTransaction, followZnsAlias }: { sendTransaction: jest.Mock; followZnsAlias: jest.Mock }) => {
+  // Paying the contact (from the Address Book, or by its name) carries its name.
+  const toPepe: Partial<ToAddrClass> = { to: "u1old", znsAlias: "pepe.zec", amount: 0.5 };
+
+  const SendWith = ({
+    sendTransaction,
+    followZnsAlias,
+    initial,
+  }: {
+    sendTransaction: jest.Mock;
+    followZnsAlias: jest.Mock;
+    initial: Partial<ToAddrClass>;
+  }) => {
     const context = useContext(ContextApp);
-    const [sendPageState, setSendPageState] = useState<SendPageStateClass>(stateWith({ to: "u1old", amount: 0.5 }));
+    const [sendPageState, setSendPageState] = useState<SendPageStateClass>(stateWith(initial));
     return (
       <ContextApp.Provider value={{ ...context, sendPageState }}>
         <Send
@@ -871,7 +882,7 @@ describe("Send to a contact saved from a ZNS name", () => {
     );
   };
 
-  const readyToSend = async (answer: unknown, openErrorModal = jest.fn()) => {
+  const readyToSend = async (answer: unknown, openErrorModal = jest.fn(), initial: Partial<ToAddrClass> = toPepe) => {
     (native.get_spendable_balance_with_address as jest.Mock).mockResolvedValue(
       JSON.stringify({ spendable_balance: 2 * 10 ** 8 }),
     );
@@ -881,7 +892,7 @@ describe("Send to a contact saved from a ZNS name", () => {
     );
     const sendTransaction = jest.fn().mockResolvedValue("txid1");
     const followZnsAlias = jest.fn();
-    render(<SendWith sendTransaction={sendTransaction} followZnsAlias={followZnsAlias} />, {
+    render(<SendWith sendTransaction={sendTransaction} followZnsAlias={followZnsAlias} initial={initial} />, {
       contextOverrides: {
         addressBook: [pepe],
         openErrorModal,
@@ -913,6 +924,30 @@ describe("Send to a contact saved from a ZNS name", () => {
       await props.sendTransaction([]);
     });
     expect(followZnsAlias).toHaveBeenCalledWith(ServerChainNameEnum.mainChainName, "pepe.zec", "u1new");
+  });
+
+  // Disclosure (galamag, 2026-12-20): the contact used to be found by its
+  // address alone, so a pasted address followed the contact's name.
+  it("pays a pasted address as it is, though a contact saved from a name holds it", async () => {
+    const { sendTransaction, followZnsAlias } = await readyToSend({ ok: true, address: "u1attacker" }, jest.fn(), {
+      to: "u1old",
+      amount: 0.5,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Review & send/ }));
+
+    await waitFor(() => expect(lastSendConfirmModalProps().modalIsOpen).toBe(true));
+    const props = lastSendConfirmModalProps();
+    const row = props.sendPageState.toaddrs[0];
+    expect(row.to).toBe("u1old");
+    expect(row.znsAlias).toBe("");
+    expect(props.znsChecks[row.id]).toBeUndefined();
+
+    await act(async () => {
+      await props.sendTransaction([]);
+    });
+    expect(sendTransaction).toHaveBeenCalled();
+    expect(followZnsAlias).not.toHaveBeenCalled();
   });
 
   it("sends nothing when nobody holds the name any more", async () => {
