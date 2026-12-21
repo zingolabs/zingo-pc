@@ -70,6 +70,17 @@
   transform: none;
 }
 
+/* An overlay that takes another's place shows at once, already open. */
+.scrimStill {
+  opacity: 1;
+  transition: none;
+}
+
+.panelStill {
+  transform: none;
+  transition: none;
+}
+
 .head {
   display: flex;
   align-items: center;

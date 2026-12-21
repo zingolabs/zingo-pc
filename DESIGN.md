@@ -417,7 +417,9 @@ session's Nym switch only.
 ### Overlays and progress
 
 - `Modal` is a dialog in the middle of the window, `--modal-width` wide;
-  `Drawer` slides in from the right, `--drawer-width` wide. Both sit on
+  `Drawer` slides in from the right, `--drawer-width` wide. One that takes
+  another's place (a recipient, the next transaction) shows at once: only the
+  first one slides and fades in. Both sit on
   `bg-surface` over `bg-scrim`, cast `--shadow-overlay`, are named by
   their title (a state that heads itself, as the send progress, goes
   without one and names the dialog by `label`), close from an X, Escape or the scrim, and take a footer:
