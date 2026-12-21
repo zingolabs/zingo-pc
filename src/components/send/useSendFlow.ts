@@ -10,7 +10,7 @@ import { scanPending } from "../../utils/scanPending";
 import SendManyJsonType from "./components/SendManyJSONType";
 import RecipientStatusType from "./components/RecipientStatusType";
 import { recipientsToSendManyJSON } from "./components/getSendManyJSON";
-import { recheckZnsContacts, ZnsCheckType } from "./recheckZnsContacts";
+import { limitToOwnNames, recheckZnsContacts, ZnsCheckType } from "./recheckZnsContacts";
 
 export const ZATS_PER_ZEC: number = 10 ** 8;
 
@@ -245,12 +245,13 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   /** Ready, and the mixnet does not hold sends back. */
   const canReview: boolean = canSend && !mixnetView.sendBlocked;
 
-  // A contact saved from a ZNS name holds where the name pointed then. The
-  // name is asked again here, so a payment follows the owner to a new address
+  // A contact saved from a ZNS name holds where the name pointed then. When
+  // the recipient was reached by that name, the name is asked again here (an
+  // address alone never is), so a payment follows the owner to a new address
   // and the confirmation says it did; a name nobody holds any more stops it.
   const openModal = async () => {
     setCheckingNames(true);
-    const { checks, moved, gone } = await recheckZnsContacts(rows, addressBook, serverChainName);
+    const { checks, moved, gone } = limitToOwnNames(rows, await recheckZnsContacts(rows, addressBook, serverChainName));
     setCheckingNames(false);
     // The confirmation says so in place of the review, and offers no send.
     setGoneNames(gone);
@@ -259,11 +260,11 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
       return;
     }
     if (moved.length > 0) {
-      moved.forEach(({ id, alias, address }) => {
+      // Only the address moves: the row keeps the name it was reached by.
+      moved.forEach(({ id, address }) => {
         const toAddr: ToAddrClass | undefined = rows.find((r: ToAddrClass) => r.id === id);
         if (!toAddr) return;
         toAddr.to = address;
-        toAddr.znsAlias = alias;
       });
       replaceRows(rows.slice());
     }

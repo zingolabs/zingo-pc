@@ -729,15 +729,9 @@ const AppRoutes: React.FC = () => {
   // is dropped to respect the recipient cap: the screen asks for the extra ones
   // to be removed.
   const setSendTo = useCallback((target: ZcashURITarget | ZcashURITarget[]): void => {
-    const incoming: ToAddrClass[] = (Array.isArray(target) ? target : [target]).map((t: ZcashURITarget) => {
-      const to = new ToAddrClass();
-      if (t.address) to.to = t.address;
-      if (t.amount) to.amount = t.amount;
-      if (t.memoString) to.memo = t.memoString;
-      if (t.label) to.label = t.label;
-      if (t.message) to.message = t.message;
-      return to;
-    });
+    const incoming: ToAddrClass[] = (Array.isArray(target) ? target : [target]).map((t: ZcashURITarget) =>
+      ToAddrClass.fromTarget(t),
+    );
     setSendPageStateState((previous: SendPageStateClass) => {
       const newState = new SendPageStateClass();
       const toaddrs: ToAddrClass[] = [...previous.toaddrs.filter(ToAddrClass.hasContent), ...incoming];

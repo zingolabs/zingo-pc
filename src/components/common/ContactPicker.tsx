@@ -23,7 +23,8 @@ type ContactPickerProps = {
   chainLabel: string;
   modalIsOpen: boolean;
   closeModal: () => void;
-  onSelect: (address: string) => void;
+  /** The address picked, with the contact it was picked from when it was one. */
+  onSelect: (address: string, contact?: AddressBookEntryClass) => void;
   /** The wallet's own addresses, for a Zcash send: offered under My wallet. */
   own?: { unified: string[]; transparent: string[]; nameOf: (address: string) => string };
 };
@@ -58,8 +59,9 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
           query,
         )
       : [];
-  const choose = (address: string) => {
-    onSelect(address);
+  const choose = (address: string, contact?: AddressBookEntryClass) => {
+    if (contact) onSelect(address, contact);
+    else onSelect(address);
     closeModal();
   };
   return (
@@ -136,7 +138,7 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
               leading={<Avatar tone={contactTone(contact.label)} name={contact.label} />}
               title={contact.label}
               subtitle={<span className={styles.address}>{Utils.trimToSmall(contact.address, 10)}</span>}
-              onClick={() => choose(contact.address)}
+              onClick={() => choose(contact.address, contact)}
             />
           ))}
         </div>

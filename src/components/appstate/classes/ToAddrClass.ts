@@ -1,3 +1,5 @@
+import type { ZcashURITarget } from "../../../utils/uris";
+
 // Rows are added and removed by position, so each needs an identity that is
 // not its index: React's key, and the handle every update names.
 let nextToAddrId: number = 1;
@@ -27,6 +29,21 @@ export default class ToAddrClass {
     this.znsAlias = "";
     this.label = "";
     this.message = "";
+  }
+
+  /**
+   * The row a payment target fills in. The ZNS name of a contact being paid
+   * comes along, so the check before sending follows that name.
+   */
+  static fromTarget(target: ZcashURITarget): ToAddrClass {
+    const to = new ToAddrClass();
+    if (target.address) to.to = target.address;
+    if (target.amount) to.amount = target.amount;
+    if (target.memoString) to.memo = target.memoString;
+    if (target.label) to.label = target.label;
+    if (target.message) to.message = target.message;
+    if (target.znsAlias) to.znsAlias = target.znsAlias;
+    return to;
   }
 
   /**

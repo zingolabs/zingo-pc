@@ -22,9 +22,10 @@ export type ZnsRecheckType = {
 };
 
 /**
- * The contact saved from a ZNS name that this recipient pays: by the address
- * the contact holds, or by the name, once an earlier check moved the
- * recipient to where the name points now.
+ * The contact saved from a ZNS name that this recipient was reached by: by
+ * that name only. An address, pasted or reached by another name, is never
+ * matched to a contact by the address alone: whoever controls the contact's
+ * name could otherwise point it elsewhere and take the payment with it.
  */
 export const znsContactFor = (
   toaddr: ToAddrClass,
@@ -33,10 +34,30 @@ export const znsContactFor = (
 ): AddressBookEntryClass | undefined =>
   addressBook.find(
     (entry) =>
-      entry.chain === chain &&
-      !!entry.znsAlias &&
-      (entry.address === toaddr.to || (!!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias, toaddr.znsAlias))),
+      entry.chain === chain && !!entry.znsAlias && !!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias, toaddr.znsAlias),
   );
+
+/**
+ * Keeps only what concerns the name each recipient was reached by. A check
+ * or a move for any other name is dropped, so nothing here can send a
+ * payment after a name the user did not use. A name nobody holds any more
+ * still stops the payment: stopping is always safe.
+ */
+export const limitToOwnNames = (toaddrs: ToAddrClass[], recheck: ZnsRecheckType): ZnsRecheckType => {
+  const reachedBy = (id: number, alias: string): boolean => {
+    const toaddr: ToAddrClass | undefined = toaddrs.find((t: ToAddrClass) => t.id === id);
+    return !!toaddr?.znsAlias && isSameZnsAlias(toaddr.znsAlias, alias);
+  };
+  const checks: ZnsRecheckType["checks"] = {};
+  Object.entries(recheck.checks).forEach(([id, check]) => {
+    if (reachedBy(Number(id), check.alias)) checks[Number(id)] = check;
+  });
+  return {
+    checks,
+    moved: recheck.moved.filter(({ id, alias }) => reachedBy(id, alias)),
+    gone: recheck.gone,
+  };
+};
 
 /**
  * Resolve again, skipping the cache, the name of every recipient that is a
