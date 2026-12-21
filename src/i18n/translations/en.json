@@ -1160,7 +1160,8 @@
     "review-server": "Server",
     "opt-import-title": "Import from another installation",
     "opt-import-sub": "Moves wallets, contacts and swaps from an earlier installation",
-    "change-language": "Change language"
+    "change-language": "Change language",
+    "change-currency": "Change currency"
   },
   "payuri": {
     "title": "Pay URI (ZIP-321)",

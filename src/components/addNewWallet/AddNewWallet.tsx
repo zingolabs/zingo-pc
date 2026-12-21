@@ -3,6 +3,7 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CoinsIcon,
   EyeIcon,
   FolderIcon,
   FolderInputIcon,
@@ -43,12 +44,11 @@ import Button from "../ui/Button";
 import { DetailList, DetailRow } from "../ui/DetailList";
 import FullScreen from "../ui/FullScreen";
 import Icon from "../ui/Icon";
-import IconButton from "../ui/IconButton";
 import { Modal } from "../ui/Modal";
 import Select from "../ui/Select";
-import WallpaperPicker from "../common/WallpaperPicker";
+import WallpaperPicker, { useWallpaperLabel } from "../common/WallpaperPicker";
 import { ImportFlow } from "../settings/ImportTab";
-import { LanguagePicker } from "../settings/Pickers";
+import { CurrencyPicker, LANGUAGE_NAMES, LanguagePicker } from "../settings/Pickers";
 import { Segmented } from "../ui/Segmented";
 import TextField, { TextArea } from "../ui/TextField";
 import ServerChoice from "./ServerChoice";
@@ -88,7 +88,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   doSaveWallet,
   clearTimers,
 }) => {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const wallpaperLabel: string = useWallpaperLabel();
   const location = useLocation();
   let mode: "addnew" | "settings" | "delete" = "addnew";
   // A caller that already knows how the wallet is added skips the first step.
@@ -102,14 +103,14 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
     startType = locationState.type;
   }
   const context = useContext(ContextApp);
-  const { openErrorModal, currentWallet, wallets, currentWalletOpenError } = context;
+  const { openErrorModal, currentWallet, wallets, currentWalletOpenError, fiat } = context;
   const swapService = useSwapService();
 
   const [newWalletType, setNewWalletType] = useState<WalletKind>(startType ?? "new");
   const [step, setStep] = useState<1 | 2 | 3>(startType ? 2 : 1);
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
   /** What the first run opens over its steps. */
-  const [overlay, setOverlay] = useState<"language" | "wallpaper" | "import" | null>(null);
+  const [overlay, setOverlay] = useState<"language" | "currency" | "wallpaper" | "import" | null>(null);
   const [seedPhrase, setSeedPhrase] = useState<string>("");
   const [birthday, setBirthday] = useState<string>("");
   const [ufvk, setUfvk] = useState<string>("");
@@ -1246,29 +1247,41 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   const wizard = <div className={styles.wizard}>{step === 1 ? stepOne : step === 2 ? stepTwo : stepThree}</div>;
 
   if (firstRun) {
+    const preferences = [
+      {
+        kind: "language",
+        icon: LanguagesIcon,
+        label: t("addwallet.change-language"),
+        value: LANGUAGE_NAMES[language].native,
+      },
+      { kind: "currency", icon: CoinsIcon, label: t("addwallet.change-currency"), value: fiat.currency },
+      { kind: "wallpaper", icon: ImageIcon, label: t("addwallet.change-wallpaper"), value: wallpaperLabel },
+    ] as const;
     return (
       <FullScreen
         size="wizard"
         corner={
           <>
-            <IconButton
-              icon={LanguagesIcon}
-              label={t("addwallet.change-language")}
-              className={styles.cornerButton}
-              onClick={() => setOverlay("language")}
-            />
-            <IconButton
-              icon={ImageIcon}
-              label={t("addwallet.change-wallpaper")}
-              className={styles.cornerButton}
-              onClick={() => setOverlay("wallpaper")}
-            />
+            {preferences.map(({ kind, icon, label, value }) => (
+              <Button
+                key={kind}
+                variant="secondary"
+                icon={icon}
+                title={label}
+                aria-label={`${label}: ${value}`}
+                className={styles.cornerButton}
+                onClick={() => setOverlay(kind)}
+              >
+                {value}
+              </Button>
+            ))}
           </>
         }
       >
         {stepper}
         {wizard}
         <LanguagePicker isOpen={overlay === "language"} onClose={() => setOverlay(null)} />
+        <CurrencyPicker isOpen={overlay === "currency"} onClose={() => setOverlay(null)} />
         <WallpaperPicker isOpen={overlay === "wallpaper"} onClose={() => setOverlay(null)} />
         <Modal isOpen={overlay === "import"} onClose={() => setOverlay(null)} title={t("settings.import-title")}>
           <p className={styles.importIntro}>{t("settings.import-sub")}</p>

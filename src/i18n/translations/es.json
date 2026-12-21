@@ -1160,7 +1160,8 @@
     "review-server": "Servidor",
     "opt-import-title": "Importar de otra instalación",
     "opt-import-sub": "Migra billeteras, libreta y swaps desde una instalación anterior",
-    "change-language": "Cambiar idioma"
+    "change-language": "Cambiar idioma",
+    "change-currency": "Cambiar moneda"
   },
   "payuri": {
     "title": "Pagar URI (ZIP-321)",

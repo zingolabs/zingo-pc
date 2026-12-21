@@ -1160,7 +1160,8 @@
     "review-server": "Sunucu",
     "opt-import-title": "Başka bir kurulumdan içe aktar",
     "opt-import-sub": "Cüzdanları, kişileri ve takasları önceki kurulumdan taşır",
-    "change-language": "Dili değiştir"
+    "change-language": "Dili değiştir",
+    "change-currency": "Para birimini değiştir"
   },
   "payuri": {
     "title": "URI ile öde (ZIP-321)",

@@ -10,7 +10,7 @@ import Button from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { useCopy } from "../common/useCopy";
 import { runMenuAction } from "../sideBar/menuBridge";
-import WallpaperPicker from "../common/WallpaperPicker";
+import WallpaperPicker, { useWallpaperLabel } from "../common/WallpaperPicker";
 import { useWallpaper } from "../../wallpaper/WallpaperProvider";
 import { PrefRow, SectionHead, SettingRow } from "./parts";
 import { CurrencyPicker, LANGUAGE_NAMES, LanguagePicker } from "./Pickers";
@@ -71,8 +71,8 @@ const GeneralTab = () => {
   const { t, language } = useI18n();
   const { fiat, mixnetView } = useContext(ContextApp);
   const [picker, setPicker] = useState<"language" | "currency" | "wallpaper" | null>(null);
-  const { wallpaper, animate, isNew } = useWallpaper();
-  const wallpaperName: string = t(`settings.wallpaper-options.${wallpaper}`);
+  const { isNew } = useWallpaper();
+  const wallpaperLabel: string = useWallpaperLabel();
 
   const nymKey = mixnetView.statusKey.replace("mixnet.status.", "");
   const nymStatus = t(`settings.nym-status.${NYM_STATUS_KEYS.includes(nymKey) ? nymKey : "unknown"}`);
@@ -102,9 +102,7 @@ const GeneralTab = () => {
           title={t("settings.wallpaper-title")}
           badge={isNew && <Badge tone="accent">{t("settings.new")}</Badge>}
           subtitle={t("settings.wallpaper-desc")}
-          value={
-            wallpaper === "none" || animate ? wallpaperName : t("settings.wallpaper-still", { name: wallpaperName })
-          }
+          value={wallpaperLabel}
           onClick={() => setPicker("wallpaper")}
         />
       </div>

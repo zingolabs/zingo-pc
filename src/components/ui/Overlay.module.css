@@ -321,6 +321,10 @@
 .fullScreenCorner {
   position: absolute;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  /* Wraps before it reaches the card. */
+  max-width: calc((100% - var(--full-screen-wide-width)) / 2 - var(--space-16) * 2);
   gap: var(--space-8);
   top: var(--space-16);
   right: var(--space-16);

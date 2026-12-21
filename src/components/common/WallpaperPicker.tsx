@@ -8,6 +8,14 @@ import { Modal } from "../ui/Modal";
 import { WallpaperThumb } from "../ui/Wallpaper";
 import styles from "./WallpaperPicker.module.css";
 
+/** The chosen wallpaper by its name, and whether it stays still. */
+export const useWallpaperLabel = (): string => {
+  const { t } = useI18n();
+  const { wallpaper, animate } = useWallpaper();
+  const name: string = t(`settings.wallpaper-options.${wallpaper}`);
+  return wallpaper === "none" || animate ? name : t("settings.wallpaper-still", { name });
+};
+
 /** The four wallpapers of the start and lock screens as tiles, and whether they move. Each pick applies at once. */
 const WallpaperPicker = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const { t } = useI18n();

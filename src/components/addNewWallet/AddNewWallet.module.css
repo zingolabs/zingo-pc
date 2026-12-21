@@ -402,17 +402,14 @@
 }
 
 /* Glass over the wallpaper, in the window's corner. */
-.cornerButton {
-  width: var(--control-height);
-  height: var(--control-height);
-  border: 1px solid var(--border-glass);
+button.cornerButton {
+  border-color: var(--border-glass);
   background: var(--bg-glass);
   backdrop-filter: blur(var(--glass-blur));
   box-shadow: var(--shadow-overlay);
-  color: var(--fg-default);
 }
 
-.cornerButton:hover:not(:disabled) {
+button.cornerButton:hover:not(:disabled) {
   border-color: var(--border-accent);
   background: var(--bg-surface);
 }

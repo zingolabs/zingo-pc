@@ -149,8 +149,8 @@ focus shows a ring on every control, and the app follows the system's
   fixed from then on, so several wallets can sit on different networks side by side
 - Add wallet, in three steps (how, the details, a review before Create): create one from a fresh BIP-39 seed,
   restore from a seed phrase, import a Unified Full Viewing Key (read-only mode) or open a .dat file already in
-  the wallets folder. The first wallet is added full screen on the wallpaper, with buttons in the window's corner to change the
-  language and the wallpaper; later ones in a dialog. On the Mac App Store and Flatpak its first step also imports the
+  the wallets folder. The first wallet is added full screen on the wallpaper, with buttons in the window's corner that show and change
+  the language, the currency and the wallpaper; later ones in a dialog. On the Mac App Store and Flatpak its first step also imports the
   data of another installation. Each takes a name, its birthday (with _Use default_), and under Advanced its
   network, sync performance and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
   only). A custom server can be tried first with _Test server_, which asks it for its info without touching
@@ -392,7 +392,7 @@ focus shows a ring on every control, and the app follows the system's
 **Settings**
 
 - Wallpaper for the start and lock screens: Green valley (default), Jade islands, Cypherpunk or none, still or
-  moving (never with reduced motion), chosen in Settings → General or with the corner button while the first wallet is added
+  moving (never with reduced motion), chosen in Settings → General or with the corner button that names it while the first wallet is added
 - One Settings screen, at the foot of the sidebar, with a tab for each group: General (language,
   currency, wallpaper, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
   Wallet (for the open wallet: seed phrase / viewing key, whose dialog holds the backup, wallet settings, rescan,

@@ -89,13 +89,24 @@ describe("AddNewWallet steps", () => {
     expect(screen.getByRole("button", { name: "Import UFVK" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open .dat file" })).toBeInTheDocument();
     expect(screen.getByTestId("wallpaper")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Change wallpaper" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change wallpaper: Green valley" }));
     expect(screen.getByRole("dialog", { name: "Wallpaper" })).toBeInTheDocument();
+  });
+
+  it("Tests that the currency in use shows on the first screen and is changed there", () => {
+    const setFiatCurrency = jest.fn();
+    render(<AddNewWallet {...baseProps} />, {
+      initialRoute: NEW,
+      contextOverrides: { fiat: { currency: "EUR", price: 0 }, setFiatCurrency },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Change currency: EUR" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /GBP/ }));
+    expect(setFiatCurrency).toHaveBeenCalledWith("GBP");
   });
 
   it("Tests that the language is changed from the first screen", () => {
     render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
-    fireEvent.click(screen.getByRole("button", { name: "Change language" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change language: English" }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("button", { name: /Español/ })).toBeInTheDocument();
   });
@@ -127,7 +138,7 @@ describe("AddNewWallet steps", () => {
     render(<AddNewWallet {...baseProps} />, { initialRoute: NEW, contextOverrides: ONE_WALLET });
     expect(screen.getByRole("dialog", { name: "Add wallet" })).toBeInTheDocument();
     expect(screen.queryByTestId("wallpaper")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Change wallpaper" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Change wallpaper/ })).not.toBeInTheDocument();
   });
 
   it("Tests that each way in has its own fields", async () => {

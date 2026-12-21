@@ -1160,7 +1160,8 @@
     "review-server": "Сервер",
     "opt-import-title": "Импорт из другой установки",
     "opt-import-sub": "Переносит кошельки, контакты и обмены из прежней установки",
-    "change-language": "Сменить язык"
+    "change-language": "Сменить язык",
+    "change-currency": "Сменить валюту"
   },
   "payuri": {
     "title": "Оплата по URI (ZIP-321)",
