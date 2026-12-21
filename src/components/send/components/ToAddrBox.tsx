@@ -526,7 +526,11 @@ const ToAddrBox = ({
           closeModal={() => setScanOpen(false)}
           // The same door a typed or pasted address goes through, so a code
           // carrying a request with several recipients fills them all.
-          onScanned={(text) => updateToField(text, null, null)}
+          // A scanned address is paid as it is: no name from before follows it.
+          onScanned={(text) => {
+            setZnsAlias("");
+            updateToField(text, null, null);
+          }}
           // Judged before it lands in the field: a code from another wallet's
           // world would otherwise sit there as an invalid address.
           validate={async (text) => {
@@ -566,9 +570,12 @@ const ToAddrBox = ({
           own={own}
           modalIsOpen={contactsOpen}
           closeModal={() => setContactsOpen(false)}
-          onSelect={(address) => {
+          onSelect={(address, contact) => {
             // Straight into the field, so the same validation, ZNS check and
-            // contact badge run as if it had been typed.
+            // contact badge run as if it had been typed. The row takes the
+            // name of the contact picked, or none: a name left from before
+            // would be followed to an address the user did not pick.
+            setZnsAlias(contact?.znsAlias ?? "");
             setToLocal(address);
             updateToField(address, null, null);
           }}

@@ -33,7 +33,7 @@ describe("ContactPicker", () => {
     renderPicker(onSelect);
     fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), { target: { value: "ali" } });
     fireEvent.click(screen.getByText("Alice"));
-    expect(onSelect).toHaveBeenCalledWith("u1alice000");
+    expect(onSelect).toHaveBeenCalledWith("u1alice000", contacts[0]);
   });
 
   it("says so when nothing matches", () => {

@@ -21,6 +21,26 @@ jest.mock("../../../utils/zns", () => {
   };
 });
 
+// When a test sets `mockScanned`, the scanner stands in as a dialog whose
+// button "scans" it; otherwise the real scanner renders.
+let mockScanned = "";
+jest.mock("../../common/ScanQrModal", () => {
+  const actual = jest.requireActual("../../common/ScanQrModal");
+  return {
+    __esModule: true,
+    default: (props: { onScanned: (text: string) => void }) =>
+      mockScanned ? (
+        <div role="dialog" aria-label="Scan a QR code">
+          <button type="button" onClick={() => props.onScanned(mockScanned)}>
+            fake scan
+          </button>
+        </div>
+      ) : (
+        <actual.default {...props} />
+      ),
+  };
+});
+
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => {
   const actual = jest.requireActual("react-router-dom");
@@ -34,6 +54,7 @@ jest.mock("react-router-dom", () => {
 const { native, shell } = require("../../../electronBridge");
 
 beforeEach(() => {
+  mockScanned = "";
   mockResolveImpl = async () => ({ ok: false, reason: "not-found" });
   mockNavigate.mockReset();
   (shell.openExternal as jest.Mock).mockReset();
@@ -688,6 +709,55 @@ describe("ToAddrBox in a batch", () => {
       const toaddr = Object.assign(new ToAddrClass(), { to: "u1abc", amount: 0 });
       render(<ToAddrBox {...makeProps({ toaddr, index: 1, total: 2, collapsed: true })} />);
       await waitFor(() => expect(screen.getByText(/ ZEC$/)).toHaveClass(styles.collapsedAmountBad));
+    });
+  });
+
+  // Picking or scanning replaces the address, and the name of the row with it:
+  // a name left from before would be followed to an address nobody picked.
+  describe("a row reached by a ZNS name", () => {
+    const MAIN = ServerChainNameEnum.mainChainName;
+    const pepe = new AddressBookEntryClass("Pepe", "u1pepe", MAIN, "ZEC", "pepe.zec");
+    const bob = new AddressBookEntryClass("Bob", "u1bob", MAIN, "ZEC");
+    const reachedByPepe = () => {
+      const toaddr = new ToAddrClass();
+      toaddr.to = "u1pepe";
+      toaddr.znsAlias = "pepe.zec";
+      return toaddr;
+    };
+
+    it("Tests that picking a contact saved without a name clears the name of the row", () => {
+      const updateZnsAlias = jest.fn();
+      const updateToField = jest.fn();
+      render(<ToAddrBox {...makeProps({ toaddr: reachedByPepe(), updateZnsAlias, updateToField })} />, {
+        contextOverrides: { addressBook: [pepe, bob] },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Choose from contacts" }));
+      fireEvent.click(screen.getByText("Bob"));
+      expect(updateZnsAlias).toHaveBeenLastCalledWith("");
+      expect(updateToField).toHaveBeenLastCalledWith("u1bob", null, null);
+    });
+
+    it("Tests that picking a contact saved from a name gives the row that name", () => {
+      const updateZnsAlias = jest.fn();
+      render(<ToAddrBox {...makeProps({ updateZnsAlias })} />, {
+        contextOverrides: { addressBook: [pepe, bob] },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Choose from contacts" }));
+      fireEvent.click(screen.getByText("Pepe"));
+      expect(updateZnsAlias).toHaveBeenLastCalledWith("pepe.zec");
+    });
+
+    it("Tests that scanning an address clears the name of the row", () => {
+      mockScanned = "u1bob";
+      const updateZnsAlias = jest.fn();
+      const updateToField = jest.fn();
+      render(<ToAddrBox {...makeProps({ toaddr: reachedByPepe(), updateZnsAlias, updateToField })} />, {
+        contextOverrides: { addressBook: [pepe, bob] },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Scan a QR code" }));
+      fireEvent.click(screen.getByRole("button", { name: "fake scan" }));
+      expect(updateZnsAlias).toHaveBeenLastCalledWith("");
+      expect(updateToField).toHaveBeenLastCalledWith("u1bob", null, null);
     });
   });
 });
