@@ -97,6 +97,9 @@
   --fg-category-5: #B79CF2;
   --bg-category-5: #B79CF21F;
 
+  /* Sidebar: the open screen's label and icon on its blue pill */
+  --fg-nav-active: #FFFFFF;
+
   /* Wallpaper (start and lock screens) */
   --wallpaper-vignette-center: #02101D4A;
   --wallpaper-vignette-foot: #0209149E;
@@ -143,6 +146,7 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-nav-item: 11px;
   --radius-pill: 999px;
 
   /* Desktop sizes */

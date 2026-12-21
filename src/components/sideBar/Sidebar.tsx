@@ -25,21 +25,23 @@ import { SeedPhraseModal } from "../seedBackup";
 import { ipcRenderer } from "../../electronBridge";
 import { migrationOffered } from "../orchardMigration/migrationOffered";
 import {
-  ArrowRightLeftIcon,
-  BookUserIcon,
   CheckIcon,
   CircleXIcon,
-  DownloadIcon,
-  HouseIcon,
-  ListIcon,
-  MessagesSquareIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
   RefreshCwIcon,
-  SendIcon,
-  SettingsIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import {
+  ZingoContacts,
+  ZingoHistory,
+  ZingoHome,
+  ZingoMessages,
+  ZingoReceive,
+  ZingoSend,
+  ZingoSettings,
+  ZingoSwap,
+} from "./SidebarIcons";
 
 type SidebarProps = {
   doRescan: () => void;
@@ -511,7 +513,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
           name={t("dashboard.title")}
           routeName={routes.DASHBOARD}
           currentRoute={location.pathname}
-          iconname={HouseIcon}
+          iconname={ZingoHome}
           compact={rail}
         />
         {!readOnly && walletReady && (
@@ -519,7 +521,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             name={t("send.title")}
             routeName={routes.SEND}
             currentRoute={location.pathname}
-            iconname={SendIcon}
+            iconname={ZingoSend}
             compact={rail}
           />
         )}
@@ -528,7 +530,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             name={t("receive.title")}
             routeName={routes.RECEIVE}
             currentRoute={location.pathname}
-            iconname={DownloadIcon}
+            iconname={ZingoReceive}
             compact={rail}
           />
         )}
@@ -540,7 +542,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             name={t("swap.title")}
             routeName={routes.SWAP}
             currentRoute={location.pathname}
-            iconname={ArrowRightLeftIcon}
+            iconname={ZingoSwap}
             compact={rail}
           />
         )}
@@ -549,7 +551,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             name={t("history.title")}
             routeName={routes.HISTORY}
             currentRoute={location.pathname}
-            iconname={ListIcon}
+            iconname={ZingoHistory}
             compact={rail}
             badge={newTransfers}
           />
@@ -559,7 +561,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             name={t("messages.title")}
             routeName={routes.MESSAGES}
             currentRoute={location.pathname}
-            iconname={MessagesSquareIcon}
+            iconname={ZingoMessages}
             compact={rail}
             badge={newMemos}
           />
@@ -568,7 +570,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
           name={t("addressbook.title")}
           routeName={routes.ADDRESSBOOK}
           currentRoute={location.pathname}
-          iconname={BookUserIcon}
+          iconname={ZingoContacts}
           compact={rail}
         />
       </nav>
@@ -601,7 +603,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
           name={t("settings.title")}
           routeName={routes.SETTINGS}
           currentRoute={location.pathname}
-          iconname={SettingsIcon}
+          iconname={ZingoSettings}
           compact={rail}
         />
       </div>

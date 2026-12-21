@@ -91,24 +91,22 @@
   color: var(--fg-default);
 }
 
-.itemActive {
-  background: var(--bg-muted-subtle);
-  color: var(--fg-default);
-  font-weight: var(--weight-semibold);
-}
-
-.itemActive::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: var(--space-8);
-  bottom: var(--space-8);
-  width: 3px;
-  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-  background: var(--bg-accent);
+/* The open screen: a blue pill, its icon white with the accent part green. */
+.item.itemActive {
+  background: var(--border-focus);
+  color: var(--fg-nav-active);
+  border-radius: var(--radius-nav-item);
 }
 
 .itemActive .itemIcon {
+  color: inherit;
+}
+
+.itemActive .itemIcon :global(.zingoAccent) {
+  color: var(--fg-accent);
+}
+
+.itemIcon {
   color: var(--fg-accent);
 }
 

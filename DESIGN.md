@@ -88,6 +88,8 @@ colors:
   bgCategory4: "#F07A861F"
   fgCategory5: "#B79CF2"
   bgCategory5: "#B79CF21F"
+  # Sidebar: the open screen's label and icon on its blue pill
+  fgNavActive: "#FFFFFF"
   # Wallpaper (start and lock screens)
   wallpaperVignetteCenter: "#02101D4A"
   wallpaperVignetteFoot: "#0209149E"
@@ -122,6 +124,7 @@ rounded:
   sm: "8px"
   md: "12px"
   lg: "16px"
+  navItem: "11px"
   pill: "999px"
 sizes:
   controlHeight: "38px"
@@ -286,7 +289,10 @@ shows icons only; every name moves to the tooltip and the accessible name.
 The main column holds the background-sync strip over the screen, and only
 the screen scrolls.
 
-- The active link carries an accent bar at its left edge and an accent icon.
+- The screen links use the app's own icons (`sideBar/SidebarIcons.ts`, set V1.4), each a base
+  stroke and an accent part (`zingoAccent`). The active link is a `--border-focus` pill
+  (`--radius-nav-item`) with its label and icon in `fg-nav-active` and the accent part in
+  `fg-accent`.
 - A status button is neutral, `warn` (amber) or `err` (red); the dot carries
   the colour and the button's frame repeats it.
 

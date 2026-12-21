@@ -141,6 +141,7 @@ focus shows a ring on every control, and the app follows the system's
   a new one. Every wallet shows its balance (the open one live, the others as they last read it), how its last Sync all went, and
   _Not backed up_ while its seed waits for the check. Each wallet's menu, from `⋯` or a right-click on the row, renames it, or opens its settings, seed phrase / viewing key, rescan or
   delete; for a wallet that is not open, a confirmation says it will be switched to first
+- The sidebar's screens have Zingo's own icons, the open one on a blue pill with its icon's accent in green
 - The sidebar folds to icons from the button in its header or with `Ctrl+Shift+B` (`⌘⇧B` on macOS),
   for that session only
 - Multi-network — Mainnet, Testnet and Regtest; the network is chosen when the wallet is created and
