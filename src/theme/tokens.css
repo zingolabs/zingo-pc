@@ -24,6 +24,8 @@
   --border-muted: #4A6487;
   --bg-muted: #8DA0B8;
   --bg-muted-subtle: #8DA0B81F;
+  --bg-secondary: #08182F;
+  --border-secondary: #16498A;
 
   /* Accent (the one green) */
   --fg-accent: #149D05;

@@ -34,22 +34,24 @@
   line-height: var(--leading-xs);
 }
 
+/* The fill stops at the border: painted over it, a solid button looks bigger than the outlined one beside it. */
 .primary,
 .nym,
 .danger {
+  background-clip: padding-box;
   color: var(--fg-on-accent);
 }
 
 .primary {
-  background: var(--bg-accent);
+  background-color: var(--bg-accent);
 }
 
 .nym {
-  background: var(--bg-nym);
+  background-color: var(--bg-nym);
 }
 
 .danger {
-  background: var(--bg-danger);
+  background-color: var(--bg-danger);
 }
 
 .primary:hover:not(:disabled),
@@ -63,22 +65,22 @@
 
 .primary:disabled,
 .nym:disabled {
-  background: var(--bg-accent-disabled);
+  background-color: var(--bg-accent-disabled);
 }
 
 .danger:disabled {
-  background: var(--bg-danger-subtle);
+  background-color: var(--bg-danger-subtle);
   color: var(--fg-danger);
 }
 
 .secondary {
-  background: var(--bg-canvas);
-  border-color: var(--bottom-sheet-border);
+  background: var(--bg-secondary);
+  border-color: var(--border-secondary);
   color: var(--fg-default);
 }
 
 .secondary:hover:not(:disabled) {
-  border-color: var(--border-focus);
+  border-color: var(--border-muted);
 }
 
 .secondary:disabled {

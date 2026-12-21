@@ -24,6 +24,8 @@ colors:
   borderMuted: "#4A6487"
   bgMuted: "#8DA0B8"
   bgMutedSubtle: "#8DA0B81F"
+  bgSecondary: "#08182F"
+  borderSecondary: "#16498A"
   # Accent (the one green)
   fgAccent: "#149D05"
   borderAccent: "#149D05"
@@ -344,7 +346,9 @@ when off.
 ### Button hierarchy
 
 - `primary`: the main action. One per view or modal footer.
-- `secondary`: a real alternative, one per group, never stacked.
+- `secondary`: a real alternative, one per group, never stacked. `bg-secondary`
+  with a `border-secondary` edge, `border-muted` on hover, so it holds its
+  size beside a solid button; the solid ones paint only inside their border.
 - `quiet`: Back, Cancel, Close, Not now, Skip.
 - `text`: an inline link that moves forward. Never Back or Cancel.
 - `danger` / `dangerText`: destructive actions only.
@@ -355,7 +359,8 @@ when off.
   Turning Nym on, swap quotes and buying ZEC are never `nym`.
 
 `src/components/ui/Button.tsx` draws them all, at `regular` or `small`
-(banners, rows, toolbars), with an optional leading icon and a `busy`
+(banners, rows, drawers, toolbars; never beside a `regular` one, nor in the
+body or footer of a modal outside its rows and banners), with an optional leading icon and a `busy`
 state that shows a spinner and waits. A filled button that is disabled
 turns `bg-accent-disabled`. `IconButton` is the round, borderless button
 with one icon; its `label` is required and shows as its tooltip.

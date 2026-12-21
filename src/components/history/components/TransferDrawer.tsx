@@ -411,12 +411,12 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
       {contactAction && (
         <div className={styles.contactAction}>
           {!contact ? (
-            <Button variant="text" icon={UserPlusIcon} onClick={() => setSaveContactOpen(true)}>
+            <Button variant="text" size="small" icon={UserPlusIcon} onClick={() => setSaveContactOpen(true)}>
               {t("swap.save-contact")}
             </Button>
           ) : (
             !readOnly && (
-              <Button variant="text" icon={SendIcon} onClick={sendMore}>
+              <Button variant="text" size="small" icon={SendIcon} onClick={sendMore}>
                 {t("history.send-more")}
               </Button>
             )

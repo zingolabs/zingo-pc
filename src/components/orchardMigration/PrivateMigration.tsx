@@ -635,7 +635,7 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
       footer={
         <>
           {!confirmingCancel && (
-            <Button variant="dangerText" size="small" onClick={() => setConfirmingCancel(true)}>
+            <Button variant="dangerText" onClick={() => setConfirmingCancel(true)}>
               {t("migration.cancel-schedule")}
             </Button>
           )}

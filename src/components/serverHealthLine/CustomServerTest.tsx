@@ -104,7 +104,7 @@ const CustomServerTest: React.FC<CustomServerTestProps> = ({ uri, chainName, cur
 
   return (
     <div className={styles.test}>
-      <Button variant="secondary" size="small" busy={testing} disabled={!uri.trim()} onClick={run}>
+      <Button variant="secondary" busy={testing} disabled={!uri.trim()} onClick={run}>
         {testing ? "Testing…" : "Test server"}
       </Button>
       {lines.length > 0 && (

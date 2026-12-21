@@ -77,7 +77,6 @@ export const QuickReceive = () => {
             <div className={styles.addressBox}>{shorten(address)}</div>
             <Button
               variant="primary"
-              size="small"
               icon={copied ? CheckIcon : CopyIcon}
               onClick={() => copy(address, t("history.addresscopied"))}
             >
@@ -454,7 +453,6 @@ export const QuickRequest = () => {
             </div>
             <Button
               variant="primary"
-              size="small"
               icon={copied ? CheckIcon : CopyIcon}
               disabled={!uri}
               onClick={() => copy(uri, t("dashboard.request-copied"))}
