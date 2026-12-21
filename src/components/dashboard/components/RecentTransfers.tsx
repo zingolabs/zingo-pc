@@ -102,7 +102,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
 
   return (
     <Card>
-      <div className={styles.cardHead}>
+      <div className={`${styles.cardHead} ${styles.cardHeadOneLine}`}>
         <div className={styles.cardTitleRow}>
           <h2 className={styles.cardTitle}>{t("dashboard.last-transactions")}</h2>
           {transfers.length > 0 && (
@@ -113,6 +113,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
         </div>
         {transfers.length > 0 && (
           <Segmented<Filter>
+            compact
             label={t("dashboard.filters")}
             value={filter}
             onChange={setFilter}
@@ -132,17 +133,18 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
       ) : (
         <div className={tableStyles.tableWrap}>
           <table className={tableStyles.table}>
-            <TransferTableHead />
+            <TransferTableHead compact />
             <tbody>
               {shown.length === 0 && (
                 <tr>
-                  <td colSpan={5} className={tableStyles.emptyRow}>
+                  <td colSpan={4} className={tableStyles.emptyRow}>
                     {t("dashboard.no-match")}
                   </td>
                 </tr>
               )}
               {shown.map((item) => (
                 <TransferRow
+                  compact
                   key={item.key}
                   item={item}
                   contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}

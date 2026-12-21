@@ -175,7 +175,8 @@ focus shows a ring on every control, and the app follows the system's
   priced and confirmed in place with the Send screen's own checks and confirmation; _Complete_ opens that screen
   with what is typed) or Request Payment (an
   amount and a memo make a shielded ZIP 321 link, shown as a QR and copied whole) in the right column, as tall as the
-  transactions beside it, or nothing. A transaction in the list opens its detail as in History
+  transactions beside it, or nothing. A transaction in the list opens its detail as in History. The list keeps four
+  columns (transaction, pool, date, amount); a pending or failed transfer says so beside its title
 - Every other wallet kept close to the tip too: they are synced in the background, one after another, when
   the app starts and every 15 minutes, while the app stays in use — see [Syncing every wallet](#syncing-every-wallet)
 - A birthday below Sapling activation, which never synced, is raised to activation on restore or on opening

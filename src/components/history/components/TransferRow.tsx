@@ -79,21 +79,35 @@ export const amountSign = (vt: ValueTransferClass): string =>
         ? "−"
         : "";
 
-/** The column headings both lists share. */
-export const TransferTableHead = () => {
+/**
+ * The column widths and headings both lists share. Fixed widths keep the
+ * amount whole at the narrowest window; compact (the Dashboard) drops the
+ * Status column and shows a pending or failed state beside the title.
+ */
+export const TransferTableHead = ({ compact = false }: { compact?: boolean }) => {
   const { t } = useI18n();
   return (
-    <thead>
-      <tr>
-        <th>{t("history.transaction")}</th>
-        <th>{t("history.pool")}</th>
-        <th>{t("history.tx-date")}</th>
-        <th>{t("swap.detail-status")}</th>
-        <th className={styles.right}>{t("history.amount")}</th>
-      </tr>
-    </thead>
+    <>
+      <colgroup>
+        {(compact ? COMPACT_COLUMNS : COLUMNS).map((c) => (
+          <col key={c} className={styles[c]} />
+        ))}
+      </colgroup>
+      <thead>
+        <tr>
+          <th>{t("history.transaction")}</th>
+          <th>{t("history.pool")}</th>
+          <th>{t("history.tx-date")}</th>
+          {!compact && <th>{t("swap.detail-status")}</th>}
+          <th className={styles.right}>{t("history.amount")}</th>
+        </tr>
+      </thead>
+    </>
   );
 };
+
+const COLUMNS: string[] = ["colTx", "colPool", "colDate", "colStatus", "colAmount"];
+const COMPACT_COLUMNS: string[] = ["colTx", "colPool", "colDate", "colAmount"];
 
 type TransferRowProps = {
   item: TransferItem;
@@ -107,10 +121,20 @@ type TransferRowProps = {
   swapAsset?: SwapAssetType;
   /** Received since History was last open: lit for a moment. */
   fresh?: boolean;
+  /** The Dashboard's four columns: the state beside the title, and only while it is not confirmed. */
+  compact?: boolean;
 };
 
 /** A transfer in the Dashboard's list and in History, swaps included. */
-const TransferRow = ({ item, contact, onOpen, active = false, swapAsset, fresh = false }: TransferRowProps) => {
+const TransferRow = ({
+  item,
+  contact,
+  onOpen,
+  active = false,
+  swapAsset,
+  fresh = false,
+  compact = false,
+}: TransferRowProps) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
@@ -142,6 +166,16 @@ const TransferRow = ({ item, contact, onOpen, active = false, swapAsset, fresh =
             ? t("history.internal-move")
             : shorten(vt.txid)));
 
+  const pill = (
+    <StatusPill
+      tone={state === "failed" ? "danger" : state === "confirmed" ? "accent" : "warning"}
+      className={compact ? styles.inlinePill : undefined}
+    >
+      ● {t(transferStateKey(vt))}
+    </StatusPill>
+  );
+  const poolNames: string = pools.map((p) => t(POOL_KEY[p])).join(" · ");
+
   return (
     <tr
       className={`${onOpen ? styles.clickable : ""} ${active ? styles.active : ""} ${fresh ? styles.fresh : ""}`}
@@ -164,23 +198,26 @@ const TransferRow = ({ item, contact, onOpen, active = false, swapAsset, fresh =
             )}
           </span>
           <div className={styles.txText}>
-            {onOpen ? (
-              <button
-                type="button"
-                className={styles.txName}
-                aria-current={active || undefined}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpen();
-                }}
-              >
-                {t(transferTitleKey(vt))}
-              </button>
-            ) : (
-              <div className={styles.txName}>{t(transferTitleKey(vt))}</div>
-            )}
+            <div className={styles.txNameRow}>
+              {onOpen ? (
+                <button
+                  type="button"
+                  className={styles.txName}
+                  aria-current={active || undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpen();
+                  }}
+                >
+                  {t(transferTitleKey(vt))}
+                </button>
+              ) : (
+                <div className={styles.txName}>{t(transferTitleKey(vt))}</div>
+              )}
+              {compact && state !== "confirmed" && pill}
+            </div>
             <div className={styles.txSub}>
-              {sub}
+              <span className={styles.txSubText}>{sub}</span>
               {hasMemo && (
                 <Icon icon={ZingoMessages} size="sm" title={t("history.tx-memo")} className={styles.txMemo} />
               )}
@@ -189,21 +226,19 @@ const TransferRow = ({ item, contact, onOpen, active = false, swapAsset, fresh =
         </div>
       </td>
       <td>
-        {pools.map((p, i) => (
-          <React.Fragment key={p}>
-            {i > 0 && <span className={styles.muted}> · </span>}
-            <span className={styles.poolLabel} style={{ color: POOL_FG[p] }}>
-              {t(POOL_KEY[p])}
-            </span>
-          </React.Fragment>
-        ))}
+        <span className={styles.pools} title={poolNames}>
+          {pools.map((p, i) => (
+            <React.Fragment key={p}>
+              {i > 0 && <span className={styles.muted}> · </span>}
+              <span className={styles.poolLabel} style={{ color: POOL_FG[p] }}>
+                {t(POOL_KEY[p])}
+              </span>
+            </React.Fragment>
+          ))}
+        </span>
       </td>
       <td className={styles.date}>{vt.time ? formatWhen(vt.time, language, t) : ""}</td>
-      <td>
-        <StatusPill tone={state === "failed" ? "danger" : state === "confirmed" ? "accent" : "warning"}>
-          ● {t(transferStateKey(vt))}
-        </StatusPill>
-      </td>
+      {!compact && <td>{pill}</td>}
       <td>
         {/* The amount is never red, not even for a failed transfer: the pill
             says it failed, the struck figure says it did not move. */}

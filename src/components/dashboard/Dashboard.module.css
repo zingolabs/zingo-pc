@@ -364,7 +364,7 @@
 
 .bottomGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 1fr) var(--dashboard-side-width);
   gap: var(--space-16);
   align-items: stretch;
 }
@@ -382,6 +382,15 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
+}
+
+/* Title, See more and the filters on one line where they fit; the filters drop below, whole, where they do not. */
+.cardHeadOneLine .cardTitleRow {
+  gap: 6px;
+}
+
+.cardHeadOneLine .cardTitle {
+  white-space: nowrap;
 }
 
 .cardTitle {

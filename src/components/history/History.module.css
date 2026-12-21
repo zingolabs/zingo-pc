@@ -28,7 +28,7 @@
 /* ---------- The list ---------- */
 
 .listCard {
-  padding: var(--space-4) var(--space-16) var(--space-12);
+  padding: var(--space-16) var(--space-20) 14px;
 }
 
 .loadMore {

@@ -201,6 +201,10 @@
   --modal-large-width: 580px;
   --migration-pool-size: 96px;
   --pool-tile-size: 36px;
+  --transfer-amount-width: 142px;
+  --transfer-amount-width-compact: 136px;
+  --dashboard-side-width: 300px;
+  --segment-height-compact: 24px;
   --migration-done-size: 72px;
   --migration-state-size: 54px;
   --migration-note-size: 52px;
