@@ -24,13 +24,7 @@ import { SeedPhraseModal } from "../seedBackup";
 
 import { ipcRenderer } from "../../electronBridge";
 import { migrationOffered } from "../orchardMigration/migrationOffered";
-import {
-  CheckIcon,
-  CircleXIcon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
-  RefreshCwIcon,
-} from "lucide-react";
+import { CheckIcon, CircleXIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, RefreshCwIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
   ZingoContacts,
@@ -245,7 +239,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
 
     const payuri = (_event: any, uri: string) => {
       if (!uri) {
-        // Manual path (menu / Ctrl+Shift+P): open modal so the user can type the URI.
+        // Manual path (menu / Settings): open modal so the user can type the URI.
         openPayURIModal("");
         return;
       }

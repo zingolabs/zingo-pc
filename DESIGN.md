@@ -438,7 +438,8 @@ Every control shows `--focus-ring` when it has keyboard focus
 (`:focus-visible`). Mouse clicks show no ring.
 
 `Ctrl+Shift+B` (`⌘⇧B`) folds and unfolds the sidebar, for the session only.
-`Ctrl+B` stays Background Sync.
+It is the app's only shortcut besides the system's own, and its button's
+tooltip shows it: a shortcut the screen does not show is not added.
 
 ## Language
 

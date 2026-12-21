@@ -213,14 +213,6 @@ describe("WalletSwitcher", () => {
     expect(reopen).not.toHaveBeenCalled();
   });
 
-  it("Tests that Ctrl+K opens the list", () => {
-    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
-      contextOverrides: { currentWallet: main, wallets: [main, second] },
-    });
-    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    expect(screen.getByRole("group", { name: "Wallets" })).toBeInTheDocument();
-  });
-
   it("Tests that the open wallet shows its balance and another its last Sync all result", () => {
     const totalBalance = Object.assign(new TotalBalanceClass(), { totalOrchardBalance: 1.5 });
     render(

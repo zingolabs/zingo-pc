@@ -256,25 +256,24 @@ class MenuBuilder {
   }
 
   // The Wallet, Settings and Help menus mirror Settings, so nothing lives
-  // only here. Shortcuts take Shift with Cmd, leaving the editing ones (copy,
-  // paste, select all, undo, redo) to the text fields.
+  // only here. No shortcuts of their own: only the system's are kept.
   walletMenu() {
     const send = (channel) => () => this.mainWindow.webContents.send(channel);
     return {
       label: L("wallet"),
       submenu: [
-        { label: L("add-wallet"), accelerator: "CommandOrControl+Shift+N", click: send("addnewwallet") },
+        { label: L("add-wallet"), click: send("addnewwallet") },
         { type: "separator" },
-        { label: L("seed"), accelerator: "CommandOrControl+Shift+K", click: send("seed") },
-        { label: L("wallet-settings"), accelerator: "CommandOrControl+Shift+W", click: send("settingswallet") },
-        { label: L("rescan"), accelerator: "CommandOrControl+Shift+R", click: send("rescan") },
+        { label: L("seed"), click: send("seed") },
+        { label: L("wallet-settings"), click: send("settingswallet") },
+        { label: L("rescan"), click: send("rescan") },
         { label: L("migration"), visible: menuMigration, click: send("migration") },
-        { label: L("delete-wallet"), accelerator: "CommandOrControl+Shift+D", click: send("deletewallet") },
+        { label: L("delete-wallet"), click: send("deletewallet") },
         { type: "separator" },
-        { label: L("pay-uri"), accelerator: "CommandOrControl+Shift+P", click: send("payuri") },
-        { label: L("shield"), accelerator: "CommandOrControl+Shift+H", click: send("shield") },
-        { label: L("sync-all"), accelerator: "CommandOrControl+Shift+Y", click: send("syncallwallets") },
-        { label: L("insight"), accelerator: "CommandOrControl+Shift+F", click: send("insight") },
+        { label: L("pay-uri"), click: send("payuri") },
+        { label: L("shield"), click: send("shield") },
+        { label: L("sync-all"), click: send("syncallwallets") },
+        { label: L("insight"), click: send("insight") },
       ],
     };
   }
@@ -286,16 +285,16 @@ class MenuBuilder {
       submenu: [
         { label: L("currency"), click: send("fiatcurrency") },
         { label: L("language"), click: send("language") },
-        { label: L("nym"), accelerator: "CommandOrControl+Shift+M", click: send("mixnet-settings") },
+        { label: L("nym"), click: send("mixnet-settings") },
         {
           label: L("wallets-folder"),
           visible: process.mas === true,
           click: send("change-wallet-dir"),
         },
         { type: "separator" },
-        { label: L("explorers"), accelerator: "CommandOrControl+Shift+E", click: send("blockexplorer") },
-        { label: L("security"), accelerator: "CommandOrControl+Shift+S", click: send("appsecurity") },
-        { label: L("background-sync"), accelerator: "CommandOrControl+B", click: send("syncall-settings") },
+        { label: L("explorers"), click: send("blockexplorer") },
+        { label: L("security"), click: send("appsecurity") },
+        { label: L("background-sync"), click: send("syncall-settings") },
         {
           label: L("import-data"),
           visible: process.mas === true,
@@ -360,7 +359,6 @@ class MenuBuilder {
           selector: "hide:",
         },
         {
-          // The system's own shortcut, which leaves Cmd+Shift+H to Shield.
           label: L("hide-others"),
           accelerator: "Command+Alt+H",
           selector: "hideOtherApplications:",

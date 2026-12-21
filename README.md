@@ -137,7 +137,7 @@ focus shows a ring on every control, and the app follows the system's
 - Looks ten transparent addresses past the last one used, so funds sent to an address you skipped are
   found rather than left behind the first gap
 - Multi-wallet support — manage several wallets in the same install; the wallet switcher at the top of the
-  sidebar (`Ctrl+K`, `⌘K` on macOS) lists them by network, filters them once there are more than six, and adds
+  sidebar lists them by network, filters them once there are more than six, and adds
   a new one. Every wallet shows its balance (the open one live, the others as they last read it), how its last Sync all went, and
   _Not backed up_ while its seed waits for the check. Each wallet's menu, from `⋯` or a right-click on the row, renames it, or opens its settings, seed phrase / viewing key, rescan or
   delete; for a wallet that is not open, a confirmation says it will be switched to first
@@ -221,7 +221,7 @@ focus shows a ring on every control, and the app follows the system's
   from Receive
 - Scan a payment QR in Send — from an image (file, drag and drop, or a pasted screenshot) or the camera;
   decoded on the device, never stored or sent
-- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (Settings → Tools & Insight, `⌘⇧P` on macOS)
+- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (Settings → Tools & Insight)
   takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
   with each swap folded into one row, which opens the swap with its wallet transactions (each a row named as on
@@ -398,8 +398,7 @@ focus shows a ring on every control, and the app follows the system's
   outside the Mac App Store, bug reports). Opens with `⌘,` on macOS
 - On macOS the application menu mirrors Settings: Wallet (the Wallet tab except the seed backup, which
   its seed dialog and the Dashboard notice offer, plus Add new Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
-  the menu. Its shortcuts are `⌘⇧letter`, so copy, paste, select all, undo
-  and redo stay with the text fields; Windows and Linux have no menu bar: Settings and the sidebar hold it all. The menu, the
+  the menu. Its only shortcuts are the system's own. Windows and Linux have no menu bar: Settings and the sidebar hold it all. The menu, the
   right-click menus included, follows the interface language, and opens in it from launch
 - The interface language (English, Spanish, Portuguese, Russian, Turkish) is picked in Settings → General
 
@@ -515,9 +514,9 @@ background, while you keep using the one in front of you.
 - By itself, ten seconds after the app has opened its wallet, and again
   15 minutes after each run ends. The time is counted from the end, so a long
   run is never overlapped by the next one
-- When you ask, from Settings → Background Sync → Sync all now (`⌘⇧Y` on macOS), after a
+- When you ask, from Settings → Background Sync → Sync all now, after a
   confirmation that says what it will do
-- Settings → Background Sync (`⌘B` on macOS) turns the automatic runs off, and
+- Settings → Background Sync turns the automatic runs off, and
   counts down to the next one while they are on. Turned off, a run only starts
   from that tab's Sync all now or, on macOS, the Wallet menu
 
