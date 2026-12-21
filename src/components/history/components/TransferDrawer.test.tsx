@@ -191,6 +191,33 @@ describe("TransferDrawer", () => {
     expect(screen.getByText("Bob")).toBeInTheDocument();
     expect(within(drawer()).getByText("−3")).toBeInTheDocument();
   });
+
+  it("Tests that a recipient row opens that recipient, with its full address, and steps back to the list", () => {
+    const onClose = jest.fn();
+    const a = makeVt({ address: "u1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", amount: 1, memos: ["for a"] });
+    const b = makeVt({ address: "u1bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", amount: 2, memos: [] });
+    render(
+      <TransferDrawer
+        item={{ key: "k", vt: a, recipients: [a, b] }}
+        index={0}
+        length={1}
+        move={jest.fn()}
+        onClose={onClose}
+        contactOf={new Map([["u1bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "Bob"]])}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Bob/ }));
+    expect(screen.getByText("Sent to Bob")).toBeInTheDocument();
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Previous transaction" }));
+    expect(screen.getByText("Recipient #1")).toBeInTheDocument();
+    expect(screen.getByText("u1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")).toBeInTheDocument();
+    expect(screen.getByText("for a")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save contact" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "← Back to recipients (2)" }));
+    expect(screen.getByText("Recipients (2)")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
 
 describe("TransferDrawer — actions", () => {

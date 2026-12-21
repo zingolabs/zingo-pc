@@ -123,8 +123,11 @@
 }
 
 .veiled .chip {
-  filter: blur(6px);
   user-select: none;
+}
+
+.veiled .chipWord {
+  filter: blur(6px);
 }
 
 .birthdayRow {
@@ -441,7 +444,7 @@
 
 .keyText {
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
   color: var(--fg-default);
 }

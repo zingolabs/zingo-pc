@@ -13,11 +13,10 @@ type CustomizePopoverProps = {
   onChange: (layout: DashboardLayout) => void;
   /** Panels this wallet cannot use, as effectiveSlot decides, are not offered. */
   readOnly: boolean;
-  chain: string | undefined;
 };
 
 /** Which modules the Dashboard shows and what sits in its right column; saved as it changes. */
-const CustomizePopover = ({ layout, onChange, readOnly, chain }: CustomizePopoverProps) => {
+const CustomizePopover = ({ layout, onChange, readOnly }: CustomizePopoverProps) => {
   const { t } = useI18n();
   const [open, setOpen] = useState<boolean>(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -45,8 +44,8 @@ const CustomizePopover = ({ layout, onChange, readOnly, chain }: CustomizePopove
     { key: "syncBar", label: t("dashboard.customize-sync") },
     { key: "transfers", label: t("dashboard.customize-transfers") },
   ];
-  const offDisabled = (slot: RightSlot) => effectiveSlot(slot, readOnly, chain) !== slot;
-  const shown = effectiveSlot(layout.rightSlot, readOnly, chain);
+  const offDisabled = (slot: RightSlot) => effectiveSlot(slot, readOnly) !== slot;
+  const shown = effectiveSlot(layout.rightSlot, readOnly);
   const customized = !isDefaultLayout(layout);
 
   return (

@@ -26,14 +26,6 @@ const WalletTab = () => {
           {readOnly ? t("settings.ufvk-open") : t("settings.seed-open")}
         </Button>
       </SettingRow>
-      {/* Writing the seed down and typing three of its words back. */}
-      {!readOnly && (
-        <SettingRow title={t("settings.backup-title")} subtitle={t("settings.backup-desc")}>
-          <Button variant="secondary" size="small" icon={KeyRoundIcon} onClick={() => runMenuAction("backupseed")}>
-            {t("settings.backup-open")}
-          </Button>
-        </SettingRow>
-      )}
       <SettingRow title={t("settings.wallet-settings-title")} subtitle={t("settings.wallet-settings-desc")}>
         <Button
           variant="secondary"

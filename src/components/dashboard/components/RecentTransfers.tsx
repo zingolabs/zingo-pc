@@ -13,6 +13,7 @@ import Segmented from "../../ui/Segmented";
 import TransferRow, { TransferItem, TransferTableHead } from "../../history/components/TransferRow";
 import SwapDrawer from "../../history/components/SwapDrawer";
 import TransferDrawer from "../../history/components/TransferDrawer";
+import { toItems } from "../../history/transferItems";
 import SwapDetailModal from "../../swap/SwapDetailModal";
 import type { SwapRecordType } from "../../../swap";
 import tableStyles from "../../history/components/TransferTable.module.css";
@@ -61,11 +62,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
   }, [swapRecords]);
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
   const shown: TransferItem[] = useMemo(
-    () =>
-      transfers
-        .filter((vt) => matches(vt, filter))
-        .slice(0, SHOWN)
-        .map((vt, index) => ({ key: `${vt.txid}-${index}`, vt })),
+    () => toItems(transfers.filter((vt) => matches(vt, filter))).slice(0, SHOWN),
     [transfers, filter],
   );
 

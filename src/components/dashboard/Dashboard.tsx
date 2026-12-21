@@ -12,7 +12,7 @@ import SyncCard from "./components/SyncCard";
 import RecentTransfers from "./components/RecentTransfers";
 import ServerInfoCard from "./components/ServerInfoCard";
 import CustomizePopover from "./components/CustomizePopover";
-import { effectiveSlot, QuickReceive, QuickSend, QuickSwap } from "./components/QuickPanels";
+import { effectiveSlot, QuickReceive, QuickRequest, QuickSend } from "./components/QuickPanels";
 import { useDashboardLayout } from "./dashboardLayout";
 import { NoWallet, WalletOpenError } from "./components/WalletUnavailable";
 import styles from "./Dashboard.module.css";
@@ -83,7 +83,7 @@ const Dashboard: React.FC<DashboardProps> = ({
 
   const walletOpen: boolean = currentWallet !== null && !currentWalletOpenError;
   const serverKnown: boolean = !!info.serverUri && !!info.chainName && !!info.latestBlock;
-  const slot = effectiveSlot(layout.rightSlot, readOnly, currentWallet?.chain_name);
+  const slot = effectiveSlot(layout.rightSlot, readOnly);
   const right: React.ReactNode =
     slot === "server" ? (
       serverKnown && <ServerInfoCard />
@@ -91,8 +91,8 @@ const Dashboard: React.FC<DashboardProps> = ({
       <QuickReceive />
     ) : slot === "send" ? (
       <QuickSend sendTransaction={sendTransaction} followZnsAlias={followZnsAlias} />
-    ) : slot === "swap" ? (
-      <QuickSwap />
+    ) : slot === "request" ? (
+      <QuickRequest />
     ) : null;
 
   return (
@@ -110,14 +110,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             onFiat={() => setCurrencyOpen(true)}
             migrationBusy={info.migrationInProgress || drain !== null}
             poolsOpenByDefault={layout.poolsOpen}
-            headerEnd={
-              <CustomizePopover
-                layout={layout}
-                onChange={setLayout}
-                readOnly={readOnly}
-                chain={currentWallet?.chain_name}
-              />
-            }
+            headerEnd={<CustomizePopover layout={layout} onChange={setLayout} readOnly={readOnly} />}
           />
           {!!fetchError?.error && (
             <AlertBanner tone="danger">{`${fetchError.command}: ${fetchError.error}`}</AlertBanner>

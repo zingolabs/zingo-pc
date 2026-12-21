@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeftIcon, CheckIcon, ChevronRightIcon } from "lucide-react";
 
 import styles from "./AssetPicker.module.css";
@@ -27,6 +27,15 @@ type CoinGroup = { ticker: string; name: string; tokens: TokenEntryType[] };
 
 /** Listed first, in this order, when nothing is typed. */
 const POPULAR = ["BTC", "ETH", "SOL", "USDC", "USDT"];
+
+/**
+ * Rows mounted at a time. The catalog runs to hundreds of coins, and mounting
+ * them all at once stalls the dialog's opening slide.
+ */
+const ROWS_PER_PAGE = 40;
+
+/** How close to the bottom of the list the next rows are mounted. */
+const LOAD_AHEAD_PX = 240;
 
 /**
  * `TokenEntryType` declares `ticker`, `name` and `chain` as present, and the
@@ -68,6 +77,7 @@ const AssetPicker: React.FC<AssetPickerProps> = ({ tokens, selected, modalIsOpen
   const { t } = useI18n();
   const [query, setQuery] = useState<string>("");
   const [openTicker, setOpenTicker] = useState<string | null>(null);
+  const [rowLimit, setRowLimit] = useState<number>(ROWS_PER_PAGE);
 
   const groups = useMemo(() => groupByTicker(tokens), [tokens]);
   const openGroup = openTicker ? groups.find((group) => group.ticker === openTicker) : undefined;
@@ -79,6 +89,13 @@ const AssetPicker: React.FC<AssetPickerProps> = ({ tokens, selected, modalIsOpen
   };
 
   const q = query.trim().toLowerCase();
+  useEffect(() => setRowLimit(ROWS_PER_PAGE), [q]);
+  const loadMoreNearBottom = (e: React.UIEvent<HTMLDivElement>) => {
+    const list = e.currentTarget;
+    if (list.scrollTop + list.clientHeight >= list.scrollHeight - LOAD_AHEAD_PX) {
+      setRowLimit((limit) => limit + ROWS_PER_PAGE);
+    }
+  };
   const { direct, onNetwork } = useMemo(() => {
     if (!q) return { direct: [], onNetwork: [] };
     // Closest first: an exact ticker, then tickers starting with the query,
@@ -111,7 +128,7 @@ const AssetPicker: React.FC<AssetPickerProps> = ({ tokens, selected, modalIsOpen
         className={`${styles.row} ${active ? styles.active : ""}`}
         onClick={() => (several ? setOpenTicker(group.ticker) : pick(group.tokens[0]))}
       >
-        <TokenLogo token={group.tokens[0]} size={32} surfaceColor="var(--bg-surface)" forceBadge={!several} />
+        <TokenLogo token={group.tokens[0]} size={32} surfaceColor="var(--bg-surface)" forceBadge={!several} lazy />
         <span className={styles.rowText}>
           <span className={styles.rowTitle}>{group.ticker}</span>
           <span className={styles.rowSub}>{group.name}</span>
@@ -142,7 +159,7 @@ const AssetPicker: React.FC<AssetPickerProps> = ({ tokens, selected, modalIsOpen
       className={`${styles.row} ${isSelected(token) ? styles.active : ""}`}
       onClick={() => pick(token)}
     >
-      <TokenLogo token={token} size={32} surfaceColor="var(--bg-surface)" forceBadge />
+      <TokenLogo token={token} size={32} surfaceColor="var(--bg-surface)" forceBadge lazy />
       <span className={styles.rowText}>
         <span className={styles.rowTitle}>{tickerOf(token)}</span>
         <span className={styles.rowSub}>
@@ -196,25 +213,29 @@ const AssetPicker: React.FC<AssetPickerProps> = ({ tokens, selected, modalIsOpen
     .filter((group) => !POPULAR.includes(group.ticker))
     .sort((a, b) => a.ticker.localeCompare(b.ticker));
 
+  const section = (key: string) => (
+    <div key={key} className={styles.section}>
+      {t(key)}
+    </div>
+  );
+  const entries: React.ReactNode[] = !q
+    ? [
+        ...(popular.length > 0 ? [section("swap.assets-popular"), ...popular.map(groupRow)] : []),
+        ...(rest.length > 0 ? [section("swap.assets-more"), ...rest.map(groupRow)] : []),
+      ]
+    : [
+        ...direct.map(groupRow),
+        ...(onNetwork.length > 0 ? [section("swap.assets-on-networks"), ...onNetwork.map(networkRow)] : []),
+      ];
+
   return (
     <Modal isOpen={modalIsOpen} onClose={closeModal} title={t("swap.assets-title")}>
       <SearchField label={t("swap.assets-search")} value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
-      <div className={styles.list}>
-        {!q ? (
-          <>
-            {popular.length > 0 && <div className={styles.section}>{t("swap.assets-popular")}</div>}
-            {popular.map(groupRow)}
-            {rest.length > 0 && <div className={styles.section}>{t("swap.assets-more")}</div>}
-            {rest.map(groupRow)}
-          </>
-        ) : direct.length === 0 && onNetwork.length === 0 ? (
+      <div className={styles.list} onScroll={loadMoreNearBottom} data-testid="asset-list">
+        {q && direct.length === 0 && onNetwork.length === 0 ? (
           <div className={styles.empty}>{t("swap.assets-empty", { query: query.trim() })}</div>
         ) : (
-          <>
-            {direct.map(groupRow)}
-            {onNetwork.length > 0 && <div className={styles.section}>{t("swap.assets-on-networks")}</div>}
-            {onNetwork.map(networkRow)}
-          </>
+          entries.slice(0, rowLimit)
         )}
       </div>
     </Modal>

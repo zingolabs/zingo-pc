@@ -255,3 +255,96 @@
   border: var(--modal-border);
   border-radius: var(--modal-radius);
 }
+
+/* A swap's wallet transactions: each a whole row that opens it, its amount and chevron on the right. */
+.legs {
+  overflow: hidden;
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+}
+
+.legRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  padding: 10px var(--space-12);
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--fg-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--duration-instant) var(--ease-standard);
+}
+
+.legRow:first-child {
+  border-top: none;
+}
+
+.legRow:hover {
+  background: var(--bg-muted-subtle);
+}
+
+.legMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.legTitle {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A recipient of a send to several: its contact name over its address, or the address alone. */
+.legAddress {
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.legAddressTitle {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-regular);
+}
+
+.recipientBack {
+  margin-bottom: var(--space-8);
+}
+
+.legDate {
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+}
+
+.legAmount {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.legIn {
+  color: var(--fg-accent);
+}
+
+.legChevron {
+  color: var(--fg-muted);
+}

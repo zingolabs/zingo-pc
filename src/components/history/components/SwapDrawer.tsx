@@ -19,6 +19,7 @@ import IconButton from "../../ui/IconButton";
 import { Drawer } from "../../ui/Modal";
 import { transferState, transferStateKey, transferTitleKey } from "../transferText";
 import TransferDrawer from "./TransferDrawer";
+import { legName } from "../swapLegs";
 import { amountSign } from "./TransferRow";
 import styles from "../History.module.css";
 
@@ -138,20 +139,22 @@ const SwapDrawer: React.FC<SwapDrawerProps> = ({
       {legs.length > 0 && (
         <div className={styles.section}>
           <div className={styles.sectionTitle}>{t("history.wallet-transactions")}</div>
-          <DetailList>
+          <div className={styles.legs}>
             {legs.map((one, i) => (
-              <DetailRow
-                key={`${one.txid}-${i}`}
-                label={
-                  <button type="button" className={styles.copyInline} onClick={() => setLegIndex(i)}>
-                    {`${t(transferTitleKey(one))}${one.time ? ` · ${formatWhen(one.time, language, t)}` : ""}`}
-                    <Icon icon={ChevronRightIcon} size="sm" />
-                  </button>
-                }
-                value={hide(`${amountSign(one)}${Utils.maxPrecisionTrimmed(one.amount)} ${info.currencyName}`)}
-              />
+              <button key={`${one.txid}-${i}`} type="button" className={styles.legRow} onClick={() => setLegIndex(i)}>
+                <span className={styles.legMain}>
+                  <span className={styles.legTitle}>{legName(one, record, t)}</span>
+                  {!!one.time && <span className={styles.legDate}>{formatWhen(one.time, language, t)}</span>}
+                </span>
+                <span
+                  className={`${styles.legAmount} ${one.type === ValueTransferKindEnum.received ? styles.legIn : ""}`}
+                >
+                  {hide(`${amountSign(one)}${Utils.maxPrecisionTrimmed(one.amount)} ${info.currencyName}`)}
+                  <Icon icon={ChevronRightIcon} size="sm" className={styles.legChevron} />
+                </span>
+              </button>
             ))}
-          </DetailList>
+          </div>
         </div>
       )}
     </Drawer>

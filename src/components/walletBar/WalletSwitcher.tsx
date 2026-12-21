@@ -1,19 +1,7 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import {
-  CheckIcon,
-  ChevronsUpDownIcon,
-  EllipsisIcon,
-  KeyRoundIcon,
-  PencilIcon,
-  PlusIcon,
-  RotateCwIcon,
-  SlidersHorizontalIcon,
-  SnowflakeIcon,
-  Trash2Icon,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, EllipsisIcon, PlusIcon, SnowflakeIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { CreationTypeEnum, ServerChainNameEnum, TotalBalanceClass, WalletType } from "../appstate";
 import { SyncAllContext } from "../../syncAll";
@@ -24,6 +12,7 @@ import { ipcRenderer } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
 import routes from "../../constants/routes.json";
 import Avatar from "../ui/Avatar";
+import { Badge } from "../ui/Badge";
 import Icon from "../ui/Icon";
 import RenameWalletModal from "./RenameWalletModal";
 import { runAfterSwitch, runMenuAction, WalletAction } from "../sideBar/menuBridge";
@@ -38,13 +27,16 @@ const NETWORKS: readonly { chain: ServerChainNameEnum; key: string }[] = [
   { chain: ServerChainNameEnum.regtestChainName, key: "settings.value-chainname-regtest" },
 ];
 
-/** What the menu of a wallet in the list offers besides renaming it, in its order. */
-const ACTIONS: readonly { action: WalletAction; key: string; icon: LucideIcon; danger?: boolean }[] = [
-  { action: "settingswallet", key: "wallets.settings", icon: SlidersHorizontalIcon },
-  { action: "seed", key: "wallets.seed", icon: KeyRoundIcon },
-  { action: "rescan", key: "wallets.rescan", icon: RotateCwIcon },
-  { action: "deletewallet", key: "wallets.delete", icon: Trash2Icon, danger: true },
+/** What the menu of a wallet in the list offers besides renaming it, in its order; text only. */
+const ACTIONS: readonly { action: WalletAction; key: string }[] = [
+  { action: "settingswallet", key: "wallets.settings" },
+  { action: "seed", key: "wallets.seed" },
+  { action: "rescan", key: "wallets.rescan" },
 ];
+
+/** Where the floating menu of a wallet opens: at the pointer for a right click, beside the ⋯ button otherwise. */
+type MenuAt = { id: number; x: number; y: number };
+const MENU_MARGIN = 8;
 
 type WalletSwitcherProps = {
   navigateToLoadingScreenChangingWallet: () => void;
@@ -66,8 +58,9 @@ const WalletSwitcher = ({
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
-  /** The wallet whose menu is unfolded in the list. */
-  const [menuFor, setMenuFor] = useState<number | null>(null);
+  /** The wallet whose menu floats over the list. */
+  const [menuFor, setMenuFor] = useState<MenuAt | null>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const [renaming, setRenaming] = useState<WalletType | null>(null);
 
   useEffect(() => {
@@ -84,6 +77,37 @@ const WalletSwitcher = ({
   useEffect(() => {
     if (!open) setMenuFor(null);
   }, [open]);
+
+  // Kept inside the window once its size is known.
+  useLayoutEffect(() => {
+    const box = menu.current?.getBoundingClientRect();
+    if (!menuFor || !box) return;
+    const x = Math.max(MENU_MARGIN, Math.min(menuFor.x, window.innerWidth - box.width - MENU_MARGIN));
+    const y = Math.max(MENU_MARGIN, Math.min(menuFor.y, window.innerHeight - box.height - MENU_MARGIN));
+    if (x !== menuFor.x || y !== menuFor.y) setMenuFor({ ...menuFor, x, y });
+  }, [menuFor]);
+
+  useEffect(() => {
+    if (!menuFor) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuFor(null);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuFor]);
+
+  const openMenu = (id: number, e: React.MouseEvent<HTMLElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "contextmenu") {
+      setMenuFor({ id, x: e.clientX + 4, y: e.clientY + 4 });
+      return;
+    }
+    if (menuFor?.id === id) {
+      setMenuFor(null);
+      return;
+    }
+    const button = e.currentTarget.getBoundingClientRect();
+    setMenuFor({ id, x: button.right + 6, y: button.top - 4 });
+  };
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   /** Where the panel floats: under the head, in the window, over the sidebar's edge and the screen beside it. */
@@ -93,7 +117,11 @@ const WalletSwitcher = ({
     if (!open) return;
     const onDown = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (root.current?.contains(target) || panel.current?.contains(target)) return;
+      if (menu.current?.contains(target)) return;
+      if (root.current?.contains(target) || panel.current?.contains(target)) {
+        setMenuFor(null);
+        return;
+      }
       setOpen(false);
     };
     // Placed once on open; a resize would leave it behind, so it closes instead.
@@ -130,12 +158,14 @@ const WalletSwitcher = ({
     navigateToLoadingScreenChangingWallet();
   };
 
-  // Only the open wallet's balance is known; the others say how their last
-  // Sync all went, or how they were made when it has not reached them.
+  // The open wallet's balance is live; the others show the one they last read.
+  const rowBalance = (w: WalletType): string | undefined => {
+    const total = w.id === currentWallet.id ? TotalBalanceClass.total(totalBalance) : w.savedBalance;
+    return total === undefined ? undefined : hide(`${Utils.maxPrecisionTrimmed(total)} ${info.currencyName}`);
+  };
+
+  // How the wallet's last Sync all went, or how it was made when it has not reached it.
   const rowSub = (w: WalletType): string => {
-    if (w.id === currentWallet.id) {
-      return hide(`${Utils.maxPrecisionTrimmed(TotalBalanceClass.total(totalBalance))} ${info.currencyName}`);
-    }
     const state = syncAll.progress[w.id];
     if (state?.kind === "syncing") {
       return state.percent === null
@@ -224,7 +254,7 @@ const WalletSwitcher = ({
                   <div className={styles.group}>{t(g.key)}</div>
                   {g.wallets.map((w) => (
                     <React.Fragment key={w.id}>
-                      <div className={styles.row}>
+                      <div className={styles.row} onContextMenu={(e) => openMenu(w.id, e)}>
                         <button
                           type="button"
                           className={styles.option}
@@ -235,12 +265,21 @@ const WalletSwitcher = ({
                           <span className={styles.optionText}>
                             <span className={styles.optionName}>{w.alias}</span>
                             <span className={styles.optionSub}>
-                              {rowSub(w)}
+                              {rowBalance(w) !== undefined && (
+                                <>
+                                  <span>{rowBalance(w)}</span>
+                                  <span aria-hidden="true">·</span>
+                                </>
+                              )}
+                              <span className={styles.optionState}>{rowSub(w)}</span>
                               {w.creationType === CreationTypeEnum.Ufvk && (
                                 <span className={styles.viewOnly}>
                                   <Icon icon={SnowflakeIcon} size="sm" />
                                   {t("wallets.view-only")}
                                 </span>
+                              )}
+                              {w.creationType !== CreationTypeEnum.Ufvk && w.backedUp === false && (
+                                <Badge tone="warning">{t("wallets.not-backed-up")}</Badge>
                               )}
                             </span>
                           </span>
@@ -250,52 +289,33 @@ const WalletSwitcher = ({
                           type="button"
                           className={styles.more}
                           aria-label={t("wallets.options", { name: w.alias })}
-                          aria-expanded={menuFor === w.id}
-                          onClick={() => setMenuFor((m) => (m === w.id ? null : w.id))}
+                          aria-haspopup="menu"
+                          aria-expanded={menuFor?.id === w.id}
+                          onClick={(e) => openMenu(w.id, e)}
                         >
                           <Icon icon={EllipsisIcon} size="sm" />
                         </button>
                       </div>
-                      {menuFor === w.id && (
-                        <div className={styles.menu} role="group" aria-label={t("wallets.options", { name: w.alias })}>
-                          <button
-                            type="button"
-                            className={styles.menuItem}
-                            onClick={() => {
-                              setOpen(false);
-                              setRenaming(w);
-                            }}
-                          >
-                            <Icon icon={PencilIcon} size="sm" />
-                            {t("wallets.rename")}
-                          </button>
-                          {ACTIONS.map((a) => {
-                            // A viewing-key wallet has a viewing key and no seed.
-                            const key =
-                              a.action === "seed" && w.creationType === CreationTypeEnum.Ufvk
-                                ? "wallets.viewing-key"
-                                : a.key;
-                            return (
-                              <button
-                                key={a.action}
-                                type="button"
-                                className={[styles.menuItem, a.danger ? styles.menuDanger : ""]
-                                  .filter(Boolean)
-                                  .join(" ")}
-                                onClick={() => act(w, a.action, t(key))}
-                              >
-                                <Icon icon={a.icon} size="sm" />
-                                {t(key)}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
                     </React.Fragment>
                   ))}
                 </div>
               ))}
             </div>
+            {menuFor &&
+              wallets.some((w: WalletType) => w.id === menuFor.id) &&
+              createPortal(
+                <WalletMenu
+                  ref={menu}
+                  at={menuFor}
+                  wallet={wallets.find((w: WalletType) => w.id === menuFor.id) as WalletType}
+                  onRename={(w) => {
+                    setOpen(false);
+                    setRenaming(w);
+                  }}
+                  onAction={act}
+                />,
+                document.body,
+              )}
             <button
               type="button"
               className={styles.add}
@@ -323,5 +343,51 @@ const WalletSwitcher = ({
     </div>
   );
 };
+
+type WalletMenuProps = {
+  at: MenuAt;
+  wallet: WalletType;
+  onRename: (w: WalletType) => void;
+  onAction: (w: WalletType, action: WalletAction, label: string) => void;
+};
+
+/** A wallet's floating menu, words only: rename, its settings, seed, rescan, and delete apart in red. */
+const WalletMenu = React.forwardRef<HTMLDivElement, WalletMenuProps>(({ at, wallet, onRename, onAction }, ref) => {
+  const { t } = useI18n();
+  const item = (action: WalletAction, key: string, danger = false) => (
+    <button
+      key={action}
+      type="button"
+      role="menuitem"
+      className={`${styles.menuItem} ${danger ? styles.menuDanger : ""}`}
+      onClick={() => onAction(wallet, action, t(key))}
+    >
+      {t(key)}
+    </button>
+  );
+  return (
+    <div
+      ref={ref}
+      className={styles.menu}
+      role="menu"
+      aria-label={t("wallets.options", { name: wallet.alias })}
+      style={{ left: at.x, top: at.y }}
+    >
+      <button type="button" role="menuitem" className={styles.menuItem} onClick={() => onRename(wallet)}>
+        {t("wallets.rename")}
+      </button>
+      {ACTIONS.map((a) =>
+        // A viewing-key wallet has a viewing key and no seed.
+        item(
+          a.action,
+          a.action === "seed" && wallet.creationType === CreationTypeEnum.Ufvk ? "wallets.viewing-key" : a.key,
+        ),
+      )}
+      <div className={styles.menuRule} role="separator" />
+      {item("deletewallet", "wallets.delete", true)}
+    </div>
+  );
+});
+WalletMenu.displayName = "WalletMenu";
 
 export default WalletSwitcher;

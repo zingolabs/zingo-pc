@@ -1,11 +1,10 @@
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./SendConfirmModal.module.css";
 import {
   SendPageStateClass,
   InfoClass,
   TotalBalanceClass,
-  AddressKindEnum,
   AddressBookEntryClass,
   ToAddrClass,
   ServerChainNameEnum,
@@ -17,7 +16,7 @@ import { isSameZnsAlias } from "../../../utils/zns";
 import routes from "../../../constants/routes.json";
 import getSendManyJSON from "./getSendManyJSON";
 import SendManyJsonType from "./SendManyJSONType";
-import { ipcRenderer, native } from "../../../electronBridge";
+import { ipcRenderer } from "../../../electronBridge";
 import { showSnackbar } from "../../ui/Snackbar";
 import type { ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
@@ -26,10 +25,12 @@ import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
 import Button from "../../ui/Button";
 import Avatar from "../../ui/Avatar";
-import { Badge, StatusPill, type Tone } from "../../ui/Badge";
+import { StatusPill } from "../../ui/Badge";
 import { DetailList, DetailRow } from "../../ui/DetailList";
 import { Modal } from "../../ui/Modal";
-import { ProgressRing, StepIndicator, type StepState } from "../../ui/Progress";
+import SendFlight from "./SendFlight";
+import { sendArt } from "../../../theme/sendArt";
+import { PrivacyBadge, usePrivacyLevels, worstPrivacyLevel } from "../privacyLevel";
 import { useI18n } from "../../../i18n/i18n";
 import {
   MIN_CONFIRMATIONS,
@@ -43,29 +44,6 @@ import {
   nowSeconds,
   sendStage,
 } from "../sendProgress";
-
-const PRIVACY_RANK: { [level: string]: number } = { Private: 0, "Amount Revealed": 1, Deshielded: 2 };
-
-/**
- * The privacy of the transaction as a whole: the weakest of its outputs. One
- * deshielded recipient makes the transaction deshielded, whatever the others
- * receive, and a verdict that could not be reached ("-") outranks them all.
- */
-export const worstPrivacyLevel = (levels: string[]): string => {
-  if (levels.length === 0) {
-    return "-";
-  }
-  return levels.reduce((worst: string, level: string) =>
-    (PRIVACY_RANK[level] ?? 3) > (PRIVACY_RANK[worst] ?? 3) ? level : worst,
-  );
-};
-
-/** A privacy level as the badge that says it, or none for a verdict not reached. */
-const PRIVACY_LOOK: { [level: string]: { key: string; tone: Tone } } = {
-  Private: { key: "send.private", tone: "accent" },
-  "Amount Revealed": { key: "send.amountrevealed", tone: "warning" },
-  Deshielded: { key: "send.deshielded", tone: "transparent" },
-};
 
 /**
  * How long Creating is told before Through NYM. The wallet creates and sends
@@ -129,7 +107,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
 
   const recipients: ToAddrClass[] = sendPageState.toaddrs;
   const currency: string = info.currencyName;
-  const [privacyLevels, setPrivacyLevels] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: "review" });
   const [sent, setSent] = useState<Sent>({ total: 0, who: "", count: 1, nymOn: true });
   const [creating, setCreating] = useState<boolean>(true);
@@ -152,159 +129,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     10 ** 8;
   const sendingTotal: number = recipientsTotal + sendFee;
 
-  const currentChainName = currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName;
-
-  // `totalOut` is what the whole transaction spends, every recipient plus the
-  // fee. The pool it is drawn from is decided by that total, not by this one
-  // recipient's amount: two small payments that each fit in Orchard can still
-  // need Sapling together, and that changes what each of them reveals.
-  const getPrivacyLevel = useCallback(
-    async (toaddr: ToAddrClass, totalOut: number) => {
-      if (!toaddr.to) {
-        return "-";
-      }
-
-      let from: "orchard" | "orchard+sapling" | "sapling" | "" = "";
-      // Orchard and Ironwood are one shielded pool (Ironwood is Orchard at
-      // NU6.3); after migration the funds sit in Ironwood, so both count as the
-      // orchard-equivalent private source and the privacy verdicts below stay
-      // the same.
-      const confirmedShielded = totalBalance.confirmedOrchardBalance + totalBalance.confirmedIronwoodBalance;
-      if (totalOut <= confirmedShielded) {
-        from = "orchard";
-      } else if (confirmedShielded > 0 && totalOut <= confirmedShielded + totalBalance.confirmedSaplingBalance) {
-        from = "orchard+sapling";
-      } else if (totalOut <= totalBalance.confirmedSaplingBalance) {
-        from = "sapling";
-      }
-
-      if (from === "") {
-        return "-";
-      }
-
-      let resultJSON;
-      try {
-        const result: string = await native.parse_address(toaddr.to);
-        if (!result) {
-          return "-";
-        }
-
-        try {
-          resultJSON = JSON.parse(result);
-        } catch (error) {
-          console.error("parse-address", error);
-          return "-";
-        }
-      } catch (error) {
-        console.error(`Critical Error parse address ${error}`);
-        return "-";
-      }
-
-      const currChain = currentChainName;
-
-      if (
-        !(
-          resultJSON &&
-          resultJSON.status &&
-          resultJSON.status === "success" &&
-          resultJSON.chain_name &&
-          resultJSON.chain_name === currChain
-        )
-      ) {
-        return "-";
-      }
-
-      if (resultJSON.status !== "success") {
-        return "-";
-      }
-
-      // Private -> orchard to orchard (UA with orchard receiver)
-      if (
-        from === "orchard" &&
-        resultJSON.address_kind === AddressKindEnum.unified &&
-        resultJSON.receivers_available?.includes("orchard")
-      ) {
-        return "Private";
-      }
-
-      // Private -> sapling to sapling (ZA or UA with sapling receiver and NO orchard receiver)
-      if (
-        from === "sapling" &&
-        (resultJSON.address_kind === AddressKindEnum.sapling ||
-          (resultJSON.address_kind === AddressKindEnum.unified &&
-            resultJSON.receivers_available?.includes("sapling") &&
-            !resultJSON.receivers_available?.includes("orchard")))
-      ) {
-        return "Private";
-      }
-
-      // Amount Revealed -> orchard to sapling (ZA or UA with sapling receiver)
-      if (
-        from === "orchard" &&
-        (resultJSON.address_kind === AddressKindEnum.sapling ||
-          (resultJSON.address_kind === AddressKindEnum.unified && resultJSON.receivers_available?.includes("sapling")))
-      ) {
-        return "Amount Revealed";
-      }
-
-      // Amount Revealed -> sapling to orchard (UA with orchard receiver)
-      if (
-        from === "sapling" &&
-        resultJSON.address_kind === AddressKindEnum.unified &&
-        resultJSON.receivers_available?.includes("orchard")
-      ) {
-        return "Amount Revealed";
-      }
-
-      // Amount Revealed -> sapling+orchard to orchard or sapling (UA with orchard receiver or ZA or
-      // UA with sapling receiver)
-      if (
-        from === "orchard+sapling" &&
-        (resultJSON.address_kind === AddressKindEnum.sapling ||
-          (resultJSON.address_kind === AddressKindEnum.unified &&
-            (resultJSON.receivers_available?.includes("orchard") ||
-              resultJSON.receivers_available?.includes("sapling"))))
-      ) {
-        return "Amount Revealed";
-      }
-
-      // Deshielded -> orchard or sapling or orchard+sapling to transparent, TEX, or a UA with only a
-      // transparent receiver
-      if (
-        (from === "orchard" || from === "sapling" || from === "orchard+sapling") &&
-        (resultJSON.address_kind === AddressKindEnum.transparent ||
-          resultJSON.address_kind === AddressKindEnum.tex ||
-          (resultJSON.address_kind === AddressKindEnum.unified &&
-            resultJSON.receivers_available?.includes("transparent")))
-      ) {
-        return "Deshielded";
-      }
-
-      // whatever else
-      return "-";
-    },
-    [
-      totalBalance.confirmedOrchardBalance,
-      totalBalance.confirmedIronwoodBalance,
-      totalBalance.confirmedSaplingBalance,
-      currentChainName,
-    ],
-  );
-
-  useEffect(() => {
-    let cancelled: boolean = false;
-    (async () => {
-      const levels: string[] = await Promise.all(
-        recipients.map((toaddr: ToAddrClass) => getPrivacyLevel(toaddr, sendingTotal)),
-      );
-      if (!cancelled) {
-        setPrivacyLevels(levels);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [getPrivacyLevel, sendingTotal, recipients]);
+  const privacyLevels: string[] = usePrivacyLevels(recipients, sendingTotal, totalBalance);
 
   // Creating, then on its way: the wallet answers only once both are over.
   useEffect(() => {
@@ -417,6 +242,17 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
             ? t("send.step-conf", { n: Math.max(1, confirmations), of: MIN_CONFIRMATIONS })
             : t("send.sent-title");
 
+  const sentLine: string = t("sendscreen.sent-to", { amount: zec(sent.total), who: sent.who });
+  /** The step a failure lit red: creating, the way to the network, or the mempool for an expiry after it got there. */
+  const failedAt: number =
+    view?.kind !== "failed"
+      ? 0
+      : view.stage === "create"
+        ? STEPS.indexOf("build")
+        : view.stage === "expired" && expiredInPool(reached)
+          ? STEPS.indexOf("pool")
+          : STEPS.indexOf("nym");
+
   // ---------- The views ----------
 
   let title: string | undefined;
@@ -517,32 +353,25 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     );
   } else if (view.kind === "progress" && view.step !== "done") {
     const at: number = LISTED.indexOf(view.step);
-    const states = (i: number): StepState => (i < at ? "done" : i === at ? "now" : "todo");
     const txids: string[] = phase.kind === "created" ? phase.txids : view.rows.map((r) => r.txid);
     // Until the wallet answers there is nothing to leave to: the send runs.
     dismissible = txids.length > 0;
     body = (
       <div className={styles.state}>
-        <span className={`${styles.stateIcon} ${styles.stateSyncing}`}>
-          <ProgressRing label={stepLabel(view.step, view.confirmations)} size={24} tone="syncing" />
-        </span>
+        <SendFlight stage={view.step} nymOn={sent.nymOn} confirmations={view.confirmations} />
         <div className={styles.stateTitle}>{stepLabel(view.step, view.confirmations)}</div>
-        <div className={styles.stateSub}>
-          {t("sendscreen.step-of", { n: at + 1, of: LISTED.length })} · {t("sendscreen.up-to-three")}
+        <div className={styles.stateLine}>{sentLine}</div>
+        <div className={styles.stateText}>
+          {t(
+            at < LISTED.indexOf("pool")
+              ? "sendscreen.keep-open"
+              : view.step === "pool"
+                ? "sendscreen.sub-pool"
+                : "sendscreen.sub-conf",
+          )}
         </div>
-        <div className={styles.steps}>
-          <StepIndicator
-            steps={LISTED.map((step: SendStep, i: number) => ({
-              label: stepLabel(step, step === view.step ? view.confirmations : 1),
-              state: states(i),
-            }))}
-          />
-        </div>
-        {at < LISTED.indexOf("pool") ? (
-          <div className={styles.stateSub}>{t("sendscreen.keep-open")}</div>
-        ) : (
-          <TxidList txids={txids} onOpen={canExplore ? openTxid : undefined} />
-        )}
+        <StepDots lit={at} />
+        {at >= LISTED.indexOf("pool") && <TxidList txids={txids} onOpen={canExplore ? openTxid : undefined} />}
       </div>
     );
     footer = dismissible && (
@@ -559,13 +388,13 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     const txids: string[] = view.rows.map((r) => r.txid);
     body = (
       <div className={styles.state}>
-        <span className={`${styles.stateIcon} ${styles.stateAccent}`}>
-          <Icon icon={CheckIcon} size="lg" />
-        </span>
-        <div className={styles.stateTitle}>
+        <SendFlight stage="done" nymOn={sent.nymOn} confirmations={MIN_CONFIRMATIONS} />
+        <div className={`${styles.stateTitle} ${styles.titleAccent}`}>
           {txids.length > 1 ? t("sendscreen.sent-many", { n: txids.length }) : t("sendscreen.sent-one")}
         </div>
-        <div className={styles.stateText}>{t("sendscreen.sent-to", { amount: zec(sent.total), who: sent.who })}</div>
+        <div className={styles.stateLine}>{sentLine}</div>
+        <div className={styles.stateText}>{t("sendscreen.sent-body")}</div>
+        <StepDots lit={STEPS.length - 1} />
         <TxidList
           txids={txids}
           onOpen={canExplore ? openTxid : undefined}
@@ -608,11 +437,11 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     const error: string = phase.kind === "failed" ? phase.error : "";
     body = (
       <div className={styles.state}>
-        <span className={`${styles.stateIcon} ${styles.stateDanger}`}>
-          <Icon icon={TriangleAlertIcon} size="lg" />
-        </span>
-        <div className={styles.stateTitle}>{failTitle}</div>
+        <SendFlight stage="error" nymOn={sent.nymOn} confirmations={0} />
+        <div className={`${styles.stateTitle} ${styles.titleDanger}`}>{failTitle}</div>
+        <div className={styles.stateLine}>{sentLine}</div>
         <div className={styles.stateText}>{failBody}</div>
+        <StepDots lit={failedAt - 1} failed={failedAt} />
         {!!error && <div className={`${styles.dangerNote} ${styles.mono}`}>{error}</div>}
         {view.rows.length > 0 && (
           <TxidList txids={view.rows.map((r) => r.txid)} onOpen={canExplore ? openTxid : undefined} />
@@ -645,13 +474,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
       {body}
     </Modal>
   );
-};
-
-/** A privacy level as its badge; a verdict not reached yet, or not reachable, as plain text. */
-const PrivacyBadge: React.FC<{ level: string }> = ({ level }) => {
-  const { t } = useI18n();
-  const look = PRIVACY_LOOK[level];
-  return look ? <Badge tone={look.tone}>{t(look.key)}</Badge> : <>{level}</>;
 };
 
 type RecipientSummaryProps = {
@@ -754,6 +576,15 @@ type TxidListProps = {
 };
 
 /** The transactions a send made, each copied by a press and opened in the explorer. */
+/** Five dots for the five steps: lit up to `lit`, red at `failed`. */
+const StepDots = ({ lit, failed }: { lit: number; failed?: number }) => (
+  <div className={styles.dots} style={{ "--dot-off": sendArt.nodeStroke } as React.CSSProperties} aria-hidden="true">
+    {STEPS.map((step: SendStep, i: number) => (
+      <span key={step} className={`${styles.dot} ${i === failed ? styles.dotFailed : i <= lit ? styles.dotLit : ""}`} />
+    ))}
+  </div>
+);
+
 export const TxidList: React.FC<TxidListProps> = ({ txids, onOpen, status }) => {
   const { t } = useI18n();
   const { copied, copy } = useCopy(1500);

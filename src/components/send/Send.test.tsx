@@ -552,6 +552,22 @@ describe("Send", () => {
       expect(screen.queryByText("Fully shielded")).toBeNull();
     });
 
+    it("Tests that a send to a transparent address says it is deshielded and why", async () => {
+      render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
+        contextOverrides: {
+          sendPageState: stateWith({ to: "t1a", amount: 1 }),
+          totalBalance: makeBalance({ confirmedOrchardBalance: 5 }),
+        },
+      });
+      (native.parse_address as jest.Mock).mockResolvedValue(
+        JSON.stringify({ status: "success", chain_name: "main", address_kind: AddressKindEnum.transparent }),
+      );
+      reportRow(0, { valid: true, addressKind: AddressKindEnum.transparent });
+      expect(await screen.findByTestId("send-privacy-note")).toHaveTextContent(
+        "Sending to a transparent address exposes the recipient and amount on-chain.",
+      );
+    });
+
     it("folds what a mixed batch shows into the privacy row until it is opened", () => {
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: {

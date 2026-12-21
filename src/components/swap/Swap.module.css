@@ -226,7 +226,7 @@
 
 .ticker {
   flex-shrink: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-body);
   font-weight: var(--weight-bold);
   color: var(--fg-muted);
 }

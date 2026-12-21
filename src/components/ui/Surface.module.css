@@ -123,6 +123,11 @@ button.row:hover {
   color: var(--fg-transparent);
 }
 
+.toneIronwood {
+  background: var(--bg-ironwood);
+  color: var(--fg-ironwood);
+}
+
 .banner {
   display: flex;
   align-items: flex-start;
@@ -223,6 +228,18 @@ button.row:hover {
   width: var(--space-20);
   height: var(--space-20);
   font-size: var(--text-2xs);
+}
+
+.avatarMini {
+  width: var(--space-24);
+  height: var(--space-24);
+  font-size: var(--text-2xs);
+}
+
+.avatarCompact {
+  width: var(--avatar-compact-size);
+  height: var(--avatar-compact-size);
+  font-size: var(--text-xs);
 }
 
 .avatarMedium {
@@ -373,6 +390,7 @@ button.row:hover {
 
 .detailMono {
   font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   font-weight: var(--weight-regular);
 }
 

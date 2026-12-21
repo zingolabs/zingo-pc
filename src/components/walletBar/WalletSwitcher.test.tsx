@@ -158,7 +158,7 @@ describe("WalletSwitcher", () => {
     });
     open();
     fireEvent.click(screen.getByRole("button", { name: "Options for Main wallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Rescan wallet" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rescan wallet" }));
     stop();
     expect(seen).toEqual(["rescan"]);
   });
@@ -171,7 +171,7 @@ describe("WalletSwitcher", () => {
     });
     open();
     fireEvent.click(screen.getByRole("button", { name: "Options for Savings" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete wallet" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete wallet" }));
     expect(openConfirmModal).toHaveBeenCalledWith(
       "Switch to Savings first?",
       expect.stringContaining("first switch to Savings"),
@@ -193,8 +193,8 @@ describe("WalletSwitcher", () => {
     });
     open();
     fireEvent.click(screen.getByRole("button", { name: "Options for Savings" }));
-    expect(screen.getByRole("button", { name: "Viewing key" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Seed phrase/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Viewing key" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Seed phrase/ })).not.toBeInTheDocument();
   });
 
   it("Tests that any wallet can be renamed without switching to it", async () => {
@@ -205,7 +205,7 @@ describe("WalletSwitcher", () => {
     });
     open();
     fireEvent.click(screen.getByRole("button", { name: "Options for Savings" }));
-    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
     const field = await screen.findByRole("textbox", { name: "Wallet name" });
     fireEvent.change(field, { target: { value: "Vault" } });
     fireEvent.click(screen.getByRole("button", { name: "Save name" }));
@@ -232,5 +232,27 @@ describe("WalletSwitcher", () => {
     open();
     expect(screen.getByRole("button", { name: /^Main wallet/, current: true })).toHaveTextContent(/1\.5/);
     expect(screen.getByRole("button", { name: /^Savings/ })).toHaveTextContent("Synced");
+  });
+  it("Tests that a right-click on a wallet opens its menu and Escape closes it", () => {
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
+      contextOverrides: { currentWallet: main, wallets: [main, second] },
+    });
+    open();
+    fireEvent.contextMenu(screen.getByRole("button", { name: /^Savings/ }));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Delete wallet" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("Tests that a closed wallet shows its saved balance and a seed not backed up says so", () => {
+    const saved = { ...second, savedBalance: 2.25, backedUp: false };
+    render(<WalletSwitcher navigateToLoadingScreenChangingWallet={jest.fn()} renameWallet={jest.fn()} />, {
+      contextOverrides: { currentWallet: main, wallets: [main, saved] },
+    });
+    open();
+    const row = screen.getByRole("button", { name: /^Savings/ });
+    expect(row).toHaveTextContent(/2\.25/);
+    expect(row).toHaveTextContent("Not backed up");
   });
 });

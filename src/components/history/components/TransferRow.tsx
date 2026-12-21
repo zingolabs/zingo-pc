@@ -5,6 +5,7 @@ import {
   ArrowUpRightIcon,
   Clock3Icon,
   type LucideIcon,
+  MessagesSquareIcon,
   RepeatIcon,
   ShieldCheckIcon,
 } from "lucide-react";
@@ -174,12 +175,16 @@ const TransferRow = ({ item, contact, onOpen, active = false, swapAsset, fresh =
                 }}
               >
                 {t(transferTitleKey(vt))}
-                {hasMemo && <span className={styles.txMemo}> · {t("history.tx-memo")}</span>}
+                {hasMemo && (
+                  <Icon icon={MessagesSquareIcon} size="sm" title={t("history.tx-memo")} className={styles.txMemo} />
+                )}
               </button>
             ) : (
               <div className={styles.txName}>
                 {t(transferTitleKey(vt))}
-                {hasMemo && <span className={styles.txMemo}> · {t("history.tx-memo")}</span>}
+                {hasMemo && (
+                  <Icon icon={MessagesSquareIcon} size="sm" title={t("history.tx-memo")} className={styles.txMemo} />
+                )}
               </div>
             )}
             <div className={styles.txSub}>{sub}</div>

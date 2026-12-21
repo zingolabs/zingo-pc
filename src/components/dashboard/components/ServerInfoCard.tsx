@@ -4,6 +4,7 @@ import { useI18n } from "../../../i18n/i18n";
 import { ServerHealthLevel, deriveServerHealth } from "../../../rpc/components/serverHealth";
 import Utils from "../../../utils/utils";
 import buildId from "../../../buildId";
+import { Badge } from "../../ui/Badge";
 import { Card } from "../../ui/Card";
 import { DetailList, DetailRow } from "../../ui/DetailList";
 import styles from "../Dashboard.module.css";
@@ -24,16 +25,16 @@ const ServerInfoCard = () => {
   const level: ServerHealthLevel = deriveServerHealth(serverHealth);
 
   return (
-    <Card>
+    <Card className={styles.fillCard}>
       <div className={styles.cardHead}>
         <div className={styles.cardTitleRow}>
           <span className={styles.dot} style={{ background: HEALTH_DOT[level] }} data-health={level} />
           <h2 className={styles.cardTitle}>{t("info.title")}</h2>
         </div>
+        <Badge tone="accent">{Utils.chainDisplayName(info.chainName)}</Badge>
       </div>
-      <DetailList>
+      <DetailList className={styles.spreadRows}>
         <DetailRow label={t("info.zainod")} value={info.serverUri} mono />
-        <DetailRow label={t("info.network")} value={Utils.chainDisplayName(info.chainName)} />
         <DetailRow label={t("info.serverblock")} value={`${info.latestBlock}`} mono />
         {info.currencyName === "ZEC" && (
           <DetailRow label={t("info.zecprice")} value={Utils.getZecToFiatString(fiat, 1)} />

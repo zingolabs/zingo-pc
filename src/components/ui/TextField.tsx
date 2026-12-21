@@ -1,4 +1,4 @@
-import React, { useId } from "react";
+import React, { useId, useLayoutEffect, useRef, useState } from "react";
 import styles from "./Field.module.css";
 
 /** How the field reads its content: blue at rest and in focus, green when valid, red when not. */
@@ -72,9 +72,23 @@ const TextField = ({
 }: TextFieldProps) => {
   const ownId = useId();
   const fieldId = id ?? ownId;
+  // The text stops where the trailing content starts, however much of it there is.
+  const trailingRef = useRef<HTMLDivElement>(null);
+  const [trailingWidth, setTrailingWidth] = useState<number>(0);
+  const hasTrailing: boolean = !!trailing;
+  useLayoutEffect(() => {
+    const el = trailingRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setTrailingWidth(el.offsetWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasTrailing]);
   return (
     <FieldFrame id={fieldId} label={label} labelAside={labelAside} help={help} tone={tone}>
-      <div className={styles.control}>
+      <div
+        className={styles.control}
+        style={trailingWidth ? ({ "--trailing-width": `${trailingWidth}px` } as React.CSSProperties) : undefined}
+      >
         <input
           {...rest}
           id={fieldId}
@@ -82,7 +96,14 @@ const TextField = ({
           aria-describedby={help ? `${fieldId}-help` : undefined}
           className={inputClasses(tone, [mono && styles.mono, !!trailing && styles.withTrailing, className])}
         />
-        {trailing && <div className={styles.trailing}>{trailing}</div>}
+        {trailing && (
+          <div
+            ref={trailingRef}
+            className={`${styles.trailing} ${typeof trailing === "string" ? styles.trailingText : ""}`}
+          >
+            {trailing}
+          </div>
+        )}
       </div>
     </FieldFrame>
   );

@@ -138,7 +138,8 @@ focus shows a ring on every control, and the app follows the system's
   found rather than left behind the first gap
 - Multi-wallet support — manage several wallets in the same install; the wallet switcher at the top of the
   sidebar (`Ctrl+K`, `⌘K` on macOS) lists them by network, filters them once there are more than six, and adds
-  a new one. The open wallet shows its balance; the others how their last Sync all went. Each wallet's `⋯` menu renames it, or opens its settings, seed phrase / viewing key, rescan or
+  a new one. Every wallet shows its balance (the open one live, the others as they last read it), how its last Sync all went, and
+  _Not backed up_ while its seed waits for the check. Each wallet's menu, from `⋯` or a right-click on the row, renames it, or opens its settings, seed phrase / viewing key, rescan or
   delete; for a wallet that is not open, a confirmation says it will be switched to first
 - The sidebar folds to icons from the button in its header or with `Ctrl+Shift+B` (`⌘⇧B` on macOS),
   for that session only
@@ -153,7 +154,7 @@ focus shows a ring on every control, and the app follows the system's
   three of them back; the check can be repeated from the seed dialog (_Verify again_). Wallets restored
   from a seed, and those from before the check, are not asked
 - Seed phrase / UFVK viewer: nothing is read until the system confirms it is you. A strip tells whether
-  the seed is backed up (or offers _Back up_); the words show as numbered chips, veiled until _Show words_,
+  the seed is backed up (or offers _Back up_); the words show as numbered chips, only the words veiled until _Show words_,
   and are never copyable; the birthday and the viewing key sit on one line each with a copy button. A
   view-only wallet shows its viewing key as a veiled QR with _Copy_ and _Show_
 - Per-wallet performance profiles
@@ -164,10 +165,13 @@ focus shows a ring on every control, and the app follows the system's
   still confirming, and its action: Shield on Transparent, Migrate or Simulate on legacy Orchard; the legacy Orchard and
   Sapling pools only when they hold funds, other empty pools dimmed; four cards fall to two by two in a narrow window), the last five transactions with filters (received, sent, swaps, memos), and the
   server card. _Customize_ (saved) opens the pools on arrival, hides the sync bar or the transactions, and
-  puts Server Info, Quick Receive (the address and its QR), Quick Send (a contact, a typed address or a Zcash
-  name, amount and memo, checked, priced and confirmed in place with the Send screen's own checks and
-  confirmation; _Full Send_ opens that screen with what is typed; pressing the contact again drops it) or Quick Swap (the other asset, the way round and the amount, opened in Swap) in the right
-  column, or nothing (Quick Swap only on mainnet). A transaction in the list opens its detail as in History
+  puts Server Info, Quick Receive (the address and its QR), Quick Send (a guided mini Send: a contact, a typed address or a Zcash
+  name as the recipient, the other contacts one click beside it and _Change_ to drop the pick; an amount card
+  with its fiat value and Available · Max; a memo only when added; the fee and total over Review & send; checked,
+  priced and confirmed in place with the Send screen's own checks and confirmation; _Complete_ opens that screen
+  with what is typed) or Request Payment (an
+  amount and a memo make a shielded ZIP 321 link, shown as a QR and copied whole) in the right column, as tall as the
+  transactions beside it, or nothing. A transaction in the list opens its detail as in History
 - Every other wallet kept close to the tip too: they are synced in the background, one after another, when
   the app starts and every 15 minutes, while the app stays in use — see [Syncing every wallet](#syncing-every-wallet)
 - A birthday below Sapling activation, which never synced, is raised to activation on restore or on opening
@@ -195,11 +199,15 @@ focus shows a ring on every control, and the app follows the system's
   then the shield running and its transactions (or why it failed, with Try again)
 - Multi-send — up to 10 recipients in one transaction. The one being edited stays open and the others fold to
   a line. Beside them, one card shows the spendable shielded balance and another sums up the send (recipients,
-  network fee, privacy, total, the route it will take) with _Clear_. A batch mixing shielded and transparent
-  recipients folds its privacy into one line that opens to what each side shows
+  network fee, privacy, total, the route it will take) with _Clear_. Privacy is the confirmation's own verdict: Private
+  inside one pool, Amount Revealed with a note when the send crosses pools, Deshielded to a transparent address, with Nym
+  beside it while the mixnet is ready. A batch mixing shielded and transparent recipients folds its privacy into one line
+  that opens to what each side shows
 - A send is followed after it is confirmed: Creating, through Nym (or to the server with Nym off), in the
-  mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves. A failure says where it
-  stopped (creating, sending, rejected by the network, or expired later) and is never retried
+  mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves, drawn as a paper plane
+  crossing the three Nym nodes (or flying straight with Nym off) and circling until it lands, with what was sent, a
+  line on the current step and five dots for the steps. A failure says where it stopped (creating, sending, rejected
+  by the network, or expired later), lights its dot red and is never retried
 - Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen in Settings → General
   or from the fiat value on the Dashboard (ZEC only: testnet and regtest coins have no price), searchable, with the currencies of the system's regions
   first. A first install starts in the currency of the system's region. Past transactions keep their USD
@@ -213,8 +221,8 @@ focus shows a ring on every control, and the app follows the system's
 - `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (`Ctrl+Shift+P`)
   takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
-  with each swap folded into one row, which opens the swap with its wallet transactions (each opens its own
-  detail) and the swap's full detail from there; a send to several recipients is one row; the first step of a TEX or
+  with each swap folded into one row, which opens the swap with its wallet transactions (each a row named as on
+  mobile, Payment to the provider, ZEC received or Refund, with its date, amount and `›`, opening its own detail) and the swap's full detail from there; a send to several recipients is one row, its detail listing each recipient as a row with its amount and `›` that opens that recipient (full address to copy, address type, memo, Save contact or Send more, stepping through them and back to the list); a transfer with a memo carries the Messages icon; the first step of a TEX or
   OP_RETURN send reads TEX first step and counts under sent. The detail opens beside the
   list and steps through it with the arrow keys. As in mobile, a send to a contact heads with the contact; a send
   to someone else's address offers Save contact, then Send more once saved; the block explorer is in the footer,
@@ -286,6 +294,9 @@ focus shows a ring on every control, and the app follows the system's
   stay listed with their reason. Slippage tolerance from presets or a custom value, and the slippage realised
 - Both sides of a swap show their value in the chosen currency: ZEC at the live price, the other asset at
   its quoted price. A completed swap keeps its USD values, shown only while the currency is USD
+- While the deposit goes out, the swap is drawn as on mobile: the coin sent, the provider and the coin
+  received, with a token that crosses the route (lighting the mix nodes when it goes over Nym), and the
+  amounts and provider in one line under it
 - Swap status and history, with links to each chain's explorer and refund tracking. A completed swap
   shows the value sent and the fees charged, each fee itemised under the total, and Swap more starts a
   new one the same way. Explorers opens the record of how the swap ran: ids, route addresses and every
@@ -346,11 +357,13 @@ focus shows a ring on every control, and the app follows the system's
   wallets only
 - An address of the open wallet with a tag and a contact shows both names, as `tag / contact`
 - The address a swap makes is tagged in its own wallet, not in the shared book, and leaves with the wallet
-- Contacts on other chains too, with Swap To / Swap From — the chains that can be swapped with ZEC;
+- Contacts on other chains too, with one Swap button that asks which way: Swap to the contact (ZEC → its chain) or
+  Swap from it (its chain → ZEC) — the chains that can be swapped with ZEC;
   an address on any other chain is refused by name
 - Search contacts by any part of a name, ZNS name, chain or address, in the book and in the picker that
-  fills an address field
-- Each contact shows its main action (Send, or Swap for another chain); the rest (Swap From, Copy address,
+  fills an address field. On Send the picker is always beside the scanner and also offers My wallet: the
+  wallet's own unified (the newest In use) and transparent (Public) addresses, with their names
+- Each contact shows its main action (Send, or Swap for another chain); the rest (Copy address,
   Show QR, Edit, Delete) sit in its `⋯` menu, which a right-click on the row opens too
 - Edit a contact in place, and delete one after confirming
 - Scan a QR into the address field, for any asset, with the chain chosen when the code's payment link
@@ -374,7 +387,7 @@ focus shows a ring on every control, and the app follows the system's
 
 - One Settings screen, at the foot of the sidebar, with a tab for each group: General (language,
   currency, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
-  Wallet (for the open wallet: seed phrase / viewing key, seed backup, wallet settings, rescan,
+  Wallet (for the open wallet: seed phrase / viewing key, whose dialog holds the backup, wallet settings, rescan,
   Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
   Tools & Insight (Pay URI, Financial Insight; Mixnet Doctor opens from Manage Nym under General) and About & Help (version, license, updates
   outside the Mac App Store, bug reports). Opens with `Ctrl+,` (`⌘,` on macOS)

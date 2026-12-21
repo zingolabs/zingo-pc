@@ -459,7 +459,7 @@ async function updateWallet(wallet) {
   const wallets = await getWallets();
   const stored = wallets.find((w) => w.id === wallet.id);
   const temp = wallets.filter((w) => w.id !== wallet.id);
-  temp.push({ ...wallet, addressTags: stored?.addressTags });
+  temp.push({ ...wallet, addressTags: stored?.addressTags, savedBalance: stored?.savedBalance });
   await saveWallets(temp);
 }
 
@@ -471,6 +471,14 @@ async function setAddressTags(id, tags) {
   if (!stored) throw new Error(`no wallet ${id}`);
   await saveWallets(wallets.map((w) => (w.id === id ? { ...w, addressTags: tags } : w)));
   return tags;
+}
+
+// The last total the open wallet read, for the wallet list to show while the
+// wallet is closed. Written apart from the record, as the tags are.
+async function setSavedBalance(id, balance) {
+  const wallets = await getWallets();
+  if (!wallets.some((w) => w.id === id)) return;
+  await saveWallets(wallets.map((w) => (w.id === id ? { ...w, savedBalance: balance } : w)));
 }
 
 async function removeWallet(id) {
@@ -1017,6 +1025,7 @@ ipcMain.handle("wallets:get", async (_e, id) => getWallet(id));
 ipcMain.handle("wallets:add", async (_e, wallet) => addWallet(wallet));
 ipcMain.handle("wallets:update", async (_e, wallet) => updateWallet(wallet));
 ipcMain.handle("wallets:setAddressTags", async (_e, id, tags) => setAddressTags(id, tags));
+ipcMain.handle("wallets:setSavedBalance", async (_e, id, balance) => setSavedBalance(id, balance));
 ipcMain.handle("wallets:remove", async (_e, id) => removeWallet(id));
 ipcMain.handle("wallets:clear", async () => clearWallets());
 ipcMain.handle("get-app-data-path", () => app.getPath("appData"));

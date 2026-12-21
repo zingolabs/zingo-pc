@@ -12,6 +12,23 @@
   font-family: var(--font-mono);
 }
 
+.tabs {
+  margin-top: var(--space-12);
+}
+
+.mineTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.note {
+  margin-top: var(--space-12);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
 .empty {
   padding: var(--space-20) var(--space-8);
   font-size: var(--text-sm);

@@ -1,7 +1,8 @@
 import React from "react";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { render } from "../../../test-utils";
-import SendConfirmModal, { worstPrivacyLevel } from "./SendConfirmModal";
+import SendConfirmModal from "./SendConfirmModal";
+import { worstPrivacyLevel } from "../privacyLevel";
 import {
   AddressBookEntryClass,
   SendPageStateClass,
@@ -368,8 +369,8 @@ describe("SendConfirmModal", () => {
       render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
       send();
       expect(await screen.findByText("Creating your transaction", { selector: "div" })).toBeInTheDocument();
-      expect(screen.getByText(/Step 1 of 4/)).toBeInTheDocument();
       expect(screen.getByText(/Keep Zingo PC open/)).toBeInTheDocument();
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     });
 

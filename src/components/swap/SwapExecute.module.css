@@ -141,30 +141,18 @@
   text-align: center;
 }
 
-.stateIcon {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  margin-bottom: var(--space-8);
-  border-radius: var(--radius-pill);
-}
-
-.stateSyncing {
-  width: 44px;
-  height: 44px;
-  background: var(--bg-warning-subtle);
-}
-
-.stateAccent {
-  background: var(--bg-accent-subtle);
-  color: var(--fg-accent);
-}
-
 .stateTitle {
   font-size: var(--text-md);
   line-height: var(--leading-md);
   font-weight: var(--weight-bold);
+}
+
+/* The swap in one line under its flight, as mobile. */
+.stateLine {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .stateText {

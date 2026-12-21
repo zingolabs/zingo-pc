@@ -41,4 +41,34 @@ describe("ContactPicker", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), { target: { value: "zzz" } });
     expect(screen.getByText("No contacts match that.")).toBeInTheDocument();
   });
+
+  it("Tests that My wallet lists the wallet's own addresses, newest unified in use and transparent public, when opened for a Zcash send", () => {
+    const onSelect = jest.fn();
+    render(
+      <ContactPicker
+        contacts={contacts}
+        chainLabel="Zcash"
+        modalIsOpen={true}
+        closeModal={jest.fn()}
+        onSelect={onSelect}
+        own={{
+          unified: ["u1old000", "u1new000"],
+          transparent: ["t1mine000"],
+          nameOf: (a) => (a === "u1new000" ? "Payroll" : ""),
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "My wallet" }));
+    expect(screen.getByText("Unified 2 · Payroll")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Unified 2 · Payroll In use/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Transparent Public/ })).toBeInTheDocument();
+    expect(screen.getByText(/only costs the network fee/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Unified 1"));
+    expect(onSelect).toHaveBeenCalledWith("u1old000");
+  });
+
+  it("Tests that a picker for another chain offers no My wallet tab", () => {
+    renderPicker();
+    expect(screen.queryByRole("button", { name: "My wallet" })).not.toBeInTheDocument();
+  });
 });

@@ -1,0 +1,106 @@
+/* Mobile's SwapFlight geometry: a 300 x 200 canvas with the coins, the provider and the token placed on it. */
+.flight {
+  position: relative;
+  flex-shrink: 0;
+  width: 300px;
+  height: 200px;
+  user-select: none;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.coin {
+  position: absolute;
+  top: 123px;
+  padding: var(--space-4);
+  border: 1px solid var(--flight-dim);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+}
+
+/* Waiting for a payment from another wallet: the coin you send breathes. */
+.breathing {
+  animation: breathe 1600ms var(--ease-standard) infinite alternate;
+}
+
+.provider {
+  position: absolute;
+  top: 42px;
+  left: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--flight-dim);
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+  color: var(--fg-muted);
+}
+
+.providerName {
+  position: absolute;
+  top: 84px;
+  left: 100px;
+  overflow: hidden;
+  width: 100px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-muted);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nym {
+  position: absolute;
+  top: 70px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-bold);
+  color: var(--fg-nym);
+}
+
+/* The token leaves in the colour of the coin sent and arrives in the colour of the coin got. */
+.token {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--flight-start);
+}
+
+.tokenEnd {
+  position: absolute;
+  inset: 0;
+  background: var(--flight-end);
+}
+
+@keyframes breathe {
+  from {
+    transform: scale(1);
+    border-color: var(--flight-dim);
+  }
+  to {
+    transform: scale(1.08);
+    border-color: var(--flight-start);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathing {
+    animation: none;
+  }
+}

@@ -94,13 +94,13 @@ fonts:
 typography:
   2xs: { fontSize: "11px", lineHeight: "16px" }
   xs: { fontSize: "12px", lineHeight: "16px" }
-  sm: { fontSize: "13px", lineHeight: "18px" }
-  body: { fontSize: "14px", lineHeight: "20px" }
-  md: { fontSize: "16px", lineHeight: "22px" }
-  lg: { fontSize: "18px", lineHeight: "24px" }
-  xl: { fontSize: "22px", lineHeight: "28px" }
-  2xl: { fontSize: "28px", lineHeight: "34px" }
-  hero: { fontSize: "36px", lineHeight: "40px" }
+  sm: { fontSize: "12.5px", lineHeight: "18px" }
+  body: { fontSize: "13px", lineHeight: "18px" }
+  md: { fontSize: "14px", lineHeight: "20px" }
+  lg: { fontSize: "15px", lineHeight: "20px" }
+  xl: { fontSize: "16px", lineHeight: "22px" }
+  2xl: { fontSize: "20px", lineHeight: "26px" }
+  hero: { fontSize: "28px", lineHeight: "32px" }
 weights:
   regular: "400"
   semibold: "600"
@@ -163,6 +163,7 @@ sizes:
   seedSlotFieldHeight: "58px"
   seedDoneSize: "72px"
   avatarMediumSize: "36px"
+  avatarCompactSize: "28px"
   insightBarHeight: "5px"
   tooltipWidth: "280px"
   progressHeight: "6px"
@@ -237,20 +238,21 @@ Names are mobile's roles in kebab case: `bgCanvas` is `--bg-canvas`.
 ## Typography
 
 The system's own faces: `--font-sans` for text and `--font-mono` for
-addresses, transaction ids and keys. Every figure uses
+addresses, transaction ids and keys, always at `2xs`: a monospace face
+reads larger than the sans at the same size. Every figure uses
 `font-variant-numeric: tabular-nums`.
 
 Nine sizes, each with its line height (`--text-*`, `--leading-*`):
 
 | Token | Size | Use |
 | --- | --- | --- |
-| `hero` | 36 | The total balance |
-| `2xl` | 28 | The amount in a modal's hero |
-| `xl` | 22 | A view's title |
-| `lg` | 18 | A section heading, the lock screen |
-| `md` | 16 | A card's title, a progress title |
-| `body` | 14 | Body text and buttons: the default |
-| `sm` | 13 | Row titles and inputs |
+| `hero` | 28 | The total balance |
+| `2xl` | 20 | The amount in a modal's hero |
+| `xl` | 16 | A view's title |
+| `lg` | 15 | A section heading, the lock screen |
+| `md` | 14 | A card's title, a progress title |
+| `body` | 13 | Body text and buttons: the default |
+| `sm` | 12.5 | Row titles and inputs |
 | `xs` | 12 | Captions, metadata, tables |
 | `2xs` | 11 | Tags, badges, monospace ids |
 
@@ -331,9 +333,10 @@ and a help line below. The control sits on `bg-canvas` with a
   `border-accent` when the content is valid and `border-danger` when it is
   not. The help line takes the same tone, and `warning` colours only the
   help line.
-- `mono` sets addresses, keys and ids in `--font-mono`.
-- `trailing` puts up to three `IconButton`s inside the field, on its right
-  (paste, scan, contacts).
+- `mono` sets addresses, keys and ids in `--font-mono` at `2xs`.
+- `trailing` puts `IconButton`s inside the field, on its right (paste,
+  scan, contacts), or a unit such as the ticker; the text stops where they
+  start, measured, so one icon leaves no gap for three.
 - `Select` is the system's own select, drawn as a field.
 
 `Checkbox` and `Radio` carry their label, and the whole line toggles them.
@@ -349,13 +352,16 @@ session's Nym switch only.
 - `Badge` (square corners) says what a thing is: Fully shielded, Contact,
   ZNS. `StatusPill` (round) says a state that changes: Confirmed, Pending,
   Failed. Both take a tone: accent, warning, danger, muted, nym, viewOnly,
-  transparent, contact (category 2) or zns (category 5).
+  transparent, contact (category 2) or zns (category 5). A `Badge` also
+  takes ironwood (the Ironwood pool colours).
 - `AlertBanner` is a notice inside a view. `warning` sits on `bg-warning`,
   `danger` on `bg-danger-subtle` and is announced as an alert, `info` on
   `bg-muted-subtle`.
 - `EmptyState` is what a list shows with nothing in it. `Skeleton` holds
   the place of loading content.
-- `Avatar` is a round mark, 32, 36 (`--avatar-medium-size`, a ranked
+- `Avatar` is a round mark, 20 (small, inside a detail row), 24 (mini, a
+  contact to pick beside a field), 28 (`--avatar-compact-size`, a picked
+  contact), 32, 36 (`--avatar-medium-size`, a ranked
   list's rows) or 48: contacts take their category colour and their first
   letter, transactions a neutral icon, or danger when failed, network fees
   warning, with an optional corner mark (the other asset of a swap). A mark

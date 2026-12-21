@@ -28,6 +28,7 @@ import SearchField from "../ui/SearchField";
 import { Switch } from "../ui/Choice";
 import Button from "../ui/Button";
 import AlertBanner from "../ui/AlertBanner";
+import { toItems } from "./transferItems";
 import { EmptyState } from "../ui/EmptyState";
 
 /** How many rows a page of history holds; Load more adds another. */
@@ -39,34 +40,6 @@ type HistoryProps = {
   /** Finishes a sale's deposit that stopped after its deshield. */
   resumeSwapDeposit?: (opReturnTxId?: string) => Promise<string[]>;
 };
-
-/**
- * One item per line. zingolib reports a send to several recipients as one
- * transfer per recipient of the same transaction; they read as one send, with
- * its recipients in the detail. Keyed by what a line is, not where it sits, so
- * an arriving transfer does not remount every row below it.
- */
-function toItems(vts: ValueTransferClass[]): TransferItem[] {
-  const items: TransferItem[] = [];
-  const sendOf = new Map<string, TransferItem>();
-  const seen = new Map<string, number>();
-  for (const vt of vts) {
-    if (vt.type === ValueTransferKindEnum.sent && vt.txid) {
-      const send = sendOf.get(vt.txid);
-      if (send) {
-        send.recipients = [...(send.recipients ?? [send.vt]), vt];
-        continue;
-      }
-    }
-    const base = `${vt.type}-${vt.txid}-${vt.address ?? ""}-${vt.swapRecordId ?? ""}`;
-    const repeat = seen.get(base) ?? 0;
-    seen.set(base, repeat + 1);
-    const item: TransferItem = { key: repeat === 0 ? base : `${base}-${repeat}`, vt };
-    if (vt.type === ValueTransferKindEnum.sent && vt.txid) sendOf.set(vt.txid, item);
-    items.push(item);
-  }
-  return items;
-}
 
 const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const { t, language } = useI18n();

@@ -89,4 +89,22 @@ describe("AssetPicker", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
     expect(screen.getByText("No coins or networks match “zzz”.")).toBeInTheDocument();
   });
+
+  it("Tests that a long catalog mounts its rows a page at a time, the next page on scroll.", () => {
+    const many = Array.from({ length: 100 }, (_, i) => token("ETH", `T${String(i).padStart(3, "0")}`, `Token ${i}`));
+    render(<AssetPicker tokens={many} selected={null} modalIsOpen closeModal={jest.fn()} onSelect={jest.fn()} />);
+    const rows = () => screen.getAllByRole("button", { name: /\bT\d{3} Token/ }).length;
+    expect(rows()).toBeLessThan(many.length);
+    const first = rows();
+    fireEvent.scroll(screen.getByTestId("asset-list"));
+    expect(rows()).toBeGreaterThan(first);
+  });
+
+  it("Tests that a search finds a coin past the rows mounted so far.", () => {
+    const many = Array.from({ length: 100 }, (_, i) => token("ETH", `T${String(i).padStart(3, "0")}`, `Token ${i}`));
+    render(<AssetPicker tokens={many} selected={null} modalIsOpen closeModal={jest.fn()} onSelect={jest.fn()} />);
+    expect(screen.queryByRole("button", { name: /\bT099 Token/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "T099" } });
+    expect(screen.getByRole("button", { name: /\bT099 Token/ })).toBeInTheDocument();
+  });
 });

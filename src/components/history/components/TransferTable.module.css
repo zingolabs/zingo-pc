@@ -145,7 +145,8 @@
 }
 
 .txName {
-  display: block;
+  display: flex;
+  align-items: center;
   padding: 0;
   border: none;
   background: none;
@@ -161,9 +162,9 @@ button.txName {
   cursor: pointer;
 }
 
+/* The Messages icon, as mobile, where a transfer carries a memo. */
 .txMemo {
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-regular);
+  margin-left: calc(var(--space-12) / 2);
   color: var(--fg-muted);
 }
 
