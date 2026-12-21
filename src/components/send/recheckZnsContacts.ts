@@ -38,6 +38,28 @@ export const znsContactFor = (
   );
 
 /**
+ * Keeps only what concerns the name each recipient was reached by. A check
+ * or a move for any other name is dropped, so nothing here can send a
+ * payment after a name the user did not use. A name nobody holds any more
+ * still stops the payment: stopping is always safe.
+ */
+export const limitToOwnNames = (toaddrs: ToAddrClass[], recheck: ZnsRecheckType): ZnsRecheckType => {
+  const reachedBy = (id: number, alias: string): boolean => {
+    const toaddr: ToAddrClass | undefined = toaddrs.find((t: ToAddrClass) => t.id === id);
+    return !!toaddr?.znsAlias && isSameZnsAlias(toaddr.znsAlias, alias);
+  };
+  const checks: ZnsRecheckType["checks"] = {};
+  Object.entries(recheck.checks).forEach(([id, check]) => {
+    if (reachedBy(Number(id), check.alias)) checks[Number(id)] = check;
+  });
+  return {
+    checks,
+    moved: recheck.moved.filter(({ id, alias }) => reachedBy(id, alias)),
+    gone: recheck.gone,
+  };
+};
+
+/**
  * Resolve again, skipping the cache, the name of every recipient that is a
  * contact saved from one, and compare it with the address the contact holds.
  * Each name is asked once, all at the same time, each bounded.

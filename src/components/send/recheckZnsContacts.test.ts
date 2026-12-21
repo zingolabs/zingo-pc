@@ -1,4 +1,4 @@
-import { recheckZnsContacts } from "./recheckZnsContacts";
+import { limitToOwnNames, recheckZnsContacts } from "./recheckZnsContacts";
 import { AddressBookEntryClass, ServerChainNameEnum, ToAddrClass, ZEC_SWAP_CHAIN } from "../appstate";
 
 jest.mock("../../electronBridge");
@@ -107,5 +107,45 @@ describe("recheckZnsContacts", () => {
     const resolve = jest.fn(async () => ({ ok: true as const, address: "u1old" }));
     await recheckZnsContacts([row("u1old", "pepe.zec"), row("u1old", "pepe.zec")], [pepe], MAIN, resolve);
     expect(resolve).toHaveBeenCalledTimes(1);
+  });
+});
+
+// A second guard, applied to whatever the recheck answers: should the contact
+// match ever be loosened again, no other name can move a payment.
+describe("limitToOwnNames", () => {
+  const changed = (alias: string) => ({ kind: "changed" as const, alias, previous: "u1ana" });
+
+  it("drops a move and a check for a name a pasted address was not reached by", () => {
+    const toaddr = row("u1ana");
+    const result = limitToOwnNames([toaddr], {
+      checks: { [toaddr.id]: changed("pepe.zec") },
+      moved: [{ id: toaddr.id, alias: "pepe.zec", address: "u1attacker" }],
+      gone: [],
+    });
+    expect(result).toEqual({ checks: {}, moved: [], gone: [] });
+  });
+
+  it("drops a move and a check for a name other than the one the recipient was reached by", () => {
+    const toaddr = row("u1ana", "ana.zec");
+    const result = limitToOwnNames([toaddr], {
+      checks: { [toaddr.id]: changed("pepe.zec") },
+      moved: [{ id: toaddr.id, alias: "pepe.zec", address: "u1attacker" }],
+      gone: [],
+    });
+    expect(result).toEqual({ checks: {}, moved: [], gone: [] });
+  });
+
+  it("keeps a move and a check for the name the recipient was reached by", () => {
+    const toaddr = row("u1old", "pepe.zec");
+    const recheck = {
+      checks: { [toaddr.id]: changed("pepe.zec") },
+      moved: [{ id: toaddr.id, alias: "pepe.zec", address: "u1new" }],
+      gone: [],
+    };
+    expect(limitToOwnNames([toaddr], recheck)).toEqual(recheck);
+  });
+
+  it("still stops the payment for a name nobody holds any more", () => {
+    expect(limitToOwnNames([row("u1ana")], { checks: {}, moved: [], gone: ["pepe.zec"] }).gone).toEqual(["pepe.zec"]);
   });
 });
