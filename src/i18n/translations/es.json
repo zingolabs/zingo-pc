@@ -930,6 +930,7 @@
     "route-direct": "Directo al servidor",
     "route-wait": "Esperando la mixnet",
     "zns-rechecked": "Comprobación ZNS: el nombre sigue apuntando a esta misma dirección antes de firmar.",
+    "zns-address-only": "{name}, guardado desde {alias}, tiene esta dirección. El pago va a la dirección introducida y {alias} no se ha comprobado.",
     "confirm-send": "Confirmar y enviar",
     "fail-send-server-body": "No llegó al servidor, así que no ha salido ningún {currency} de tu billetera.",
     "fail-send-server-body-two": "Ninguna transacción llegó al servidor, así que no ha salido ningún {currency} de tu billetera.",

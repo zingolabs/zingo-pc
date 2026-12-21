@@ -1,4 +1,4 @@
-import { limitToOwnNames, recheckZnsContacts } from "./recheckZnsContacts";
+import { limitToOwnNames, namesRecipient, recheckZnsContacts } from "./recheckZnsContacts";
 import { AddressBookEntryClass, ServerChainNameEnum, ToAddrClass, ZEC_SWAP_CHAIN } from "../appstate";
 
 jest.mock("../../electronBridge");
@@ -176,5 +176,27 @@ describe("recheckZnsContacts for a typed name that is no contact", () => {
       reason: "not-found",
     }));
     expect(result.gone).toEqual(["ana.zec"]);
+  });
+});
+
+describe("namesRecipient", () => {
+  const savedPepe = new AddressBookEntryClass("Pepe", "u1ana", MAIN, ZEC_SWAP_CHAIN, "pepe.zec");
+  const ana = new AddressBookEntryClass("Ana", "u1ana", MAIN, ZEC_SWAP_CHAIN);
+
+  it("Tests that a contact saved from a name names a recipient reached by that name", () => {
+    expect(namesRecipient(savedPepe, "u1elsewhere", "pepe.zec")).toBe(true);
+  });
+
+  it("Tests that a contact saved from a name never names a recipient reached by another name at its address", () => {
+    expect(namesRecipient(savedPepe, "u1ana", "ana.zec")).toBe(false);
+  });
+
+  it("Tests that a contact saved without a name names a recipient reached by a name at its address", () => {
+    expect(namesRecipient(ana, "u1ana", "ana.zec")).toBe(true);
+  });
+
+  it("Tests that any contact holding an address names a recipient reached by no name", () => {
+    expect(namesRecipient(savedPepe, "u1ana", "")).toBe(true);
+    expect(namesRecipient(ana, "u1ana", "")).toBe(true);
   });
 });

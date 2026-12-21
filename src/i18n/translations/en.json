@@ -930,6 +930,7 @@
     "route-direct": "Direct to server",
     "route-wait": "Waiting for mixnet",
     "zns-rechecked": "ZNS re-check: confirmed that the name still resolves to this exact address before signing.",
+    "zns-address-only": "{name}, saved from {alias}, holds this address. The payment goes to the address entered, and {alias} was not checked.",
     "confirm-send": "Confirm & send",
     "fail-send-server-body": "It didn’t reach the server, so no {currency} left your wallet.",
     "fail-send-server-body-two": "Neither transaction reached the server, so no {currency} left your wallet.",

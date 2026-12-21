@@ -930,6 +930,7 @@
     "route-direct": "Doğrudan sunucuya",
     "route-wait": "Mixnet bekleniyor",
     "zns-rechecked": "ZNS kontrolü: imzalamadan önce ad hâlâ bu adresi gösteriyor.",
+    "zns-address-only": "Bu adres, {alias} adından kaydedilen {name} kişisinde kayıtlı. Ödeme girilen adrese gider, {alias} kontrol edilmedi.",
     "confirm-send": "Onayla ve gönder",
     "fail-send-server-body": "Sunucuya ulaşmadı, bu yüzden cüzdanından hiç {currency} çıkmadı.",
     "fail-send-server-body-two": "Hiçbir işlem sunucuya ulaşmadı, bu yüzden cüzdanından hiç {currency} çıkmadı.",

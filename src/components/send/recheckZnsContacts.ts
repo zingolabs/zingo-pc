@@ -38,6 +38,17 @@ export const znsContactFor = (
   );
 
 /**
+ * Whether `entry` may be shown as the recipient at `address`, reached by
+ * `name` or by no name. A contact saved from a ZNS name only names a
+ * recipient reached by that same name: holding the same address is not
+ * enough, since anyone can point a name at any address.
+ */
+export const namesRecipient = (entry: AddressBookEntryClass, address: string, name: string): boolean =>
+  name
+    ? isSameZnsAlias(entry.znsAlias ?? entry.address, name) || (!entry.znsAlias && entry.address === address)
+    : entry.address === address;
+
+/**
  * Keeps only what concerns the name each recipient was reached by. A check
  * or a move for any other name is dropped, so nothing here can send a
  * payment after a name the user did not use. A name nobody holds any more

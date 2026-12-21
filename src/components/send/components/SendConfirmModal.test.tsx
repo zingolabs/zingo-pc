@@ -544,6 +544,28 @@ describe("SendConfirmModal review", () => {
       expect(screen.queryByText("pepe.zec")).not.toBeInTheDocument();
     });
 
+    it("Tests that a contact saved from another name is never shown for a recipient reached by a name", () => {
+      const pepe = new AddressBookEntryClass("Pepe", to, ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
+      render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "ana.zec" } })} />, {
+        contextOverrides: { addressBook: [pepe] },
+      });
+      expect(screen.getByText("ana.zec")).toBeInTheDocument();
+      expect(screen.queryByText("Pepe")).not.toBeInTheDocument();
+    });
+
+    it("Tests that the review says the name was not checked when a pasted address is held by a contact saved from a name", () => {
+      const pepe = new AddressBookEntryClass("Pepe", to, ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
+      render(<SendConfirmModal {...makeProps({ toaddr: { to } })} />, {
+        contextOverrides: { addressBook: [pepe] },
+      });
+      expect(
+        screen.getByText(
+          "Pepe, saved from pepe.zec, holds this address. The payment goes to the address entered, and pepe.zec was not checked.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/ZNS re-check/)).not.toBeInTheDocument();
+    });
+
     it("Tests that a contact that still holds the alias is recognised", () => {
       const contact = new AddressBookEntryClass("Pepe", "pepe.zcash", ServerChainNameEnum.mainChainName, "ZEC");
       render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />, {
