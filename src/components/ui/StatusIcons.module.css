@@ -1,0 +1,77 @@
+.mixnet {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+}
+
+.halo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.halo rect {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* A third of the outline (69.7 long) lit, going round. */
+.connecting,
+.retrying {
+  stroke-dasharray: 22.3 47.4;
+  animation: orbit 1.1s linear infinite;
+}
+
+.connecting {
+  stroke: var(--fg-nym);
+}
+
+.retrying {
+  stroke: var(--fg-warning);
+}
+
+.lost {
+  stroke: var(--fg-danger);
+}
+
+@keyframes orbit {
+  to {
+    stroke-dashoffset: -69.7;
+  }
+}
+
+.server {
+  flex-shrink: 0;
+}
+
+.server path {
+  stroke: var(--fg-option-icon);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.server circle {
+  stroke: var(--bg-canvas);
+  stroke-width: 2.4;
+  transition: fill var(--duration-medium) var(--ease-standard);
+}
+
+.dotUnknown {
+  fill: var(--fg-muted);
+}
+
+.dotOk {
+  fill: var(--fg-accent);
+}
+
+.dotSlow {
+  fill: var(--fg-warning);
+}
+
+.dotDown {
+  fill: var(--fg-danger);
+}

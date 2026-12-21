@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { render } from "../../test-utils";
+import { choose, render } from "../../test-utils";
 import AddNewWallet from "./AddNewWallet";
 import { ipcRenderer, native } from "../../electronBridge";
 import fetchServerList from "../../utils/fetchServerList";
@@ -8,7 +8,13 @@ import { CreationTypeEnum, ServerChainNameEnum, ServerClass } from "../appstate"
 import { SwapStore, readCurrentWalletFingerprint } from "../../swap";
 import { useSwapService } from "../../context/ContextSwapService";
 
-jest.mock("../../electronBridge");
+let mockFlatpak = false;
+jest.mock("../../electronBridge", () => ({
+  ...jest.requireActual("../../__mocks__/electronBridge"),
+  get isFlatpak() {
+    return mockFlatpak;
+  },
+}));
 jest.mock("../../utils/fetchServerList");
 jest.mock("../../rpc/rpc", () => ({ __esModule: true, default: { deinitialize: jest.fn() } }));
 // Named rather than automocked: the delete flow only reaches `clearForWallet`
@@ -85,6 +91,36 @@ describe("AddNewWallet steps", () => {
     expect(screen.getByTestId("wallpaper")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Change wallpaper" }));
     expect(screen.getByRole("dialog", { name: "Wallpaper" })).toBeInTheDocument();
+  });
+
+  it("Tests that the language is changed from the first screen", () => {
+    render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    fireEvent.click(screen.getByRole("button", { name: "Change language" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: /Español/ })).toBeInTheDocument();
+  });
+
+  it("Tests that only a sandboxed build offers the data of another installation", async () => {
+    const { unmount } = render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+    expect(screen.queryByRole("button", { name: /Import from another installation/ })).not.toBeInTheDocument();
+    unmount();
+
+    mockFlatpak = true;
+    try {
+      render(<AddNewWallet {...baseProps} />, { initialRoute: NEW });
+      fireEvent.click(screen.getByRole("button", { name: /Import from another installation/ }));
+      const dialog = screen.getByRole("dialog", { name: "Import data from another installation" });
+      (ipcRenderer.invoke as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        sourceDir: "/home/me/.config/Zingo PC",
+        present: ["wallets.json"],
+      });
+      fireEvent.click(within(dialog).getByRole("button", { name: /Choose folder/ }));
+      expect(await within(dialog).findByText("wallets.json")).toBeInTheDocument();
+      expect(within(dialog).queryByText("AddressBook.json")).not.toBeInTheDocument();
+    } finally {
+      mockFlatpak = false;
+    }
   });
 
   it("Tests that another wallet is added in a dialog, without the wallpaper", () => {
@@ -212,14 +248,14 @@ describe("AddNewWallet server picker", () => {
 
   it("Tests that a regtest wallet can only use a custom server", async () => {
     await openForm("Create a new wallet");
-    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "regtest" } });
+    choose(screen.getByLabelText("Network"), "Regtest");
     expect(screen.getByText("Regtest wallets need a custom lightwalletd URI.")).toBeInTheDocument();
     expect(screen.getByLabelText("Custom server URI")).toBeInTheDocument();
   });
 
   it("Tests that a custom server can be tested before the wallet is created", async () => {
     await openForm("Create a new wallet");
-    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "regtest" } });
+    choose(screen.getByLabelText("Network"), "Regtest");
     fireEvent.change(screen.getByLabelText("Custom server URI"), { target: { value: "http://127.0.0.1:9067" } });
     expect(screen.getByRole("button", { name: "Test server" })).toBeInTheDocument();
   });
@@ -233,7 +269,7 @@ describe("AddNewWallet automatic server", () => {
     liveList.mockResolvedValue([liveServer("https://testnet.example:443", ServerChainNameEnum.testChainName)]);
     await openForm("Create a new wallet");
 
-    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "test" } });
+    choose(screen.getByLabelText("Network"), "Testnet");
     fireEvent.click(screen.getByRole("button", { name: "Automatic" }));
 
     await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
@@ -246,12 +282,12 @@ describe("AddNewWallet automatic server", () => {
     liveList.mockResolvedValue([liveServer("https://mainnet.example:443")]);
     await openForm("Create a new wallet");
 
-    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "main" } });
+    choose(screen.getByLabelText("Network"), "Mainnet");
     fireEvent.click(screen.getByRole("button", { name: "Automatic" }));
     await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.mainChainName));
 
     liveList.mockClear();
-    fireEvent.change(screen.getByLabelText("Network"), { target: { value: "test" } });
+    choose(screen.getByLabelText("Network"), "Testnet");
 
     await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
   });

@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { CoinsIcon, CheckIcon, CopyIcon, FolderIcon, ImageIcon, LanguagesIcon } from "lucide-react";
+import { CoinsIcon, CheckIcon, CopyIcon, FolderIcon, ImageIcon, LanguagesIcon, TrendingUpIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { SyncAllContext } from "../../syncAll";
 import { useI18n } from "../../i18n/i18n";
@@ -31,6 +31,7 @@ const WalletsFolderRow = () => {
   const running = phase === "running";
   return (
     <SettingRow
+      icon={FolderIcon}
       title={
         <>
           <span>{t("settings.wallets-folder")}</span>
@@ -70,7 +71,7 @@ const GeneralTab = () => {
   const { t, language } = useI18n();
   const { fiat, mixnetView } = useContext(ContextApp);
   const [picker, setPicker] = useState<"language" | "currency" | "wallpaper" | null>(null);
-  const { wallpaper, animate } = useWallpaper();
+  const { wallpaper, animate, isNew } = useWallpaper();
   const wallpaperName: string = t(`settings.wallpaper-options.${wallpaper}`);
 
   const nymKey = mixnetView.statusKey.replace("mixnet.status.", "");
@@ -99,7 +100,7 @@ const GeneralTab = () => {
         <PrefRow
           icon={ImageIcon}
           title={t("settings.wallpaper-title")}
-          badge={<Badge tone="accent">{t("settings.new")}</Badge>}
+          badge={isNew && <Badge tone="accent">{t("settings.new")}</Badge>}
           subtitle={t("settings.wallpaper-desc")}
           value={
             wallpaper === "none" || animate ? wallpaperName : t("settings.wallpaper-still", { name: wallpaperName })
@@ -109,6 +110,7 @@ const GeneralTab = () => {
       </div>
 
       <SettingRow
+        icon="nym"
         title={t("settings.nym-title")}
         subtitle={
           <>
@@ -124,7 +126,11 @@ const GeneralTab = () => {
 
       {isSandboxed && <WalletsFolderRow />}
 
-      <SettingRow title={t("settings.rate-title")} subtitle={`1 ZEC = ${Utils.getZecToFiatString(fiat, 1)}`} />
+      <SettingRow
+        icon={TrendingUpIcon}
+        title={t("settings.rate-title")}
+        subtitle={`1 ZEC = ${Utils.getZecToFiatString(fiat, 1)}`}
+      />
 
       <LanguagePicker isOpen={picker === "language"} onClose={() => setPicker(null)} />
       <CurrencyPicker isOpen={picker === "currency"} onClose={() => setPicker(null)} />

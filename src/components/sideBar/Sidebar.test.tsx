@@ -137,6 +137,55 @@ describe("Sidebar", () => {
     });
   });
 
+  describe("Nym tile", () => {
+    const view = (statusKey: string, narration: string | null = null) => ({
+      mixnetView: { statusKey, narration, sendBlocked: true, recovery: "none" },
+    });
+
+    it.each([
+      ["mixnet.status.ready", "ready", "Ready"],
+      ["mixnet.status.bootstrapping", "connecting", "Connecting"],
+      ["mixnet.status.retrying", "retrying", "Retrying"],
+      ["mixnet.status.off", "off", "Off"],
+      ["mixnet.status.died", "lost", "No network"],
+      ["mixnet.status.unknown", "lost", "No network"],
+    ])("Tests that %s shows as %s", (statusKey, phase, word) => {
+      renderSidebar(view(statusKey));
+      expect(screen.getByTestId("mixnet-icon")).toHaveAttribute("data-phase", phase);
+      expect(screen.getByText(word)).toBeInTheDocument();
+    });
+
+    it("Tests that the tooltip has the step it is on while it connects", () => {
+      renderSidebar(view("mixnet.status.bootstrapping", "opening the tunnel"));
+      expect(screen.getByRole("button", { name: "Nym mixnet settings" }).title).toContain("opening the tunnel");
+    });
+  });
+
+  describe("lock", () => {
+    const renderLock = (lockApp?: () => void) =>
+      render(<Sidebar doRescan={jest.fn()} navigateToLoadingScreenChangingWallet={jest.fn()} lockApp={lockApp} />, {
+        contextOverrides: { currentWallet: makeWallet() },
+      });
+    const press = () =>
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "L", ctrlKey: true, shiftKey: true }));
+      });
+
+    it("Tests that its button and the shortcut in its tooltip lock the app", () => {
+      const lockApp = jest.fn();
+      renderLock(lockApp);
+      fireEvent.click(screen.getByRole("button", { name: "Lock the app (Ctrl+Shift+L)" }));
+      press();
+      expect(lockApp).toHaveBeenCalledTimes(2);
+    });
+
+    it("Tests that there is no button without system authentication", () => {
+      renderLock();
+      press();
+      expect(screen.queryByRole("button", { name: /Lock the app/ })).not.toBeInTheDocument();
+    });
+  });
+
   describe("IPC menu handlers", () => {
     it("'about' opens the about modal", () => {
       const openErrorModal = jest.fn();

@@ -234,7 +234,7 @@ const ScanQrModal: React.FC<ScanQrModalProps> = ({ modalIsOpen, closeModal, onSc
             <Select
               aria-label={t("scanqr.camera")}
               value={cameraId}
-              onChange={(e) => setCameraId(e.target.value)}
+              onChange={setCameraId}
               options={[
                 { value: "", label: t("scanqr.default-camera") },
                 ...cameras.map((camera, i) => ({

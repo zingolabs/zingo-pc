@@ -1207,7 +1207,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
                 )
               }
               amount={
-                <span className={styles.amountOut}>
+                <span className={`${styles.amountOut} ${chosenRoute ? "" : styles.amountOutEmpty}`}>
                   {chosenRoute ? formatAmountForDisplay(chosenRoute.expectedReceiveAmount) : "0.0"}
                 </span>
               }

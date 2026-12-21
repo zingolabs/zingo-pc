@@ -1,23 +1,24 @@
 import React, { useContext, useState } from "react";
-import statusStyles from "../sideBar/Sidebar.module.css";
+import styles from "../sideBar/Sidebar.module.css";
 import ServerModal from "./ServerModal";
 import { ContextApp } from "../../context/ContextAppState";
 import { ServerSelectionEnum } from "../appstate";
 import Utils from "../../utils/utils";
+import { serverHost } from "../../utils/serverHost";
+import { useI18n } from "../../i18n/i18n";
+import ServerIcon from "../ui/ServerIcon";
 import { ServerHealthLevel, deriveServerHealth } from "../../rpc/components/serverHealth";
 
-// Colour lives on the dot and the frame. The URI, network and mode stay in
-// plain text, so the coloured thing on the button is the one thing that means
-// something. Amber for slow and unstable: both are "answering, but not to be
+// Colour lives on the dot, the frame and the word for the trouble. Amber for slow and unstable: both are "answering, but not to be
 // relied on". Red for down and unusable: either way this server is no use now.
 // The tooltip is where they part.
 const TONE: Record<ServerHealthLevel, string> = {
   unknown: "",
-  ok: statusStyles.ok,
-  slow: statusStyles.warn,
-  unstable: statusStyles.warn,
-  down: statusStyles.err,
-  unusable: statusStyles.err,
+  ok: "",
+  slow: styles.toneWarn,
+  unstable: styles.toneWarn,
+  down: styles.toneErr,
+  unusable: styles.toneErr,
 };
 
 // What the colour is telling you. Amber and red are the ones that need saying:
@@ -32,16 +33,18 @@ export const DOT_TOOLTIP: Record<ServerHealthLevel, string> = {
 };
 
 type ServerHealthLineProps = {
-  /** The collapsed rail: the dot alone, the URI moves to the tooltip. */
+  /** The collapsed rail: the icon alone. */
   compact?: boolean;
 };
 
 /**
- * The active server, its network and its selection mode, with a health dot.
+ * The active server by its name, with its network, or what is wrong with it.
+ * The tooltip has the whole of it: the URI, the network and the selection mode.
  * Clicking opens the Server panel at the wallet's mode.
  */
 const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
   const { currentWallet, info, serverHealth } = useContext(ContextApp);
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
   if (!currentWallet) {
@@ -54,8 +57,6 @@ const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
   const uri: string = currentWallet.uri || info.serverUri || "";
   const level: ServerHealthLevel = deriveServerHealth(serverHealth);
   const mode: ServerSelectionEnum = currentWallet.selection;
-  // Which network this wallet is on. Nothing else on screen says: the
-  // selector's optgroups label it, but a closed select shows only the alias.
   // Empty for a chain name that is none of the three, which renders nothing
   // rather than an empty badge.
   const network: string = Utils.chainDisplayName(currentWallet.chain_name);
@@ -64,31 +65,16 @@ const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
     <>
       <button
         type="button"
-        className={`${statusStyles.status} ${statusStyles.statusButton} ${TONE[level]}`}
+        className={`${styles.tile} ${TONE[level]}`}
         onClick={() => setOpen(true)}
         aria-label="Active server health"
-        title={compact ? `${uri} — ${DOT_TOOLTIP[level]}` : undefined}
+        title={`${[uri, network, mode].filter(Boolean).join(" \u00b7 ")}\n${DOT_TOOLTIP[level]}`}
       >
-        {/* The dot carries the tooltip itself, so it is the thing you hover and
-            the thing that explains itself. */}
-        <span
-          className={statusStyles.dot}
-          title={DOT_TOOLTIP[level]}
-          data-health={level}
-          data-testid="server-health-dot"
-          role="img"
-          aria-label={DOT_TOOLTIP[level]}
-        />
+        <ServerIcon level={level} />
         {!compact && (
-          <span className={statusStyles.statusText}>
-            <span className={statusStyles.statusTitle}>{uri}</span>
-            {/* Network before selection mode: which chain you are on outranks
-                who chose the server on it. */}
-            <span className={statusStyles.statusSub}>
-              {!!network && <span>{network}</span>}
-              {!!network && !!mode && " · "}
-              {mode && <span>{mode}</span>}
-            </span>
+          <span className={styles.tileText}>
+            <span className={styles.tileTitle}>{serverHost(uri)}</span>
+            <span className={styles.tileSub}>{level === "ok" ? network : t(`sidebar.server-${level}`)}</span>
           </span>
         )}
       </button>

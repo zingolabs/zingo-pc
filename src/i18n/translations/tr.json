@@ -628,7 +628,8 @@
       "islands": "Yeşim adaları",
       "cypherpunk": "Cypherpunk",
       "none": "Arka plan yok"
-    }
+    },
+    "import-title": "Başka bir kurulumdan veri içe aktar"
   },
   "addressbook": {
     "title": "Adres Defteri",
@@ -815,13 +816,23 @@
     "quick-change": "Değiştir",
     "quick-send-to": "{name} kişisine gönder",
     "quick-available": "Kul.",
-    "quick-max": "Maks",
     "quick-memo-add": "Şifreli not ekle (isteğe bağlı)"
   },
   "sidebar": {
     "collapse": "Kenar çubuğunu daralt",
     "expand": "Kenar çubuğunu genişlet",
-    "main": "Ana menü"
+    "main": "Ana menü",
+    "lock": "Uygulamayı kilitle",
+    "nym-ready": "Hazır",
+    "nym-connecting": "Bağlanıyor",
+    "nym-retrying": "Deneniyor",
+    "nym-lost": "Ağ yok",
+    "nym-off": "Kapalı",
+    "server-unknown": "…",
+    "server-slow": "Yavaş",
+    "server-unstable": "Kararsız",
+    "server-down": "Çöktü",
+    "server-unusable": "Uygun değil"
   },
   "header": {
     "total-balance": "Toplam bakiye",
@@ -1039,7 +1050,8 @@
     "unlocked": "Cüzdan kilidi açıldı",
     "verified-win": "Windows Hello ile doğrulandı",
     "verified-mac": "Touch ID ile doğrulandı",
-    "verified-linux": "Sistem kimlik doğrulamasıyla doğrulandı"
+    "verified-linux": "Sistem kimlik doğrulamasıyla doğrulandı",
+    "syncing": "Eşitleme arka planda sürüyor"
   },
   "addwallet": {
     "title": "Cüzdan ekle",
@@ -1145,7 +1157,10 @@
     "review-sub": "Cüzdanı açmadan önce bilgilerinizi gözden geçirin.",
     "review-method": "Yöntem",
     "review-name": "Ad",
-    "review-server": "Sunucu"
+    "review-server": "Sunucu",
+    "opt-import-title": "Başka bir kurulumdan içe aktar",
+    "opt-import-sub": "Cüzdanları, kişileri ve takasları önceki kurulumdan taşır",
+    "change-language": "Dili değiştir"
   },
   "payuri": {
     "title": "URI ile öde (ZIP-321)",

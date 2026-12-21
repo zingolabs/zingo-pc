@@ -1,5 +1,5 @@
 import React from "react";
-import { ExternalLinkIcon, ScaleIcon } from "lucide-react";
+import { BugIcon, DownloadIcon, ExternalLinkIcon, ScaleIcon } from "lucide-react";
 import { isSandboxed, shell } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
@@ -22,7 +22,7 @@ const AboutTab = () => {
         <DetailRow label="Zingo PC" value={APP_VERSION} mono />
         <DetailRow label={t("settings.license")} value="MIT License" />
       </DetailList>
-      <SettingRow title={t("settings.license-title")} subtitle={t("settings.license-desc")}>
+      <SettingRow icon={ScaleIcon} title={t("settings.license-title")} subtitle={t("settings.license-desc")}>
         <Button variant="secondary" size="small" icon={ScaleIcon} onClick={() => runMenuAction("about")}>
           {t("settings.license-open")}
         </Button>
@@ -30,7 +30,7 @@ const AboutTab = () => {
       {/* The App Store build updates through the App Store, and pointing at
           another channel is what guideline 2.4.5(vii) forbids. */}
       {!isSandboxed && (
-        <SettingRow title={t("settings.updates-title")} subtitle={t("settings.updates-desc")}>
+        <SettingRow icon={DownloadIcon} title={t("settings.updates-title")} subtitle={t("settings.updates-desc")}>
           <Button
             variant="secondary"
             size="small"
@@ -41,7 +41,7 @@ const AboutTab = () => {
           </Button>
         </SettingRow>
       )}
-      <SettingRow title={t("settings.bug-title")} subtitle={t("settings.bug-desc")}>
+      <SettingRow icon={BugIcon} title={t("settings.bug-title")} subtitle={t("settings.bug-desc")}>
         <Button
           variant="secondary"
           size="small"

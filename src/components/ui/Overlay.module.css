@@ -320,6 +320,8 @@
 
 .fullScreenCorner {
   position: absolute;
+  display: flex;
+  gap: var(--space-8);
   top: var(--space-16);
   right: var(--space-16);
 }

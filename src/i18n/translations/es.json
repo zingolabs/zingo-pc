@@ -628,7 +628,8 @@
       "islands": "Islas de jade",
       "cypherpunk": "Cypherpunk",
       "none": "Sin fondo"
-    }
+    },
+    "import-title": "Importar datos de otra instalación"
   },
   "addressbook": {
     "title": "Libreta de Direcciones",
@@ -815,13 +816,23 @@
     "quick-change": "Cambiar",
     "quick-send-to": "Enviar a {name}",
     "quick-available": "Disp.",
-    "quick-max": "Máx",
     "quick-memo-add": "Añadir memo cifrado (opcional)"
   },
   "sidebar": {
     "collapse": "Contraer la barra lateral",
     "expand": "Expandir la barra lateral",
-    "main": "Menú principal"
+    "main": "Menú principal",
+    "lock": "Bloquear la app",
+    "nym-ready": "Listo",
+    "nym-connecting": "Conectando",
+    "nym-retrying": "Reintento",
+    "nym-lost": "Sin red",
+    "nym-off": "Apagado",
+    "server-unknown": "…",
+    "server-slow": "Lento",
+    "server-unstable": "Inestable",
+    "server-down": "Caído",
+    "server-unusable": "No sirve"
   },
   "header": {
     "total-balance": "Saldo total",
@@ -1039,7 +1050,8 @@
     "unlocked": "Billetera desbloqueada",
     "verified-win": "Verificado con Windows Hello",
     "verified-mac": "Verificado con Touch ID",
-    "verified-linux": "Verificado con la autenticación del sistema"
+    "verified-linux": "Verificado con la autenticación del sistema",
+    "syncing": "La sincronización sigue activa en segundo plano"
   },
   "addwallet": {
     "title": "Añadir billetera",
@@ -1145,7 +1157,10 @@
     "review-sub": "Revisa los datos antes de abrir la billetera.",
     "review-method": "Método",
     "review-name": "Nombre",
-    "review-server": "Servidor"
+    "review-server": "Servidor",
+    "opt-import-title": "Importar de otra instalación",
+    "opt-import-sub": "Migra billeteras, libreta y swaps desde una instalación anterior",
+    "change-language": "Cambiar idioma"
   },
   "payuri": {
     "title": "Pagar URI (ZIP-321)",

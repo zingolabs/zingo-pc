@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { RefreshCwIcon } from "lucide-react";
+import { ClockIcon, RefreshCwIcon, WalletIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { SyncAllContext } from "../../syncAll";
 import { useI18n } from "../../i18n/i18n";
@@ -49,6 +49,7 @@ const SyncTab = () => {
     <>
       <SectionHead title={t("settings.tabs.sync")} subtitle={t("settings.sync-sub")} />
       <SettingRow
+        icon={ClockIcon}
         title={
           <>
             <span>{t("settings.auto-sync")}</span>
@@ -60,6 +61,7 @@ const SyncTab = () => {
         <Switch checked={autoEnabled} onChange={setAutoEnabled} label={t("settings.auto-sync")} />
       </SettingRow>
       <SettingRow
+        icon={WalletIcon}
         title={t("settings.wallets-tracked", { count: wallets.length })}
         subtitle={t("settings.wallets-tracked-desc")}
       >

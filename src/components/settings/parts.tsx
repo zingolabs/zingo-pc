@@ -2,6 +2,7 @@ import React from "react";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Icon from "../ui/Icon";
+import { NymLogo } from "../ui/MixnetIcon";
 import styles from "./Settings.module.css";
 
 type SectionHeadProps = {
@@ -21,7 +22,24 @@ export const SectionHead = ({ title, subtitle, aside }: SectionHeadProps) => (
   </div>
 );
 
-type SettingRowProps = {
+type RowIconProps = {
+  icon: LucideIcon | "nym";
+  danger?: boolean;
+};
+
+/** The tile that starts every row. Nym's is its own logo. */
+export const RowIcon = ({ icon, danger = false }: RowIconProps) => (
+  <span
+    className={[styles.prefIcon, icon === "nym" ? styles.iconNym : "", danger ? styles.iconDanger : ""]
+      .filter(Boolean)
+      .join(" ")}
+    aria-hidden="true"
+  >
+    {icon === "nym" ? <NymLogo size={18} /> : <Icon icon={icon} size="sm" />}
+  </span>
+);
+
+type SettingRowProps = RowIconProps & {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   /** The control or buttons at the end of the line. */
@@ -29,8 +47,9 @@ type SettingRowProps = {
 };
 
 /** One setting: its name, what it does, and its control. */
-export const SettingRow = ({ title, subtitle, children }: SettingRowProps) => (
+export const SettingRow = ({ icon, danger, title, subtitle, children }: SettingRowProps) => (
   <div className={styles.row}>
+    <RowIcon icon={icon} danger={danger} />
     <div className={styles.rowMain}>
       <div className={styles.rowTitle}>{title}</div>
       {subtitle !== undefined && <div className={styles.rowSub}>{subtitle}</div>}
@@ -53,9 +72,7 @@ type PrefRowProps = {
 export const PrefRow = ({ icon, title, badge, subtitle, value, onClick }: PrefRowProps) => (
   <button type="button" className={styles.prefRow} onClick={onClick}>
     <span className={styles.prefLeft}>
-      <span className={styles.prefIcon}>
-        <Icon icon={icon} size="sm" />
-      </span>
+      <RowIcon icon={icon} />
       <span>
         <span className={styles.rowTitle}>
           {title}

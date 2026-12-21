@@ -123,7 +123,7 @@ const TransferRow = ({ item, contact, onOpen, active = false, swapAsset, fresh =
   const price: number = isSwap ? (vt.swapUsdUnitPrice ?? 0) : vt.zec_price || 0;
   // The value at the time of the transfer, which is in USD: only shown while
   // the user reads amounts in USD, and only where there is a ZEC price.
-  const pastFiat: boolean = info.currencyName === "ZEC" && fiat.currency === "USD";
+  const pastFiat: boolean = info.currencyName === "ZEC" && fiat.currency === "USD" && price > 0;
   const amount: number = itemAmount(item);
   const pools: ValueTransferPoolEnum[] =
     (vt.type === ValueTransferKindEnum.received ? vt.poolsReceived : vt.poolsSentFrom) ?? [];

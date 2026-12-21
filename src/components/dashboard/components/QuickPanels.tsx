@@ -340,8 +340,8 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
               title={t("sendscreen.max-title")}
               onClick={() => typeAmount(Utils.maxPrecisionTrimmed(flow.totalAmountAvailable))}
             >
-              {t("dashboard.quick-available")} <b>{hide(Utils.maxPrecisionTrimmed(flow.totalAmountAvailable))}</b> ·{" "}
-              <span className={styles.quickMaxWord}>{t("dashboard.quick-max")}</span>
+              {t("dashboard.quick-available")}{" "}
+              <b>{hide(`${Utils.maxPrecisionTrimmed(flow.totalAmountAvailable)} ${info.currencyName}`)}</b>
             </button>
           </div>
         </Inset>

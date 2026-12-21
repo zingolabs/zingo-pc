@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { EyeOffIcon, FingerprintIcon } from "lucide-react";
 import { ipcRenderer } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
 import AlertBanner from "../ui/AlertBanner";
@@ -68,6 +69,7 @@ const SecurityTab = () => {
         </AlertBanner>
       )}
       <SettingRow
+        icon={FingerprintIcon}
         title={
           <>
             <span>{t("settings.require-auth")}</span>
@@ -89,7 +91,7 @@ const SecurityTab = () => {
           disabled={availability === "checking" || saving}
         />
       </SettingRow>
-      <SettingRow title={t("settings.discreet")} subtitle={t("settings.discreet-desc")}>
+      <SettingRow icon={EyeOffIcon} title={t("settings.discreet")} subtitle={t("settings.discreet-desc")}>
         <Switch checked={discreet} onChange={setDiscreet} label={t("settings.discreet")} />
       </SettingRow>
     </>

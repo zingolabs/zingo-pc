@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { render } from "../../test-utils";
+import { choose, render } from "../../test-utils";
 import AddressBook from "./Addressbook";
 import { AddressBookEntryClass, ServerChainNameEnum } from "../appstate";
 import UnifiedAddressClass from "../appstate/classes/UnifiedAddressClass";
@@ -460,10 +460,10 @@ describe("AddressBook", () => {
     it("moves the selection to the chain the address belongs to", async () => {
       mockPossibleChains = ["BTC"];
       render(<AddressBook {...baseProps} />);
-      expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Zcash");
+      expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveTextContent("Zcash");
 
       fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "bc1qxyz" } });
-      await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Bitcoin"));
+      await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveTextContent("Bitcoin"));
     });
 
     it("takes the chain chosen in the field", async () => {
@@ -476,8 +476,8 @@ describe("AddressBook", () => {
       fireEvent.change(screen.getByRole("textbox", { name: /address/i }), { target: { value: "bc1qambiguous" } });
 
       const chainField = await screen.findByRole("combobox", { name: /^chain$/i });
-      await waitFor(() => expect(within(chainField).getByRole("option", { name: /litecoin/i })).toBeInTheDocument());
-      fireEvent.change(chainField, { target: { value: "LTC" } });
+      await waitFor(() => expect(chainField).toHaveTextContent("Bitcoin"));
+      choose(chainField, "Litecoin");
 
       await waitFor(() => expect(screen.getByRole("button", { name: /^add contact$/i })).not.toBeDisabled());
       fireEvent.click(screen.getByRole("button", { name: /^add contact$/i }));
@@ -620,7 +620,7 @@ describe("AddressBook chain field", () => {
     render(<AddressBook {...baseProps} />);
 
     const field = screen.getByRole("combobox", { name: /^chain$/i });
-    expect(field).toHaveDisplayValue("Zcash");
+    expect(field).toHaveTextContent("Zcash");
     expect(field).not.toBeDisabled();
   });
 });
@@ -687,7 +687,7 @@ describe("AddressBook — scanning a QR code", () => {
         "0x1111111111111111111111111111111111111111",
       ),
     );
-    await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Base"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveTextContent("Base"));
   });
 
   it("reads a bare address of another asset and leaves the chain to detection", async () => {
@@ -696,7 +696,7 @@ describe("AddressBook — scanning a QR code", () => {
     render(<AddressBook {...baseProps} />);
     await scan("bc1qscanned");
     await waitFor(() => expect(screen.getByRole("textbox", { name: /address/i })).toHaveValue("bc1qscanned"));
-    await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Bitcoin"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveTextContent("Bitcoin"));
   });
 
   it("takes the first address of a request naming several, and says so", async () => {
@@ -771,7 +771,7 @@ describe("AddressBook — chains that do not swap with ZEC", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /address/i }), {
       target: { value: "0x1111111111111111111111111111111111111111" },
     });
-    await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveDisplayValue("Base"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /^chain$/i })).toHaveTextContent("Base"));
   });
 
   it("refuses a scanned Monero code, naming the chain", async () => {

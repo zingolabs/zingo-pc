@@ -2,7 +2,7 @@ import React from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "../../test-utils";
 import { ipcRenderer } from "../../electronBridge";
-import { WallpaperProvider } from "../../wallpaper/WallpaperProvider";
+import { useWallpaper, WallpaperProvider } from "../../wallpaper/WallpaperProvider";
 import { wallpaperUrl } from "../../wallpaper/scenes";
 import { WallpaperBackdrop } from "../ui/Wallpaper";
 import WallpaperPicker from "./WallpaperPicker";
@@ -53,6 +53,23 @@ describe("WallpaperPicker", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Animate wallpaper" }));
     await waitFor(() =>
       expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", { key: "animatewallpaper", value: true }),
+    );
+  });
+
+  it("Tests that opening it once takes its New tag away for good", async () => {
+    const Tag = () => <span>{useWallpaper().isNew ? "New" : "Seen"}</span>;
+    const show = (isOpen: boolean) => (
+      <WallpaperProvider>
+        <Tag />
+        <WallpaperPicker isOpen={isOpen} onClose={jest.fn()} />
+      </WallpaperProvider>
+    );
+    const { rerender } = render(show(false));
+    expect(await screen.findByText("New")).toBeInTheDocument();
+    rerender(show(true));
+    expect(screen.getByText("Seen")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", { key: "wallpaperseen", value: true }),
     );
   });
 

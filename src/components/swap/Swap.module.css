@@ -221,7 +221,11 @@
 }
 
 .amountOut {
-  color: var(--fg-accent);
+  color: var(--fg-default);
+}
+
+.amountOutEmpty {
+  color: var(--border-focus);
 }
 
 .ticker {

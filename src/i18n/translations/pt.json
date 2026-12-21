@@ -628,7 +628,8 @@
       "islands": "Ilhas de jade",
       "cypherpunk": "Cypherpunk",
       "none": "Sem fundo"
-    }
+    },
+    "import-title": "Importar dados de outra instalação"
   },
   "addressbook": {
     "title": "Address Book",
@@ -815,13 +816,23 @@
     "quick-change": "Alterar",
     "quick-send-to": "Enviar para {name}",
     "quick-available": "Disp.",
-    "quick-max": "Máx",
     "quick-memo-add": "Adicionar memo criptografado (opcional)"
   },
   "sidebar": {
     "collapse": "Recolher a barra lateral",
     "expand": "Expandir a barra lateral",
-    "main": "Menu principal"
+    "main": "Menu principal",
+    "lock": "Bloquear o app",
+    "nym-ready": "Pronto",
+    "nym-connecting": "Conectando",
+    "nym-retrying": "Tentando",
+    "nym-lost": "Sem rede",
+    "nym-off": "Desligado",
+    "server-unknown": "…",
+    "server-slow": "Lento",
+    "server-unstable": "Instável",
+    "server-down": "Fora do ar",
+    "server-unusable": "Não serve"
   },
   "header": {
     "total-balance": "Saldo total",
@@ -1039,7 +1050,8 @@
     "unlocked": "Carteira desbloqueada",
     "verified-win": "Verificado com o Windows Hello",
     "verified-mac": "Verificado com o Touch ID",
-    "verified-linux": "Verificado pela autenticação do sistema"
+    "verified-linux": "Verificado pela autenticação do sistema",
+    "syncing": "A sincronização continua em segundo plano"
   },
   "addwallet": {
     "title": "Adicionar carteira",
@@ -1145,7 +1157,10 @@
     "review-sub": "Revise os dados antes de abrir a carteira.",
     "review-method": "Método",
     "review-name": "Nome",
-    "review-server": "Servidor"
+    "review-server": "Servidor",
+    "opt-import-title": "Importar de outra instalação",
+    "opt-import-sub": "Migra carteiras, contatos e swaps de uma instalação anterior",
+    "change-language": "Alterar idioma"
   },
   "payuri": {
     "title": "Pagar URI (ZIP-321)",

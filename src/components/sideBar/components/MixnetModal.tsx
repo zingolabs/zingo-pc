@@ -4,6 +4,7 @@ import RPC from "../../../rpc/rpc";
 import { Modal } from "../../ui/Modal";
 import Button from "../../ui/Button";
 import AlertBanner from "../../ui/AlertBanner";
+import MixnetIcon, { mixnetPhase } from "../../ui/MixnetIcon";
 import ServerModal from "../../serverHealthLine/ServerModal";
 import { DOT_TOOLTIP } from "../../serverHealthLine/ServerHealthLine";
 import { deriveServerHealth } from "../../../rpc/components/serverHealth";
@@ -59,7 +60,12 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
     <Modal
       isOpen
       onClose={closeModal}
-      title={t("mixnetdoctor.title")}
+      title={
+        <span className={styles.title}>
+          <MixnetIcon phase={mixnetPhase(mixnetView.statusKey)} size={22} />
+          {t("mixnetdoctor.title")}
+        </span>
+      }
       footer={
         <>
           {off ? (

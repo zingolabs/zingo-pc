@@ -71,6 +71,7 @@ const show = (selection: ServerSelectionEnum, outcomes: boolean[], currentWallet
   });
 
 // The dot is a drawn circle now, so it carries no text to query by.
+const tile = () => screen.getByRole("button", { name: "Active server health" });
 const dotHealth = () => screen.getByTestId("server-health-dot").getAttribute("data-health");
 
 const HEALTHY = [true];
@@ -90,12 +91,12 @@ beforeEach(() => {
   probe.mockReset().mockResolvedValue(12);
 });
 
-test("shows the active server, its network, its mode and a dot", () => {
+test("shows the active server by its name with its network, and the whole of it in the tooltip", () => {
   show(ServerSelectionEnum.auto, HEALTHY);
 
-  expect(screen.getByText("https://zec.rocks:443")).toBeInTheDocument();
+  expect(screen.getByText("zec.rocks")).toBeInTheDocument();
   expect(screen.getByText("Mainnet")).toBeInTheDocument();
-  expect(screen.getByText("auto")).toBeInTheDocument();
+  expect(tile().title).toContain("https://zec.rocks:443 · Mainnet · auto");
   expect(dotHealth()).toBe("ok");
 });
 
@@ -123,18 +124,19 @@ test("names whichever network the wallet is on", () => {
 test("shows whichever mode the wallet actually carries", () => {
   show(ServerSelectionEnum.custom, HEALTHY);
 
-  expect(screen.getByText("custom")).toBeInTheDocument();
+  expect(tile().title).toContain("custom");
 });
 
 test.each([
-  ["ok", HEALTHY, /answering/i],
-  ["unstable", [true, false], /not three in a row/i],
-  ["down", DEAD, /last three checks/i],
-])("the %s dot explains itself in a tooltip", (level, outcomes, wording) => {
+  ["ok", HEALTHY, "Mainnet", /answering/i],
+  ["unstable", [true, false], "Unstable", /not three in a row/i],
+  ["down", DEAD, "Down", /last three checks/i],
+])("the %s server says so, and explains itself in a tooltip", (level, outcomes, word, wording) => {
   show(ServerSelectionEnum.auto, outcomes as boolean[]);
 
   expect(dotHealth()).toBe(level);
-  expect(screen.getByTestId("server-health-dot")).toHaveAttribute("title", expect.stringMatching(wording));
+  expect(screen.getByText(word as string)).toBeInTheDocument();
+  expect(tile()).toHaveAttribute("title", expect.stringMatching(wording as RegExp));
 });
 
 const openPanel = () => fireEvent.click(screen.getByRole("button", { name: "Active server health" }));
@@ -285,7 +287,7 @@ test("falls back to the URI the server reports when the record has none", () => 
     contextOverrides: { currentWallet: { ...wallet(ServerSelectionEnum.auto), uri: "" }, info },
   });
 
-  expect(screen.getByText("https://eu.zec.rocks:443")).toBeInTheDocument();
+  expect(screen.getByText("eu.zec.rocks")).toBeInTheDocument();
 });
 
 const one = (latency = 42) =>

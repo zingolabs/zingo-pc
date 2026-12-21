@@ -5,8 +5,10 @@ import {
   ChevronRightIcon,
   EyeIcon,
   FolderIcon,
+  FolderInputIcon,
+  ImageIcon,
+  LanguagesIcon,
   type LucideIcon,
-  PaletteIcon,
   PlusIcon,
   RefreshCwIcon,
 } from "lucide-react";
@@ -29,7 +31,7 @@ import pickAutoServer from "../../utils/pickAutoServer";
 import Utils from "../../utils/utils";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
 import { defaultWalletAlias } from "../../utils/defaultWalletAlias";
-import { native, ipcRenderer } from "../../electronBridge";
+import { native, ipcRenderer, isFlatpak, isSandboxed } from "../../electronBridge";
 import { useLocation } from "react-router-dom";
 import RPC from "../../rpc/rpc";
 import { useSwapService } from "../../context/ContextSwapService";
@@ -45,6 +47,8 @@ import IconButton from "../ui/IconButton";
 import { Modal } from "../ui/Modal";
 import Select from "../ui/Select";
 import WallpaperPicker from "../common/WallpaperPicker";
+import { ImportFlow } from "../settings/ImportTab";
+import { LanguagePicker } from "../settings/Pickers";
 import { Segmented } from "../ui/Segmented";
 import TextField, { TextArea } from "../ui/TextField";
 import ServerChoice from "./ServerChoice";
@@ -104,7 +108,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   const [newWalletType, setNewWalletType] = useState<WalletKind>(startType ?? "new");
   const [step, setStep] = useState<1 | 2 | 3>(startType ? 2 : 1);
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
-  const [wallpaperOpen, setWallpaperOpen] = useState<boolean>(false);
+  /** What the first run opens over its steps. */
+  const [overlay, setOverlay] = useState<"language" | "wallpaper" | "import" | null>(null);
   const [seedPhrase, setSeedPhrase] = useState<string>("");
   const [birthday, setBirthday] = useState<string>("");
   const [ufvk, setUfvk] = useState<string>("");
@@ -967,6 +972,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
 
   // The first wallet is added full screen, on the wallpaper; any other in a dialog over the app.
   const firstRun: boolean = !wallets || wallets.length === 0;
+  // Only where the sandbox keeps the old installation out of reach, as in Settings.
+  const offersImport: boolean = isSandboxed || isFlatpak;
   const restoring = newWalletType !== "new";
   const floor = activationHeight[selectedChain];
   const selectionName: string =
@@ -1045,9 +1052,6 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   const stepOne = (
     <>
       <div className={styles.intro}>
-        <span className={styles.brand} aria-hidden="true">
-          Z
-        </span>
         <h1 className={styles.introTitle}>{t("addwallet.wizard-title")}</h1>
         <p className={styles.introSub}>{t("addwallet.wizard-sub")}</p>
       </div>
@@ -1071,6 +1075,18 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
             {t("addwallet.opt-file")}
           </button>
         </div>
+        {firstRun && offersImport && (
+          <button type="button" className={styles.importOption} onClick={() => setOverlay("import")}>
+            <span className={styles.importIcon}>
+              <Icon icon={FolderInputIcon} size="md" />
+            </span>
+            <span className={styles.optionText}>
+              <span className={styles.importTitle}>{t("addwallet.opt-import-title")}</span>
+              <span className={styles.importSub}>{t("addwallet.opt-import-sub")}</span>
+            </span>
+            <Icon icon={ChevronRightIcon} size="md" className={styles.importChevron} />
+          </button>
+        )}
       </div>
     </>
   );
@@ -1176,7 +1192,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
                 <Select
                   label={t("addwallet.network")}
                   value={selectedChain}
-                  onChange={(e) => e.target.value && changeChain(e.target.value as ServerChainNameEnum)}
+                  onChange={(chain) => changeChain(chain as ServerChainNameEnum)}
                   options={[
                     ServerChainNameEnum.mainChainName,
                     ServerChainNameEnum.testChainName,
@@ -1186,7 +1202,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
                 <Select
                   label={t("addwallet.sync-speed")}
                   value={performanceLevel}
-                  onChange={(e) => setPerformanceLevel(e.target.value as PerformanceLevelEnum)}
+                  onChange={(level) => setPerformanceLevel(level as PerformanceLevelEnum)}
                   options={PERFORMANCE.map((p) => ({ value: p, label: t(`addwallet.perf-${p.toLowerCase()}`) }))}
                 />
               </div>
@@ -1234,17 +1250,30 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       <FullScreen
         size="wizard"
         corner={
-          <IconButton
-            icon={PaletteIcon}
-            label={t("addwallet.change-wallpaper")}
-            className={styles.wallpaperButton}
-            onClick={() => setWallpaperOpen(true)}
-          />
+          <>
+            <IconButton
+              icon={LanguagesIcon}
+              label={t("addwallet.change-language")}
+              className={styles.cornerButton}
+              onClick={() => setOverlay("language")}
+            />
+            <IconButton
+              icon={ImageIcon}
+              label={t("addwallet.change-wallpaper")}
+              className={styles.cornerButton}
+              onClick={() => setOverlay("wallpaper")}
+            />
+          </>
         }
       >
         {stepper}
         {wizard}
-        <WallpaperPicker isOpen={wallpaperOpen} onClose={() => setWallpaperOpen(false)} />
+        <LanguagePicker isOpen={overlay === "language"} onClose={() => setOverlay(null)} />
+        <WallpaperPicker isOpen={overlay === "wallpaper"} onClose={() => setOverlay(null)} />
+        <Modal isOpen={overlay === "import"} onClose={() => setOverlay(null)} title={t("settings.import-title")}>
+          <p className={styles.importIntro}>{t("settings.import-sub")}</p>
+          <ImportFlow pickFolder={false} onCancel={() => setOverlay(null)} />
+        </Modal>
       </FullScreen>
     );
   }

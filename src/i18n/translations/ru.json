@@ -628,7 +628,8 @@
       "islands": "Нефритовые острова",
       "cypherpunk": "Киберпанк",
       "none": "Без фона"
-    }
+    },
+    "import-title": "Импорт данных из другой установки"
   },
   "addressbook": {
     "title": "Адресная книга",
@@ -815,13 +816,23 @@
     "quick-change": "Изменить",
     "quick-send-to": "Отправить: {name}",
     "quick-available": "Дост.",
-    "quick-max": "Макс",
     "quick-memo-add": "Добавить зашифрованную заметку (необязательно)"
   },
   "sidebar": {
     "collapse": "Свернуть боковую панель",
     "expand": "Развернуть боковую панель",
-    "main": "Главное меню"
+    "main": "Главное меню",
+    "lock": "Заблокировать приложение",
+    "nym-ready": "Готов",
+    "nym-connecting": "Связь…",
+    "nym-retrying": "Повтор",
+    "nym-lost": "Нет сети",
+    "nym-off": "Выкл.",
+    "server-unknown": "…",
+    "server-slow": "Медленно",
+    "server-unstable": "Нестабилен",
+    "server-down": "Недоступен",
+    "server-unusable": "Не подходит"
   },
   "header": {
     "total-balance": "Общий баланс",
@@ -1039,7 +1050,8 @@
     "unlocked": "Кошелёк разблокирован",
     "verified-win": "Подтверждено через Windows Hello",
     "verified-mac": "Подтверждено через Touch ID",
-    "verified-linux": "Подтверждено системной аутентификацией"
+    "verified-linux": "Подтверждено системной аутентификацией",
+    "syncing": "Синхронизация продолжается в фоне"
   },
   "addwallet": {
     "title": "Добавить кошелёк",
@@ -1145,7 +1157,10 @@
     "review-sub": "Проверьте данные перед открытием кошелька.",
     "review-method": "Способ",
     "review-name": "Имя",
-    "review-server": "Сервер"
+    "review-server": "Сервер",
+    "opt-import-title": "Импорт из другой установки",
+    "opt-import-sub": "Переносит кошельки, контакты и обмены из прежней установки",
+    "change-language": "Сменить язык"
   },
   "payuri": {
     "title": "Оплата по URI (ZIP-321)",

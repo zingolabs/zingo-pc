@@ -9,12 +9,12 @@ import { parseZcashURITargets, ZcashURITarget } from "../../utils/uris";
 import PayURIModal from "./components/PayURIModal";
 import SidebarMenuItem from "./components/SidebarMenuItem";
 import { ContextApp } from "../../context/ContextAppState";
-import { MixnetView } from "../../rpc/components/mixnetPresenter";
 import MixnetModal from "./components/MixnetModal";
 import logo from "../../assets/img/logobig.png";
 import { WalletSwitcher } from "../walletBar";
 import { ServerHealthLine } from "../serverHealthLine";
 import IconButton from "../ui/IconButton";
+import MixnetIcon, { MixnetPhase, mixnetPhase } from "../ui/MixnetIcon";
 import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
@@ -24,8 +24,7 @@ import { SeedPhraseModal } from "../seedBackup";
 
 import { ipcRenderer } from "../../electronBridge";
 import { migrationOffered } from "../orchardMigration/migrationOffered";
-import { CheckIcon, CircleXIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, RefreshCwIcon } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { LockIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
 import {
   ZingoContacts,
   ZingoHistory,
@@ -41,42 +40,31 @@ type SidebarProps = {
   doRescan: () => void;
   navigateToLoadingScreenChangingWallet: () => void;
   renameWallet: (id: number, alias: string) => Promise<void>;
+  /** Absent where the system has no authentication to unlock with. */
+  lockApp?: () => void;
 };
 
-type StatusTone = "ok" | "warn" | "err";
+const NYM_TONE: Record<MixnetPhase, string> = {
+  ready: styles.toneNym,
+  connecting: styles.toneConnecting,
+  retrying: styles.toneWarn,
+  lost: styles.toneErr,
+  off: "",
+};
 
-const toneClass: Record<StatusTone, string> = { ok: styles.ok, warn: styles.warn, err: styles.err };
+/** The keys of settings.nym-status. */
+const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "off", "unattached", "died"];
 
-// The Sidebar's compact Mixnet Mode line: colour, icon, and label for the
-// current view. Mirrors the sync-status blocks it sits beside.
-function mixnetIndicator(view: MixnetView): {
-  tone: StatusTone;
-  icon: LucideIcon;
-  label: string;
-  hint?: string;
-} {
-  switch (view.statusKey) {
-    case "mixnet.status.ready":
-      return { tone: "ok", icon: CheckIcon, label: "Mixnet ready" };
-    case "mixnet.status.bootstrapping":
-      return { tone: "warn", icon: RefreshCwIcon, label: "Mixnet connecting" };
-    case "mixnet.status.retrying":
-      return { tone: "err", icon: RefreshCwIcon, label: "Mixnet unreachable, retrying" };
-    case "mixnet.status.off":
-      return { tone: "warn", icon: CircleXIcon, label: "Mixnet off (clearnet)" };
-    case "mixnet.status.died":
-      return {
-        tone: "err",
-        icon: CircleXIcon,
-        label: "Mixnet died",
-        hint: "Click to restart",
-      };
-    default:
-      return { tone: "err", icon: CircleXIcon, label: "Mixnet unavailable" };
-  }
-}
+/** A shortcut as this system writes it: Ctrl+Shift, or the Mac's symbols. */
+const shortcut = (key: string): string =>
+  navigator.platform.toLowerCase().includes("mac") ? `\u2318\u21e7${key}` : `Ctrl+Shift+${key}`;
 
-const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChangingWallet, renameWallet }) => {
+const Sidebar: React.FC<SidebarProps> = ({
+  doRescan,
+  navigateToLoadingScreenChangingWallet,
+  renameWallet,
+  lockApp,
+}) => {
   const { t } = useI18n();
   /** Collapsed to icons; for this session only. */
   const [rail, setRail] = useState<boolean>(false);
@@ -90,6 +78,17 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  useEffect(() => {
+    if (!lockApp) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        lockApp();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lockApp]);
   const navigate = useNavigate();
   const location = useLocation();
   const context = useContext(ContextApp);
@@ -112,7 +111,11 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   const memos = useMemo(() => messages.filter((vt) => !!vt.memos && vt.memos.join("") !== ""), [messages]);
   const newMemos = useUnseenCount("messages", badgeWallet, memos, location.pathname === routes.MESSAGES);
   const newTransfers = useUnseenCount("history", badgeWallet, valueTransfers, location.pathname === routes.HISTORY);
-  const mixnetInd = mixnetIndicator(mixnetView);
+  const nymPhase = mixnetPhase(mixnetView.statusKey);
+  const nymStatusKey = mixnetView.statusKey.replace("mixnet.status.", "");
+  const nymStatus: string = t(
+    `settings.nym-status.${NYM_STATUS_KEYS.includes(nymStatusKey) ? nymStatusKey : "unknown"}`,
+  );
 
   const [payURIModalIsOpen, setPayURIModalIsOpen] = useState<boolean>(false);
   const [payURIModalInputValue, setPayURIModalInputValue] = useState<string | undefined>(undefined);
@@ -491,7 +494,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
         </div>
         <IconButton
           icon={rail ? PanelLeftOpenIcon : PanelLeftCloseIcon}
-          label={`${rail ? t("sidebar.expand") : t("sidebar.collapse")} (${railShortcut})`}
+          label={`${rail ? t("sidebar.expand") : t("sidebar.collapse")} (${shortcut("B")})`}
           onClick={() => setRail((r) => !r)}
         />
       </div>
@@ -570,41 +573,47 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
       </nav>
 
       <div className={styles.bottom}>
-        {/* The health of a server this wallet never reached is not a fact worth asserting. */}
-        {!!currentWallet?.id && !currentWalletOpenError && <ServerHealthLine compact={rail} />}
         {currentWallet && (
-          <button
-            type="button"
-            className={`${styles.status} ${styles.statusButton} ${styles.nymButton} ${toneClass[mixnetInd.tone]}`}
-            onClick={() => setMixnetModalIsOpen(true)}
-            title="Nym mixnet settings"
-            aria-label="Nym mixnet settings"
-          >
-            <span className={`${styles.dot} ${styles.nymDot}`} aria-hidden="true" />
-            {!rail && (
-              <span className={styles.statusText}>
-                <span className={styles.statusTitle}>{mixnetInd.label}</span>
-                {mixnetView.narration ? (
-                  <span className={styles.statusSub}>{mixnetView.narration}</span>
-                ) : (
-                  !!mixnetInd.hint && <span className={styles.statusSub}>{mixnetInd.hint}</span>
-                )}
-              </span>
-            )}
-          </button>
+          <div className={styles.tiles}>
+            {/* The health of a server this wallet never reached is not a fact worth asserting. */}
+            {!!currentWallet.id && !currentWalletOpenError && <ServerHealthLine compact={rail} />}
+            <button
+              type="button"
+              className={`${styles.tile} ${NYM_TONE[nymPhase]}`}
+              onClick={() => setMixnetModalIsOpen(true)}
+              title={[`Nym Mixnet \u2014 ${nymStatus}`, mixnetView.narration].filter(Boolean).join("\n")}
+              aria-label="Nym mixnet settings"
+            >
+              <MixnetIcon phase={nymPhase} />
+              {!rail && (
+                <span className={styles.tileText}>
+                  <span className={styles.tileTitle}>Nym</span>
+                  <span className={styles.tileSub}>{t(`sidebar.nym-${nymPhase}`)}</span>
+                </span>
+              )}
+            </button>
+          </div>
         )}
-        <SidebarMenuItem
-          name={t("settings.title")}
-          routeName={routes.SETTINGS}
-          currentRoute={location.pathname}
-          iconname={ZingoSettings}
-          compact={rail}
-        />
+        <div className={styles.settingsLine}>
+          <SidebarMenuItem
+            name={t("settings.title")}
+            routeName={routes.SETTINGS}
+            currentRoute={location.pathname}
+            iconname={ZingoSettings}
+            compact={rail}
+          />
+          {lockApp && (
+            <IconButton
+              icon={LockIcon}
+              label={`${t("sidebar.lock")} (${shortcut("L")})`}
+              className={styles.lock}
+              onClick={lockApp}
+            />
+          )}
+        </div>
       </div>
     </aside>
   );
 };
-
-const railShortcut = navigator.platform.toLowerCase().includes("mac") ? "\u2318\u21e7B" : "Ctrl+Shift+B";
 
 export default Sidebar;

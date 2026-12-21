@@ -143,13 +143,15 @@ focus shows a ring on every control, and the app follows the system's
   delete; for a wallet that is not open, a confirmation says it will be switched to first
 - The sidebar's screens have Zingo's own icons, the open one on a blue pill with its icon's accent in green
 - The sidebar folds to icons from the button in its header or with `Ctrl+Shift+B` (`⌘⇧B` on macOS),
-  for that session only
+  for that session only. At its foot, two tiles say how the server and Nym are, each with its own icon, and
+  the lock beside Settings (or `Ctrl+Shift+L`, `⌘⇧L` on macOS) locks the app at once
 - Multi-network — Mainnet, Testnet and Regtest; the network is chosen when the wallet is created and
   fixed from then on, so several wallets can sit on different networks side by side
 - Add wallet, in three steps (how, the details, a review before Create): create one from a fresh BIP-39 seed,
   restore from a seed phrase, import a Unified Full Viewing Key (read-only mode) or open a .dat file already in
-  the wallets folder. The first wallet is added full screen on the wallpaper, with a button in the window's corner to change the
-  wallpaper; later ones in a dialog. Each takes a name, its birthday (with _Use default_), and under Advanced its
+  the wallets folder. The first wallet is added full screen on the wallpaper, with buttons in the window's corner to change the
+  language and the wallpaper; later ones in a dialog. On the Mac App Store and Flatpak its first step also imports the
+  data of another installation. Each takes a name, its birthday (with _Use default_), and under Advanced its
   network, sync performance and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
   only). A custom server can be tried first with _Test server_, which asks it for its info without touching
   the wallet. Wallet settings test a new server for up to 15 s before the wallet reopens on it
@@ -214,7 +216,7 @@ focus shows a ring on every control, and the app follows the system's
 - Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen in Settings → General
   or from the fiat value on the Dashboard (ZEC only: testnet and regtest coins have no price), searchable, with the currencies of the system's regions
   first. A first install starts in the currency of the system's region. Past transactions keep their USD
-  value and show it in USD only
+  value and show it in USD only; one with no price kept shows none
 - Any amount can be typed in the chosen currency instead of ZEC — in Send, in a payment request and in a
   swap; what is sent, requested or swapped is always ZEC
 - Payment requests — a `zcash:` link and QR with an optional title, amount and memo, built as you type,
@@ -246,7 +248,8 @@ focus shows a ring on every control, and the app follows the system's
 
 **Servers**
 
-- Three selection modes per wallet, shown at all times at the bottom of the sidebar, with the server's health:
+- Three selection modes per wallet. The bottom of the sidebar always names the server with its network, or what is wrong
+  with it; its tooltip has the full URI and the mode:
   - **Auto** — picks a server on every launch and stays automatic: Zingo's recommended Zaino server while
     it answers, then the fastest of the registry's best few, then the built-in list, and the network's
     default when none answers
@@ -395,7 +398,7 @@ focus shows a ring on every control, and the app follows the system's
   Wallet (for the open wallet: seed phrase / viewing key, whose dialog holds the backup, wallet settings, rescan,
   Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
   Tools & Insight (Pay URI, Financial Insight; Mixnet Doctor opens from Manage Nym under General) and About & Help (version, license, updates
-  outside the Mac App Store, bug reports). Opens with `⌘,` on macOS
+  outside the Mac App Store, bug reports). Every row starts with its icon. Opens with `⌘,` on macOS
 - On macOS the application menu mirrors Settings: Wallet (the Wallet tab except the seed backup, which
   its seed dialog and the Dashboard notice offer, plus Add new Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
   the menu. Its only shortcuts are the system's own. Windows and Linux have no menu bar: Settings and the sidebar hold it all. The menu, the
@@ -416,7 +419,8 @@ focus shows a ring on every control, and the app follows the system's
   process, every npm package runs in its own LavaMoat Compartment with only the globals its policy
   grants, and dependency install scripts run only when allowlisted — see [Hardened JavaScript](#hardened-javascript)
 - Optional device authentication for opening the wallet (a lock screen that names the system's own authentication, Windows Hello, Touch ID or the system password, before anything else opens) and signing sends, switched in Settings → App
-  Security (turning it off asks the system first). Where the system has no authentication set up, the
+  Security (turning it off asks the system first). The sidebar's lock locks the app by hand, whatever the switch says,
+  and what is under way (a sync, a send, a swap) goes on behind it. Where the system has no authentication set up, the
   switch still works: sends then ask in a confirmation dialog, and opening the app is not locked:
   - macOS: Touch ID
   - Windows: Windows Hello

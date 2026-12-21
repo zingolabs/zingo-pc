@@ -18,6 +18,7 @@ const ToolsTab = () => {
       {/* A viewing-key wallet cannot pay. */}
       {!readOnly && (
         <SettingRow
+          icon={LinkIcon}
           title={
             <>
               <span>{t("settings.payuri-title")}</span>
@@ -31,7 +32,7 @@ const ToolsTab = () => {
           </Button>
         </SettingRow>
       )}
-      <SettingRow title={t("settings.insight-title")} subtitle={t("settings.insight-desc")}>
+      <SettingRow icon={BarChart3Icon} title={t("settings.insight-title")} subtitle={t("settings.insight-desc")}>
         <Button variant="secondary" size="small" icon={BarChart3Icon} onClick={() => runMenuAction("insight")}>
           {t("settings.insight-open")}
         </Button>

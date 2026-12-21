@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { FolderIcon } from "lucide-react";
+import { ArrowRightLeftIcon, BookUserIcon, FolderIcon, FolderInputIcon, WalletIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { SyncAllContext } from "../../syncAll";
 import { ipcRenderer } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
@@ -18,15 +19,17 @@ type FileChoice = "replace" | "merge" | "skip";
 type FileKey = "wallets" | "addressBook" | "swaps";
 
 /** What the scan reports for each file it found, in the order shown. */
-const FILES: { key: FileKey; present: string; desc: string }[] = [
-  { key: "wallets", present: "wallets.json", desc: "settings.import-wallets" },
-  { key: "addressBook", present: "AddressBook.json", desc: "settings.import-addressbook" },
-  { key: "swaps", present: "swap-storage", desc: "settings.import-swaps" },
+const FILES: { key: FileKey; icon: LucideIcon; present: string; desc: string }[] = [
+  { key: "wallets", icon: WalletIcon, present: "wallets.json", desc: "settings.import-wallets" },
+  { key: "addressBook", icon: BookUserIcon, present: "AddressBook.json", desc: "settings.import-addressbook" },
+  { key: "swaps", icon: ArrowRightLeftIcon, present: "swap-storage", desc: "settings.import-swaps" },
 ];
 
-type ImportTabProps = {
+type ImportFlowProps = {
   /** Opened from the application menu: the folder picker comes up at once. */
   pickFolder: boolean;
+  /** Cancel once a folder was read; without it the folder is let go. */
+  onCancel?: () => void;
 };
 
 /**
@@ -36,7 +39,7 @@ type ImportTabProps = {
  * requireDeviceAuth), and the migrated currentwalletid would point at a wallet
  * this install does not have. It is migrated on first launch only.
  */
-const ImportTab = ({ pickFolder }: ImportTabProps) => {
+export const ImportFlow = ({ pickFolder, onCancel }: ImportFlowProps) => {
   const { t } = useI18n();
   const { phase } = useContext(SyncAllContext);
   const [scan, setScan] = useState<ImportScanResult | null>(null);
@@ -91,9 +94,9 @@ const ImportTab = ({ pickFolder }: ImportTabProps) => {
 
   return (
     <>
-      <SectionHead title={t("settings.tabs.import")} subtitle={t("settings.import-sub")} />
       {running && <AlertBanner tone="info">{t("settings.wait-sync-all")}</AlertBanner>}
       <SettingRow
+        icon={FolderInputIcon}
         title={t("settings.import-source")}
         subtitle={<span className={styles.mono}>{scan?.sourceDir ?? t("settings.no-folder")}</span>}
       >
@@ -113,6 +116,7 @@ const ImportTab = ({ pickFolder }: ImportTabProps) => {
           {found.map((f) => (
             <SettingRow
               key={f.key}
+              icon={f.icon}
               title={
                 // Swaps are a folder, one encrypted file per wallet: named as what it
                 // holds rather than as what it is called on disk.
@@ -133,7 +137,7 @@ const ImportTab = ({ pickFolder }: ImportTabProps) => {
           )}
           <div className={styles.rowSub}>{t("settings.import-restart")}</div>
           <div className={styles.foot}>
-            <Button variant="quiet" disabled={applying} onClick={() => setScan(null)}>
+            <Button variant="quiet" disabled={applying} onClick={onCancel ?? (() => setScan(null))}>
               {t("cancel")}
             </Button>
             <Button variant="primary" busy={applying} disabled={applying || running || nothingSelected} onClick={apply}>
@@ -144,6 +148,16 @@ const ImportTab = ({ pickFolder }: ImportTabProps) => {
       ) : (
         <div className={styles.placeholder}>{t("settings.import-placeholder")}</div>
       )}
+    </>
+  );
+};
+
+const ImportTab = ({ pickFolder }: { pickFolder: boolean }) => {
+  const { t } = useI18n();
+  return (
+    <>
+      <SectionHead title={t("settings.tabs.import")} subtitle={t("settings.import-sub")} />
+      <ImportFlow pickFolder={pickFolder} />
     </>
   );
 };

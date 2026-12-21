@@ -206,19 +206,6 @@
   text-align: center;
 }
 
-.brand {
-  display: grid;
-  place-items: center;
-  width: var(--space-48);
-  height: var(--space-48);
-  margin-bottom: var(--space-8);
-  border-radius: var(--radius-lg);
-  background: var(--bg-accent-subtle);
-  color: var(--fg-accent);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
-
 .introTitle,
 .stepTitle {
   margin: 0;
@@ -355,8 +342,67 @@
   color: var(--fg-muted);
 }
 
+/* The sandboxed builds only: data from another installation of the app. */
+.importOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px var(--space-12);
+  border: 1px dashed var(--border-view-only-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-view-only-subtle);
+  color: var(--fg-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.importOption:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
+}
+
+.importIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-view-only-subtle);
+  color: var(--fg-view-only);
+}
+
+.importTitle {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.importSub {
+  color: var(--fg-muted);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+}
+
+.importChevron {
+  flex-shrink: 0;
+  color: var(--fg-view-only);
+}
+
+.importIntro {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
 /* Glass over the wallpaper, in the window's corner. */
-.wallpaperButton {
+.cornerButton {
   width: var(--control-height);
   height: var(--control-height);
   border: 1px solid var(--border-glass);
@@ -366,7 +412,7 @@
   color: var(--fg-default);
 }
 
-.wallpaperButton:hover:not(:disabled) {
+.cornerButton:hover:not(:disabled) {
   border-color: var(--border-accent);
   background: var(--bg-surface);
 }

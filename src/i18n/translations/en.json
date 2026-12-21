@@ -628,7 +628,8 @@
       "islands": "Jade islands",
       "cypherpunk": "Cypherpunk",
       "none": "No wallpaper"
-    }
+    },
+    "import-title": "Import data from another installation"
   },
   "addressbook": {
     "title": "Address Book",
@@ -815,13 +816,23 @@
     "quick-change": "Change",
     "quick-send-to": "Send to {name}",
     "quick-available": "Avail.",
-    "quick-max": "Max",
     "quick-memo-add": "Add encrypted memo (optional)"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
-    "main": "Main menu"
+    "main": "Main menu",
+    "lock": "Lock the app",
+    "nym-ready": "Ready",
+    "nym-connecting": "Connecting",
+    "nym-retrying": "Retrying",
+    "nym-lost": "No network",
+    "nym-off": "Off",
+    "server-unknown": "…",
+    "server-slow": "Slow",
+    "server-unstable": "Unstable",
+    "server-down": "Down",
+    "server-unusable": "Unusable"
   },
   "header": {
     "total-balance": "Total balance",
@@ -1039,7 +1050,8 @@
     "unlocked": "Wallet unlocked",
     "verified-win": "Verified with Windows Hello",
     "verified-mac": "Verified with Touch ID",
-    "verified-linux": "Verified via system authentication"
+    "verified-linux": "Verified via system authentication",
+    "syncing": "Sync stays active in the background"
   },
   "addwallet": {
     "title": "Add wallet",
@@ -1145,7 +1157,10 @@
     "review-sub": "Review your details before opening the wallet.",
     "review-method": "Method",
     "review-name": "Name",
-    "review-server": "Server"
+    "review-server": "Server",
+    "opt-import-title": "Import from another installation",
+    "opt-import-sub": "Moves wallets, contacts and swaps from an earlier installation",
+    "change-language": "Change language"
   },
   "payuri": {
     "title": "Pay URI (ZIP-321)",

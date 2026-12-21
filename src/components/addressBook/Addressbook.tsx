@@ -480,7 +480,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
           <Select
             label={t("addressbook.chain")}
             value={swapChain}
-            onChange={(e) => setSwapChain(e.target.value)}
+            onChange={setSwapChain}
             options={possibleChains.map((chain) => ({ value: chain, label: chainDisplayName(chain) || chain }))}
           />
           <TextField

@@ -237,7 +237,7 @@ describe("Dashboard extras", () => {
     expect(screen.getByRole("button", { name: "Review & send →" })).toBeDisabled();
   });
 
-  it("Tests that Quick Send fills in the most that can be sent with Max", async () => {
+  it("Tests that Quick Send fills in the most that can be sent from the available balance", async () => {
     native.get_spendable_balance_with_address.mockResolvedValue(JSON.stringify({ spendable_balance: 2 * 10 ** 8 }));
     renderDash({
       totalBalance: { ...new TotalBalanceClass(), totalSpendableBalance: 2 },
@@ -245,7 +245,7 @@ describe("Dashboard extras", () => {
     });
     pickSlot(/^Quick Send/);
     fireEvent.click(screen.getByRole("button", { name: "Send to Alice" }));
-    const max = await screen.findByRole("button", { name: /Avail\. 2 · Max/ });
+    const max = await screen.findByRole("button", { name: "Avail. 2 ZEC" });
     fireEvent.click(max);
     expect(screen.getByRole("textbox", { name: "ZEC amount" })).toHaveValue("2");
   });

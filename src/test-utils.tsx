@@ -1,5 +1,5 @@
 import React, { ReactElement } from "react";
-import { render, RenderOptions } from "@testing-library/react";
+import { fireEvent, render, RenderOptions, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ContextApp, defaultAppState } from "./context/ContextAppState";
 import { AppState } from "./components/appstate";
@@ -25,6 +25,12 @@ const customRender = (ui: ReactElement, options: CustomRenderOptions = {}) => {
   );
 
   return render(ui, { wrapper: Wrapper, ...renderOptions });
+};
+
+/** Opens a Select and clicks the option of that name. */
+export const choose = (field: HTMLElement, option: string) => {
+  fireEvent.click(field);
+  fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: option }));
 };
 
 export * from "@testing-library/react";

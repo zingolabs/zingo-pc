@@ -6,7 +6,7 @@ type FullScreenProps = {
   children: React.ReactNode;
   /** splash: no card, straight on the wallpaper; wide: a fatal error with its details, left aligned; wizard: Add wallet's steps, left aligned; lock: the unlock card, narrower. */
   size?: "regular" | "splash" | "wide" | "wizard" | "lock";
-  /** A button in the window's top right corner, outside the card. */
+  /** Buttons in the window's top right corner, outside the card. */
   corner?: React.ReactNode;
   role?: "alert";
 };

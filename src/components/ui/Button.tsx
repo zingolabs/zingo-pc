@@ -40,9 +40,9 @@ const Button = ({
   return (
     <button {...rest} type={type} className={classes} disabled={disabled || busy} aria-busy={busy || undefined}>
       {busy ? (
-        <Icon icon={LoaderCircleIcon} size="md" className={styles.spinner} />
+        <Icon icon={LoaderCircleIcon} size="sm" className={styles.spinner} />
       ) : (
-        icon && <Icon icon={icon} size="md" />
+        icon && <Icon icon={icon} size="sm" />
       )}
       {children}
     </button>

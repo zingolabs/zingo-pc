@@ -47,13 +47,17 @@
   --border-danger: #E5484D;
   --bg-danger: #E5484D;
   --bg-danger-subtle: #E5484D1F;
+  --border-warning-subtle: #F99D006B;
+  --border-danger-subtle: #E5484D73;
 
   /* Special roles */
   --fg-view-only: #8FB4E6;
   --bg-view-only-subtle: #8FB4E61F;
+  --border-view-only-subtle: #8FB4E661;
   --bg-nym: #07FF94;
   --fg-nym: #07FF94;
   --bg-nym-subtle: #07FF941F;
+  --border-nym-subtle: #07FF9440;
   --bg-switch-nym: #14E76F;
   --bg-switch-nym-deep: #049959;
 
@@ -154,6 +158,9 @@
   /* Desktop sizes */
   --control-height: 38px;
   --control-height-sm: 32px;
+  --button-height: 34px;
+  --button-height-sm: 30px;
+  --button-pad-x: 15px;
   --content-max: 1120px;
   --sidebar-width: 260px;
   --sidebar-rail-width: 68px;

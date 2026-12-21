@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useI18n } from "../../i18n/i18n";
 import { useWallpaper } from "../../wallpaper/WallpaperProvider";
 import { WALLPAPERS } from "../../wallpaper/scenes";
@@ -11,7 +11,10 @@ import styles from "./WallpaperPicker.module.css";
 /** The four wallpapers of the start and lock screens as tiles, and whether they move. Each pick applies at once. */
 const WallpaperPicker = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const { t } = useI18n();
-  const { wallpaper, animate, setWallpaper, setAnimate } = useWallpaper();
+  const { wallpaper, animate, setWallpaper, setAnimate, isNew, markSeen } = useWallpaper();
+  useEffect(() => {
+    if (isOpen && isNew) markSeen();
+  }, [isOpen, isNew, markSeen]);
   return (
     <Modal
       isOpen={isOpen}

@@ -901,18 +901,27 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--fg-default);
+  color: var(--fg-muted);
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.quickMax:hover {
+/* As the available balance of Send and Swap. */
+.quickMax b {
+  color: var(--fg-default);
+  font-weight: var(--weight-bold);
   text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--border-muted);
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    text-decoration-color var(--duration-fast) var(--ease-standard);
 }
 
-.quickMaxWord {
+.quickMax:hover b {
   color: var(--fg-accent);
+  text-decoration-color: var(--fg-accent);
 }
 
 .quickMemoToggle {
