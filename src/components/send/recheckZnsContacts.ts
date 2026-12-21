@@ -8,7 +8,7 @@ const RECHECK_TIMEOUT_MS = 8000;
 /** What the lookup right before a payment found for one recipient. */
 export type ZnsCheckType =
   /** The owner pointed the name away from the address the contact holds, or the one it gave when typed. */
-  | { kind: "changed"; alias: string; previous: string }
+  | { kind: "changed"; alias: string; previous: string; typed?: boolean }
   /** The resolver did not answer: the payment goes to the address saved. */
   | { kind: "unchecked"; alias: string };
 
@@ -89,7 +89,12 @@ export const recheckZnsContacts = async (
     .filter((toaddr) => !!toaddr.znsAlias)
     .map((toaddr) => {
       const contact = znsContactFor(toaddr, addressBook, chain);
-      return { toaddr, alias: contact?.znsAlias ?? toaddr.znsAlias, saved: contact?.address ?? toaddr.to };
+      return {
+        toaddr,
+        alias: contact?.znsAlias ?? toaddr.znsAlias,
+        saved: contact?.address ?? toaddr.to,
+        typed: !contact,
+      };
     });
 
   const answers = new Map<string, ZnsResolveResult | null>();
@@ -105,11 +110,11 @@ export const recheckZnsContacts = async (
   );
 
   const result: ZnsRecheckType = { checks: {}, moved: [], gone: [] };
-  for (const { toaddr, alias, saved } of named) {
+  for (const { toaddr, alias, saved, typed } of named) {
     const answer = answers.get(alias);
     if (answer?.ok) {
       if (answer.address !== saved) {
-        result.checks[toaddr.id] = { kind: "changed", alias, previous: saved };
+        result.checks[toaddr.id] = { kind: "changed", alias, previous: saved, ...(typed ? { typed } : {}) };
       }
       if (answer.address !== toaddr.to) result.moved.push({ id: toaddr.id, alias, address: answer.address });
     } else if (answer?.reason === "not-found") {

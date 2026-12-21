@@ -943,6 +943,8 @@
     "zns-saved": "Kişilerde kayıtlı",
     "zns-now": "Şimdi gösterdiği",
     "zns-changed-note": "Ödeme yeni adrese gider ve kişi de onu izler. Onaylamadan önce bu değişikliği {name} ile kontrol et.",
+    "zns-entered": "Girdiğiniz adres",
+    "zns-changed-note-typed": "Ödeme yeni adrese gider. Onaylamadan önce bu değişikliği {name} ile kontrol et.",
     "summary": "Gönderim özeti",
     "privacy-mixed": "Karışık · {n} herkese açık",
     "privacy-shielded": "{n} korumalı alıcı",

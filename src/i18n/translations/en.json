@@ -943,6 +943,8 @@
     "zns-saved": "Saved in contacts",
     "zns-now": "Resolves to now",
     "zns-changed-note": "Your payment goes to the new address, and the contact will follow it. Check this change with {name} before confirming.",
+    "zns-entered": "Address you entered",
+    "zns-changed-note-typed": "Your payment goes to the new address. Check this change with {name} before confirming.",
     "summary": "Send summary",
     "privacy-mixed": "Mixed · {n} public",
     "privacy-shielded": "{n} shielded recipients",

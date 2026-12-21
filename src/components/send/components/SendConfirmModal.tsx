@@ -560,14 +560,18 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
             <span>{t("send.zns-changed-title", { name: znsCheck.alias })}</span>
           </div>
           <div className={styles.znsDiffRow}>
-            <span>{t("sendscreen.zns-saved")}</span>
+            <span>{t(znsCheck.typed ? "sendscreen.zns-entered" : "sendscreen.zns-saved")}</span>
             <span className={`${styles.mono} ${styles.znsOld}`}>{Utils.trimToSmall(znsCheck.previous, 9)}</span>
           </div>
           <div className={styles.znsDiffRow}>
             <span>{t("sendscreen.zns-now")}</span>
             <span className={`${styles.mono} ${styles.znsNew}`}>{Utils.trimToSmall(toaddr.to, 9)}</span>
           </div>
-          <div className={styles.znsDiffNote}>{t("sendscreen.zns-changed-note", { name: name ?? znsCheck.alias })}</div>
+          <div className={styles.znsDiffNote}>
+            {t(znsCheck.typed ? "sendscreen.zns-changed-note-typed" : "sendscreen.zns-changed-note", {
+              name: name ?? znsCheck.alias,
+            })}
+          </div>
         </div>
       )}
       {znsCheck?.kind === "unchecked" && (

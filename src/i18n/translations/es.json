@@ -943,6 +943,8 @@
     "zns-saved": "Guardada en contactos",
     "zns-now": "Apunta ahora a",
     "zns-changed-note": "El pago va a la nueva dirección y el contacto la seguirá. Comprueba este cambio con {name} antes de confirmar.",
+    "zns-entered": "Dirección que introdujiste",
+    "zns-changed-note-typed": "El pago va a la nueva dirección. Comprueba este cambio con {name} antes de confirmar.",
     "summary": "Resumen del envío",
     "privacy-mixed": "Mixta · {n} público",
     "privacy-shielded": "{n} destinatarios blindados",

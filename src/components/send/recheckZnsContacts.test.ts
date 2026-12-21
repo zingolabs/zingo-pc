@@ -158,7 +158,7 @@ describe("recheckZnsContacts for a typed name that is no contact", () => {
   it("Tests that the payment follows the name when its owner pointed it elsewhere after it was typed", async () => {
     const toaddr = row("u1ana", "ana.zec");
     const result = await recheckZnsContacts([toaddr], [], MAIN, async () => ({ ok: true, address: "u1ana2" }));
-    expect(result.checks[toaddr.id]).toEqual({ kind: "changed", alias: "ana.zec", previous: "u1ana" });
+    expect(result.checks[toaddr.id]).toEqual({ kind: "changed", alias: "ana.zec", previous: "u1ana", typed: true });
     expect(result.moved).toEqual([{ id: toaddr.id, alias: "ana.zec", address: "u1ana2" }]);
   });
 
