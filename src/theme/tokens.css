@@ -103,6 +103,8 @@
   /* Wallpaper (start and lock screens) */
   --wallpaper-vignette-center: #02101D4A;
   --wallpaper-vignette-foot: #0209149E;
+  --bg-glass: #031124AD;
+  --border-glass: #D3E2F838;
 
   /* Fonts: the system's own UI and monospace faces */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
@@ -177,6 +179,9 @@
   --full-screen-wide-width: 460px;
   --full-screen-lock-width: 380px;
   --lock-mark-size: 56px;
+  --splash-mark-size: 52px;
+  --splash-bar-width: 220px;
+  --glass-blur: 10px;
   --modal-wide-width: 520px;
   --server-list-height: 140px;
   --server-modal-list-height: 260px;

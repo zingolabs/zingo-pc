@@ -308,6 +308,22 @@
   box-shadow: var(--shadow-overlay);
 }
 
+/* The start screen: no card, its parts straight on the wallpaper. */
+.fullScreenSplash {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--full-screen-lock-width);
+  max-width: 100%;
+}
+
+.fullScreenCorner {
+  position: absolute;
+  top: var(--space-16);
+  right: var(--space-16);
+}
+
 .fullScreenWide {
   width: var(--full-screen-wide-width);
   text-align: left;

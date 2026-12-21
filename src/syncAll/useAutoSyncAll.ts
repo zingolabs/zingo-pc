@@ -11,7 +11,7 @@ import { SyncAllRunCore } from "./useSyncAllRun";
  * The wallet on screen keeps itself at the tip. The others only move when a
  * run takes them, so a user who never asks finds them days behind on the day
  * they switch. This keeps them close, and is a setting the user can turn off,
- * after which a run only starts from the Wallet menu.
+ * after which a run only starts when asked for.
  */
 
 /** Counted from the end of a run, so one that overruns is never run into. */

@@ -1,5 +1,6 @@
 .button {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: var(--space-8);

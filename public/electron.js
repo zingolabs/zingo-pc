@@ -121,12 +121,11 @@ setInterval(() => {
   } catch (_) {}
 }, LOOP_TICK_MS).unref();
 
-// The application menu's labels. The renderer holds the translations and
-// sends these in the chosen language over `menu:labels`; this English copy of
+// The labels of the macOS application menu and of the right-click menus. The
+// renderer holds the translations and sends these in the chosen language over `menu:labels`; this English copy of
 // the same keys (src/i18n/menuLabels.ts) is the fallback. The last labels
 // received are kept, so the next launch opens the menu in that language.
 const MENU_EN = {
-  file: "&File",
   quit: "&Quit",
   wallet: "&Wallet",
   "add-wallet": "&Add new Wallet",
@@ -218,11 +217,9 @@ class MenuBuilder {
   }
 
   buildMenu() {
-    const template = process.platform === "darwin" ? this.buildDarwinTemplate() : this.buildDefaultTemplate();
-
-    const menu = Menu.buildFromTemplate(template);
-    Menu.setApplicationMenu(menu);
-    return menu;
+    // Elsewhere it would be a bar inside the window repeating Settings and the sidebar.
+    const mac = process.platform === "darwin";
+    Menu.setApplicationMenu(mac ? Menu.buildFromTemplate(this.buildDarwinTemplate()) : null);
   }
 
   popupContextMenu(props) {
@@ -258,10 +255,9 @@ class MenuBuilder {
     }
   }
 
-  // The Wallet, Settings and Help menus are the same on every system and
-  // mirror Settings, so nothing lives only here. Shortcuts take Shift with
-  // Ctrl (Cmd on macOS), leaving the editing ones (copy, paste, select all,
-  // undo, redo) to the text fields.
+  // The Wallet, Settings and Help menus mirror Settings, so nothing lives
+  // only here. Shortcuts take Shift with Cmd, leaving the editing ones (copy,
+  // paste, select all, undo, redo) to the text fields.
   walletMenu() {
     const send = (channel) => () => this.mainWindow.webContents.send(channel);
     return {
@@ -283,15 +279,11 @@ class MenuBuilder {
     };
   }
 
-  settingsMenu(withOpen) {
+  settingsMenu() {
     const send = (channel) => () => this.mainWindow.webContents.send(channel);
     return {
       label: L("settings"),
       submenu: [
-        // On macOS this one sits in the application menu, where the system puts it.
-        ...(withOpen
-          ? [{ label: L("open-settings"), accelerator: "CommandOrControl+,", click: send("opensettings") }, { type: "separator" }]
-          : []),
         { label: L("currency"), click: send("fiatcurrency") },
         { label: L("language"), click: send("language") },
         { label: L("nym"), accelerator: "CommandOrControl+Shift+M", click: send("mixnet-settings") },
@@ -306,7 +298,7 @@ class MenuBuilder {
         { label: L("background-sync"), accelerator: "CommandOrControl+B", click: send("syncall-settings") },
         {
           label: L("import-data"),
-          visible: process.mas === true || !!process.env.FLATPAK_ID,
+          visible: process.mas === true,
           click: send("import-data"),
         },
       ],
@@ -418,18 +410,8 @@ class MenuBuilder {
       subMenuAbout,
       subMenuEdit,
       this.walletMenu(),
-      this.settingsMenu(false),
+      this.settingsMenu(),
       subMenuWindow,
-      this.helpMenu(),
-    ];
-  }
-
-  buildDefaultTemplate() {
-    return [
-      // Alt+F4 closes the window as the system does; Ctrl+Q quits.
-      { label: L("file"), submenu: [{ label: L("quit"), accelerator: "Ctrl+Q", role: "quit" }] },
-      this.walletMenu(),
-      this.settingsMenu(true),
       this.helpMenu(),
     ];
   }
@@ -2494,6 +2476,7 @@ function createWindow() {
     height: 700,
     minWidth: 1150,
     minHeight: 600,
+    autoHideMenuBar: true,
     maxWidth: 1500,
     maxHeight: 800,
     webPreferences: {

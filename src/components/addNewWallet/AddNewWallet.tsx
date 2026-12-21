@@ -5,8 +5,8 @@ import {
   ChevronRightIcon,
   EyeIcon,
   FolderIcon,
-  ImageIcon,
   type LucideIcon,
+  PaletteIcon,
   PlusIcon,
   RefreshCwIcon,
 } from "lucide-react";
@@ -40,6 +40,7 @@ import Button from "../ui/Button";
 import { DetailList, DetailRow } from "../ui/DetailList";
 import FullScreen from "../ui/FullScreen";
 import Icon from "../ui/Icon";
+import IconButton from "../ui/IconButton";
 import { Modal } from "../ui/Modal";
 import Select from "../ui/Select";
 import WallpaperPicker from "../common/WallpaperPicker";
@@ -1056,13 +1057,6 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
           </button>
         </div>
       </div>
-      {firstRun && (
-        <div className={styles.wallpaperLink}>
-          <Button variant="text" size="small" icon={ImageIcon} onClick={() => setWallpaperOpen(true)}>
-            {t("addwallet.change-wallpaper")}
-          </Button>
-        </div>
-      )}
     </>
   );
 
@@ -1222,7 +1216,17 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
 
   if (firstRun) {
     return (
-      <FullScreen size="wizard">
+      <FullScreen
+        size="wizard"
+        corner={
+          <IconButton
+            icon={PaletteIcon}
+            label={t("addwallet.change-wallpaper")}
+            className={styles.wallpaperButton}
+            onClick={() => setWallpaperOpen(true)}
+          />
+        }
+      >
         {stepper}
         {wizard}
         <WallpaperPicker isOpen={wallpaperOpen} onClose={() => setWallpaperOpen(false)} />

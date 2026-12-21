@@ -13,14 +13,14 @@ import FullScreen from "../ui/FullScreen";
 import Button from "../ui/Button";
 import { DetailList, DetailRow } from "../ui/DetailList";
 import Icon from "../ui/Icon";
-import { StepIndicator, StepState } from "../ui/Progress";
+import { ProgressBar } from "../ui/Progress";
 import styles from "./LoadingScreen.module.css";
 
-/** The steps the start screen lists, in order. */
+/** The steps the start screen goes through, in order. */
 export type StartupStep = "config" | "file" | "keys" | "server" | "sync";
 export const STARTUP_STEPS: readonly StartupStep[] = ["config", "file", "keys", "server", "sync"];
 
-/** Which listed step a step the loading screen records belongs to. */
+/** Which of those steps a step the loading screen records belongs to. */
 export const startupStepOf = (raw: string): StartupStep => {
   switch (raw) {
     case "checking wallet file":
@@ -45,7 +45,7 @@ type StartupViewProps =
 const serverName = (uri: string): string => uri.replace(/^[a-z]+:\/\//i, "");
 
 /**
- * The window while Zingo PC starts: the wallet being opened and its steps, a
+ * The window while Zingo PC starts: the wallet being opened and the step in progress, a
  * notice when a step stalls, a fatal error to copy into a report; with no
  * wallet yet, it hands over to Add wallet.
  */
@@ -96,35 +96,44 @@ const StartupView = (props: StartupViewProps) => {
 
   const { wallet, step, stalled } = props;
   const now = STARTUP_STEPS.indexOf(startupStepOf(step));
-  const label = (s: StartupStep): string =>
-    s === "server" ? t("startup.step-server", { server: serverName(wallet?.uri ?? "") }) : t(`startup.step-${s}`);
-  const state = (i: number): StepState => (i < now ? "done" : i === now ? (stalled ? "stalled" : "now") : "todo");
+  const current: StartupStep = STARTUP_STEPS[now];
+  const label: string =
+    current === "server"
+      ? t("startup.step-server", { server: serverName(wallet?.uri ?? "") })
+      : t(`startup.step-${current}`);
 
   return (
-    <FullScreen>
-      <div>
-        <h1 className={styles.title}>{t("startup.title")}</h1>
-        <div className={styles.version}>v{APP_VERSION}</div>
+    <FullScreen size="splash">
+      <div className={styles.mark} aria-hidden="true">
+        <span className={styles.ring} />
+        <span className={styles.markTile}>
+          <svg viewBox="0 0 24 24" fill="none" className={styles.sprout}>
+            <path d="M12 20V11" className={styles.stem} />
+            <path d="M12 13C7.5 13 5 10 5 6C9.5 6 12 8.5 12 13Z" className={styles.leaf} />
+            <path d="M12 11C12 6.5 15 4 19 4C19 8.5 16.5 11 12 11Z" className={styles.leafLight} />
+          </svg>
+        </span>
       </div>
-      <div className={styles.wallet}>
-        {wallet && (
-          <div className={styles.walletHead}>
-            <Avatar tone={2} name={wallet.alias} />
-            <div>
-              <div className={styles.walletName}>{wallet.alias}</div>
-              <div className={styles.muted}>
-                {Utils.chainDisplayName(wallet.chain_name)} · {wallet.fileName || "zingo-wallet.dat"}
-              </div>
-            </div>
-          </div>
-        )}
-        <StepIndicator steps={STARTUP_STEPS.map((s, i) => ({ label: label(s), state: state(i) }))} />
+      <h1 className={styles.title}>Zingo PC</h1>
+      {wallet && (
+        <div className={styles.wallet}>
+          <Avatar tone={1} size="small" name={wallet.alias} />
+          <span className={styles.walletName}>{wallet.alias}</span>
+          <span className={styles.muted}>· {Utils.chainDisplayName(wallet.chain_name)}</span>
+        </div>
+      )}
+      <div className={styles.progress}>
+        <ProgressBar value={(now + 1) / STARTUP_STEPS.length} label={label} tone={stalled ? "warning" : "accent"} />
+      </div>
+      <div className={`${styles.step} ${stalled ? styles.stepStalled : ""}`} role="status">
+        {label}…
       </div>
       {stalled && (
         <AlertBanner tone="warning" title={t("startup.slow-title")} className={styles.slow}>
-          {t("startup.slow-text", { step: label(STARTUP_STEPS[now]) })}
+          {t("startup.slow-text", { step: label })}
         </AlertBanner>
       )}
+      <div className={styles.version}>v{APP_VERSION}</div>
     </FullScreen>
   );
 };

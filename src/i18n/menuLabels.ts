@@ -1,13 +1,12 @@
 import type { Translate } from "./i18n";
 
 /**
- * Every label of the application menu, under `menu.` in the translations.
+ * Every label of the macOS application menu and of the right-click menus, under `menu.` in the translations.
  * The main process draws the menu but has no translations of its own, so the
  * renderer sends these in the chosen language and main keeps its English
  * copy of the same keys as the fallback.
  */
 export const MENU_KEYS = [
-  "file",
   "quit",
   "wallet",
   "add-wallet",

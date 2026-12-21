@@ -93,6 +93,8 @@ colors:
   # Wallpaper (start and lock screens)
   wallpaperVignetteCenter: "#02101D4A"
   wallpaperVignetteFoot: "#0209149E"
+  bgGlass: "#031124AD"
+  borderGlass: "#D3E2F838"
 fonts:
   sans: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, system-ui, sans-serif"
   mono: "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace"
@@ -153,6 +155,9 @@ sizes:
   fullScreenWideWidth: "460px"
   fullScreenLockWidth: "380px"
   lockMarkSize: "56px"
+  splashMarkSize: "52px"
+  splashBarWidth: "220px"
+  glassBlur: "10px"
   modalWideWidth: "520px"
   serverListHeight: "140px"
   serverModalListHeight: "260px"
@@ -257,8 +262,8 @@ Nine sizes, each with its line height (`--text-*`, `--leading-*`):
 | --- | --- | --- |
 | `hero` | 28 | The total balance |
 | `2xl` | 20 | The amount in a modal's hero |
-| `xl` | 16 | A view's title |
-| `lg` | 15 | A section heading, the lock screen |
+| `xl` | 16 | A view's title, Add wallet's steps, the unlock card |
+| `lg` | 15 | A section heading |
 | `md` | 14 | A card's title, a progress title |
 | `body` | 13 | Body text and buttons: the default |
 | `sm` | 12.5 | Row titles and inputs |
@@ -290,7 +295,7 @@ The main column holds the background-sync strip over the screen, and only
 the screen scrolls.
 
 - The screen links use the app's own icons (`sideBar/SidebarIcons.ts`, set V1.4), each a base
-  stroke and an accent part (`zingoAccent`). An idle icon takes the link's text colour, accent
+  stroke and an accent part (`zingoAccent`), all eight fitted to the same optical size (about 20 of 24). An idle icon takes the link's text colour, accent
   included. The active link is a `--border-focus` pill
   (`--radius-nav-item`) with its label and icon in `fg-nav-active` and the accent part in
   `fg-accent`.
@@ -459,7 +464,7 @@ The app frame, the Dashboard, Send, Receive, History, Swap (form, review, deposi
 in a column `--summary-width` wide beside the recipients; Receive's address list in one
 `--address-list-width` wide, at most `--address-list-height` tall, beside the open address,
 whose QR takes `--qr-column-width`; Swap's routes in one `--routes-width` wide beside the
-swap; the Address Book's form in one `--contact-form-width` wide beside the list; Settings' tabs in a column `--settings-nav-width` wide beside the open tab; Insight's donut card in one `--insight-donut-width` wide beside the recipients, under the activity chart, each recipient's share a bar `--insight-bar-height` tall; the start and lock screens' card is `--full-screen-card-width` wide, `--full-screen-wide-width` for a fatal error and for the first wallet's Add wallet steps, `--full-screen-lock-width` for the unlock card with its `--lock-mark-size` device mark, all on the chosen wallpaper (blurred by `--wallpaper-blur`, under a `wallpaper-vignette-*` vignette); any later Add wallet is the same three steps in a modal, whose server list scrolls past `--server-list-height`; the Server panel's list scrolls past `--server-modal-list-height`; the contact picker's contacts past `--contact-picker-height`; the QR scanner's camera preview is at most `--scan-preview-height` tall; the Nym technical details scroll past `--mixnet-details-height`; Sync all's wallet list scrolls past `--sync-all-list-height`; the migration is a `--modal-large-width` modal whose pools are `--migration-pool-size` tiles, its phase art `--migration-note-size` notes in rows `--migration-phase-height` tall, its state marks `--migration-state-size` (`--migration-done-size` when done), and its batch list scrolls past `--migration-list-height`; the seed backup lists its facts beside `--seed-tile-size` tiles, takes each word in a `--seed-slot-field-height` field and ends on a `--seed-done-size` mark. Strings shared with screens not
+swap; the Address Book's form in one `--contact-form-width` wide beside the list; Settings' tabs in a column `--settings-nav-width` wide beside the open tab; Insight's donut card in one `--insight-donut-width` wide beside the recipients, under the activity chart, each recipient's share a bar `--insight-bar-height` tall; the start screen has no card: its mark (`--splash-mark-size`), the wallet's pill, a `--splash-bar-width` bar and the step in progress sit on the wallpaper, on `bg-glass` with a `border-glass` edge blurred by `--glass-blur`, as does the round button that changes the wallpaper in the window's top right corner; the full-screen card is `--full-screen-card-width` wide, `--full-screen-wide-width` for a fatal error and for the first wallet's Add wallet steps, `--full-screen-lock-width` for the unlock card with its `--lock-mark-size` device mark, all on the chosen wallpaper (blurred by `--wallpaper-blur`, under a `wallpaper-vignette-*` vignette); any later Add wallet is the same three steps in a modal, whose server list scrolls past `--server-list-height`; the Server panel's list scrolls past `--server-modal-list-height`; the contact picker's contacts past `--contact-picker-height`; the QR scanner's camera preview is at most `--scan-preview-height` tall; the Nym technical details scroll past `--mixnet-details-height`; Sync all's wallet list scrolls past `--sync-all-list-height`; the migration is a `--modal-large-width` modal whose pools are `--migration-pool-size` tiles, its phase art `--migration-note-size` notes in rows `--migration-phase-height` tall, its state marks `--migration-state-size` (`--migration-done-size` when done), and its batch list scrolls past `--migration-list-height`; the seed backup lists its facts beside `--seed-tile-size` tiles, takes each word in a `--seed-slot-field-height` field and ends on a `--seed-done-size` mark. Strings shared with screens not
 yet redesigned stay in English until those land: the swap status
 (`swapRowLabel`), the slippage descriptions, the hash and tracker labels, the fee types, the shield reason,
 the send route (`describeSendRoute`) and what `src/swap` writes itself (quote errors,

@@ -574,7 +574,7 @@
     "apply-restart": "Aplicar e reiniciar",
     "importing": "Importando…",
     "tools-title": "Ferramentas e Insight financeiro",
-    "tools-sub": "Utilitários que não são de uma carteira só, também no menu do aplicativo.",
+    "tools-sub": "Utilitários que não são de uma carteira só.",
     "payuri-title": "Pagar um link de pagamento (Pay URI)",
     "payuri-tip": "Links zcash: abertos pelo sistema vão direto para Enviar. Pay URI serve para colar um à mão e revisá-lo antes de enviar.",
     "payuri-desc": "Cole um link de pagamento zcash: para preencher Enviar (aceita vários destinatários).",
@@ -606,7 +606,7 @@
     "migration-desc": "Migre notas antigas de Orchard para Ironwood imediatamente ou via plano privado agendado por blocos.",
     "migration-open": "Abrir Migração",
     "wallet-title": "Esta carteira",
-    "wallet-sub": "O que atua sobre {name}, a carteira aberta. Também no menu Wallet.",
+    "wallet-sub": "O que atua sobre {name}, a carteira aberta.",
     "wallet-settings-title": "Configurações da carteira",
     "wallet-settings-desc": "Nome, servidor e desempenho desta carteira.",
     "wallet-settings-open": "Abrir configurações",
@@ -1012,7 +1012,6 @@
     "in-range": "neste período"
   },
   "startup": {
-    "title": "Iniciando o Zingo PC",
     "step-config": "Lendo a configuração das carteiras",
     "step-file": "Abrindo o arquivo da carteira",
     "step-keys": "Carregando chaves",
@@ -1138,7 +1137,7 @@
     "optional": "Opcional",
     "use-default": "Usar padrão ({floor})",
     "advanced": "Avançado",
-    "sync-speed": "Velocidade de sincronização",
+    "sync-speed": "Desempenho de sincronização",
     "continue": "Continuar",
     "back": "Voltar",
     "review-title": "Tudo pronto",
@@ -1439,7 +1438,6 @@
     "image-label": "Imagem com um código QR"
   },
   "menu": {
-    "file": "&Arquivo",
     "quit": "&Sair",
     "wallet": "&Carteira",
     "add-wallet": "&Adicionar carteira",

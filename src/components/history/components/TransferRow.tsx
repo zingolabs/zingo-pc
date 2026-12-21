@@ -5,7 +5,6 @@ import {
   ArrowUpRightIcon,
   Clock3Icon,
   type LucideIcon,
-  MessagesSquareIcon,
   RepeatIcon,
   ShieldCheckIcon,
 } from "lucide-react";
@@ -17,6 +16,7 @@ import Utils from "../../../utils/utils";
 import { formatWhen } from "../../../utils/dates";
 import { StatusPill } from "../../ui/Badge";
 import Icon from "../../ui/Icon";
+import { ZingoMessages } from "../../sideBar/SidebarIcons";
 import ProviderIcon from "../../swap/ProviderIcon";
 import TokenLogo from "../../swap/TokenLogo";
 import { assetLogoEntry } from "../../swap/swapAssets";
@@ -175,19 +175,16 @@ const TransferRow = ({ item, contact, onOpen, active = false, swapAsset, fresh =
                 }}
               >
                 {t(transferTitleKey(vt))}
-                {hasMemo && (
-                  <Icon icon={MessagesSquareIcon} size="sm" title={t("history.tx-memo")} className={styles.txMemo} />
-                )}
               </button>
             ) : (
-              <div className={styles.txName}>
-                {t(transferTitleKey(vt))}
-                {hasMemo && (
-                  <Icon icon={MessagesSquareIcon} size="sm" title={t("history.tx-memo")} className={styles.txMemo} />
-                )}
-              </div>
+              <div className={styles.txName}>{t(transferTitleKey(vt))}</div>
             )}
-            <div className={styles.txSub}>{sub}</div>
+            <div className={styles.txSub}>
+              {sub}
+              {hasMemo && (
+                <Icon icon={ZingoMessages} size="sm" title={t("history.tx-memo")} className={styles.txMemo} />
+              )}
+            </div>
           </div>
         </div>
       </td>

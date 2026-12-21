@@ -574,7 +574,7 @@
     "apply-restart": "Apply & Restart",
     "importing": "Importing…",
     "tools-title": "Tools & Financial Insight",
-    "tools-sub": "Utilities that are not about one wallet, also in the application menu.",
+    "tools-sub": "Utilities that are not about one wallet.",
     "payuri-title": "Pay a Payment Link (Pay URI)",
     "payuri-tip": "zcash: links opened from your system go straight into Send. Pay URI is for pasting one by hand and reviewing it before sending.",
     "payuri-desc": "Paste a zcash: payment link to fill in Send (several recipients supported).",
@@ -606,7 +606,7 @@
     "migration-desc": "Migrate legacy Orchard notes to Ironwood immediately or via a private block-scheduled plan.",
     "migration-open": "Open Migration",
     "wallet-title": "This wallet",
-    "wallet-sub": "What acts on {name}, the open wallet. Also in the Wallet menu.",
+    "wallet-sub": "What acts on {name}, the open wallet.",
     "wallet-settings-title": "Wallet settings",
     "wallet-settings-desc": "Name, server and performance of this wallet.",
     "wallet-settings-open": "Open settings",
@@ -1012,7 +1012,6 @@
     "in-range": "in this range"
   },
   "startup": {
-    "title": "Starting Zingo PC",
     "step-config": "Reading wallets configuration",
     "step-file": "Opening wallet file",
     "step-keys": "Loading keys",
@@ -1138,7 +1137,7 @@
     "optional": "Optional",
     "use-default": "Use default ({floor})",
     "advanced": "Advanced",
-    "sync-speed": "Sync speed",
+    "sync-speed": "Sync performance",
     "continue": "Continue",
     "back": "Back",
     "review-title": "Ready to go",
@@ -1439,7 +1438,6 @@
     "image-label": "Image with a QR code"
   },
   "menu": {
-    "file": "&File",
     "quit": "&Quit",
     "wallet": "&Wallet",
     "add-wallet": "&Add new Wallet",

@@ -148,9 +148,9 @@ focus shows a ring on every control, and the app follows the system's
   fixed from then on, so several wallets can sit on different networks side by side
 - Add wallet, in three steps (how, the details, a review before Create): create one from a fresh BIP-39 seed,
   restore from a seed phrase, import a Unified Full Viewing Key (read-only mode) or open a .dat file already in
-  the wallets folder. The first wallet is added full screen on the wallpaper, with _Change wallpaper_ on the first
-  step; later ones in a dialog. Each takes a name, its birthday (with _Use default_), and under Advanced its
-  network, sync speed and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
+  the wallets folder. The first wallet is added full screen on the wallpaper, with a button in the window's corner to change the
+  wallpaper; later ones in a dialog. Each takes a name, its birthday (with _Use default_), and under Advanced its
+  network, sync performance and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
   only). A custom server can be tried first with _Test server_, which asks it for its info without touching
   the wallet. Wallet settings test a new server for up to 15 s before the wallet reopens on it
 - Seed backup: a wallet created here asks, from a Dashboard notice, to write its words down and type
@@ -161,7 +161,7 @@ focus shows a ring on every control, and the app follows the system's
   and are never copyable; the birthday and the viewing key sit on one line each with a copy button. A
   view-only wallet shows its viewing key as a veiled QR with _Copy_ and _Show_
 - Per-wallet performance profiles
-- Rescan from Settings → Wallet, the Wallet menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
+- Rescan from Settings → Wallet, the wallet's own menu or the Dashboard's sync bar; its _Details_ open a nonlinear scanning map of the
   wallet's ranges, with a legend that highlights one state at a time
 - Dashboard: total balance with its fiat value, a _Pools_ drawer (the distribution bar
   with each pool's share, then one card per pool with its total, what is spendable or confirmed, what is
@@ -221,7 +221,7 @@ focus shows a ring on every control, and the app follows the system's
   from Receive
 - Scan a payment QR in Send — from an image (file, drag and drop, or a pasted screenshot) or the camera;
   decoded on the device, never stored or sent
-- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (`Ctrl+Shift+P`)
+- `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (Settings → Tools & Insight, `⌘⇧P` on macOS)
   takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
   with each swap folded into one row, which opens the swap with its wallet transactions (each a row named as on
@@ -242,7 +242,7 @@ focus shows a ring on every control, and the app follows the system's
   asks the wallet whether a pasted address or payment URI is one of its own.
   New unified addresses are Ironwood
 - Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts and the chart's axis
-- A start screen that lists the steps of opening the wallet, says which one is slow when startup takes too long, shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
+- A start screen on the wallpaper with the wallet's name and network, a progress bar and the step in progress, which says when it is slow (after 45 s), shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
 
 **Servers**
 
@@ -273,7 +273,7 @@ focus shows a ring on every control, and the app follows the system's
   on the Dashboard, History, Messages, the transfer details and the available balance in Send and Swap,
   until the app restarts
 - Nym mixnet, run inside the wallet, for sending a payment and for the USD price, with a status indicator in
-  the sidebar and an on/off control under Settings → General → Manage Nym (or the Nym Mixnet menu item). Syncing is not covered; what rides
+  the sidebar and an on/off control under Settings → General → Manage Nym (or the Nym Mixnet menu item on macOS). Syncing is not covered; what rides
   it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)
 - The USD price is fetched over the mixnet only; while the mixnet is off the USD figures read
   `USD --` rather than falling back to clearnet. Prices in other currencies come from CoinGecko and
@@ -342,7 +342,7 @@ focus shows a ring on every control, and the app follows the system's
 **Ironwood migration**
 
 - Guided migration of Orchard funds to Ironwood, with progress on the dashboard. It opens from the
-  dashboard banner, Settings → Wallet → Open Migration or the Wallet menu. Both show only on a wallet that
+  dashboard banner, Settings → Wallet → Open Migration or, on macOS, the Wallet menu. Both show only on a wallet that
   can spend, while there is legacy Orchard to move or a migration running or just finished
 - Three choices: Migrate now (one run, the amount visible as it crosses), Private scheduled (standard
   amounts sent in block-height windows, ZIP 318), or Do not migrate for now
@@ -389,17 +389,17 @@ focus shows a ring on every control, and the app follows the system's
 **Settings**
 
 - Wallpaper for the start and lock screens: Green valley (default), Jade islands, Cypherpunk or none, still or
-  moving (never with reduced motion), chosen in Settings → General or on Add wallet's first step
+  moving (never with reduced motion), chosen in Settings → General or with the corner button while the first wallet is added
 - One Settings screen, at the foot of the sidebar, with a tab for each group: General (language,
   currency, wallpaper, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
   Wallet (for the open wallet: seed phrase / viewing key, whose dialog holds the backup, wallet settings, rescan,
   Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
   Tools & Insight (Pay URI, Financial Insight; Mixnet Doctor opens from Manage Nym under General) and About & Help (version, license, updates
-  outside the Mac App Store, bug reports). Opens with `Ctrl+,` (`⌘,` on macOS)
-- The application menu mirrors Settings on Windows, Linux and macOS: Wallet (the Wallet tab except the seed backup, which
+  outside the Mac App Store, bug reports). Opens with `⌘,` on macOS
+- On macOS the application menu mirrors Settings: Wallet (the Wallet tab except the seed backup, which
   its seed dialog and the Dashboard notice offer, plus Add new Wallet, Pay URI, Shield, Sync all Wallets and Financial Insight), Settings and Help; nothing lives only in
-  the menu. Its shortcuts are `Ctrl+Shift+letter` (`⌘⇧letter` on macOS), so copy, paste, select all, undo
-  and redo stay with the text fields; File holds only Quit (`Ctrl+Q`) on Windows and Linux. The menu, the
+  the menu. Its shortcuts are `⌘⇧letter`, so copy, paste, select all, undo
+  and redo stay with the text fields; Windows and Linux have no menu bar: Settings and the sidebar hold it all. The menu, the
   right-click menus included, follows the interface language, and opens in it from launch
 - The interface language (English, Spanish, Portuguese, Russian, Turkish) is picked in Settings → General
 
@@ -429,7 +429,7 @@ focus shows a ring on every control, and the app follows the system's
 
 - DMG ↔ MAS first-launch migration assistant (macOS) — imports wallets, address book, settings and swap history from a previous DMG install
 - deb/AppImage → Flatpak first-launch migration (Linux) — the same, without copying the wallet files, which the Flatpak reads where they are
-- Manual "Import data from another installation" in Settings → Import Data or the Settings menu (MAS / Flatpak), with per-item Replace / Merge / Skip choices
+- Manual "Import data from another installation" in Settings → Import Data (MAS / Flatpak) or the Settings menu (MAS), with per-item Replace / Merge / Skip choices
 - Swap history moves with the rest. Each wallet's records are encrypted with a key derived from that wallet, so they travel with it — to another installation, another machine, or out of a backup. Records left by a version that encrypted them per installation are converted the next time their wallet is opened; until then they can only be read where they were written, and an import that cannot read them says so and leaves them there
 - "Change wallets folder location" in Settings → General, which shows the current folder, or the Settings menu (MAS)
 
@@ -496,7 +496,7 @@ shielding and a swap deposit too: the screens hold their buttons back and say
 what they are waiting for, instead of letting the wallet refuse afterwards.
 
 **Turning it on and off.** The sidebar carries the current state, and the Nym
-Mixnet screen (from the sidebar, Settings → General or the Settings menu) turns the mixnet off and on. Switching it off also puts that
+Mixnet screen (from the sidebar, Settings → General or, on macOS, the Settings menu) turns the mixnet off and on. Switching it off also puts that
 session's payments on clearnet, which is the one way a payment travels that way:
 by being asked for. The choice is deliberately not saved, so the next launch
 starts on the mixnet again.
@@ -515,11 +515,11 @@ background, while you keep using the one in front of you.
 - By itself, ten seconds after the app has opened its wallet, and again
   15 minutes after each run ends. The time is counted from the end, so a long
   run is never overlapped by the next one
-- When you ask, from Wallet → Sync all Wallets (`Ctrl+Shift+Y`), after a
+- When you ask, from Settings → Background Sync → Sync all now (`⌘⇧Y` on macOS), after a
   confirmation that says what it will do
-- Settings → Background Sync (`Ctrl+B`) turns the automatic runs off, and
+- Settings → Background Sync (`⌘B` on macOS) turns the automatic runs off, and
   counts down to the next one while they are on. Turned off, a run only starts
-  from the Wallet menu or that tab's Sync all now
+  from that tab's Sync all now or, on macOS, the Wallet menu
 
 **What a run does**
 
@@ -542,7 +542,7 @@ background, while you keep using the one in front of you.
 
 - Sending and shielding take longer while a run is going: the scan and the
   proofs share the processor. They are not held back, only slower
-- A run you start from the menu keeps the computer from sleeping until it
+- A run you start yourself keeps the computer from sleeping until it
   ends. An automatic one does not: it comes round every 15 minutes, and keeping
   a laptop awake that often is not something a setting left on should do
 - A wallet is never held open twice. Opening on screen the wallet a run is

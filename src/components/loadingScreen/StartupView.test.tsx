@@ -43,16 +43,15 @@ describe("StartupView", () => {
     expect(startupStepOf("starting sync")).toBe("sync");
   });
 
-  it("Tests that loading shows the wallet and marks the steps up to the current one", () => {
+  it("Tests that loading shows the wallet and only the step in progress", () => {
     render(<StartupView kind="loading" wallet={wallet} step="reading wallet keys" stalled={false} />);
-    expect(screen.getByText("Starting Zingo PC")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Zingo PC" })).toBeInTheDocument();
     expect(screen.getByText("Savings")).toBeInTheDocument();
-    expect(screen.getByText(/savings\.dat/)).toBeInTheDocument();
-    const steps = screen.getAllByRole("listitem");
-    expect(steps[1]).not.toHaveAttribute("aria-current");
-    expect(steps[2]).toHaveTextContent("Loading keys");
-    expect(steps[2]).toHaveAttribute("aria-current", "step");
-    expect(screen.getByText("Connecting to lightwalletd (zec.rocks:443)")).toBeInTheDocument();
+    expect(screen.getByText(/Mainnet/)).toBeInTheDocument();
+    expect(screen.queryByText(/savings\.dat/)).not.toBeInTheDocument();
+    expect(screen.getByText("Loading keys…")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
+    expect(screen.queryByText(/Connecting to lightwalletd/)).not.toBeInTheDocument();
     expect(screen.queryByText("Taking longer than expected.")).not.toBeInTheDocument();
   });
 

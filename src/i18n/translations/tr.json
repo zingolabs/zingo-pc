@@ -574,7 +574,7 @@
     "apply-restart": "Uygula ve yeniden başlat",
     "importing": "Aktarılıyor…",
     "tools-title": "Araçlar ve Finansal Analiz",
-    "tools-sub": "Tek bir cüzdana ait olmayan araçlar, uygulama menüsünde de var.",
+    "tools-sub": "Tek bir cüzdana ait olmayan araçlar.",
     "payuri-title": "Ödeme bağlantısı öde (Pay URI)",
     "payuri-tip": "Sisteminizden açılan zcash: bağlantıları doğrudan Gönder'e gider. Pay URI, birini elle yapıştırıp göndermeden önce incelemek içindir.",
     "payuri-desc": "Gönder'i doldurmak için bir zcash: ödeme bağlantısı yapıştırın (birden çok alıcı desteklenir).",
@@ -606,7 +606,7 @@
     "migration-desc": "Eski Orchard notlarını Ironwood'a hemen veya blok takvimli gizli planla taşıyın.",
     "migration-open": "Geçişi Aç",
     "wallet-title": "Bu cüzdan",
-    "wallet-sub": "Açık cüzdan {name} üzerinde işlemler. Wallet menüsünde de var.",
+    "wallet-sub": "Açık cüzdan {name} üzerinde işlemler.",
     "wallet-settings-title": "Cüzdan ayarları",
     "wallet-settings-desc": "Bu cüzdanın adı, sunucusu ve performansı.",
     "wallet-settings-open": "Ayarları aç",
@@ -1012,7 +1012,6 @@
     "in-range": "bu aralıkta"
   },
   "startup": {
-    "title": "Zingo PC başlatılıyor",
     "step-config": "Cüzdan yapılandırması okunuyor",
     "step-file": "Cüzdan dosyası açılıyor",
     "step-keys": "Anahtarlar yükleniyor",
@@ -1138,7 +1137,7 @@
     "optional": "İsteğe bağlı",
     "use-default": "Varsayılanı kullan ({floor})",
     "advanced": "Gelişmiş",
-    "sync-speed": "Eşitleme hızı",
+    "sync-speed": "Eşitleme performansı",
     "continue": "Devam",
     "back": "Geri",
     "review-title": "Hazır",
@@ -1439,7 +1438,6 @@
     "image-label": "QR kodlu görsel"
   },
   "menu": {
-    "file": "&Dosya",
     "quit": "Çı&kış",
     "wallet": "&Cüzdan",
     "add-wallet": "Yeni cüzdan &ekle",

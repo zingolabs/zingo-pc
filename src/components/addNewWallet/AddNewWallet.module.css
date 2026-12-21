@@ -222,16 +222,16 @@
 .introTitle,
 .stepTitle {
   margin: 0;
-  font-size: var(--text-2xl);
-  line-height: var(--leading-2xl);
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
   font-weight: var(--weight-bold);
 }
 
 .introSub {
   margin: 0;
   color: var(--fg-muted);
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
 }
 
 .options {
@@ -286,8 +286,8 @@
 }
 
 .optionTitle {
-  font-size: var(--text-md);
-  line-height: var(--leading-md);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
   font-weight: var(--weight-semibold);
 }
 
@@ -355,9 +355,20 @@
   color: var(--fg-muted);
 }
 
-.wallpaperLink {
-  display: flex;
-  justify-content: center;
+/* Glass over the wallpaper, in the window's corner. */
+.wallpaperButton {
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 1px solid var(--border-glass);
+  background: var(--bg-glass);
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--shadow-overlay);
+  color: var(--fg-default);
+}
+
+.wallpaperButton:hover:not(:disabled) {
+  border-color: var(--border-accent);
+  background: var(--bg-surface);
 }
 
 .fields {
