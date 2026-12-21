@@ -245,8 +245,9 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   /** Ready, and the mixnet does not hold sends back. */
   const canReview: boolean = canSend && !mixnetView.sendBlocked;
 
-  // A contact saved from a ZNS name holds where the name pointed then. The
-  // name is asked again here, so a payment follows the owner to a new address
+  // A contact saved from a ZNS name holds where the name pointed then. When
+  // the recipient was reached by that name, the name is asked again here (an
+  // address alone never is), so a payment follows the owner to a new address
   // and the confirmation says it did; a name nobody holds any more stops it.
   const openModal = async () => {
     setCheckingNames(true);

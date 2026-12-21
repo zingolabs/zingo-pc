@@ -215,6 +215,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
     if (row.to) {
       const target = new ZcashURITarget(row.to, row.amount > 0 ? row.amount : undefined, undefined);
       if (row.memo) target.memoString = row.memo;
+      if (row.znsAlias) target.znsAlias = row.znsAlias;
       setSendTo(target);
     }
     navigate(routes.SEND);

@@ -12,6 +12,8 @@ export class ZcashURITarget {
   message?: string;
   memoBase64?: string;
   memoString?: string;
+  /** Set by the app, never from a URI: the ZNS name of the contact being paid. */
+  znsAlias?: string;
 
   // A default constructor that creates a basic Target
   constructor(address?: string, amount?: number, memo?: string) {

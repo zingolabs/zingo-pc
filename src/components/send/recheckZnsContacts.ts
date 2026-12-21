@@ -22,9 +22,10 @@ export type ZnsRecheckType = {
 };
 
 /**
- * The contact saved from a ZNS name that this recipient pays: by the address
- * the contact holds, or by the name, once an earlier check moved the
- * recipient to where the name points now.
+ * The contact saved from a ZNS name that this recipient was reached by: by
+ * that name only. An address, pasted or reached by another name, is never
+ * matched to a contact by the address alone: whoever controls the contact's
+ * name could otherwise point it elsewhere and take the payment with it.
  */
 export const znsContactFor = (
   toaddr: ToAddrClass,
@@ -33,9 +34,7 @@ export const znsContactFor = (
 ): AddressBookEntryClass | undefined =>
   addressBook.find(
     (entry) =>
-      entry.chain === chain &&
-      !!entry.znsAlias &&
-      (entry.address === toaddr.to || (!!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias, toaddr.znsAlias))),
+      entry.chain === chain && !!entry.znsAlias && !!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias, toaddr.znsAlias),
   );
 
 /**
