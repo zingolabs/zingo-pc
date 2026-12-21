@@ -1106,6 +1106,7 @@
     "err-server-silent": "El servidor no respondió en {seconds} s ({server}). No se guardaron los ajustes.",
     "err-network": "Elige primero una red.",
     "err-server": "Elige primero un servidor.",
+    "err-delete": "No se ha podido eliminar la billetera y sigue en la lista: {reason}",
     "err-seed": "Escribe tu frase semilla.",
     "err-ufvk": "Escribe tu clave de visualización completa unificada (UFVK).",
     "err-file": "Escribe el nombre de un archivo .dat existente en tu carpeta de billeteras.",

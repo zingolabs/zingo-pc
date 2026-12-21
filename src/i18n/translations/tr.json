@@ -1106,6 +1106,7 @@
     "err-server-silent": "Sunucu {seconds} sn içinde yanıt vermedi ({server}). Ayarlar kaydedilmedi.",
     "err-network": "Önce bir ağ seçin.",
     "err-server": "Önce bir sunucu seçin.",
+    "err-delete": "Cüzdan silinemedi ve hâlâ listede: {reason}",
     "err-seed": "Kurtarma ifadenizi girin.",
     "err-ufvk": "Birleşik tam görüntüleme anahtarınızı (UFVK) girin.",
     "err-file": "Cüzdan klasörünüzdeki mevcut bir .dat dosyasının adını girin.",

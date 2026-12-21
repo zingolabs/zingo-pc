@@ -491,7 +491,7 @@ where
     f(&mut guard)
 }
 
-/// Ends the outgoing client's sync session before the client is dropped.
+/// Ends the outgoing client's sync session and its save task, and drops it.
 ///
 /// Dropping a `LightClient` does not end its sync engine: the engine runs as a
 /// detached task on `RT`, and the handle the client holds only detaches it when
@@ -503,11 +503,30 @@ where
 ///
 /// Setting the mode is all it takes: the engine reads it on its next tick and
 /// winds itself down, so no one has to wait here for it.
-fn retire_client(slot: &Option<LightClient>) {
-    if let Some(outgoing) = slot {
+///
+/// The save task is detached the same way, and holds the wallet on its own. A
+/// zero timeout polls its shutdown once, which is what tells it to end: it
+/// writes what is left within a second and returns.
+fn retire_client(slot: &mut Option<LightClient>) {
+    if let Some(mut outgoing) = slot.take() {
         // `SyncNotRunning` is the ordinary case — a client that never synced,
         // or one whose engine has already ended.
         let _ = outgoing.stop_sync();
+        let _ = RT.block_on(async {
+            tokio::time::timeout(std::time::Duration::ZERO, outgoing.shutdown_save_task()).await
+        });
+    }
+}
+
+/// Closes the open wallet, if any, and waits for its last save, so that nothing
+/// writes its file afterwards.
+fn close_and_wait_for_save() {
+    keep_network_status(None);
+    if let Some(mut outgoing) = with_lightclient_write(|slot| slot.take()) {
+        let _ = outgoing.stop_sync();
+        if let Err(e) = RT.block_on(outgoing.shutdown_save_task()) {
+            log::warn!("the last save of a wallet being closed failed: {e}");
+        }
     }
 }
 
@@ -515,7 +534,6 @@ fn reset_lightclient() {
     keep_network_status(None);
     with_lightclient_write(|slot| {
         retire_client(slot);
-        *slot = None;
     });
 }
 
@@ -3314,6 +3332,52 @@ fn confirm(mut cx: FunctionContext) -> JsResult<JsPromise> {
     })
 }
 
+fn delete_wallet_string(
+    server_uri: String,
+    chain_hint: String,
+    performance_level: String,
+    min_confirmations: f64,
+    wallet_name: String,
+) -> Result<String, ZingolibError> {
+    with_panic_guard(|| {
+        // Naming the config that is wrong: "Config issue" alone left a
+        // wallet that would not delete with no way to tell a bad server
+        // uri from a bad chain hint.
+        let (builder, _wallet_settings, _lightwalletd_uri) = match construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name.clone()) {
+            Ok(v) => v,
+            Err(e) => return Ok(object! { "error" => format!("Config issue, delete failed. {}", cause_chain(&e)) }.pretty(2)),
+        };
+        let config = match builder.set_wallet_config(WalletConfig::Read).build() {
+            Ok(c) => c,
+            Err(e) => return Ok(object! { "error" => format!("Config issue, delete failed. {}", cause_chain(&e)) }.pretty(2)),
+        };
+        let wallet_path = config.get_wallet_path();
+        // Its save task would write the file again.
+        close_and_wait_for_save();
+        // Success and failure both cross as structured JSON — never error
+        // prose, so no path can resemble a failure.
+        if wallet_path.exists() {
+            match remove_file(&wallet_path) {
+                Ok(_) => {
+                    Ok(object! {
+                        "status" => format!("File deleted successfully: {}", wallet_path.display())
+                    }
+                    .pretty(2))
+                }
+                Err(e) => Ok(object! {
+                    "error" => format!("deleting file {}: {}", wallet_path.display(), e)
+                }
+                .pretty(2)),
+            }
+        } else {
+            Ok(object! {
+                "error" => format!("File does not exist: {}", wallet_path.display())
+            }
+            .pretty(2))
+        }
+    })
+}
+
 fn delete_wallet(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let server_uri = cx.argument::<JsString>(0)?.value(&mut cx);
     let chain_hint = cx.argument::<JsString>(1)?.value(&mut cx);
@@ -3321,43 +3385,7 @@ fn delete_wallet(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let min_confirmations = cx.argument::<JsNumber>(3)?.value(&mut cx);
     let wallet_name = cx.argument::<JsString>(4)?.value(&mut cx);
 
-    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        with_panic_guard(|| {
-            // Naming the config that is wrong: "Config issue" alone left a
-            // wallet that would not delete with no way to tell a bad server
-            // uri from a bad chain hint.
-            let (builder, _wallet_settings, _lightwalletd_uri) = match construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name.clone()) {
-                Ok(v) => v,
-                Err(e) => return Ok(object! { "error" => format!("Config issue, delete failed. {}", cause_chain(&e)) }.pretty(2)),
-            };
-            let config = match builder.set_wallet_config(WalletConfig::Read).build() {
-                Ok(c) => c,
-                Err(e) => return Ok(object! { "error" => format!("Config issue, delete failed. {}", cause_chain(&e)) }.pretty(2)),
-            };
-            let wallet_path = config.get_wallet_path();
-            // Success and failure both cross as structured JSON — never error
-            // prose, so no path can resemble a failure.
-            if wallet_path.exists() {
-                match remove_file(&wallet_path) {
-                    Ok(_) => {
-                        reset_lightclient();
-
-                        Ok(object! {
-                            "status" => format!("File deleted successfully: {}", wallet_path.display())
-                        }
-                        .pretty(2))
-                    }
-                    Err(e) => Ok(object! {
-                        "error" => format!("deleting file {}: {}", wallet_path.display(), e)
-                    }
-                    .pretty(2)),
-                }
-            } else {
-                Ok(object! {
-                    "error" => format!("File does not exist: {}", wallet_path.display())
-                }
-                .pretty(2))
-            }
-        })
+    spawn_promise(&mut cx, move || {
+        delete_wallet_string(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)
     })
 }

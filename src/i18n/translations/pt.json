@@ -1106,6 +1106,7 @@
     "err-server-silent": "O servidor não respondeu em {seconds} s ({server}). As configurações não foram salvas.",
     "err-network": "Escolha uma rede primeiro.",
     "err-server": "Escolha um servidor primeiro.",
+    "err-delete": "Não foi possível excluir a carteira e ela continua na lista: {reason}",
     "err-seed": "Digite sua frase semente.",
     "err-ufvk": "Digite sua chave de visualização completa unificada (UFVK).",
     "err-file": "Digite o nome de um arquivo .dat existente na sua pasta de carteiras.",

@@ -42,7 +42,7 @@ beforeEach(() => {
   (readCurrentWalletFingerprint as jest.Mock).mockResolvedValue(FINGERPRINT);
   (native.wallet_exists as jest.Mock).mockResolvedValue(true);
   (native.stop_sync as jest.Mock).mockResolvedValue("ok");
-  (native.delete_wallet as jest.Mock).mockResolvedValue("ok");
+  (native.delete_wallet as jest.Mock).mockResolvedValue('{"status":"File deleted successfully"}');
 });
 
 const FINGERPRINT = "ufvktail16charss";
@@ -289,6 +289,20 @@ describe("AddNewWallet delete", () => {
 
     await waitFor(() => expect(baseProps.navigateToLoadingScreenChangingWallet).toHaveBeenCalled(), { timeout: 3000 });
     expect(baseProps.closeModal).not.toHaveBeenCalled();
+  });
+
+  it("Tests that a wallet whose file cannot be deleted stays in the list, says why and opens again on leaving", async () => {
+    (native.delete_wallet as jest.Mock).mockResolvedValue('{"error":"deleting file: access denied"}');
+    (ipcRenderer.invoke as jest.Mock).mockClear();
+    (SwapStore.clearForWallet as jest.Mock).mockClear();
+    baseProps.navigateToLoadingScreenChangingWallet.mockClear();
+    await confirmDelete(CreationTypeEnum.Seed);
+
+    expect(await screen.findByText(/still in the list: .*access denied/)).toBeInTheDocument();
+    expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("wallets:remove", 1);
+    expect(SwapStore.clearForWallet).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(baseProps.navigateToLoadingScreenChangingWallet).toHaveBeenCalled();
   });
 
   it("Tests that the address book tags of the addresses the swaps made go when the swap bucket is cleared", async () => {

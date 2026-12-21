@@ -21,6 +21,7 @@ import {
   ServerChainNameEnum,
 } from "../appstate";
 import serverUrisList from "../../utils/serverUrisList";
+import { userFacingError } from "../../utils/userFacingError";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
 import { withRecommended } from "../../utils/recommendedServers";
@@ -138,6 +139,10 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   const [missing, setMissing] = useState<boolean>(false);
 
   const isSubmittingRef = useRef(false);
+  /** Delete: the wallet was closed for it, so it has to be opened again if the delete fails. */
+  const walletClosedRef = useRef(false);
+  /** Delete: the swap records to clear once the file is gone, kept for a second try, when the wallet is closed. */
+  const swapsRef = useRef<{ fingerprint: string; addresses: string[] } | null>(null);
 
   // Both public chains, once, when the dialog opens — the picker offers either
   // one and refetching on every chain switch would buy nothing. A chain whose
@@ -647,10 +652,12 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
           3,
           currentWallet.fileName,
         );
+        // A wallet opened from an existing file leaves that file where it was.
+        const deletesFile: boolean = walletExistsResult && currentWallet.creationType !== CreationTypeEnum.File;
         if (walletExistsResult) {
           // interrupt syncing, just in case.
           // only if the App is going to delete the DAT file.
-          if (!currentWalletOpenError && currentWallet.creationType !== CreationTypeEnum.File) {
+          if (!currentWalletOpenError && deletesFile) {
             // doesn't matter if stop sync fails, let's delete it.
             try {
               const resultInterrupt: string = await native.stop_sync();
@@ -659,8 +666,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
               console.error(`Stopping sync Error ${err}`);
             }
           }
-          // Before `deinitialize`, which is what takes the UFVK — and with it
-          // the only way to name this wallet's swap bucket — out of reach.
+          // Before the wallet is closed, which is what takes the UFVK — and with
+          // it the only way to name this wallet's swap bucket — out of reach.
           // Skipped rather than guessed when the fingerprint comes back empty:
           // a wrong key would wipe a different wallet's records.
           //
@@ -675,10 +682,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
           } else {
             const fingerprint = await readCurrentWalletFingerprint();
             if (fingerprint) {
-              // The address book is shared by every wallet: the tags of the
-              // addresses this wallet's swaps made go with its swaps.
-              removeAddresses(await SwapStore.madeAddresses());
-              await SwapStore.clearForWallet(fingerprint);
+              swapsRef.current = { fingerprint, addresses: await SwapStore.madeAddresses() };
             } else {
               console.log("Delete Wallet: no fingerprint, leaving the swap bucket alone");
             }
@@ -688,7 +692,30 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
           // where they are; the entry still has to go from the list.
           console.log("Delete Wallet: the wallet file is missing, removing the entry only");
         }
-        await RPC.deinitialize();
+        // The file goes first: a wallet whose file cannot be deleted stays in the
+        // list. `delete_wallet` closes the wallet itself, and waits for its last
+        // save, which would write the file again.
+        walletClosedRef.current = true;
+        if (deletesFile) {
+          const resultDelete: { error?: string } = JSON.parse(
+            await native.delete_wallet(
+              currentWallet.uri,
+              currentWallet.chain_name,
+              currentWallet.performanceLevel,
+              3,
+              currentWallet.fileName ? currentWallet.fileName : "zingo-wallet.dat",
+            ),
+          );
+          if (resultDelete.error) throw new Error(resultDelete.error);
+          if (swapsRef.current) {
+            // The address book is shared by every wallet: the tags of the
+            // addresses this wallet's swaps made go with its swaps.
+            removeAddresses(swapsRef.current.addresses);
+            await SwapStore.clearForWallet(swapsRef.current.fingerprint);
+          }
+        } else {
+          await RPC.deinitialize();
+        }
 
         // remove the actual wallet
         await ipcRenderer.invoke("wallets:remove", currentWallet.id);
@@ -698,27 +725,19 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         const newWallets: WalletType[] = await ipcRenderer.invoke("wallets:all");
         setWallets(newWallets);
 
-        // if the wallet was created by a file, don't delete the file.
-        if (walletExistsResult && currentWallet.creationType !== CreationTypeEnum.File) {
-          const resultDelete: string = await native.delete_wallet(
-            currentWallet.uri,
-            currentWallet.chain_name,
-            currentWallet.performanceLevel,
-            3,
-            currentWallet.fileName ? currentWallet.fileName : "zingo-wallet.dat",
-          );
-          console.log("deleting ...", resultDelete);
-        }
         setCurrentWallet(null);
         await delay(1000);
         // The start screen opens the next wallet, or Add wallet's first step when none is left.
         navigateToLoadingScreenChangingWallet();
       } catch (err) {
         console.error(`Critical Error delete wallet ${err}`);
-        setError(`${err}`);
+        setError(t("addwallet.err-delete", { reason: userFacingError(err) }));
       }
     }
   };
+
+  /** After a delete that failed the wallet is closed: leaving opens it again. */
+  const leaveDelete = () => (walletClosedRef.current ? navigateToLoadingScreenChangingWallet() : closeModal());
 
   /** Checks the form before anything is created: each refusal says why. */
   const invalidReason = async (): Promise<string> => {
@@ -817,7 +836,11 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
 
   const footer = (
     <>
-      <Button variant="quiet" onClick={closeModal} disabled={working && mode !== "addnew"}>
+      <Button
+        variant="quiet"
+        onClick={mode === "delete" ? leaveDelete : closeModal}
+        disabled={working && mode !== "addnew"}
+      >
         {t("addwallet.cancel")}
       </Button>
       {mode === "delete" ? (
@@ -884,7 +907,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
     return (
       <Modal
         isOpen
-        onClose={closeModal}
+        onClose={leaveDelete}
         dismissible={!busy}
         title={missing ? t("addwallet.remove-title") : t("addwallet.delete-title")}
         footer={footer}

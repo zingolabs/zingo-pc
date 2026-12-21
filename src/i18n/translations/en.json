@@ -1106,6 +1106,7 @@
     "err-server-silent": "Server did not respond within {seconds} s ({server}). Settings were not saved.",
     "err-network": "Choose a network first.",
     "err-server": "Choose a server first.",
+    "err-delete": "The wallet could not be deleted and is still in the list: {reason}",
     "err-seed": "Enter your seed phrase.",
     "err-ufvk": "Enter your unified full viewing key (UFVK).",
     "err-file": "Enter the filename of an existing .dat file in your wallets folder.",
