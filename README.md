@@ -388,8 +388,11 @@ focus shows a ring on every control, and the app follows the system's
   shows the name next to the contact (`ZNS: alice.zec`)
 - Right before a send, the name the recipient was reached by is asked again: a name typed in the field,
   or the name of a contact picked from the Address Book, Quick Send or the contact list. If the owner
-  moved it, the confirmation shows the change and the payment goes to the new address, which a contact
-  saved from the name then keeps. A name nobody holds any more stops the send
+  moved it, the confirmation shows the change and the block it was made in, and the send waits until you
+  tick that you checked the new address. The payment then goes there, and a contact saved from the name
+  keeps it. A name nobody holds any more, a name claimed or bought again by someone else, or a move to
+  another network's address or from a shielded to a transparent one stops the send. A ZNS name proves
+  nothing about the address behind it: anyone can claim a free name for any address
 - A pasted or scanned address is paid as it is. If a contact saved from a name holds it, the confirmation
   says so and that the name was not checked: only the name the user went through decides where a payment goes
 
