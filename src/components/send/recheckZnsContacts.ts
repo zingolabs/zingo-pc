@@ -7,8 +7,8 @@ const RECHECK_TIMEOUT_MS = 8000;
 
 /** What the lookup right before a payment found for one recipient. */
 export type ZnsCheckType =
-  /** The owner pointed the name away from the address the contact holds. */
-  | { kind: "changed"; alias: string; previous: string }
+  /** The owner pointed the name away from the address the contact holds, or the one it gave when typed. */
+  | { kind: "changed"; alias: string; previous: string; typed?: boolean }
   /** The resolver did not answer: the payment goes to the address saved. */
   | { kind: "unchecked"; alias: string };
 
@@ -38,6 +38,17 @@ export const znsContactFor = (
   );
 
 /**
+ * Whether `entry` may be shown as the recipient at `address`, reached by
+ * `name` or by no name. A contact saved from a ZNS name only names a
+ * recipient reached by that same name: holding the same address is not
+ * enough, since anyone can point a name at any address.
+ */
+export const namesRecipient = (entry: AddressBookEntryClass, address: string, name: string): boolean =>
+  name
+    ? isSameZnsAlias(entry.znsAlias ?? entry.address, name) || (!entry.znsAlias && entry.address === address)
+    : entry.address === address;
+
+/**
  * Keeps only what concerns the name each recipient was reached by. A check
  * or a move for any other name is dropped, so nothing here can send a
  * payment after a name the user did not use. A name nobody holds any more
@@ -60,9 +71,11 @@ export const limitToOwnNames = (toaddrs: ToAddrClass[], recheck: ZnsRecheckType)
 };
 
 /**
- * Resolve again, skipping the cache, the name of every recipient that is a
- * contact saved from one, and compare it with the address the contact holds.
- * Each name is asked once, all at the same time, each bounded.
+ * Resolve again, skipping the cache, the name every recipient was reached by,
+ * and compare it with the address the contact saved from it holds, or with
+ * the address the name gave when it was typed. A recipient reached by no
+ * name is paid as it is. Each name is asked once, all at the same time, each
+ * bounded.
  */
 export const recheckZnsContacts = async (
   toaddrs: ToAddrClass[],
@@ -72,13 +85,21 @@ export const recheckZnsContacts = async (
     resolveZnsAlias(alias, c, { fresh: true }),
   timeoutMs: number = RECHECK_TIMEOUT_MS,
 ): Promise<ZnsRecheckType> => {
-  const contacts = toaddrs
-    .map((toaddr) => ({ toaddr, contact: znsContactFor(toaddr, addressBook, chain) }))
-    .filter((pair): pair is { toaddr: ToAddrClass; contact: AddressBookEntryClass } => !!pair.contact);
+  const named = toaddrs
+    .filter((toaddr) => !!toaddr.znsAlias)
+    .map((toaddr) => {
+      const contact = znsContactFor(toaddr, addressBook, chain);
+      return {
+        toaddr,
+        alias: contact?.znsAlias ?? toaddr.znsAlias,
+        saved: contact?.address ?? toaddr.to,
+        typed: !contact,
+      };
+    });
 
   const answers = new Map<string, ZnsResolveResult | null>();
   await Promise.all(
-    [...new Set(contacts.map(({ contact }) => contact.znsAlias as string))].map(async (alias) => {
+    [...new Set(named.map(({ alias }) => alias))].map(async (alias) => {
       const timeout = new Promise<null>((done) => setTimeout(() => done(null), timeoutMs));
       try {
         answers.set(alias, await Promise.race([resolve(alias, chain), timeout]));
@@ -89,12 +110,11 @@ export const recheckZnsContacts = async (
   );
 
   const result: ZnsRecheckType = { checks: {}, moved: [], gone: [] };
-  for (const { toaddr, contact } of contacts) {
-    const alias = contact.znsAlias as string;
+  for (const { toaddr, alias, saved, typed } of named) {
     const answer = answers.get(alias);
     if (answer?.ok) {
-      if (answer.address !== contact.address) {
-        result.checks[toaddr.id] = { kind: "changed", alias, previous: contact.address };
+      if (answer.address !== saved) {
+        result.checks[toaddr.id] = { kind: "changed", alias, previous: saved, ...(typed ? { typed } : {}) };
       }
       if (answer.address !== toaddr.to) result.moved.push({ id: toaddr.id, alias, address: answer.address });
     } else if (answer?.reason === "not-found") {

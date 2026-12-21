@@ -12,7 +12,7 @@ import {
 import { useAddressKind } from "../../common/useAddressKind";
 import Utils from "../../../utils/utils";
 import { useCopy } from "../../common/useCopy";
-import { isSameZnsAlias } from "../../../utils/zns";
+import { namesRecipient } from "../recheckZnsContacts";
 import routes from "../../../constants/routes.json";
 import getSendManyJSON from "./getSendManyJSON";
 import SendManyJsonType from "./SendManyJSONType";
@@ -153,11 +153,14 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
 
   /** The name a recipient is filed under, or the name it was reached through. */
   const nameOf = (toaddr: ToAddrClass): string | undefined =>
-    addressBook?.find(
-      (entry: AddressBookEntryClass) =>
-        entry.address === toaddr.to ||
-        (!!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias ?? entry.address, toaddr.znsAlias)),
-    )?.label || toaddr.znsAlias;
+    addressBook?.find((entry: AddressBookEntryClass) => namesRecipient(entry, toaddr.to, toaddr.znsAlias))?.label ||
+    toaddr.znsAlias;
+
+  /** A contact saved from a ZNS name that holds an address entered without that name. */
+  const savedFromNameFor = (toaddr: ToAddrClass): AddressBookEntryClass | undefined =>
+    toaddr.znsAlias
+      ? undefined
+      : addressBook?.find((entry: AddressBookEntryClass) => !!entry.znsAlias && entry.address === toaddr.to);
 
   const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
   const zec = (amount: number): string => `${Utils.maxPrecisionTrimmed(amount)} ${currency}`;
@@ -282,6 +285,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     const anyChanged: boolean = recipients.some((r: ToAddrClass) => znsChecks[r.id]?.kind === "changed");
     // A name looked up again that still points where it did leaves no check.
     const anyRechecked: boolean = recipients.some((r: ToAddrClass) => !!r.znsAlias && !znsChecks[r.id]);
+    const unchecked: AddressBookEntryClass[] = recipients.flatMap((r: ToAddrClass) => savedFromNameFor(r) ?? []);
     const worst: string = privacyLevels.length === recipients.length ? worstPrivacyLevel(privacyLevels) : "…";
     const heroFiat: string = fiatOf(recipientsTotal);
     body = (
@@ -339,6 +343,11 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         </DetailList>
 
         {anyRechecked && <div className={styles.infoNote}>{t("sendscreen.zns-rechecked")}</div>}
+        {unchecked.map((entry: AddressBookEntryClass) => (
+          <div key={entry.label} className={styles.infoNote}>
+            {t("sendscreen.zns-address-only", { name: entry.label, alias: entry.znsAlias })}
+          </div>
+        ))}
       </>
     );
     footer = (
@@ -551,14 +560,18 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
             <span>{t("send.zns-changed-title", { name: znsCheck.alias })}</span>
           </div>
           <div className={styles.znsDiffRow}>
-            <span>{t("sendscreen.zns-saved")}</span>
+            <span>{t(znsCheck.typed ? "sendscreen.zns-entered" : "sendscreen.zns-saved")}</span>
             <span className={`${styles.mono} ${styles.znsOld}`}>{Utils.trimToSmall(znsCheck.previous, 9)}</span>
           </div>
           <div className={styles.znsDiffRow}>
             <span>{t("sendscreen.zns-now")}</span>
             <span className={`${styles.mono} ${styles.znsNew}`}>{Utils.trimToSmall(toaddr.to, 9)}</span>
           </div>
-          <div className={styles.znsDiffNote}>{t("sendscreen.zns-changed-note", { name: name ?? znsCheck.alias })}</div>
+          <div className={styles.znsDiffNote}>
+            {t(znsCheck.typed ? "sendscreen.zns-changed-note-typed" : "sendscreen.zns-changed-note", {
+              name: name ?? znsCheck.alias,
+            })}
+          </div>
         </div>
       )}
       {znsCheck?.kind === "unchecked" && (

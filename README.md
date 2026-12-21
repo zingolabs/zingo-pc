@@ -384,10 +384,14 @@ focus shows a ring on every control, and the app follows the system's
   and shown under the field with the address it points to. It goes into the field when you pick it
 - Answers are kept for five minutes, a lookup waits at most 5 s, and a lookup that fails says so apart from a name nobody holds
 - Network-aware (`Mainnet` / `Testnet`), with a one-click link to the public ZNS explorer page
-- Save the alias as a contact: it keeps the name and the address it resolves to. Each send to the
-  contact asks the name again; if the owner moved it, the confirmation shows the change and the
-  payment goes to the new address, which the contact then keeps. A name nobody holds any more stops
-  the send. The Address Book shows the name next to the contact (`ZNS: alice.zec`)
+- Save the alias as a contact: it keeps the name and the address it resolves to. The Address Book
+  shows the name next to the contact (`ZNS: alice.zec`)
+- Right before a send, the name the recipient was reached by is asked again: a name typed in the field,
+  or the name of a contact picked from the Address Book, Quick Send or the contact list. If the owner
+  moved it, the confirmation shows the change and the payment goes to the new address, which a contact
+  saved from the name then keeps. A name nobody holds any more stops the send
+- A pasted or scanned address is paid as it is. If a contact saved from a name holds it, the confirmation
+  says so and that the name was not checked: only the name the user went through decides where a payment goes
 
 **Settings**
 
@@ -480,8 +484,9 @@ payment, and fetching the price. Syncing is not one of them.
   addresses a quote has to carry.
   The Swap screen says so, and [docs/swap-privacy.md](docs/swap-privacy.md) has
   the reasoning and what it would take to change
-- Resolving a `name.zcash` alias, which asks the Zcash Name Service. A contact saved from a name asks
-  it again on every send to that contact, so the service sees which name this IP is about to pay
+- Resolving a `name.zcash` alias, which asks the Zcash Name Service. Every send reached by a name, typed
+  or from a contact saved from one, asks it again right before the confirmation, so the service sees
+  which name this IP is about to pay. A pasted or scanned address asks nothing
 - The server list, fetched from `hosh.zec.rocks` at launch for Mainnet and on demand for Testnet, and
   kept for six hours
 - Anything handed to your browser: a block explorer, or "Open in wallet" on a

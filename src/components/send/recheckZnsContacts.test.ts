@@ -1,4 +1,4 @@
-import { limitToOwnNames, recheckZnsContacts } from "./recheckZnsContacts";
+import { limitToOwnNames, namesRecipient, recheckZnsContacts } from "./recheckZnsContacts";
 import { AddressBookEntryClass, ServerChainNameEnum, ToAddrClass, ZEC_SWAP_CHAIN } from "../appstate";
 
 jest.mock("../../electronBridge");
@@ -38,9 +38,11 @@ describe("recheckZnsContacts: an address is not redirected by a name it was not 
   });
 
   it("pays a recipient reached by another name where that name pointed", async () => {
-    // 4b. The user pays Ana by typing her own name, which resolved to u1ana.
+    // 4b. The user pays Ana by typing her own name, which still points to u1ana.
     const toaddr = row("u1ana", "ana.zec");
-    const resolve = jest.fn(attackerMoved);
+    const resolve = jest.fn(async (alias: string) =>
+      alias === "ana.zec" ? { ok: true as const, address: "u1ana" } : attackerMoved(),
+    );
 
     const result = await recheckZnsContacts([toaddr], [savedPepe], MAIN, resolve);
 
@@ -147,5 +149,54 @@ describe("limitToOwnNames", () => {
 
   it("still stops the payment for a name nobody holds any more", () => {
     expect(limitToOwnNames([row("u1ana")], { checks: {}, moved: [], gone: ["pepe.zec"] }).gone).toEqual(["pepe.zec"]);
+  });
+});
+
+// A name the user typed is asked again too, as a contact's is, so the review
+// never says a name was checked when it was not.
+describe("recheckZnsContacts for a typed name that is no contact", () => {
+  it("Tests that the payment follows the name when its owner pointed it elsewhere after it was typed", async () => {
+    const toaddr = row("u1ana", "ana.zec");
+    const result = await recheckZnsContacts([toaddr], [], MAIN, async () => ({ ok: true, address: "u1ana2" }));
+    expect(result.checks[toaddr.id]).toEqual({ kind: "changed", alias: "ana.zec", previous: "u1ana", typed: true });
+    expect(result.moved).toEqual([{ id: toaddr.id, alias: "ana.zec", address: "u1ana2" }]);
+  });
+
+  it("Tests that nothing is reported when the name still points where it did", async () => {
+    const result = await recheckZnsContacts([row("u1ana", "ana.zec")], [], MAIN, async () => ({
+      ok: true,
+      address: "u1ana",
+    }));
+    expect(result).toEqual({ checks: {}, moved: [], gone: [] });
+  });
+
+  it("Tests that the payment stops when nobody holds the name any more", async () => {
+    const result = await recheckZnsContacts([row("u1ana", "ana.zec")], [], MAIN, async () => ({
+      ok: false,
+      reason: "not-found",
+    }));
+    expect(result.gone).toEqual(["ana.zec"]);
+  });
+});
+
+describe("namesRecipient", () => {
+  const savedPepe = new AddressBookEntryClass("Pepe", "u1ana", MAIN, ZEC_SWAP_CHAIN, "pepe.zec");
+  const ana = new AddressBookEntryClass("Ana", "u1ana", MAIN, ZEC_SWAP_CHAIN);
+
+  it("Tests that a contact saved from a name names a recipient reached by that name", () => {
+    expect(namesRecipient(savedPepe, "u1elsewhere", "pepe.zec")).toBe(true);
+  });
+
+  it("Tests that a contact saved from a name never names a recipient reached by another name at its address", () => {
+    expect(namesRecipient(savedPepe, "u1ana", "ana.zec")).toBe(false);
+  });
+
+  it("Tests that a contact saved without a name names a recipient reached by a name at its address", () => {
+    expect(namesRecipient(ana, "u1ana", "ana.zec")).toBe(true);
+  });
+
+  it("Tests that any contact holding an address names a recipient reached by no name", () => {
+    expect(namesRecipient(savedPepe, "u1ana", "")).toBe(true);
+    expect(namesRecipient(ana, "u1ana", "")).toBe(true);
   });
 });

@@ -11,6 +11,7 @@ import { addressNames } from "../../addressBook/AddressbookImpl";
 import Utils from "../../../utils/utils";
 import { ContextApp } from "../../../context/ContextAppState";
 import { isSameZnsAlias, isZnsAlias, extractZnsName } from "../../../utils/zns";
+import { namesRecipient } from "../recheckZnsContacts";
 import { shell } from "../../../electronBridge";
 import ContactPicker from "../../common/ContactPicker";
 import ScanQrModal from "../../common/ScanQrModal";
@@ -279,7 +280,12 @@ const ToAddrBox = ({
     const onChain = addressBook.filter((ab: AddressBookEntryClass) => ab.chain === serverChainName);
     return addressName(onChain, addr) || null;
   };
-  const contactLabel = getContactLabel(toLocal);
+  const contactLabel = znsAlias
+    ? (addressBook.find(
+        (ab: AddressBookEntryClass) =>
+          ab.chain === serverChainName && !ab.znsAlias && namesRecipient(ab, toLocal, znsAlias),
+      )?.label ?? null)
+    : getContactLabel(toLocal);
   // A contact saved before contacts stored the address still holds the alias,
   // matched by the name rather than the text typed, so "pepe.zcash" is still
   // recognised when the user writes "pepe.zec".
@@ -513,7 +519,8 @@ const ToAddrBox = ({
           lookup={lookup}
           contact={
             lookup.kind === "found"
-              ? zcashContacts.find((ab: AddressBookEntryClass) => ab.address === lookup.address)?.label
+              ? zcashContacts.find((ab: AddressBookEntryClass) => namesRecipient(ab, lookup.address, lookup.name))
+                  ?.label
               : undefined
           }
           onPick={pickName}

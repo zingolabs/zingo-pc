@@ -14,6 +14,7 @@ import SendManyJsonType from "../../send/components/SendManyJSONType";
 import NameResult, { type NameLookup, nameQueryOf, useNameLookup } from "../../send/components/NameResult";
 import { recipientVerdict, type RecipientVerdict } from "../../send/recipientVerdict";
 import { useSendFlow } from "../../send/useSendFlow";
+import { namesRecipient } from "../../send/recheckZnsContacts";
 import { useCopy } from "../../common/useCopy";
 import { useDiscreet } from "../../common/useDiscreet";
 import { contactTone } from "../../addressBook/contactKind";
@@ -184,7 +185,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
 
   // A Zcash name is looked up as it is typed, and goes in once picked, as in Send.
   const lookup: NameLookup = useNameLookup(row.znsAlias ? "" : nameQueryOf(addressText), chain);
-  const contact = contacts.find((c) => c.address === row.to);
+  const contact = contacts.find((c) => namesRecipient(c, row.to, row.znsAlias));
   const pickedName: string = contact?.label ?? row.znsAlias;
 
   const pick = (address: string, znsAlias: string) => {
@@ -311,7 +312,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
                   lookup={lookup}
                   contact={
                     lookup.kind === "found"
-                      ? addressBook.find((e) => !e.own && e.address === lookup.address)?.label
+                      ? addressBook.find((e) => !e.own && namesRecipient(e, lookup.address, lookup.name))?.label
                       : undefined
                   }
                   onPick={(name, address) => pick(address, name)}

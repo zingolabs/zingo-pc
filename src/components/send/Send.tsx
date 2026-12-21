@@ -11,7 +11,7 @@ import {
 } from "../appstate";
 import { MAX_RECIPIENTS } from "../appstate/classes/SendPageStateClass";
 import Utils from "../../utils/utils";
-import { isSameZnsAlias } from "../../utils/zns";
+import { namesRecipient } from "./recheckZnsContacts";
 import { describeSendRoute } from "../../rpc/components/mixnetPresenter";
 import { parseZcashURITargets, ZcashURITarget } from "../../utils/uris";
 import SendManyJsonType from "./components/SendManyJSONType";
@@ -243,12 +243,10 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
       removeRecipient(toaddr.id);
       return;
     }
-    // The contact's name when the address is one, as the row shows it; the
-    // alias only for an address the book does not know.
+    // The contact's name as the row shows it; the alias only for a recipient
+    // the book does not know.
     const contact = addressBook.find(
-      (ab) =>
-        ab.chain === serverChainName &&
-        (ab.address === toaddr.to || (!!toaddr.znsAlias && isSameZnsAlias(ab.address, toaddr.znsAlias))),
+      (ab) => ab.chain === serverChainName && namesRecipient(ab, toaddr.to, toaddr.znsAlias),
     );
     const who: string = toaddr.to ? ` (${contact?.label || toaddr.znsAlias || Utils.trimToSmall(toaddr.to, 5)})` : "";
     openConfirmModal(
