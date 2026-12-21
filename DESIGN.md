@@ -290,7 +290,8 @@ The main column holds the background-sync strip over the screen, and only
 the screen scrolls.
 
 - The screen links use the app's own icons (`sideBar/SidebarIcons.ts`, set V1.4), each a base
-  stroke and an accent part (`zingoAccent`). The active link is a `--border-focus` pill
+  stroke and an accent part (`zingoAccent`). An idle icon takes the link's text colour, accent
+  included. The active link is a `--border-focus` pill
   (`--radius-nav-item`) with its label and icon in `fg-nav-active` and the accent part in
   `fg-accent`.
 - A status button is neutral, `warn` (amber) or `err` (red); the dot carries

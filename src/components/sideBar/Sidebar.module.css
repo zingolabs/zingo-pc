@@ -107,10 +107,6 @@
 }
 
 .itemIcon {
-  color: var(--fg-accent);
-}
-
-.itemIcon {
   flex: none;
 }
 
