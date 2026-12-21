@@ -732,7 +732,7 @@
     "title": "Panel",
     "pending": "Bekliyor",
     "orchard-legacy": "Orchard (eski)",
-    "pools-toggle": "Havuzları ve onaylı bakiyeleri göster veya gizle",
+    "pools-open": "Her havuzun bakiyesini gör",
     "change-fiat": "İtibari para birimini değiştir",
     "view-only": "Yalnızca görüntüleme · harcama kapalı",
     "not-syncing": "Eşitlenmiyor",
@@ -782,7 +782,6 @@
     "show-amounts": "Tutarları göster",
     "customize": "Paneli özelleştir",
     "customize-modules": "Panel modülleri",
-    "customize-pools": "Açılışta havuzları genişlet",
     "customize-sync": "Eşitleme çubuğu",
     "customize-transfers": "Son işlemler",
     "customize-slot": "Sağ panel",
@@ -849,7 +848,8 @@
     "transparent-shield": "Herkes görebilir. Gizli tutmak için korumaya alın.",
     "dust": "Şeffaf miktar, gizlenmek için çok küçük.",
     "orchard-leftover": "Yükseltmeden sonra kaldı. Taşımak, değerinden daha fazla ücrete mal olur.",
-    "confirming-short": "Onaylanıyor {amount}"
+    "confirming-short": "Onaylanıyor {amount}",
+    "shield": "Koru"
   },
   "sync": {
     "legend-scanned": "Tarandı",

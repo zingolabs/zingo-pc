@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { render } from "../../test-utils";
 import {
   InfoClass,
@@ -216,7 +216,7 @@ describe("Dashboard", () => {
     expect(screen.getByText("info: down")).toBeInTheDocument();
   });
 
-  describe("pools drawer", () => {
+  describe("pools dialog", () => {
     it("is closed until asked for", () => {
       renderDash({ totalBalance: makeBalance({ totalIronwoodBalance: 1 }) });
       expect(screen.queryAllByText(/^Spendable/)).toHaveLength(0);
@@ -224,7 +224,7 @@ describe("Dashboard", () => {
       expect(screen.getAllByText(/^Spendable/).length).toBeGreaterThan(0);
     });
 
-    it("Tests that each pool card gives its total, what is spendable and what is confirming", () => {
+    it("Tests that each pool row gives its total, what is spendable and what is confirming", () => {
       renderDash({
         totalBalance: makeBalance({
           totalIronwoodBalance: 3,
@@ -268,9 +268,20 @@ describe("Dashboard", () => {
       });
       expect(screen.getByTestId("pools-attention")).toBeInTheDocument();
       openPools();
-      expect(screen.getByText("Orchard (legacy)")).toBeInTheDocument();
+      expect(within(screen.getByTestId("pool-orchard")).getByText("Orchard (legacy)")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Migrate" }));
       expect(mockNavigate).toHaveBeenCalledWith(routes.MIGRATION, { replace: true, state: {} });
+    });
+
+    it("Tests that a pool picked in the legend is highlighted in the list, and dropped on a second click", () => {
+      renderDash({ totalBalance: makeBalance({ totalIronwoodBalance: 3, totalTransparentBalance: 1 }) });
+      openPools();
+      const legend = screen.getByRole("button", { name: "Ironwood 75%" });
+      fireEvent.click(legend);
+      expect(screen.getByTestId("pool-ironwood")).toHaveClass("lit");
+      expect(screen.getByTestId("pool-transparent")).toHaveClass("dimmed");
+      fireEvent.click(legend);
+      expect(screen.getByTestId("pool-ironwood")).not.toHaveClass("lit");
     });
 
     it("offers a simulation before Ironwood activates", () => {

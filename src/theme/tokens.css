@@ -200,6 +200,7 @@
   --sync-all-list-height: 260px;
   --modal-large-width: 580px;
   --migration-pool-size: 96px;
+  --pool-tile-size: 36px;
   --migration-done-size: 72px;
   --migration-state-size: 54px;
   --migration-note-size: 52px;

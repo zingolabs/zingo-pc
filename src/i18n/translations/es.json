@@ -732,7 +732,7 @@
     "title": "Panel",
     "pending": "Pendiente",
     "orchard-legacy": "Orchard (antiguo)",
-    "pools-toggle": "Mostrar u ocultar los pools y los saldos confirmados",
+    "pools-open": "Ver el saldo de cada pool",
     "change-fiat": "Cambiar la moneda fiat",
     "view-only": "Solo lectura · sin gastos",
     "not-syncing": "Sin sincronizar",
@@ -782,7 +782,6 @@
     "show-amounts": "Mostrar importes",
     "customize": "Personalizar el panel",
     "customize-modules": "Módulos del panel",
-    "customize-pools": "Abrir los pools al entrar",
     "customize-sync": "Barra de sincronización",
     "customize-transfers": "Últimas transacciones",
     "customize-slot": "Panel derecho",
@@ -849,7 +848,8 @@
     "transparent-shield": "Cualquiera puede verlo. Protégelo para mantenerlo privado.",
     "dust": "La cantidad transparente es demasiado pequeña para ser blindada.",
     "orchard-leftover": "Quedó tras la actualización. Moverlo costaría más en comisiones de lo que vale.",
-    "confirming-short": "Confirmando {amount}"
+    "confirming-short": "Confirmando {amount}",
+    "shield": "Proteger"
   },
   "sync": {
     "legend-scanned": "Escaneado",

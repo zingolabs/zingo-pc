@@ -732,7 +732,7 @@
     "title": "Dashboard",
     "pending": "Pending",
     "orchard-legacy": "Orchard (legacy)",
-    "pools-toggle": "Show or hide the pools and confirmed balances",
+    "pools-open": "See each pool's balance",
     "change-fiat": "Change fiat currency",
     "view-only": "View-Only · spending disabled",
     "not-syncing": "Not syncing",
@@ -782,7 +782,6 @@
     "show-amounts": "Show amounts",
     "customize": "Customize Dashboard",
     "customize-modules": "Dashboard Modules",
-    "customize-pools": "Expand pools on open",
     "customize-sync": "Sync status bar",
     "customize-transfers": "Last Transactions",
     "customize-slot": "Right Panel",
@@ -849,7 +848,8 @@
     "transparent-shield": "Anyone can see it. Shield it to keep it private.",
     "dust": "The transparent amount is too small to be shielded.",
     "orchard-leftover": "Left after the upgrade. Moving it would cost more in fees than it is worth.",
-    "confirming-short": "Confirming {amount}"
+    "confirming-short": "Confirming {amount}",
+    "shield": "Shield"
   },
   "sync": {
     "legend-scanned": "Scanned",

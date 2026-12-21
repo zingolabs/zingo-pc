@@ -148,11 +148,13 @@ describe("Dashboard extras", () => {
     expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
   });
 
-  it("Tests that the pools open on arrival when Customize says so", async () => {
-    renderDash({}, { ...DEFAULT_LAYOUT, poolsOpen: true });
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /^Pools/ })).toHaveAttribute("aria-expanded", "true"),
-    );
+  it("Tests that hidden amounts also hide each pool's share", () => {
+    renderDash();
+    fireEvent.click(screen.getByRole("button", { name: "Hide amounts" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pools/ }));
+    const dialog = screen.getByRole("dialog", { name: "Pools" });
+    expect(within(dialog).queryByText(/%/)).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("pools-bar")).queryAllByRole("button")).toHaveLength(0);
   });
 
   it("Tests that Quick Receive shows the wallet's first unified address", () => {

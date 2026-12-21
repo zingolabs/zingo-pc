@@ -176,6 +176,7 @@ sizes:
   syncAllListHeight: "260px"
   modalLargeWidth: "580px"
   migrationPoolSize: "96px"
+  poolTileSize: "36px"
   migrationDoneSize: "72px"
   migrationStateSize: "54px"
   migrationNoteSize: "52px"
@@ -252,7 +253,11 @@ Names are mobile's roles in kebab case: `bgCanvas` is `--bg-canvas`.
 - **Nym.** `bg-nym` / `fg-nym` say that something travels over the Nym
   mixnet, and nothing else. See the `nym` button below.
 - **Pools.** Orchard, Sapling, Ironwood and Transparent each keep their own
-  `fg-`, `border-` and `bg-` set wherever a pool is named.
+  `fg-`, `border-` and `bg-` set wherever a pool is named, and mobile's icon:
+  a cut log, a tree, a sprout and an eye (`PoolIcons` holds the two Lucide
+  lacks). Transparent funds are written in `fg-transparent`; what is
+  spendable in a shielded pool in `fg-accent`, `fg-warning` while part of it
+  confirms.
 - **Categories.** `fg-category-1` to `5` colour contact avatars and chart
   series. A contact keeps its category for life.
 - **Fixed colours.** A QR code is `fg-qr-ink` on `bg-qr-paper`, whatever the
