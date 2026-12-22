@@ -9,6 +9,8 @@ import {
   memoToHexCalldata,
 } from "./chainMemoEncoding";
 import { SwapAssetType } from "./types/SwapAssetType";
+import { swapKey } from "./swapText";
+import type { SwapTextType } from "./swapText";
 
 /**
  * The rules behind the deposit slip: what to scan, what to warn about, and
@@ -40,7 +42,7 @@ export type DepositQrType = {
   /** QR payload: a full payment URI, or a bare deposit address. */
   value: string;
   /** Caption under the QR, stating what the payload does and does not carry. */
-  hint: string;
+  hint: SwapTextType;
 };
 
 /**
@@ -88,7 +90,7 @@ export function buildDepositQr(args: {
     if (!memoUri) return null;
     return {
       value: memoUri,
-      hint: "Scan this from any wallet that supports payment URIs. The address, the exact amount and the memo are all included.",
+      hint: swapKey("swap.guide-qr-memo"),
     };
   }
 
@@ -103,13 +105,13 @@ export function buildDepositQr(args: {
   if (memolessUri) {
     return {
       value: memolessUri,
-      hint: "Scan this from any wallet that supports payment URIs. The address and the exact amount are both included.",
+      hint: swapKey("swap.guide-qr-amount"),
     };
   }
 
   return {
     value: depositAddress,
-    hint: "Scan to fill the deposit address in your wallet, then enter the exact amount shown below by hand.",
+    hint: swapKey("swap.guide-qr-address"),
   };
 }
 
@@ -143,18 +145,8 @@ export function requiresExactAmountWarning(record: {
  * sentence about subtract-fee-from-amount, which is where that setting is
  * both common and on by default.
  */
-export function exactAmountWarningText(chain: string): string {
-  if (isUtxoSourceChain(chain)) {
-    return (
-      "Send EXACTLY this amount. Do not let your wallet subtract the network fee from it — turn off any " +
-      "subtract-fee-from-amount or send-max option. If less than this arrives, the provider refunds instead of swapping. " +
-      "From an exchange, add its withdrawal fee on top."
-    );
-  }
-  return (
-    "Send EXACTLY this amount. Do not let your wallet adjust it for fees or rounding. If less than this arrives, " +
-    "the provider refunds instead of swapping. From an exchange, add its withdrawal fee on top."
-  );
+export function exactAmountWarningText(chain: string): SwapTextType {
+  return swapKey(isUtxoSourceChain(chain) ? "swap.guide-exact-utxo" : "swap.guide-exact");
 }
 
 /**
@@ -167,31 +159,12 @@ export function exactAmountWarningText(chain: string): string {
  * chain, and an unrecognised chain gets the generic phrasing rather than a
  * confident guess.
  */
-export function memoFieldHintForChain(chain: string, shieldedMemo: boolean = false): string {
+export function memoFieldHintForChain(chain: string, shieldedMemo: boolean = false): SwapTextType {
   // Maya's shielded memo deposit carries it in a note, not an OP_RETURN.
-  if (shieldedMemo) {
-    return (
-      "This memo is required. Zingo sends it in a shielded note to the provider, in the same transaction as the " +
-      "deposit."
-    );
-  }
-  if (isEvmSourceChain(chain)) {
-    return (
-      "This memo is required. Send the transaction with this exact value in the data (calldata) field — most wallets " +
-      "hide it under an Advanced section. Wallets default that field to empty, and a deposit that arrives without the " +
-      "memo cannot be routed: it sits at the provider until it is refunded."
-    );
-  }
-  if (isUtxoSourceChain(chain)) {
-    return (
-      "This memo is required. The deposit transaction must carry it in an OP_RETURN output. A deposit that arrives " +
-      "without the memo cannot be routed: it sits at the provider until it is refunded."
-    );
-  }
-  return (
-    "This memo is required. Attach it with whatever memo or data mechanism your wallet offers on this chain. A deposit " +
-    "that arrives without the memo cannot be routed: it sits at the provider until it is refunded."
-  );
+  if (shieldedMemo) return swapKey("swap.guide-memo-shielded");
+  if (isEvmSourceChain(chain)) return swapKey("swap.guide-memo-evm");
+  if (isUtxoSourceChain(chain)) return swapKey("swap.guide-memo-utxo");
+  return swapKey("swap.guide-memo-other");
 }
 
 /**

@@ -15,7 +15,9 @@ import {
   providerShortLabel,
   requiresExactAmountWarning,
 } from "../../swap";
-import type { SwapAssetType, SwapDirectionEnum, SwapKitProviderEnum } from "../../swap";
+import { renderSwapText } from "../../swap";
+import type { SwapAssetType, SwapDirectionEnum, SwapKitProviderEnum, SwapTextType } from "../../swap";
+import { chainDisplayName } from "./chainDisplayName";
 import { DetailList, DetailRow } from "../ui/DetailList";
 import CopyInline from "../ui/CopyInline";
 import Button from "../ui/Button";
@@ -77,6 +79,7 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
   shieldedMemo,
 }) => {
   const { t, language } = useI18n();
+  const swapText = (text: SwapTextType): string => renderSwapText(text, t);
   const { copied: linkCopied, copy } = useCopy(1500);
   const qr = paid ? null : buildDepositQr({ sellAsset, depositAddress, amountHumanDecimal, memoText });
   // A QR that carries a payment link, rather than only the address the row
@@ -119,16 +122,16 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
           )}
           <div className={styles.slipSide}>
             {summary && <div className={styles.slipSummary}>{summary}</div>}
-            {qr && <div className={styles.slipHint}>{qr.hint}</div>}
+            {qr && <div className={styles.slipHint}>{swapText(qr.hint)}</div>}
             {!!paymentLink && (
               <>
                 <div className={styles.slipActions}>
                   <Button
-                    variant="quiet"
+                    variant="secondary"
                     icon={linkCopied ? CheckIcon : CopyIcon}
                     onClick={() => copy(paymentLink, t("linkcopied"))}
                   >
-                    {t("swap.copy-payment-link")}
+                    {t("swap.copy-link")}
                   </Button>
                   <Button variant="secondary" icon={SquareArrowOutUpRightIcon} onClick={openPaymentLink}>
                     {t("swap.open-in-wallet")}
@@ -208,10 +211,18 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
         )}
       </DetailList>
 
-      {showExactAmount && <AlertBanner tone="warning">{exactAmountWarningText(sellAsset.chain)}</AlertBanner>}
+      {!paid && token && (
+        <AlertBanner tone="warning">
+          {t(showMemoHint ? "swap.network-memo-only" : "swap.network-only", {
+            coin: amountTicker,
+            network: chainDisplayName(sellAsset.chain) || sellAsset.chain,
+          })}
+        </AlertBanner>
+      )}
+      {showExactAmount && <AlertBanner tone="warning">{swapText(exactAmountWarningText(sellAsset.chain))}</AlertBanner>}
       {showMemoHint && (
         <AlertBanner tone="warning">
-          {token ? t("swap.memo-hint-token") : memoFieldHintForChain(sellAsset.chain, shieldedMemo)}
+          {token ? t("swap.memo-hint-token") : swapText(memoFieldHintForChain(sellAsset.chain, shieldedMemo))}
         </AlertBanner>
       )}
     </div>
