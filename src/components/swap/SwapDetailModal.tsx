@@ -1,3 +1,5 @@
+import { swapStatusKey } from "../history/transferText";
+import { renderSwapText, type SwapTextType } from "../../swap";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowDownIcon, ArrowUpIcon, SquareArrowOutUpRightIcon, Trash2Icon } from "lucide-react";
@@ -32,7 +34,6 @@ import {
   lacksDelivery,
   SwapStatusEnum,
   providerLongLabel,
-  swapRowLabel,
   shieldedPool,
   swapAddressOf,
 } from "../../swap";
@@ -84,6 +85,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
   resumeSwapDeposit,
 }) => {
   const { t, language } = useI18n();
+  const swapText = (text: SwapTextType): string => renderSwapText(text, t);
   const {
     currentWallet,
     blockExplorerMainnetTransaction,
@@ -213,8 +215,10 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
         : t("swap.detail-not-detected-reason", { symbol: sellSymbol })
       : undefined);
 
-  const slippageTolerance = describeSlippageTolerance(record.requestedSlippageBps, record.slippageToleranceBps);
-  const realizedSlippage = describeRealizedSlippage(record.realizedSlippageBps);
+  const toleranceText = describeSlippageTolerance(record.requestedSlippageBps, record.slippageToleranceBps);
+  const slippageTolerance = toleranceText && swapText(toleranceText);
+  const realizedText = describeRealizedSlippage(record.realizedSlippageBps);
+  const realizedSlippage = realizedText && swapText(realizedText);
 
   // The status decides whether there is an ending to report; SwapKit often
   // gives a refund no reason.
@@ -302,10 +306,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
     </span>
   );
 
-  const statusText = swapRowLabel(record.status, {
-    refunding: isRefunding(record),
-    depositSent: record.depositSentAtMs !== undefined,
-  });
+  const statusText = t(swapStatusKey(record.status, isRefunding(record), record.depositSentAtMs !== undefined));
   const statusTone =
     done && !completedWithoutDelivery
       ? "accent"

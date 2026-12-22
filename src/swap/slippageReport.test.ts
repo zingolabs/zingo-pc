@@ -1,4 +1,26 @@
-import { describeRealizedSlippage, describeSlippageTolerance } from "./slippageReport";
+import {
+  describeRealizedSlippage as describeRealizedSlippageText,
+  describeSlippageTolerance as describeSlippageToleranceText,
+} from "./slippageReport";
+import en from "../i18n/translations/en.json";
+import { renderSwapText, type SwapTextType } from "./swapText";
+
+const english = (text: SwapTextType): string =>
+  renderSwapText(text, (key, params) =>
+    Object.entries(params).reduce(
+      (sentence, [name, value]) => sentence.split(`{${name}}`).join(value),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      key.split(".").reduce((node: any, part) => node[part], en) as string,
+    ),
+  );
+const describeSlippageTolerance = (...args: Parameters<typeof describeSlippageToleranceText>): string | undefined => {
+  const text = describeSlippageToleranceText(...args);
+  return text && english(text);
+};
+const describeRealizedSlippage = (...args: Parameters<typeof describeRealizedSlippageText>): string | undefined => {
+  const text = describeRealizedSlippageText(...args);
+  return text && english(text);
+};
 
 describe("describeSlippageTolerance", () => {
   it("states the tolerance when only one figure is known", () => {

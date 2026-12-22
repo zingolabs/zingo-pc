@@ -1,7 +1,23 @@
 import { SwapOperationEnum } from "./enums/SwapErrorCategoryEnum";
 import { SwapKitProviderEnum } from "./enums/SwapKitProviderEnum";
 import { SwapKitHttpError } from "./errors";
-import { describeCommitFailure, commitRefusalCondemnsRoute } from "./describeCommitFailure";
+import {
+  describeCommitFailure as describeCommitFailureText,
+  commitRefusalCondemnsRoute,
+} from "./describeCommitFailure";
+import en from "../i18n/translations/en.json";
+import { renderSwapText, type SwapTextType } from "./swapText";
+
+const english = (text: SwapTextType): string =>
+  renderSwapText(text, (key, params) =>
+    Object.entries(params).reduce(
+      (sentence, [name, value]) => sentence.split(`{${name}}`).join(value),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      key.split(".").reduce((node: any, part) => node[part], en) as string,
+    ),
+  );
+const describeCommitFailure = (...args: Parameters<typeof describeCommitFailureText>): string =>
+  english(describeCommitFailureText(...args));
 
 const httpError = (body: string) => new SwapKitHttpError({ operation: SwapOperationEnum.Swap, httpStatus: 400, body });
 

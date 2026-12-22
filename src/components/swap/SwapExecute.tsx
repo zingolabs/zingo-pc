@@ -1,3 +1,4 @@
+import { renderSwapText, type SwapTextType } from "../../swap";
 import React, { useCallback, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ShieldCheckIcon } from "lucide-react";
@@ -156,6 +157,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   token,
 }) => {
   const { t } = useI18n();
+  const swapText = useCallback((text: SwapTextType): string => renderSwapText(text, t), [t]);
   const navigate = useNavigate();
   const [warningsOpen, setWarningsOpen] = useState<boolean>(
     !!warnings && (warnings.smallPurchase || !!warnings.nearAccount),
@@ -301,7 +303,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     try {
       committed = await swapService.commitRoute({ quoteInput, chosenRoute: route, direction, fiatValueBasis });
     } catch (e) {
-      const reason = describeCommitFailure(e, route.provider);
+      const reason = swapText(describeCommitFailure(e, route.provider));
       setError(reason);
       if (commitRefusalCondemnsRoute(e)) {
         setRefused(true);
@@ -361,6 +363,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     broadcast,
     onRouteRefused,
     tagSwapAddress,
+    swapText,
   ]);
 
   const providerName: string = providerLongLabel(route.provider);

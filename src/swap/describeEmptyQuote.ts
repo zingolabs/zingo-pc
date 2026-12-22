@@ -1,5 +1,7 @@
 import type { QuoteResponseType } from "./types/QuoteResponseType";
 import { formatMinimumAmount } from "./formatAmountForDisplay";
+import { swapKey } from "./swapText";
+import type { SwapTextType } from "./swapText";
 
 /**
  * Why a quote came back with no routes, in the user's terms.
@@ -17,11 +19,11 @@ import { formatMinimumAmount } from "./formatAmountForDisplay";
  * falls back to the generic sentence rather than inventing a cause. Each
  * provider's own reason is for the screen to offer below it.
  */
-export function describeEmptyQuote(response: QuoteResponseType, sellAssetTicker: string | undefined): string {
+export function describeEmptyQuote(response: QuoteResponseType, sellAssetTicker: string | undefined): SwapTextType {
   // The catalog ships entries without a ticker, so the caller cannot promise
   // one. Naming no unit beats naming the wrong one.
   const unit = sellAssetTicker ? ` ${sellAssetTicker}` : "";
-  const generic = "No route is available for this swap right now.";
+  const generic = swapKey("swap.msg-no-route");
   const errors = response.providerErrors ?? [];
   if (errors.length === 0) return generic;
 
@@ -34,8 +36,8 @@ export function describeEmptyQuote(response: QuoteResponseType, sellAssetTicker:
     .sort((a, b) => b - a);
 
   if (minimums.length === 0) {
-    return `That amount is below the minimum every provider accepts for this pair.`;
+    return swapKey("swap.msg-below-every-minimum");
   }
   const largest = formatMinimumAmount(minimums[0]);
-  return `That amount is too small. The smallest amount that routes right now is about ${largest}${unit}.`;
+  return swapKey("swap.msg-too-small", { amount: `${largest}${unit}` });
 }
