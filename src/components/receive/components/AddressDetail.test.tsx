@@ -75,17 +75,17 @@ describe("AddressDetail — a unified address", () => {
     clickSpy.mockRestore();
   });
 
-  it("hides 'View on explorer' on regtest", () => {
+  it("hides 'Explorer' on regtest", () => {
     renderDetail({}, { contextOverrides: { currentWallet: regtestWallet } });
-    expect(screen.queryByRole("button", { name: /view on explorer/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Explorer" })).not.toBeInTheDocument();
   });
 
   it.each([
     ["mainnet", mainnetWallet],
     ["testnet", testnetWallet],
-  ])("shows 'View on explorer' on %s", (_, wallet) => {
+  ])("shows 'Explorer' on %s", (_, wallet) => {
     renderDetail({}, { contextOverrides: { currentWallet: wallet } });
-    expect(screen.getByRole("button", { name: /view on explorer/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Explorer" })).toBeInTheDocument();
   });
 });
 

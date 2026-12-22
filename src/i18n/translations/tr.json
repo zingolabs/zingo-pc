@@ -86,7 +86,7 @@
     "swap-removed": "Bu takas başarısız oldu ve kaldırıldı.",
     "swap-no-id": "Bu takasın kimliği kaydedilmedi.",
     "request-payment": "Ödeme iste",
-    "explorer": "Gezginde görüntüle",
+    "explorer": "Gezgin",
     "view-swap": "Takası görüntüle",
     "pr-intro": "Başlık, tutar ve notu önceden doldurulmuş bir ZIP-321 ödeme bağlantısı veya QR kodu oluşturun.",
     "pr-title-label": "Başlık (isteğe bağlı)",
@@ -446,7 +446,7 @@
     "detail-transactions": "İşlemler",
     "detail-onchain-memo": "Zincir üstü not",
     "detail-trackers": "İzleyiciler",
-    "detail-new-quote": "Yeni teklif al",
+    "detail-new-quote": "Yeni teklif",
     "detail-swap-more": "Daha fazla takas",
     "detail-remove": "Kaldır",
     "detail-remove-title": "Takası kaldır",
@@ -753,9 +753,9 @@
     "no-match": "Bu filtreye uyan işlem yok.",
     "today": "Bugün · {time}",
     "yesterday": "Dün · {time}",
-    "shield-amount": "{amount} koru",
+    "shield-amount": "{amount} korumaya al",
     "shield-fee": "Ücret {fee}",
-    "shield-why": "Şeffaf fonlar harcanamaz. Korumak onları başkasına değil, kendi korumalı bakiyenize taşır.",
+    "shield-why": "Şeffaf fonlar harcanamaz. Korumaya almak onları başkasına değil, kendi korumalı bakiyenize taşır.",
     "pending-warning": "Bazı işlemler en az onay sayısını (3) bekliyor. Bakiyeler değişebilir.",
     "price-mixnet": "ZEC fiyatı yalnızca Nym mixnet üzerinden gelir; mixnet çalışmadığı sürece itibari değerler boş kalır.",
     "migration-progress": "Taşıma sürüyor",
@@ -777,7 +777,7 @@
     "no-wallets": "Henüz cüzdan yok.",
     "open-error-title": "Bu cüzdan açılamadı",
     "delete-wallet": "Cüzdanı sil",
-    "shield-info": "Korumak ne yapar?",
+    "shield-info": "Korumaya almak ne yapar?",
     "hide-amounts": "Tutarları gizle",
     "show-amounts": "Tutarları göster",
     "customize": "Paneli özelleştir",
@@ -809,13 +809,13 @@
     "request-memo": "Not (isteğe bağlı)",
     "request-memo-placeholder": "Ne için?",
     "request-qr": "Birleşik korumalı ZIP-321",
-    "request-copy": "Ödeme bağlantısını kopyala",
+    "request-copy": "Bağlantıyı kopyala",
     "request-copied": "Ödeme bağlantısı kopyalandı",
     "quick-recipient": "Alıcı",
     "quick-change": "Değiştir",
     "quick-send-to": "{name} kişisine gönder",
     "quick-available": "Kul.",
-    "quick-memo-add": "Şifreli not ekle (isteğe bağlı)"
+    "quick-memo-add": "Not ekle"
   },
   "sidebar": {
     "collapse": "Kenar çubuğunu daralt",
@@ -849,7 +849,7 @@
     "dust": "Şeffaf miktar, gizlenmek için çok küçük.",
     "orchard-leftover": "Yükseltmeden sonra kaldı. Taşımak, değerinden daha fazla ücrete mal olur.",
     "confirming-short": "Onaylanıyor {amount}",
-    "shield": "Koru"
+    "shield": "Korumaya al"
   },
   "sync": {
     "legend-scanned": "Tarandı",
@@ -877,7 +877,8 @@
     "serverversion": "Sunucu versiyonu",
     "zingolib": "Zingolib Sürümü",
     "zecprice": "ZEC Fiyatı ",
-    "serverblock": "Sunucu Blok Yüksekliği "
+    "serverblock": "Sunucu Blok Yüksekliği",
+    "blockheight": "Blok yüksekliği"
   },
   "syncing": "Senkronize ediliyor",
   "sendscreen": {
@@ -917,11 +918,11 @@
     "add-recipient": "Alıcı ekle",
     "add-first": "Önce bu alıcıya bir adres ver",
     "up-to": "Gönderim başına en fazla {max} alıcı",
-    "available-to-send": "Gönderilebilir",
+    "available-to-send": "Kullanılabilir",
     "clear": "Temizle",
     "spendable-shielded": "Harcanabilir korumalı",
     "transparent-note": "Şeffaf havuzundaki {amount} harcanamaz.",
-    "shield-it": "Koru →",
+    "shield-it": "Korumaya al →",
     "recipients-one": "1 alıcı",
     "recipients-many": "{n} alıcı",
     "privacy": "Gizlilik",

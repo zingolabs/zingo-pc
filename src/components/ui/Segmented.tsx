@@ -9,7 +9,7 @@ type SegmentedProps<T extends string> = {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Spread over the row, each option an equal share: tabs over a list. */
+  /** Spread over the row, tabs over a list. A label too long for its share ends in an ellipsis. */
   fill?: boolean;
   /** Smaller, for a card's head that also holds its title. */
   compact?: boolean;
@@ -37,6 +37,7 @@ export const Segmented = <T extends string>({
         type="button"
         className={`${styles.segment} ${o.value === value ? styles.segmentOn : ""}`}
         aria-pressed={o.value === value}
+        title={fill && typeof o.label === "string" ? o.label : undefined}
         onClick={() => onChange(o.value)}
       >
         {o.label}

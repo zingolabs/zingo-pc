@@ -492,6 +492,15 @@ else English; `useI18n()` from `src/i18n/i18n.tsx` gives `t`, `language` and
   five languages; only strings mobile lacks are written here.
 - A key missing in a language shows the English text.
 - Each screen pull request moves its strings into these files.
+- Russian and Turkish run longest, so layouts take the long text: a modal's
+  buttons wrap to a second row, a Settings tab takes two lines, and a `fill`
+  Segmented label that still does not fit ends in an ellipsis with its full
+  text on hover. A label drops words its surroundings already say (Explorer
+  beside an external-link icon, Block height inside the Server card) and is
+  never abbreviated. When a narrow place needs a shorter form of one of
+  mobile's strings, it gets a key of its own and mobile's stays as it is.
+- Shield is mobile's verb in every language: Proteger (es, pt),
+  Экранировать (ru), korumaya al (tr).
 
 ## Exceptions
 

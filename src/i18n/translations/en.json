@@ -86,7 +86,7 @@
     "swap-removed": "This swap failed and was removed.",
     "swap-no-id": "This swap's ID was not saved.",
     "request-payment": "Request payment",
-    "explorer": "View on explorer",
+    "explorer": "Explorer",
     "view-swap": "View swap",
     "pr-intro": "Create a ZIP-321 payment link or QR with title, amount, and memo pre-filled.",
     "pr-title-label": "Title (optional)",
@@ -446,7 +446,7 @@
     "detail-transactions": "Transactions",
     "detail-onchain-memo": "On-chain memo",
     "detail-trackers": "Trackers",
-    "detail-new-quote": "Get a new quote",
+    "detail-new-quote": "New quote",
     "detail-swap-more": "Swap more",
     "detail-remove": "Remove",
     "detail-remove-title": "Remove swap",
@@ -809,13 +809,13 @@
     "request-memo": "Memo (optional)",
     "request-memo-placeholder": "What is it for?",
     "request-qr": "Unified Shielded ZIP-321",
-    "request-copy": "Copy payment link",
+    "request-copy": "Copy link",
     "request-copied": "Payment link copied",
     "quick-recipient": "Recipient",
     "quick-change": "Change",
     "quick-send-to": "Send to {name}",
     "quick-available": "Avail.",
-    "quick-memo-add": "Add encrypted memo (optional)"
+    "quick-memo-add": "Add memo"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",
@@ -877,7 +877,8 @@
     "serverversion": "Server Version",
     "zingolib": "Zingolib Version",
     "zecprice": "ZEC Price",
-    "serverblock": "Server Block Height"
+    "serverblock": "Server Block Height",
+    "blockheight": "Block height"
   },
   "syncing": "Syncing",
   "sendscreen": {
@@ -917,7 +918,7 @@
     "add-recipient": "Add recipient",
     "add-first": "Give this recipient an address first",
     "up-to": "Up to {max} recipients per send",
-    "available-to-send": "Available to send",
+    "available-to-send": "Available",
     "clear": "Clear",
     "spendable-shielded": "Spendable shielded",
     "transparent-note": "{amount} in your transparent pool can't be spent.",
