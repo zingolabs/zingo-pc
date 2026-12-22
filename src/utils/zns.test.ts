@@ -5,6 +5,7 @@ import {
   labelWithZnsAlias,
   znsAliasInLabel,
   resolveZnsAlias,
+  znsHistory,
   _clearZnsCacheForTests,
 } from "./zns";
 import { ServerChainNameEnum } from "../components/appstate";
@@ -136,6 +137,25 @@ describe("zns utility", () => {
       expect(await actionOf("UPDATE")).toBe("UPDATE");
       expect(await actionOf("rename")).toBeUndefined();
       expect(await actionOf(42)).toBeUndefined();
+    });
+
+    it("reads a name's history from IPC, and nothing when IPC fails", async () => {
+      ipcRenderer.invoke.mockResolvedValue({
+        ok: true,
+        events: [
+          { action: "claim", address: "u1old", height: 100, index: 0 },
+          { action: "update", address: "u1new", height: 200 },
+          { action: "claim", address: "u1x", height: "bad" },
+        ],
+      });
+      expect(await znsHistory("pepe.zec", ServerChainNameEnum.mainChainName)).toEqual([
+        { action: "CLAIM", address: "u1old", height: 100, index: 0 },
+        { action: "UPDATE", address: "u1new", height: 200, index: 0 },
+      ]);
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith("zns:events", "pepe", ServerChainNameEnum.mainChainName);
+
+      ipcRenderer.invoke.mockResolvedValue({ ok: false });
+      expect(await znsHistory("pepe.zec", ServerChainNameEnum.mainChainName)).toBeUndefined();
     });
 
     it("passes the bare name to IPC (strips .zcash)", async () => {

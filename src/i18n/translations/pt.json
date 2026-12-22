@@ -51,8 +51,9 @@
     "zns-changed-title": "{name} aponta para um endereço novo",
     "zns-unchecked": "Não foi possível verificar {name} agora, então o pagamento vai para o endereço mostrado.",
     "zns-gone": "{name} não aponta mais para nenhum endereço, então nada foi enviado. Peça o endereço ao dono.",
-    "zns-new-owner": "{name} foi registrado ou comprado de novo desde então, e outra pessoa pode tê-lo agora. Nada foi enviado. Peça o endereço à pessoa que você está pagando.",
-    "zns-bad-address": "{name} aponta agora para um endereço que esta carteira não paga por um nome, e nada foi enviado. Peça o endereço ao dono.",
+    "zns-new-owner": "{name} tem outro dono desde o endereço que você tinha: foi registrado de novo, comprado ou liberado. Nada foi enviado. Peça o endereço à pessoa que você está pagando.",
+    "zns-bad-address": "{name} aponta agora para um endereço de outra rede, e nada foi enviado. Peça o endereço ao dono.",
+    "zns-recipient-edited": "O destinatário mudou enquanto o nome ZNS era verificado. Confira-o e pressione Revisar e enviar de novo.",
     "confirm-nym-new": "Enviar para o endereço novo"
   },
   "receive": {
@@ -971,8 +972,6 @@
     "zns-changed-note": "O pagamento vai para o novo endereço e o contato vai segui-lo. Confirme essa mudança com {name} antes de confirmar.",
     "zns-entered": "Endereço que você informou",
     "zns-changed-note-typed": "O pagamento vai para o novo endereço. Confirme essa mudança com {name} antes de confirmar.",
-    "zns-changed-at": "Mudou no bloco {height}",
-    "zns-accept": "Verifiquei o novo endereço com {name}",
     "summary": "Resumo do envio",
     "privacy-mixed": "Mista · {n} público",
     "privacy-shielded": "{n} destinatários blindados",

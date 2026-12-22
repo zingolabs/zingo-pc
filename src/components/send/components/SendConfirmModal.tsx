@@ -18,13 +18,13 @@ import getSendManyJSON from "./getSendManyJSON";
 import SendManyJsonType from "./SendManyJSONType";
 import { ipcRenderer } from "../../../electronBridge";
 import { showSnackbar } from "../../ui/Snackbar";
+import { onChain } from "../../addressBook/onChain";
 import type { ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
 import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
 import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
 import Button from "../../ui/Button";
-import { Checkbox } from "../../ui/Choice";
 import Avatar from "../../ui/Avatar";
 import { StatusPill } from "../../ui/Badge";
 import { DetailList, DetailRow } from "../../ui/DetailList";
@@ -120,8 +120,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   /** The last step the send was seen at, which tells where it expired. */
   const [reached, setReached] = useState<SendStep>("nym");
   const [authorizing, setAuthorizing] = useState<boolean>(false);
-  /** The user checked every new address a ZNS name moved the payment to. */
-  const [accepted, setAccepted] = useState<boolean>(false);
   const chain: ServerChainNameEnum = currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName;
 
   // Every opening starts at the review.
@@ -130,7 +128,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
       setPhase({ kind: "review" });
       setCreating(true);
       setReached("nym");
-      setAccepted(false);
     }
   }, [modalIsOpen]);
 
@@ -165,7 +162,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   /** The name a recipient is filed under, or the name it was reached through. */
   const nameOf = (toaddr: ToAddrClass): string | undefined =>
     addressBook?.find(
-      (entry: AddressBookEntryClass) => entry.chain === chain && namesRecipient(entry, toaddr.to, toaddr.znsAlias),
+      (entry: AddressBookEntryClass) => onChain(entry, chain) && namesRecipient(entry, toaddr.to, toaddr.znsAlias),
     )?.label || toaddr.znsAlias;
 
   /** A contact saved from a ZNS name that holds an address entered without that name. */
@@ -173,7 +170,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     toaddr.znsAlias
       ? undefined
       : addressBook?.find(
-          (entry: AddressBookEntryClass) => entry.chain === chain && !!entry.znsAlias && entry.address === toaddr.to,
+          (entry: AddressBookEntryClass) => onChain(entry, chain) && !!entry.znsAlias && entry.address === toaddr.to,
         );
 
   const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
@@ -312,14 +309,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     const unchecked: AddressBookEntryClass[] = [
       ...new Set(recipients.flatMap((r: ToAddrClass) => savedFromNameFor(r) ?? [])),
     ];
-    const changedNames: string[] = [
-      ...new Set(
-        recipients.flatMap((r: ToAddrClass) => {
-          const check: ZnsCheckType | undefined = znsChecks[r.id];
-          return check?.kind === "changed" ? [nameOf(r) ?? check.alias] : [];
-        }),
-      ),
-    ];
     const worst: string = privacyLevels.length === recipients.length ? worstPrivacyLevel(privacyLevels) : "…";
     const heroFiat: string = fiatOf(recipientsTotal);
     body = (
@@ -377,13 +366,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         </DetailList>
 
         {anyRechecked && <div className={styles.infoNote}>{t("sendscreen.zns-rechecked")}</div>}
-        {anyChanged && (
-          <Checkbox
-            checked={accepted}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAccepted(e.target.checked)}
-            label={t("sendscreen.zns-accept", { name: changedNames.join(", ") })}
-          />
-        )}
         {unchecked.map((entry: AddressBookEntryClass) => (
           <div key={entry.label} className={styles.infoNote}>
             {t("sendscreen.zns-address-only", { name: entry.label, alias: entry.znsAlias })}
@@ -396,11 +378,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         <Button variant="quiet" onClick={closeModal}>
           {t("cancel")}
         </Button>
-        <Button
-          variant={nymOn ? "nym" : "primary"}
-          onClick={confirmSend}
-          disabled={authorizing || (anyChanged && !accepted)}
-        >
+        <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend} disabled={authorizing}>
           {anyChanged ? t("send.confirm-nym-new") : t("sendscreen.confirm-send")}
         </Button>
       </>
@@ -612,11 +590,6 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
             <span>{t("sendscreen.zns-now")}</span>
             <span className={`${styles.mono} ${styles.znsNew}`}>{Utils.trimToSmall(toaddr.to, 9)}</span>
           </div>
-          {!!znsCheck.height && (
-            <div className={styles.znsDiffRow}>
-              <span>{t("sendscreen.zns-changed-at", { height: znsCheck.height })}</span>
-            </div>
-          )}
           <div className={styles.znsDiffNote}>
             {t(znsCheck.typed ? "sendscreen.zns-changed-note-typed" : "sendscreen.zns-changed-note", {
               name: name ?? znsCheck.alias,

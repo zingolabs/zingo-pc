@@ -1,5 +1,7 @@
 import { limitToOwnNames, namesRecipient, recheckZnsContacts } from "./recheckZnsContacts";
 import { AddressBookEntryClass, ServerChainNameEnum, ToAddrClass, ZEC_SWAP_CHAIN } from "../appstate";
+import { changedHandsSince } from "../../utils/zns";
+import type { ZnsEvent } from "../../utils/zns";
 
 jest.mock("../../electronBridge");
 
@@ -135,16 +137,11 @@ describe("recheckZnsContacts and how a name changed", () => {
     expect(result.moved).toEqual([]);
   });
 
-  it("carries the block of an update by the owner", async () => {
+  it("reports an update by the owner as a change", async () => {
     const toaddr = row("u1old", "pepe.zec");
-    const resolve = jest.fn().mockResolvedValue({ ok: true, address: "u1new", action: "UPDATE", height: 3_100_000 });
+    const resolve = jest.fn().mockResolvedValue({ ok: true, address: "u1new", action: "UPDATE" });
     const result = await recheckZnsContacts([toaddr], [pepe], MAIN, resolve);
-    expect(result.checks[toaddr.id]).toEqual({
-      kind: "changed",
-      alias: "pepe.zec",
-      previous: "u1old",
-      height: 3_100_000,
-    });
+    expect(result.checks[toaddr.id]).toEqual({ kind: "changed", alias: "pepe.zec", previous: "u1old" });
     expect(result.newOwner).toEqual([]);
   });
 
@@ -159,6 +156,98 @@ describe("recheckZnsContacts and how a name changed", () => {
 
 // A second guard, applied to whatever the recheck answers: should the contact
 // match ever be loosened again, no other name can move a payment.
+// A new owner can follow the claim with an address-only update (100,000
+// zats). The last action then reads UPDATE, and only the history shows the
+// claim in between.
+describe("recheckZnsContacts and the history of a name that moved", () => {
+  const pepe = new AddressBookEntryClass("Pepe", "u1old", MAIN, "ZEC", "pepe.zec");
+  const moved = async () => ({ ok: true as const, address: "u1new", action: "UPDATE" as const });
+  const event = (action: ZnsEvent["action"], address: string, height: number): ZnsEvent => ({
+    action,
+    address,
+    height,
+    index: 0,
+  });
+  const check = (history: ZnsEvent[] | undefined) =>
+    recheckZnsContacts([row("u1old", "pepe.zec")], [pepe], MAIN, moved, 8000, async () => history);
+
+  it("stops the payment when the name was claimed again and then updated", async () => {
+    const result = await check([
+      event("CLAIM", "u1old", 100),
+      event("RELEASE", "u1old", 200),
+      event("CLAIM", "u1mid", 300),
+      event("UPDATE", "u1new", 400),
+    ]);
+    expect(result.newOwner).toEqual(["pepe.zec"]);
+    expect(result.moved).toEqual([]);
+  });
+
+  it("stops the payment when the name was sold and then updated", async () => {
+    const result = await check([
+      event("CLAIM", "u1old", 100),
+      event("SALE", "u1mid", 200),
+      event("UPDATE", "u1new", 300),
+    ]);
+    expect(result.newOwner).toEqual(["pepe.zec"]);
+  });
+
+  it("follows a name its owner only updated since the address the contact holds", async () => {
+    const result = await check([
+      event("CLAIM", "u1first", 50),
+      event("UPDATE", "u1old", 100),
+      event("UPDATE", "u1new", 200),
+    ]);
+    expect(result.newOwner).toEqual([]);
+    expect(result.moved).toEqual([{ id: expect.any(Number), alias: "pepe.zec", address: "u1new" }]);
+  });
+
+  it("falls back to the last action when the history is missing", async () => {
+    const result = await check(undefined);
+    expect(result.newOwner).toEqual([]);
+    expect(result.moved).toHaveLength(1);
+  });
+
+  it("asks no history for a name that still points where it did", async () => {
+    const history = jest.fn();
+    await recheckZnsContacts(
+      [row("u1old", "pepe.zec")],
+      [pepe],
+      MAIN,
+      async () => ({ ok: true, address: "u1old", action: "UPDATE" }),
+      8000,
+      history,
+    );
+    expect(history).not.toHaveBeenCalled();
+  });
+});
+
+describe("changedHandsSince", () => {
+  const event = (action: ZnsEvent["action"], address: string, height: number, index = 0): ZnsEvent => ({
+    action,
+    address,
+    height,
+    index,
+  });
+
+  it("reads the history in chain order, whatever order it arrives in", () => {
+    expect(changedHandsSince([event("UPDATE", "u1new", 300), event("CLAIM", "u1old", 100)], "u1old")).toBe(false);
+    expect(changedHandsSince([event("CLAIM", "u1new", 300), event("CLAIM", "u1old", 100)], "u1old")).toBe(true);
+  });
+
+  it("orders entries of one block by their place in it", () => {
+    expect(changedHandsSince([event("CLAIM", "u1new", 100, 1), event("UPDATE", "u1old", 100, 0)], "u1old")).toBe(true);
+  });
+
+  it("counts a release of the address the user had", () => {
+    expect(changedHandsSince([event("CLAIM", "u1old", 100), event("RELEASE", "u1old", 200)], "u1old")).toBe(true);
+  });
+
+  it("knows nothing about an address the history never held", () => {
+    expect(changedHandsSince([event("CLAIM", "u1new", 100)], "u1old")).toBeUndefined();
+    expect(changedHandsSince(undefined, "u1old")).toBeUndefined();
+  });
+});
+
 describe("limitToOwnNames", () => {
   const changed = (alias: string) => ({ kind: "changed" as const, alias, previous: "u1ana" });
 

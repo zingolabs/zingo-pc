@@ -4,6 +4,7 @@ import { MAX_RECIPIENTS } from "../appstate/classes/SendPageStateClass";
 import { ContextApp } from "../../context/ContextAppState";
 import { native } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
+import { showSnackbar } from "../ui/Snackbar";
 import Utils from "../../utils/utils";
 import { userFacingError } from "../../utils/userFacingError";
 import { scanPending } from "../../utils/scanPending";
@@ -26,13 +27,12 @@ const reachKey = (toaddrs: ToAddrClass[]): string =>
   JSON.stringify(toaddrs.map((t: ToAddrClass) => [t.id, t.to, t.znsAlias]));
 
 /**
- * Whether a payment may follow a name from `before` to `after`: `after` is
- * an address of this chain, and it keeps a unified address unified.
+ * Whether a payment may follow a name to `after`: an address of this chain.
+ * A move to a transparent address goes to the review, whose privacy badge
+ * says the payment will be public.
  */
-async function mayMoveTo(before: string, after: string, chain: ServerChainNameEnum): Promise<boolean> {
-  const [was, now] = await Promise.all([Utils.getAddressKind(before, chain), Utils.getAddressKind(after, chain)]);
-  if (now === undefined) return false;
-  return was !== AddressKindEnum.unified || now === AddressKindEnum.unified;
+async function mayMoveTo(after: string, chain: ServerChainNameEnum): Promise<boolean> {
+  return (await Utils.getAddressKind(after, chain)) !== undefined;
 }
 
 export const toZats = (amount: number): number => (Number.isFinite(amount) ? Math.round(amount * ZATS_PER_ZEC) : 0);
@@ -268,8 +268,8 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   const openModal = async () => {
     setCheckingNames(true);
     // The recipients stay editable during the lookup. A recipient changed
-    // meanwhile was neither checked nor validated, so the review waits for
-    // the next press.
+    // meanwhile was neither checked nor validated: the review waits for the
+    // next press, and a notice says why.
     const checked: ToAddrClass[] = latestToaddrs.current;
     const key: string = reachKey(checked);
     const recheck: ZnsRecheckType = limitToOwnNames(
@@ -278,16 +278,14 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
     );
     if (reachKey(latestToaddrs.current) !== key) {
       setCheckingNames(false);
+      showSnackbar(t("send.zns-recipient-edited"));
       return;
     }
     const { checks, moved, gone, newOwner } = recheck;
     const badAddress: string[] = [];
     await Promise.all(
-      moved.map(async ({ id, alias, address }) => {
-        const toAddr: ToAddrClass | undefined = checked.find((r: ToAddrClass) => r.id === id);
-        if (toAddr && !(await mayMoveTo(toAddr.to, address, serverChainName)) && !badAddress.includes(alias)) {
-          badAddress.push(alias);
-        }
+      moved.map(async ({ alias, address }) => {
+        if (!(await mayMoveTo(address, serverChainName)) && !badAddress.includes(alias)) badAddress.push(alias);
       }),
     );
     setCheckingNames(false);

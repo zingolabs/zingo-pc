@@ -31,6 +31,7 @@ import {
 } from "../../../utils/paymentRequest";
 import type { RightSlot } from "../dashboardLayout";
 import styles from "../Dashboard.module.css";
+import { onChain } from "../../addressBook/onChain";
 
 type HeadProps = { title: string; dot?: string; badge?: React.ReactNode; link: string; onLink: () => void };
 
@@ -128,7 +129,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
             !e.own &&
             ![...addressesUnified, ...addressesTransparent].some((a) => a.encoded_address === e.address) &&
             (e.swapChain ?? "ZEC") === "ZEC" &&
-            (e.chain ?? ServerChainNameEnum.mainChainName) === currentWallet?.chain_name,
+            onChain(e, currentWallet?.chain_name),
         )
         .slice(0, 3),
     [addressBook, currentWallet?.chain_name, addressesUnified, addressesTransparent],
@@ -317,7 +318,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
                       ? addressBook.find(
                           (e) =>
                             !e.own &&
-                            (e.chain ?? ServerChainNameEnum.mainChainName) === currentWallet?.chain_name &&
+                            onChain(e, currentWallet?.chain_name) &&
                             namesRecipient(e, lookup.address, lookup.name),
                         )?.label
                       : undefined

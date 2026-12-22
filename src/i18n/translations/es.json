@@ -51,8 +51,9 @@
     "zns-changed-title": "{name} apunta a una dirección nueva",
     "zns-unchecked": "No se ha podido comprobar {name} ahora, así que se paga a la dirección que ves.",
     "zns-gone": "{name} ya no apunta a ninguna dirección, así que no se ha enviado nada. Pide su dirección al dueño.",
-    "zns-new-owner": "{name} se volvió a registrar o se compró desde entonces, y ahora puede tenerlo otra persona. No se envió nada. Pide su dirección a la persona a la que pagas.",
-    "zns-bad-address": "{name} apunta ahora a una dirección a la que esta billetera no paga tras un nombre, y no se envió nada. Pide su dirección al dueño.",
+    "zns-new-owner": "{name} tiene otro dueño desde la dirección que tenías: se volvió a registrar, se compró o se liberó. No se envió nada. Pide su dirección a la persona a la que pagas.",
+    "zns-bad-address": "{name} apunta ahora a una dirección de otra red, y no se envió nada. Pide su dirección al dueño.",
+    "zns-recipient-edited": "El destinatario cambió mientras se comprobaba su nombre ZNS. Revísalo y vuelve a pulsar Revisar y enviar.",
     "confirm-nym-new": "Enviar a la dirección nueva"
   },
   "receive": {
@@ -971,8 +972,6 @@
     "zns-changed-note": "El pago va a la nueva dirección y el contacto la seguirá. Comprueba este cambio con {name} antes de confirmar.",
     "zns-entered": "Dirección que introdujiste",
     "zns-changed-note-typed": "El pago va a la nueva dirección. Comprueba este cambio con {name} antes de confirmar.",
-    "zns-changed-at": "Cambió en el bloque {height}",
-    "zns-accept": "Comprobé la nueva dirección con {name}",
     "summary": "Resumen del envío",
     "privacy-mixed": "Mixta · {n} público",
     "privacy-shielded": "{n} destinatarios blindados",

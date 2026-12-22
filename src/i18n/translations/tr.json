@@ -51,8 +51,9 @@
     "zns-changed-title": "{name} yeni bir adrese yönleniyor",
     "zns-unchecked": "{name} şu anda kontrol edilemedi, bu yüzden ödeme gösterilen adrese gider.",
     "zns-gone": "{name} artık hiçbir adrese yönlenmiyor, bu yüzden hiçbir şey gönderilmedi. Sahibinden adresini isteyin.",
-    "zns-new-owner": "{name} o zamandan beri yeniden alındı veya satın alındı, artık başka biri sahip olabilir. Hiçbir şey gönderilmedi. Ödeme yaptığınız kişiden adresini isteyin.",
-    "zns-bad-address": "{name} artık bu cüzdanın bir ad üzerinden ödeme yapmadığı bir adrese işaret ediyor, bu yüzden hiçbir şey gönderilmedi. Sahibinden adresini isteyin.",
+    "zns-new-owner": "{name}, sizdeki adresten bu yana yeni bir sahibe geçti: yeniden alındı, satın alındı veya bırakıldı. Hiçbir şey gönderilmedi. Ödeme yaptığınız kişiden adresini isteyin.",
+    "zns-bad-address": "{name} artık başka bir ağdaki bir adrese işaret ediyor, bu yüzden hiçbir şey gönderilmedi. Sahibinden adresini isteyin.",
+    "zns-recipient-edited": "ZNS adı kontrol edilirken alıcı değişti. Alıcıyı kontrol edin ve Gözden geçir ve gönder düğmesine yeniden basın.",
     "confirm-nym-new": "Yeni adrese gönder"
   },
   "receive": {
@@ -971,8 +972,6 @@
     "zns-changed-note": "Ödeme yeni adrese gider ve kişi de onu izler. Onaylamadan önce bu değişikliği {name} ile kontrol et.",
     "zns-entered": "Girdiğiniz adres",
     "zns-changed-note-typed": "Ödeme yeni adrese gider. Onaylamadan önce bu değişikliği {name} ile kontrol et.",
-    "zns-changed-at": "{height} numaralı blokta değişti",
-    "zns-accept": "Yeni adresi {name} ile kontrol ettim",
     "summary": "Gönderim özeti",
     "privacy-mixed": "Karışık · {n} herkese açık",
     "privacy-shielded": "{n} korumalı alıcı",

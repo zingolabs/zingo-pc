@@ -943,10 +943,59 @@ ipcMain.handle("zns:resolve", async (_e, name, chain) => {
     // How the name came to point here. The renderer reads it (toZnsAction):
     // the new mint spells it "claim", the old indexer "CLAIM".
     const action = typeof reg.lastAction === "string" ? reg.lastAction : undefined;
-    const height = Number.isSafeInteger(reg.height) && reg.height > 0 ? reg.height : undefined;
-    return { ok: true, address: reg.address, action, height };
+    return { ok: true, address: reg.address, action };
   } catch {
     return { ok: false, reason: "network" };
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
+// The history of one name, asked only when the name moved, to tell an update
+// by its owner from a new owner. The SDK types the address as `ua`; the new
+// mint's indexer sends `address`.
+const ZNS_EVENTS_PAGE = 100;
+const ZNS_EVENTS_PAGES = 10;
+ipcMain.handle("zns:events", async (_e, name, chain) => {
+  if (typeof name !== "string" || !/^[a-z0-9]{1,62}$/.test(name)) return { ok: false };
+  const client = getZnsClient(chain);
+  if (!client) return { ok: false };
+  let timer;
+  const read = async () => {
+    const events = [];
+    for (let page = 0; page < ZNS_EVENTS_PAGES; page++) {
+      const { events: batch, total } = await client.events({
+        name,
+        limit: ZNS_EVENTS_PAGE,
+        offset: page * ZNS_EVENTS_PAGE,
+      });
+      if (!Array.isArray(batch)) return null;
+      events.push(...batch);
+      if (batch.length < ZNS_EVENTS_PAGE || events.length >= total) return events;
+    }
+    return null;
+  };
+  try {
+    const events = await Promise.race([
+      read(),
+      new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error("ZNS events timed out")), ZNS_RESOLVE_TIMEOUT_MS);
+      }),
+    ]);
+    if (!events) return { ok: false };
+    return {
+      ok: true,
+      events: events
+        .filter((event) => event && event.name === name)
+        .map((event) => ({
+          action: event.action,
+          address: typeof event.ua === "string" ? event.ua : event.address,
+          height: event.height,
+          index: event.actionIndex,
+        })),
+    };
+  } catch {
+    return { ok: false };
   } finally {
     clearTimeout(timer);
   }

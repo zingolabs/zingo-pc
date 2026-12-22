@@ -613,34 +613,38 @@ describe("SendConfirmModal review", () => {
       expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeInTheDocument();
     });
 
-    it("Tests that the send stays off until the user checked a new address", () => {
+    // The change box shows both addresses and the button names the new one.
+    it("Tests that a moved name is sent with the button that names the new address", () => {
       const contact = new AddressBookEntryClass("Pepe", "u1old", ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
       const props = makeProps({ toaddr: { to, znsAlias: "pepe.zec" } });
       const id = props.sendPageState.toaddrs[0].id;
       render(
-        <SendConfirmModal
-          {...props}
-          znsChecks={{ [id]: { kind: "changed", alias: "pepe.zec", previous: "u1old", height: 3_100_000 } }}
-        />,
+        <SendConfirmModal {...props} znsChecks={{ [id]: { kind: "changed", alias: "pepe.zec", previous: "u1old" } }} />,
         { contextOverrides: { addressBook: [contact] } },
       );
-      expect(screen.getByText("Changed at block 3100000")).toBeInTheDocument();
-      const send = screen.getByRole("button", { name: "Send to the new address" });
-      expect(send).toBeDisabled();
-      fireEvent.click(screen.getByLabelText("I checked the new address with Pepe"));
-      expect(send).toBeEnabled();
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Send to the new address" })).toBeEnabled();
+    });
+
+    // A contact saved before entries carried a network is a mainnet one, as in Quick Send.
+    it("Tests that a contact saved without a network names a mainnet recipient reached by its name", () => {
+      const oldPepe = new AddressBookEntryClass("OldPepe", to, undefined, "ZEC", "pepe.zec");
+      render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />, {
+        contextOverrides: { addressBook: [oldPepe], currentWallet: mainnetWallet },
+      });
+      expect(screen.getByText("OldPepe")).toBeInTheDocument();
     });
 
     it("Tests that a name claimed again by someone else offers no send", () => {
       render(<SendConfirmModal {...makeProps()} newOwnerNames={["pepe.zec"]} />);
       expect(screen.getByText("ZNS name changed")).toBeInTheDocument();
-      expect(screen.getByText(/pepe\.zec was claimed or bought again/)).toBeInTheDocument();
+      expect(screen.getByText(/pepe\.zec has a new owner since the address you had/)).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Confirm & send/ })).not.toBeInTheDocument();
     });
 
-    it("Tests that a name moved to an address the payment may not follow offers no send", () => {
+    it("Tests that a name moved to an address on another network offers no send", () => {
       render(<SendConfirmModal {...makeProps()} badAddressNames={["pepe.zec"]} />);
-      expect(screen.getByText(/pepe\.zec now points to an address this wallet will not pay/)).toBeInTheDocument();
+      expect(screen.getByText(/pepe\.zec now points to an address on another network/)).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Confirm & send/ })).not.toBeInTheDocument();
     });
 
