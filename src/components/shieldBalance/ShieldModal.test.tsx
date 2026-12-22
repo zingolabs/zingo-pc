@@ -66,12 +66,33 @@ describe("ShieldModal", () => {
     expect(screen.getByRole("button", { name: "See pending" })).toBeInTheDocument();
   });
 
-  it("shows the transactions it made once shielded", async () => {
+  it("Tests that the shield flies from Transparent to Ironwood and lists its transaction once sent", async () => {
     const { shield } = show();
     fireEvent.click(await shieldButton());
-    expect(await screen.findByText("Funds shielded")).toBeInTheDocument();
+    expect(screen.getByTestId("send-flight")).toHaveTextContent("Transparent");
+    expect(screen.getByTestId("send-flight")).toHaveTextContent("Ironwood");
+    expect(await screen.findByText("TXID")).toBeInTheDocument();
     expect(shield).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("TXID")).toBeInTheDocument();
+    expect(screen.queryByText("Funds shielded")).not.toBeInTheDocument();
+  });
+
+  it("Tests that the shield says it is done once its transaction has its confirmations", async () => {
+    show({
+      valueTransfers: [
+        new ValueTransferClass(
+          ValueTransferKindEnum.shield,
+          3,
+          1,
+          ValueTransferStatusEnum.confirmed,
+          "tx1",
+          0,
+          0.04985,
+        ),
+      ],
+    });
+    fireEvent.click(await shieldButton());
+    expect(await screen.findByText("Funds shielded")).toBeInTheDocument();
+    expect(screen.getByTestId("send-flight-check")).toBeInTheDocument();
   });
 
   it("says it failed, and offers to try again from the review", async () => {

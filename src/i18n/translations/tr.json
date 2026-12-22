@@ -215,6 +215,7 @@
     "back-recipients": "Alıcılara dön ({n})"
   },
   "swap": {
+    "qr-not-chain": "Bu QR kodu bir {chain} adresi taşımıyor.",
     "title": "Takas",
     "detail-status": "Durum",
     "slippage": "Kayma",
@@ -1424,6 +1425,7 @@
     "sending-title": "Fonlar korumaya alınıyor…",
     "sending-text": "{pool} için korumalı işlem oluşturuluyor…",
     "keep-open": "Zingo PC'yi açık tutun.",
+    "moving": "{amount} Şeffaf havuzdan {pool} havuzuna taşınıyor.",
     "done-title": "Fonlar korumaya alındı",
     "done-text": "{amount}, {pool} havuzuna taşındı.",
     "done-spendable": "3 onaydan sonra harcanabilir.",

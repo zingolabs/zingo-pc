@@ -215,6 +215,7 @@
     "back-recipients": "Back to recipients ({n})"
   },
   "swap": {
+    "qr-not-chain": "That QR code does not carry a {chain} address.",
     "title": "Swap",
     "detail-status": "Status",
     "slippage": "Slippage",
@@ -1424,6 +1425,7 @@
     "sending-title": "Shielding funds…",
     "sending-text": "Creating the shielded transaction to {pool}…",
     "keep-open": "Keep Zingo PC open.",
+    "moving": "Moving {amount} from Transparent into {pool}.",
     "done-title": "Funds shielded",
     "done-text": "{amount} moved into {pool}.",
     "done-spendable": "Spendable after 3 confirmations.",

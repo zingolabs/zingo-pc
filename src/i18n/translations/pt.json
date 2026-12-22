@@ -215,6 +215,7 @@
     "back-recipients": "Voltar aos destinatários ({n})"
   },
   "swap": {
+    "qr-not-chain": "Esse código QR não traz um endereço de {chain}.",
     "title": "Swap",
     "detail-status": "Status",
     "slippage": "Slippage",
@@ -1424,6 +1425,7 @@
     "sending-title": "Blindando fundos…",
     "sending-text": "Criando a transação blindada para {pool}…",
     "keep-open": "Mantenha o Zingo PC aberto.",
+    "moving": "Movendo {amount} de Transparente para {pool}.",
     "done-title": "Fundos blindados",
     "done-text": "{amount} movidos para {pool}.",
     "done-spendable": "Disponível após 3 confirmações.",

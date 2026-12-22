@@ -493,7 +493,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   const saveActiveAddress = (label: string) => {
     const save = () =>
       addAddressBookEntry(label, canonicalAddress, ServerChainNameEnum.mainChainName, counterpartyChain);
-    if (nearNeedsConfirm) confirmNearAccount("Save contact", save);
+    if (nearNeedsConfirm) confirmNearAccount(t("swap.save-contact"), save);
     else save();
   };
 
@@ -501,12 +501,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   // is saved or swapped to. A saved contact was confirmed when it was saved.
   const nearNeedsConfirm: boolean = counterpartyChain === "NEAR" && nearAccountNeedsConfirm(canonicalAddress);
   const confirmNearAccount = (title: string, onConfirm: () => void) =>
-    openConfirmModal(
-      title,
-      "This is a valid NEAR account name, but addresses from other chains can look like one too, and NEAR does not refuse them. " +
-        `Confirm this is a NEAR account: ${canonicalAddress}`,
-      onConfirm,
-    );
+    openConfirmModal(title, `${t("swap.near-confirm-body")} ${canonicalAddress}`, onConfirm);
   const nearWarning = useNearSmallWarningHide();
 
   const amountNumber = parseAmountInput(amount);
@@ -1416,7 +1411,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               onClick={openReview}
             >
               {t("swap.review-swap")}
-              <Icon icon={ArrowRightIcon} size="md" />
+              <Icon icon={ArrowRightIcon} size="sm" />
             </Button>
           )}
           {!!reason && (
@@ -1503,7 +1498,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               currentWallet?.chain_name,
             ))
               ? null
-              : `That QR code does not carry a ${chainName} address.`
+              : t("swap.qr-not-chain", { chain: chainName })
           }
         />
       )}

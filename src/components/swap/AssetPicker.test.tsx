@@ -62,7 +62,7 @@ describe("AssetPicker", () => {
     fireEvent.click(screen.getByText("2 networks"));
     expect(screen.getByText("Choose USDC network")).toBeInTheDocument();
     expect(screen.getByText("Sending USDC on the wrong network will lose your funds.")).toBeInTheDocument();
-    fireEvent.click(screen.getByText(USDC_ARB.address as string));
+    fireEvent.click(screen.getByTitle(USDC_ARB.address as string));
     expect(onSelect).toHaveBeenCalledWith(USDC_ARB);
   });
 

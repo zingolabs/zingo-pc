@@ -49,10 +49,10 @@ import {
  * How long Creating is told before Through NYM. The wallet creates and sends
  * in one call, so this switch is the only step a clock decides.
  */
-const BUILD_MS: number = 2200;
+export const BUILD_MS: number = 2200;
 
 /** The four steps listed while a send runs; the fifth, Sent, is the view that ends it. */
-const LISTED: readonly SendStep[] = STEPS.slice(0, 4);
+export const LISTED: readonly SendStep[] = STEPS.slice(0, 4);
 
 type Phase =
   | { kind: "review" }
@@ -590,7 +590,7 @@ type TxidListProps = {
 
 /** The transactions a send made, each copied by a press and opened in the explorer. */
 /** Five dots for the five steps: lit up to `lit`, red at `failed`. */
-const StepDots = ({ lit, failed }: { lit: number; failed?: number }) => (
+export const StepDots = ({ lit, failed }: { lit: number; failed?: number }) => (
   <div className={styles.dots} style={{ "--dot-off": sendArt.nodeStroke } as React.CSSProperties} aria-hidden="true">
     {STEPS.map((step: SendStep, i: number) => (
       <span key={step} className={`${styles.dot} ${i === failed ? styles.dotFailed : i <= lit ? styles.dotLit : ""}`} />

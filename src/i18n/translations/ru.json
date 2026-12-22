@@ -215,6 +215,7 @@
     "back-recipients": "Назад к получателям ({n})"
   },
   "swap": {
+    "qr-not-chain": "В этом QR-коде нет адреса {chain}.",
     "title": "Обмен",
     "detail-status": "Статус",
     "slippage": "Проскальзывание",
@@ -1424,6 +1425,7 @@
     "sending-title": "Экранирование средств…",
     "sending-text": "Создание экранированной транзакции в {pool}…",
     "keep-open": "Не закрывайте Zingo PC.",
+    "moving": "Перемещение {amount} из прозрачного пула в {pool}.",
     "done-title": "Средства экранированы",
     "done-text": "{amount} перемещено в {pool}.",
     "done-spendable": "Можно потратить после 3 подтверждений.",
