@@ -34,8 +34,25 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 type CacheEntry = { address: string | null; expiresAt: number };
 const cache: Map<string, CacheEntry> = new Map();
 
-/** The registry action that last set where a name points. */
-export type ZnsAction = "CLAIM" | "BUY" | "UPDATE" | "DELIST";
+/**
+ * The registry action that last set where a name points. The new mint
+ * (whitepaper section 4) writes claim, update, sale, list, auction and delist;
+ * the old indexer wrote CLAIM, BUY, UPDATE and DELIST.
+ */
+export type ZnsAction = "CLAIM" | "BUY" | "SALE" | "UPDATE" | "LIST" | "AUCTION" | "DELIST";
+
+const ZNS_ACTIONS: readonly string[] = ["CLAIM", "BUY", "SALE", "UPDATE", "LIST", "AUCTION", "DELIST"];
+
+/** The action the indexer reported, in whatever case it spells it, or undefined. */
+export const toZnsAction = (raw: unknown): ZnsAction | undefined => {
+  if (typeof raw !== "string") return undefined;
+  const action = raw.toUpperCase();
+  return ZNS_ACTIONS.includes(action) ? (action as ZnsAction) : undefined;
+};
+
+/** Whether `action` gave the name a new owner: a new claim, or a purchase. */
+export const isNewOwnerAction = (action: ZnsAction | undefined): boolean =>
+  action === "CLAIM" || action === "BUY" || action === "SALE";
 
 export type ZnsResolveResult =
   | { ok: true; address: string; action?: ZnsAction; height?: number }
@@ -109,7 +126,8 @@ export async function resolveZnsAlias(
     return cached.address ? { ok: true, address: cached.address } : { ok: false, reason: "not-found" };
   }
 
-  const result: ZnsResolveResult = await ipcRenderer.invoke("zns:resolve", bare, chain);
+  const raw: ZnsResolveResult = await ipcRenderer.invoke("zns:resolve", bare, chain);
+  const result: ZnsResolveResult = raw?.ok ? { ...raw, action: toZnsAction(raw.action) } : raw;
 
   // Cache successful resolutions and not-found (negative caching), but NOT
   // network / unsupported-chain errors — those should retry next call.

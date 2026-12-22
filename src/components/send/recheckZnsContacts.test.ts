@@ -128,6 +128,13 @@ describe("recheckZnsContacts and how a name changed", () => {
     expect(result.moved).toEqual([]);
   });
 
+  it("stops the payment when the new mint sold the name since the address the contact holds", async () => {
+    const resolve = jest.fn().mockResolvedValue({ ok: true, address: "u1new", action: "SALE", height: 3_100_000 });
+    const result = await recheckZnsContacts([row("u1old", "pepe.zec")], [pepe], MAIN, resolve);
+    expect(result.newOwner).toEqual(["pepe.zec"]);
+    expect(result.moved).toEqual([]);
+  });
+
   it("carries the block of an update by the owner", async () => {
     const toaddr = row("u1old", "pepe.zec");
     const resolve = jest.fn().mockResolvedValue({ ok: true, address: "u1new", action: "UPDATE", height: 3_100_000 });

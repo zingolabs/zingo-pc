@@ -122,6 +122,22 @@ describe("zns utility", () => {
       expect(ipcRenderer.invoke).toHaveBeenCalledWith("zns:resolve", "alice", ServerChainNameEnum.mainChainName);
     });
 
+    // Mainnet's indexer now serves the new mint, which spells actions in
+    // lowercase ("claim") and names a purchase "sale".
+    it("reads the action in any case, and drops one it does not know", async () => {
+      const actionOf = async (lastAction: unknown) => {
+        _clearZnsCacheForTests();
+        ipcRenderer.invoke.mockResolvedValue({ ok: true, address: "u1qq", action: lastAction, height: 3_680_208 });
+        const result = await resolveZnsAlias("alice.zec", ServerChainNameEnum.mainChainName, { fresh: true });
+        return result.ok ? result.action : "not ok";
+      };
+      expect(await actionOf("claim")).toBe("CLAIM");
+      expect(await actionOf("sale")).toBe("SALE");
+      expect(await actionOf("UPDATE")).toBe("UPDATE");
+      expect(await actionOf("rename")).toBeUndefined();
+      expect(await actionOf(42)).toBeUndefined();
+    });
+
     it("passes the bare name to IPC (strips .zcash)", async () => {
       ipcRenderer.invoke.mockResolvedValue({ ok: true, address: "u1qq...xxx" });
       await resolveZnsAlias("Bob123.ZCASH", ServerChainNameEnum.testChainName);

@@ -940,8 +940,9 @@ ipcMain.handle("zns:resolve", async (_e, name, chain) => {
       }),
     ]);
     if (!reg || typeof reg.address !== "string") return { ok: false, reason: "not-found" };
-    // How the name came to point here: a new CLAIM or a BUY means a new owner.
-    const action = ["CLAIM", "BUY", "UPDATE", "DELIST"].includes(reg.lastAction) ? reg.lastAction : undefined;
+    // How the name came to point here. The renderer reads it (toZnsAction):
+    // the new mint spells it "claim", the old indexer "CLAIM".
+    const action = typeof reg.lastAction === "string" ? reg.lastAction : undefined;
     const height = Number.isSafeInteger(reg.height) && reg.height > 0 ? reg.height : undefined;
     return { ok: true, address: reg.address, action, height };
   } catch {

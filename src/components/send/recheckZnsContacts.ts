@@ -1,5 +1,5 @@
 import { AddressBookEntryClass, ServerChainNameEnum, ToAddrClass } from "../appstate";
-import { isSameZnsAlias, resolveZnsAlias } from "../../utils/zns";
+import { isNewOwnerAction, isSameZnsAlias, resolveZnsAlias } from "../../utils/zns";
 import type { ZnsResolveResult } from "../../utils/zns";
 
 /** How long the lookup of one name may hold up opening the confirmation. */
@@ -126,7 +126,7 @@ export const recheckZnsContacts = async (
       // otherwise against the one the contact holds.
       const previous: string = answer.address !== toaddr.to ? toaddr.to : saved;
       if (answer.address === previous) continue;
-      if (answer.action === "CLAIM" || answer.action === "BUY") {
+      if (isNewOwnerAction(answer.action)) {
         if (!result.newOwner.includes(alias)) result.newOwner.push(alias);
         continue;
       }
