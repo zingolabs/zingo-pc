@@ -34,9 +34,74 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 type CacheEntry = { address: string | null; expiresAt: number };
 const cache: Map<string, CacheEntry> = new Map();
 
+/**
+ * A registry action on a name. The new mint (whitepaper section 4) writes
+ * claim, update, release, sale, list, auction and delist; the old indexer
+ * wrote CLAIM, BUY, UPDATE, DELIST and RELEASE.
+ */
+export type ZnsAction = "CLAIM" | "BUY" | "SALE" | "UPDATE" | "LIST" | "AUCTION" | "DELIST" | "RELEASE";
+
+const ZNS_ACTIONS: readonly string[] = ["CLAIM", "BUY", "SALE", "UPDATE", "LIST", "AUCTION", "DELIST", "RELEASE"];
+
+/** The action the indexer reported, in whatever case it spells it, or undefined. */
+export const toZnsAction = (raw: unknown): ZnsAction | undefined => {
+  if (typeof raw !== "string") return undefined;
+  const action = raw.toUpperCase();
+  return ZNS_ACTIONS.includes(action) ? (action as ZnsAction) : undefined;
+};
+
+/** Whether `action` gave the name a new owner: a new claim, or a purchase. */
+export const isNewOwnerAction = (action: ZnsAction | undefined): boolean =>
+  action === "CLAIM" || action === "BUY" || action === "SALE";
+
 export type ZnsResolveResult =
-  | { ok: true; address: string }
+  | { ok: true; address: string; action?: ZnsAction }
   | { ok: false; reason: "not-found" | "network" | "unsupported-chain" | "invalid-name" };
+
+/** One entry of a name's history, oldest first once sorted with `byChainOrder`. */
+export type ZnsEvent = { action?: ZnsAction; address?: string; height: number; index: number };
+
+const byChainOrder = (a: ZnsEvent, b: ZnsEvent): number => a.height - b.height || a.index - b.index;
+
+/**
+ * Whether the name changed hands since it last pointed at `previous`: an
+ * entry after that one gave it a new owner or released it, or that entry
+ * was itself a release. Undefined when the history never pointed at
+ * `previous`, or there is none to read.
+ */
+export const changedHandsSince = (history: ZnsEvent[] | undefined, previous: string): boolean | undefined => {
+  if (!history) return undefined;
+  const events: ZnsEvent[] = [...history].sort(byChainOrder);
+  const at: number = events.map((event: ZnsEvent) => event.address).lastIndexOf(previous);
+  if (at < 0) return undefined;
+  return events
+    .slice(at)
+    .some((event: ZnsEvent, i: number) => event.action === "RELEASE" || (i > 0 && isNewOwnerAction(event.action)));
+};
+
+/**
+ * The history of `name` as the indexer gives it, or undefined when the
+ * indexer did not give it. Asked only when a name moved.
+ */
+export async function znsHistory(name: string, chain: ServerChainNameEnum | ""): Promise<ZnsEvent[] | undefined> {
+  const bare = name.includes(".") ? extractZnsName(name) : name.trim().toLowerCase();
+  if (!bare || !ZNS_NAME_RE.test(bare)) return undefined;
+  const raw: { ok: boolean; events?: { action?: unknown; address?: unknown; height?: unknown; index?: unknown }[] } =
+    await ipcRenderer.invoke("zns:events", bare, chain);
+  if (!raw?.ok || !Array.isArray(raw.events)) return undefined;
+  return raw.events.flatMap((event) =>
+    Number.isSafeInteger(event.height)
+      ? [
+          {
+            action: toZnsAction(event.action),
+            address: typeof event.address === "string" ? event.address : undefined,
+            height: event.height as number,
+            index: Number.isSafeInteger(event.index) ? (event.index as number) : 0,
+          },
+        ]
+      : [],
+  );
+}
 
 /** True if `s` looks like a ZNS alias (e.g. "alice.zcash" or "alice.zec"). */
 export function isZnsAlias(s: string): boolean {
@@ -106,7 +171,8 @@ export async function resolveZnsAlias(
     return cached.address ? { ok: true, address: cached.address } : { ok: false, reason: "not-found" };
   }
 
-  const result: ZnsResolveResult = await ipcRenderer.invoke("zns:resolve", bare, chain);
+  const raw: ZnsResolveResult = await ipcRenderer.invoke("zns:resolve", bare, chain);
+  const result: ZnsResolveResult = raw?.ok ? { ...raw, action: toZnsAction(raw.action) } : raw;
 
   // Cache successful resolutions and not-found (negative caching), but NOT
   // network / unsupported-chain errors — those should retry next call.

@@ -51,6 +51,9 @@
     "zns-changed-title": "{name} apunta a una dirección nueva",
     "zns-unchecked": "No se ha podido comprobar {name} ahora, así que se paga a la dirección que ves.",
     "zns-gone": "{name} ya no apunta a ninguna dirección, así que no se ha enviado nada. Pide su dirección al dueño.",
+    "zns-new-owner": "{name} tiene otro dueño desde la dirección que tenías: se volvió a registrar, se compró o se liberó. No se envió nada. Pide su dirección a la persona a la que pagas.",
+    "zns-bad-address": "{name} apunta ahora a una dirección de otra red, y no se envió nada. Pide su dirección al dueño.",
+    "zns-recipient-edited": "El destinatario cambió mientras se comprobaba su nombre ZNS. Revísalo y vuelve a pulsar Revisar y enviar.",
     "confirm-nym-new": "Enviar a la dirección nueva"
   },
   "receive": {
@@ -1003,6 +1006,7 @@
     "sent-to": "{amount} a {who}",
     "back-to-send": "Volver a Enviar",
     "gone-title": "El nombre ZNS ya no está registrado",
+    "changed-title": "El nombre ZNS cambió",
     "gone-note": "Quita o actualiza este destinatario en Enviar antes de volver a intentarlo.",
     "to-one": "a 1 destinatario",
     "to-many": "a {n} destinatarios",

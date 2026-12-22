@@ -5,6 +5,7 @@ import {
   labelWithZnsAlias,
   znsAliasInLabel,
   resolveZnsAlias,
+  znsHistory,
   _clearZnsCacheForTests,
 } from "./zns";
 import { ServerChainNameEnum } from "../components/appstate";
@@ -120,6 +121,41 @@ describe("zns utility", () => {
       const result = await resolveZnsAlias("alice.zcash", ServerChainNameEnum.mainChainName);
       expect(result).toEqual({ ok: true, address: "u1qq...mainnet" });
       expect(ipcRenderer.invoke).toHaveBeenCalledWith("zns:resolve", "alice", ServerChainNameEnum.mainChainName);
+    });
+
+    // Mainnet's indexer now serves the new mint, which spells actions in
+    // lowercase ("claim") and names a purchase "sale".
+    it("reads the action in any case, and drops one it does not know", async () => {
+      const actionOf = async (lastAction: unknown) => {
+        _clearZnsCacheForTests();
+        ipcRenderer.invoke.mockResolvedValue({ ok: true, address: "u1qq", action: lastAction, height: 3_680_208 });
+        const result = await resolveZnsAlias("alice.zec", ServerChainNameEnum.mainChainName, { fresh: true });
+        return result.ok ? result.action : "not ok";
+      };
+      expect(await actionOf("claim")).toBe("CLAIM");
+      expect(await actionOf("sale")).toBe("SALE");
+      expect(await actionOf("UPDATE")).toBe("UPDATE");
+      expect(await actionOf("rename")).toBeUndefined();
+      expect(await actionOf(42)).toBeUndefined();
+    });
+
+    it("reads a name's history from IPC, and nothing when IPC fails", async () => {
+      ipcRenderer.invoke.mockResolvedValue({
+        ok: true,
+        events: [
+          { action: "claim", address: "u1old", height: 100, index: 0 },
+          { action: "update", address: "u1new", height: 200 },
+          { action: "claim", address: "u1x", height: "bad" },
+        ],
+      });
+      expect(await znsHistory("pepe.zec", ServerChainNameEnum.mainChainName)).toEqual([
+        { action: "CLAIM", address: "u1old", height: 100, index: 0 },
+        { action: "UPDATE", address: "u1new", height: 200, index: 0 },
+      ]);
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith("zns:events", "pepe", ServerChainNameEnum.mainChainName);
+
+      ipcRenderer.invoke.mockResolvedValue({ ok: false });
+      expect(await znsHistory("pepe.zec", ServerChainNameEnum.mainChainName)).toBeUndefined();
     });
 
     it("passes the bare name to IPC (strips .zcash)", async () => {

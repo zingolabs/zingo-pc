@@ -1,13 +1,17 @@
 import { AddressBookEntryClass, ServerChainNameEnum, ToAddrClass } from "../appstate";
-import { isSameZnsAlias, resolveZnsAlias } from "../../utils/zns";
-import type { ZnsResolveResult } from "../../utils/zns";
+import { changedHandsSince, isNewOwnerAction, isSameZnsAlias, resolveZnsAlias, znsHistory } from "../../utils/zns";
+import type { ZnsEvent, ZnsResolveResult } from "../../utils/zns";
+import { onChain } from "../addressBook/onChain";
 
 /** How long the lookup of one name may hold up opening the confirmation. */
 const RECHECK_TIMEOUT_MS = 8000;
 
 /** What the lookup right before a payment found for one recipient. */
 export type ZnsCheckType =
-  /** The owner pointed the name away from the address the contact holds, or the one it gave when typed. */
+  /**
+   * The owner pointed the name away from the address the contact holds, or
+   * the one it gave when typed. `height` is the block of that change.
+   */
   | { kind: "changed"; alias: string; previous: string; typed?: boolean }
   /** The resolver did not answer: the payment goes to the address saved. */
   | { kind: "unchecked"; alias: string };
@@ -19,6 +23,11 @@ export type ZnsRecheckType = {
   moved: { id: number; alias: string; address: string }[];
   /** Names nobody holds any more. The payment does not go ahead. */
   gone: string[];
+  /**
+   * Names claimed or bought again since the address the user had: someone
+   * else holds them now. The payment does not go ahead.
+   */
+  newOwner: string[];
 };
 
 /**
@@ -34,7 +43,7 @@ export const znsContactFor = (
 ): AddressBookEntryClass | undefined =>
   addressBook.find(
     (entry) =>
-      entry.chain === chain && !!entry.znsAlias && !!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias, toaddr.znsAlias),
+      onChain(entry, chain) && !!entry.znsAlias && !!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias, toaddr.znsAlias),
   );
 
 /**
@@ -67,6 +76,7 @@ export const limitToOwnNames = (toaddrs: ToAddrClass[], recheck: ZnsRecheckType)
     checks,
     moved: recheck.moved.filter(({ id, alias }) => reachedBy(id, alias)),
     gone: recheck.gone,
+    newOwner: recheck.newOwner,
   };
 };
 
@@ -75,7 +85,9 @@ export const limitToOwnNames = (toaddrs: ToAddrClass[], recheck: ZnsRecheckType)
  * and compare it with the address the contact saved from it holds, or with
  * the address the name gave when it was typed. A recipient reached by no
  * name is paid as it is. Each name is asked once, all at the same time, each
- * bounded.
+ * bounded. A name that moved is asked for its history too: a new owner since
+ * the address the user had stops the payment even when an update followed.
+ * Without a history, the last action decides.
  */
 export const recheckZnsContacts = async (
   toaddrs: ToAddrClass[],
@@ -84,6 +96,7 @@ export const recheckZnsContacts = async (
   resolve: (alias: string, chain: ServerChainNameEnum) => Promise<ZnsResolveResult> = (alias, c) =>
     resolveZnsAlias(alias, c, { fresh: true }),
   timeoutMs: number = RECHECK_TIMEOUT_MS,
+  history: (alias: string, chain: ServerChainNameEnum) => Promise<ZnsEvent[] | undefined> = znsHistory,
 ): Promise<ZnsRecheckType> => {
   const named = toaddrs
     .filter((toaddr) => !!toaddr.znsAlias)
@@ -109,13 +122,48 @@ export const recheckZnsContacts = async (
     }),
   );
 
-  const result: ZnsRecheckType = { checks: {}, moved: [], gone: [] };
+  // A move of the payment is reported against the address shown, otherwise
+  // against the one the contact holds.
+  const previousOf = (to: string, saved: string, answer: ZnsResolveResult): string =>
+    answer.ok && answer.address !== to ? to : saved;
+  const moving: string[] = [
+    ...new Set(
+      named
+        .filter(({ toaddr, alias, saved }) => {
+          const answer = answers.get(alias);
+          return !!answer?.ok && answer.address !== previousOf(toaddr.to, saved, answer);
+        })
+        .map(({ alias }) => alias),
+    ),
+  ];
+  const histories = new Map<string, ZnsEvent[] | undefined>();
+  await Promise.all(
+    moving.map(async (alias) => {
+      const timeout = new Promise<undefined>((done) => setTimeout(() => done(undefined), timeoutMs));
+      try {
+        histories.set(alias, await Promise.race([history(alias, chain), timeout]));
+      } catch {
+        histories.set(alias, undefined);
+      }
+    }),
+  );
+
+  const result: ZnsRecheckType = { checks: {}, moved: [], gone: [], newOwner: [] };
   for (const { toaddr, alias, saved, typed } of named) {
     const answer = answers.get(alias);
     if (answer?.ok) {
-      if (answer.address !== saved) {
-        result.checks[toaddr.id] = { kind: "changed", alias, previous: saved, ...(typed ? { typed } : {}) };
+      const previous: string = previousOf(toaddr.to, saved, answer);
+      if (answer.address === previous) continue;
+      if (changedHandsSince(histories.get(alias), previous) ?? isNewOwnerAction(answer.action)) {
+        if (!result.newOwner.includes(alias)) result.newOwner.push(alias);
+        continue;
       }
+      result.checks[toaddr.id] = {
+        kind: "changed",
+        alias,
+        previous,
+        ...(typed ? { typed } : {}),
+      };
       if (answer.address !== toaddr.to) result.moved.push({ id: toaddr.id, alias, address: answer.address });
     } else if (answer?.reason === "not-found") {
       if (!result.gone.includes(alias)) result.gone.push(alias);

@@ -46,6 +46,7 @@ import { useSwapAddresses } from "../../swap/useSwapAddresses";
 import { addressName } from "../../addressBook/AddressbookImpl";
 import type { FiatValue } from "../../../price/fiatCurrencies";
 import { useDiscreet } from "../../common/useDiscreet";
+import { onChain } from "../../addressBook/onChain";
 
 type ToAddrBoxProps = {
   toaddr: ToAddrClass;
@@ -162,7 +163,7 @@ const ToAddrBox = ({
     () =>
       addressBook.filter(
         (ab: AddressBookEntryClass) =>
-          ab.chain === serverChainName &&
+          onChain(ab, serverChainName) &&
           (ab.swapChain ?? ZEC_SWAP_CHAIN) === ZEC_SWAP_CHAIN &&
           !ab.own &&
           !swapAddresses.has(ab.address) &&

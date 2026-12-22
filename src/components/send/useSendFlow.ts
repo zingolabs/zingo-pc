@@ -4,13 +4,14 @@ import { MAX_RECIPIENTS } from "../appstate/classes/SendPageStateClass";
 import { ContextApp } from "../../context/ContextAppState";
 import { native } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
+import { showSnackbar } from "../ui/Snackbar";
 import Utils from "../../utils/utils";
 import { userFacingError } from "../../utils/userFacingError";
 import { scanPending } from "../../utils/scanPending";
 import SendManyJsonType from "./components/SendManyJSONType";
 import RecipientStatusType from "./components/RecipientStatusType";
 import { recipientsToSendManyJSON } from "./components/getSendManyJSON";
-import { limitToOwnNames, recheckZnsContacts, ZnsCheckType } from "./recheckZnsContacts";
+import { limitToOwnNames, recheckZnsContacts, ZnsCheckType, ZnsRecheckType } from "./recheckZnsContacts";
 
 export const ZATS_PER_ZEC: number = 10 ** 8;
 
@@ -20,6 +21,19 @@ const FEE_QUOTE_DEBOUNCE_MS: number = 300;
 /** How long, and how many times, a fee quote that fails while zingolib scans a new block waits to be asked again. */
 const FEE_SCAN_WAIT_MS: number = 2_500;
 const FEE_SCAN_WAITS: number = 12;
+
+/** The recipients and the names they were reached by, to tell whether they changed. */
+const reachKey = (toaddrs: ToAddrClass[]): string =>
+  JSON.stringify(toaddrs.map((t: ToAddrClass) => [t.id, t.to, t.znsAlias]));
+
+/**
+ * Whether a payment may follow a name to `after`: an address of this chain.
+ * A move to a transparent address goes to the review, whose privacy badge
+ * says the payment will be public.
+ */
+async function mayMoveTo(after: string, chain: ServerChainNameEnum): Promise<boolean> {
+  return (await Utils.getAddressKind(after, chain)) !== undefined;
+}
 
 export const toZats = (amount: number): number => (Number.isFinite(amount) ? Math.round(amount * ZATS_PER_ZEC) : 0);
 
@@ -127,6 +141,8 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   const [checkingNames, setCheckingNames] = useState<boolean>(false);
   const [znsChecks, setZnsChecks] = useState<{ [id: number]: ZnsCheckType }>({});
   const [goneNames, setGoneNames] = useState<string[]>([]);
+  const [newOwnerNames, setNewOwnerNames] = useState<string[]>([]);
+  const [badAddressNames, setBadAddressNames] = useState<string[]>([]);
 
   // Asked about the first recipient whose address the wallet recognises: what
   // can be sent depends on where it goes, since a transparent destination
@@ -251,22 +267,45 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   // and the confirmation says it did; a name nobody holds any more stops it.
   const openModal = async () => {
     setCheckingNames(true);
-    const { checks, moved, gone } = limitToOwnNames(rows, await recheckZnsContacts(rows, addressBook, serverChainName));
+    // The recipients stay editable during the lookup. A recipient changed
+    // meanwhile was neither checked nor validated: the review waits for the
+    // next press, and a notice says why.
+    const checked: ToAddrClass[] = latestToaddrs.current;
+    const key: string = reachKey(checked);
+    const recheck: ZnsRecheckType = limitToOwnNames(
+      checked,
+      await recheckZnsContacts(checked, addressBook, serverChainName),
+    );
+    if (reachKey(latestToaddrs.current) !== key) {
+      setCheckingNames(false);
+      showSnackbar(t("send.zns-recipient-edited"));
+      return;
+    }
+    const { checks, moved, gone, newOwner } = recheck;
+    const badAddress: string[] = [];
+    await Promise.all(
+      moved.map(async ({ alias, address }) => {
+        if (!(await mayMoveTo(address, serverChainName)) && !badAddress.includes(alias)) badAddress.push(alias);
+      }),
+    );
     setCheckingNames(false);
     // The confirmation says so in place of the review, and offers no send.
     setGoneNames(gone);
-    if (gone.length > 0) {
+    setNewOwnerNames(newOwner);
+    setBadAddressNames(badAddress);
+    if (gone.length > 0 || newOwner.length > 0 || badAddress.length > 0) {
       setModalIsOpen(true);
       return;
     }
     if (moved.length > 0) {
       // Only the address moves: the row keeps the name it was reached by.
+      const current: ToAddrClass[] = latestToaddrs.current;
       moved.forEach(({ id, address }) => {
-        const toAddr: ToAddrClass | undefined = rows.find((r: ToAddrClass) => r.id === id);
+        const toAddr: ToAddrClass | undefined = current.find((r: ToAddrClass) => r.id === id);
         if (!toAddr) return;
         toAddr.to = address;
       });
-      replaceRows(rows.slice());
+      replaceRows(current.slice());
     }
     setZnsChecks(checks);
     setModalIsOpen(true);
@@ -310,6 +349,8 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
     closeModal,
     znsChecks,
     goneNames,
+    newOwnerNames,
+    badAddressNames,
     sendAndFollowNames,
   };
 }

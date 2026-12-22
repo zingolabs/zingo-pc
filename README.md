@@ -396,8 +396,13 @@ focus shows a ring on every control, and the app follows the system's
   shows the name next to the contact (`ZNS: alice.zec`)
 - Right before a send, the name the recipient was reached by is asked again: a name typed in the field,
   or the name of a contact picked from the Address Book, Quick Send or the contact list. If the owner
-  moved it, the confirmation shows the change and the payment goes to the new address, which a contact
-  saved from the name then keeps. A name nobody holds any more stops the send
+  moved it, the confirmation shows the old and the new address and the button sends to the new one; a
+  move to a transparent address shows the usual Deshielded privacy level. A contact saved from the name
+  then keeps the new address. When the name moved, its history is read too: if it was registered again,
+  bought, sold or released since the address you had, the send stops, even when an update came after.
+  A name nobody holds any more, or a move to an address on another network, also stops the send. If you
+  edit a recipient while its name is being checked, nothing opens and a notice asks you to press again.
+  A ZNS name proves nothing about the address behind it: anyone can register a free name for any address
 - A pasted or scanned address is paid as it is. If a contact saved from a name holds it, the confirmation
   says so and that the name was not checked: only the name the user went through decides where a payment goes
 

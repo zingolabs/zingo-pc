@@ -11,6 +11,7 @@ import {
 } from "../../utils/zns";
 import type { ZnsResolveResult } from "../../utils/zns";
 import { ipcRenderer, fs } from "../../electronBridge";
+import { onChain } from "./onChain";
 
 /** How long one ZNS lookup may take during the startup migration. */
 const ZNS_MIGRATION_TIMEOUT_MS = 8000;
@@ -68,7 +69,7 @@ export default class AddressbookImpl {
   ): AddressBookEntryClass[] {
     let changed = false;
     const updated = addressBook.map((entry) => {
-      if (entry.chain !== chain || !entry.znsAlias || !isSameZnsAlias(entry.znsAlias, alias)) return entry;
+      if (!onChain(entry, chain) || !entry.znsAlias || !isSameZnsAlias(entry.znsAlias, alias)) return entry;
       if (entry.address === address) return entry;
       changed = true;
       return new AddressBookEntryClass(entry.label, address, entry.chain, entry.swapChain, entry.znsAlias);

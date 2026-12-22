@@ -34,6 +34,7 @@ import InfoTip from "../ui/InfoTip";
 import AlertBanner from "../ui/AlertBanner";
 import { useI18n } from "../../i18n/i18n";
 import { useDiscreet } from "../common/useDiscreet";
+import { onChain } from "../addressBook/onChain";
 
 // ZIP 317's marginal fee: the most one more output can add to a transaction's
 // fee. "Max" on a row leaves this much room for each of the other rows'
@@ -246,7 +247,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     // The contact's name as the row shows it; the alias only for a recipient
     // the book does not know.
     const contact = addressBook.find(
-      (ab) => ab.chain === serverChainName && namesRecipient(ab, toaddr.to, toaddr.znsAlias),
+      (ab) => onChain(ab, serverChainName) && namesRecipient(ab, toaddr.to, toaddr.znsAlias),
     );
     const who: string = toaddr.to ? ` (${contact?.label || toaddr.znsAlias || Utils.trimToSmall(toaddr.to, 5)})` : "";
     openConfirmModal(
@@ -408,6 +409,8 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
         closeModal={flow.closeModal}
         znsChecks={flow.znsChecks}
         goneNames={flow.goneNames}
+        newOwnerNames={flow.newOwnerNames}
+        badAddressNames={flow.badAddressNames}
         modalIsOpen={modalIsOpen}
         clearToAddrs={clearToAddrs}
         sendFee={sendFee}

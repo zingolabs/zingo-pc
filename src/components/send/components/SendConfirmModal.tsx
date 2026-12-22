@@ -18,6 +18,7 @@ import getSendManyJSON from "./getSendManyJSON";
 import SendManyJsonType from "./SendManyJSONType";
 import { ipcRenderer } from "../../../electronBridge";
 import { showSnackbar } from "../../ui/Snackbar";
+import { onChain } from "../../addressBook/onChain";
 import type { ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
 import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
@@ -76,6 +77,10 @@ type SendConfirmModalProps = {
   znsChecks?: { [id: number]: ZnsCheckType };
   /** ZNS names a recipient was reached by that nobody holds any more: nothing can be sent. */
   goneNames?: string[];
+  /** ZNS names claimed or bought again since the address the user had: nothing can be sent. */
+  newOwnerNames?: string[];
+  /** ZNS names that moved to an address the payment may not follow: nothing can be sent. */
+  badAddressNames?: string[];
 };
 
 const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
@@ -89,6 +94,8 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   sendFee,
   znsChecks = {},
   goneNames = [],
+  newOwnerNames = [],
+  badAddressNames = [],
 }) => {
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -113,6 +120,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   /** The last step the send was seen at, which tells where it expired. */
   const [reached, setReached] = useState<SendStep>("nym");
   const [authorizing, setAuthorizing] = useState<boolean>(false);
+  const chain: ServerChainNameEnum = currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName;
 
   // Every opening starts at the review.
   useEffect(() => {
@@ -153,14 +161,17 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
 
   /** The name a recipient is filed under, or the name it was reached through. */
   const nameOf = (toaddr: ToAddrClass): string | undefined =>
-    addressBook?.find((entry: AddressBookEntryClass) => namesRecipient(entry, toaddr.to, toaddr.znsAlias))?.label ||
-    toaddr.znsAlias;
+    addressBook?.find(
+      (entry: AddressBookEntryClass) => onChain(entry, chain) && namesRecipient(entry, toaddr.to, toaddr.znsAlias),
+    )?.label || toaddr.znsAlias;
 
   /** A contact saved from a ZNS name that holds an address entered without that name. */
   const savedFromNameFor = (toaddr: ToAddrClass): AddressBookEntryClass | undefined =>
     toaddr.znsAlias
       ? undefined
-      : addressBook?.find((entry: AddressBookEntryClass) => !!entry.znsAlias && entry.address === toaddr.to);
+      : addressBook?.find(
+          (entry: AddressBookEntryClass) => onChain(entry, chain) && !!entry.znsAlias && entry.address === toaddr.to,
+        );
 
   const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
   const zec = (amount: number): string => `${Utils.maxPrecisionTrimmed(amount)} ${currency}`;
@@ -263,14 +274,24 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   let footer: React.ReactNode;
   let dismissible: boolean = true;
 
-  if (view === null && goneNames.length > 0) {
+  if (view === null && (goneNames.length > 0 || newOwnerNames.length > 0 || badAddressNames.length > 0)) {
     body = (
       <div className={styles.state}>
         <span className={`${styles.stateIcon} ${styles.stateDanger}`}>
           <Icon icon={TriangleAlertIcon} size="lg" />
         </span>
-        <div className={styles.stateTitle}>{t("sendscreen.gone-title")}</div>
-        <div className={styles.stateText}>{t("send.zns-gone", { name: goneNames.join(", ") })}</div>
+        <div className={styles.stateTitle}>
+          {t(goneNames.length > 0 ? "sendscreen.gone-title" : "sendscreen.changed-title")}
+        </div>
+        {goneNames.length > 0 && (
+          <div className={styles.stateText}>{t("send.zns-gone", { name: goneNames.join(", ") })}</div>
+        )}
+        {newOwnerNames.length > 0 && (
+          <div className={styles.stateText}>{t("send.zns-new-owner", { name: newOwnerNames.join(", ") })}</div>
+        )}
+        {badAddressNames.length > 0 && (
+          <div className={styles.stateText}>{t("send.zns-bad-address", { name: badAddressNames.join(", ") })}</div>
+        )}
         <div className={styles.dangerNote}>{t("sendscreen.gone-note")}</div>
       </div>
     );
@@ -285,7 +306,9 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     const anyChanged: boolean = recipients.some((r: ToAddrClass) => znsChecks[r.id]?.kind === "changed");
     // A name looked up again that still points where it did leaves no check.
     const anyRechecked: boolean = recipients.some((r: ToAddrClass) => !!r.znsAlias && !znsChecks[r.id]);
-    const unchecked: AddressBookEntryClass[] = recipients.flatMap((r: ToAddrClass) => savedFromNameFor(r) ?? []);
+    const unchecked: AddressBookEntryClass[] = [
+      ...new Set(recipients.flatMap((r: ToAddrClass) => savedFromNameFor(r) ?? [])),
+    ];
     const worst: string = privacyLevels.length === recipients.length ? worstPrivacyLevel(privacyLevels) : "…";
     const heroFiat: string = fiatOf(recipientsTotal);
     body = (
