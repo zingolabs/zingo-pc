@@ -20,7 +20,8 @@
   gap: 9px;
   width: 100%;
   min-height: 34px;
-  padding: 0 10px;
+  padding: 6px 10px;
+  line-height: var(--leading-sm);
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;

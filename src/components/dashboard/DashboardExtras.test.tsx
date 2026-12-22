@@ -179,7 +179,7 @@ describe("Dashboard extras", () => {
     expect(screen.queryByRole("textbox", { name: "Zcash address" })).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Encrypted memo (optional)" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "ZEC amount" }), { target: { value: "0.5" } });
-    fireEvent.click(screen.getByRole("button", { name: "+ Add encrypted memo (optional)" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add memo" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Encrypted memo (optional)" }), { target: { value: "hi" } });
     fireEvent.click(screen.getByRole("button", { name: "Complete →" }));
     expect(setSendTo).toHaveBeenCalledWith(
@@ -285,7 +285,7 @@ describe("Dashboard extras", () => {
     const uri = screen.getByTestId("quick-request-uri");
     expect(uri).toHaveTextContent("u1abcdef…stuvwxyz");
     expect(uri).toHaveTextContent("amount=0.5");
-    fireEvent.click(screen.getByRole("button", { name: "Copy payment link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     const copied: string = clipboard.writeText.mock.calls[0][0];
     expect(copied.startsWith(`zcash:${address}?`)).toBe(true);
     expect(copied).toContain("amount=0.5");

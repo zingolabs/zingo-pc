@@ -35,7 +35,7 @@ const ServerInfoCard = () => {
       </div>
       <DetailList className={styles.spreadRows}>
         <DetailRow label={t("info.zainod")} value={info.serverUri} mono />
-        <DetailRow label={t("info.serverblock")} value={`${info.latestBlock}`} mono />
+        <DetailRow label={t("info.blockheight")} value={`${info.latestBlock}`} mono />
         {info.currencyName === "ZEC" && (
           <DetailRow label={t("info.zecprice")} value={Utils.getZecToFiatString(fiat, 1)} />
         )}

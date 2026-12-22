@@ -121,6 +121,7 @@
 
 .foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-8);
 }
@@ -361,4 +362,10 @@
   padding: var(--space-32);
   gap: var(--space-24);
   text-align: left;
+}
+
+/* The scrollbar runs on the straight edge only: on the rounded corners it stuck out of the card. */
+.modal::-webkit-scrollbar-track,
+.fullScreenWizard::-webkit-scrollbar-track {
+  margin-block: var(--radius-lg);
 }
