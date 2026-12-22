@@ -274,18 +274,6 @@
   cursor: pointer;
 }
 
-.deadline {
-  display: block;
-  color: var(--fg-warning);
-}
-
-.deadlineNote {
-  display: block;
-  margin-top: 2px;
-  font-weight: var(--weight-regular);
-  color: var(--fg-muted);
-}
-
 /* ---------- A swap's detail ---------- */
 
 .detailTitle {

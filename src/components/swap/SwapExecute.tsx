@@ -493,7 +493,6 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
             amountHumanDecimal={instructions.amountHumanDecimal}
             memoText={instructions.memoText}
             shieldedMemo={!!instructions.shieldedMemoAddress}
-            expiresAtMs={instructions.expiresAtMs ?? route.expiresAtMs}
             leadingRows={<DetailRow label={t("swap.provider")} value={providerName} />}
           />
         )}
@@ -524,7 +523,6 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
           amountHumanDecimal={instructions.amountHumanDecimal}
           memoText={instructions.memoText}
           shieldedMemo={!!instructions.shieldedMemoAddress}
-          expiresAtMs={instructions.expiresAtMs ?? route.expiresAtMs}
           summary={t("swap.slip-summary", {
             amount: `${instructions.amountHumanDecimal} ${sellSymbol}`,
             chain: counterpartyChain,

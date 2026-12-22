@@ -141,16 +141,6 @@ describe("DepositSlip", () => {
     expect(screen.queryByText(/Scan/)).not.toBeInTheDocument();
     expect(screen.getByText("Deposit address")).toBeInTheDocument();
   });
-
-  it("shows the route expiry when the quote carried one", () => {
-    renderSlip({ expiresAtMs: 1_800_000_000_000 });
-    expect(screen.getByText("Send before")).toBeInTheDocument();
-  });
-
-  it("omits the expiry row entirely when the quote carried none", () => {
-    renderSlip();
-    expect(screen.queryByText("Send before")).not.toBeInTheDocument();
-  });
 });
 
 describe("DepositSlip paid with a token", () => {

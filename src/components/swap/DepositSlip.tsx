@@ -7,7 +7,6 @@ import {
   buildDepositQr,
   exactAmountWarningText,
   isEvmSourceChain,
-  isThorchainFamily,
   isTokenAsset,
   memoFieldHintForChain,
   memoToHexCalldata,
@@ -25,7 +24,6 @@ import AlertBanner from "../ui/AlertBanner";
 import { useCopy } from "../common/useCopy";
 import { shell } from "../../electronBridge";
 import Utils from "../../utils/utils";
-import { formatDateTime } from "../../utils/dates";
 import { useI18n } from "../../i18n/i18n";
 
 /** The scheme of a payment link, as the user would recognise it. */
@@ -50,8 +48,6 @@ export type DepositSlipProps = {
   depositAddress: string;
   amountHumanDecimal: string;
   memoText?: string;
-  /** Route expiry, when the quote carried one. */
-  expiresAtMs?: number;
   /**
    * Suppresses the QR. Set once this wallet has broadcast the deposit itself:
    * offering a payment code for a paid deposit invites paying it twice.
@@ -72,13 +68,12 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
   depositAddress,
   amountHumanDecimal,
   memoText,
-  expiresAtMs,
   paid,
   summary,
   leadingRows,
   shieldedMemo,
 }) => {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const swapText = (text: SwapTextType): string => renderSwapText(text, t);
   const { copied: linkCopied, copy } = useCopy(1500);
   const qr = paid ? null : buildDepositQr({ sellAsset, depositAddress, amountHumanDecimal, memoText });
@@ -191,21 +186,6 @@ const DepositSlip: React.FC<DepositSlipProps> = ({
                 display={Utils.trimToSmall(memoToHexCalldata(memoText), 10)}
                 label={copyLabel(t("swap.memo-hex-label"))}
               />
-            }
-          />
-        )}
-        {!!expiresAtMs && (
-          <DetailRow
-            stack
-            label={t("swap.send-before")}
-            value={
-              <>
-                <span className={styles.deadline}>{formatDateTime(expiresAtMs / 1000, language)}</span>
-                <span className={styles.deadlineNote}>
-                  {t("swap.reprice-note")}{" "}
-                  {isThorchainFamily(provider) ? t("swap.late-deposit-vault") : t("swap.late-deposit")}
-                </span>
-              </>
             }
           />
         )}
