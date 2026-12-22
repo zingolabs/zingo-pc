@@ -144,17 +144,16 @@ describe("SwapDetailModal provider", () => {
   it("puts the provider logo beside its name", () => {
     renderDetail();
 
-    expect(screen.getByText("Flashnet")).toBeInTheDocument();
+    expect(screen.getAllByText("Flashnet").length).toBeGreaterThan(0);
     expect(screen.getByTestId("provider-icon")).toHaveAttribute("aria-hidden", "true");
   });
 });
 
 describe("SwapDetailModal amounts", () => {
-  it("Tests that the amount reads as an estimate when the swap is still under way.", () => {
+  it("Tests that the swap shows its flight and its step in place of the pair when it is still under way.", () => {
     renderDetail();
-    expect(screen.getByText("Swap ZEC to USDC")).toBeInTheDocument();
-    expect(screen.getByText("−0.007")).not.toHaveClass("heroStruck");
-    expect(screen.getByText("≈ 7.77")).not.toHaveClass("heroStruck");
+    expect(screen.getByTestId("swap-progress")).toHaveTextContent("0.007 ZEC → 7.77 USDC");
+    expect(screen.queryByText("Swap ZEC to USDC")).not.toBeInTheDocument();
   });
 
   it("Tests that the amount reads as received when the swap is completed.", () => {
@@ -167,6 +166,24 @@ describe("SwapDetailModal amounts", () => {
     renderDetail({ status: SwapStatusEnum.Failed });
     expect(screen.getByText("−0.007")).toHaveClass("heroStruck");
     expect(screen.getByText("≈ 7.77")).toHaveClass("heroStruck");
+  });
+});
+
+describe("SwapDetailModal destination", () => {
+  it("Tests that the detail offers to save the address a sale paid when it is not a contact.", () => {
+    renderDetail({ status: SwapStatusEnum.Completed });
+    expect(screen.getByRole("button", { name: "Save contact" })).toBeInTheDocument();
+  });
+
+  it("Tests that a purchase reads where it will be received while it is under way.", () => {
+    renderDetail({
+      direction: SwapDirectionEnum.Inbound,
+      sellAsset: USDC,
+      receiveAsset: ZEC,
+      destinationAddress: "t1destination",
+      sourceAddress: "SoLrefund",
+    });
+    expect(screen.getByText("You receive at (ZEC)")).toBeInTheDocument();
   });
 });
 
@@ -479,13 +496,13 @@ describe("SwapDetailModal unpaid purchase", () => {
     await waitFor(() => expect(markDepositSent).toHaveBeenCalledWith({ recordId: "rec-1" }));
   });
 
-  it("says it is looking, then warns when nothing turned up", () => {
+  it("Tests that a purchase waits for its payment, then warns when nothing turned up in time.", () => {
     mockSwapService = { backfillFinishedRecord: jest.fn(async () => undefined) };
     const { unmount } = renderDetail(purchase({ depositSentAtMs: Date.now() }));
-    expect(screen.getByText(/looking for your payment/i)).toBeInTheDocument();
+    expect(screen.getByTestId("swap-progress")).toHaveTextContent(/waiting for your payment/i);
     unmount();
 
-    renderDetail(purchase({ createdAtMs: Date.now() - 31 * 60 * 1000, depositSentAtMs: Date.now() }));
+    renderDetail(purchase({ createdAtMs: Date.now() - 91 * 60 * 1000, depositSentAtMs: Date.now() }));
     expect(screen.getByText(/haven.t detected your payment yet/i)).toBeInTheDocument();
   });
 

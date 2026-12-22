@@ -196,7 +196,11 @@ const AssetPicker: React.FC<AssetPickerProps> = ({ tokens, selected, modalIsOpen
               <ChainMark chain={token.chain} size={30} />
               <span className={styles.rowText}>
                 <span className={styles.rowTitle}>{chainDisplayName(token.chain)}</span>
-                {!!token.address && <span className={`${styles.rowSub} ${styles.mono}`}>{token.address}</span>}
+                {!!token.address && (
+                  <span className={`${styles.rowSub} ${styles.mono}`} title={token.address}>
+                    {shortContract(token.address)}
+                  </span>
+                )}
               </span>
               {isSelected(token) && <Icon icon={CheckIcon} size="md" />}
             </button>

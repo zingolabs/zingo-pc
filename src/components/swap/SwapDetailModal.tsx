@@ -1,6 +1,9 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import { swapStatusKey } from "../history/transferText";
+import { renderSwapText, type SwapTextType } from "../../swap";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDownIcon, ArrowUpIcon, SquareArrowOutUpRightIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, SquareArrowOutUpRightIcon, Trash2Icon, UserPlusIcon } from "lucide-react";
+import SaveContact from "../common/SaveContact";
 
 import styles from "./SwapExecute.module.css";
 import swapStyles from "./Swap.module.css";
@@ -32,8 +35,8 @@ import {
   lacksDelivery,
   SwapStatusEnum,
   providerLongLabel,
-  swapRowLabel,
   shieldedPool,
+  canonicalChainAddress,
   swapAddressOf,
 } from "../../swap";
 import type { SwapRecordType, TrackerEntryType } from "../../swap";
@@ -51,6 +54,8 @@ import { shorten } from "../history/components/TransferRow";
 import DepositSlip from "./DepositSlip";
 import { feeRows as feeRowsOf } from "./feeRows";
 import SwapRecordHero from "./SwapRecordHero";
+import SwapProgress from "./SwapProgress";
+import { chainDisplayName } from "./chainDisplayName";
 import ProviderIcon from "./ProviderIcon";
 import { custodyText } from "./SwapRoutes";
 
@@ -84,6 +89,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
   resumeSwapDeposit,
 }) => {
   const { t, language } = useI18n();
+  const swapText = (text: SwapTextType): string => renderSwapText(text, t);
   const {
     currentWallet,
     blockExplorerMainnetTransaction,
@@ -94,7 +100,19 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
     setSwapTo,
     readOnly,
     fiat,
+    addressBook,
+    addAddressBookEntry,
   } = useContext(ContextApp);
+  const [saveContactOpen, setSaveContactOpen] = useState<boolean>(false);
+  /** The swap's address outside the wallet: where a sale went, or a purchase's refund. */
+  const outside =
+    record.direction === SwapDirectionEnum.Outbound
+      ? { chain: record.receiveAsset.chain, address: record.destinationAddress }
+      : { chain: record.sellAsset.chain, address: record.sourceAddress };
+  const outsideAddress: string = outside.address ? canonicalChainAddress(outside.chain, outside.address) : "";
+  const outsideSaved: boolean = (addressBook ?? []).some(
+    (c) => (c.swapChain ?? "").toUpperCase() === outside.chain.toUpperCase() && c.address === outsideAddress,
+  );
   const pastFiat = fiat.currency === "USD";
   const navigate = useNavigate();
   const swapService = useSwapService();
@@ -213,8 +231,10 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
         : t("swap.detail-not-detected-reason", { symbol: sellSymbol })
       : undefined);
 
-  const slippageTolerance = describeSlippageTolerance(record.requestedSlippageBps, record.slippageToleranceBps);
-  const realizedSlippage = describeRealizedSlippage(record.realizedSlippageBps);
+  const toleranceText = describeSlippageTolerance(record.requestedSlippageBps, record.slippageToleranceBps);
+  const slippageTolerance = toleranceText && swapText(toleranceText);
+  const realizedText = describeRealizedSlippage(record.realizedSlippageBps);
+  const realizedSlippage = realizedText && swapText(realizedText);
 
   // The status decides whether there is an ending to report; SwapKit often
   // gives a refund no reason.
@@ -242,6 +262,15 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
   const struck = record.status === SwapStatusEnum.Failed || record.status === SwapStatusEnum.Expired;
   const deliveryUrl = deliveryHash ? explorerForHash({ value: deliveryHash, chain: record.receiveAsset.chain }) : null;
   const halfPaid = !isTerminalStatus(record.status) && !!deshieldTxId;
+  /** On its way: told by the flight and its steps, as where it was started. */
+  const inFlight = !isTerminalStatus(record.status) && !isRefunding(record) && !halfPaid;
+  const depositDetailsRef = useRef<HTMLDetailsElement>(null);
+  const openDepositDetails = () => {
+    const details = depositDetailsRef.current;
+    if (!details) return;
+    details.open = true;
+    details.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
   const opReturnTxId = record.broadcast?.opReturnTxId;
   // Finishable when the OP_RETURN transaction was built, which the wallet
   // keeps, or when the wallet still holds this deposit's proposal, in memory only.
@@ -302,10 +331,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
     </span>
   );
 
-  const statusText = swapRowLabel(record.status, {
-    refunding: isRefunding(record),
-    depositSent: record.depositSentAtMs !== undefined,
-  });
+  const statusText = t(swapStatusKey(record.status, isRefunding(record), record.depositSentAtMs !== undefined));
   const statusTone =
     done && !completedWithoutDelivery
       ? "accent"
@@ -365,6 +391,11 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
               {t("swap.detail-new-quote")}
             </Button>
           )}
+          {!readOnly && !!outsideAddress && !outsideSaved && (
+            <Button variant="secondary" icon={UserPlusIcon} onClick={() => setSaveContactOpen(true)}>
+              {t("swap.save-contact")}
+            </Button>
+          )}
           {!readOnly && !!swapMoreAddress && (
             <Button variant="secondary" onClick={() => swapAgain(false)}>
               {t("swap.detail-swap-more")}
@@ -377,7 +408,11 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
       }
     >
       <div className={styles.stack}>
-        <SwapRecordHero record={record} badge={<StatusPill tone={statusTone}>● {statusText}</StatusPill>} />
+        {inFlight ? (
+          <SwapProgress record={record} onReviewPayment={awaitingDeposit ? openDepositDetails : undefined} />
+        ) : (
+          <SwapRecordHero record={record} badge={<StatusPill tone={statusTone}>● {statusText}</StatusPill>} />
+        )}
 
         {/* First when it applies: it is the only thing here the user can act on. */}
         {record.status === SwapStatusEnum.IncompleteDeposit && (
@@ -404,8 +439,14 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
         {!!finishError && <AlertBanner tone="danger">{finishError}</AlertBanner>}
 
         {awaitingDeposit && (
-          <div>
-            <div className={hstyles.sectionTitle}>{isOutbound ? t("swap.detail-unpaid") : t("swap.detail-pay")}</div>
+          <details
+            ref={depositDetailsRef}
+            className={styles.depositDetails}
+            open={record.depositSentAtMs === undefined}
+          >
+            <summary className={hstyles.sectionTitle}>
+              {isOutbound ? t("swap.detail-unpaid") : t("swap.detail-pay")}
+            </summary>
             {/* A Maya or THORChain sale is followed by the hash of the payment,
                 which only this wallet's own send gives the app. */}
             {!(isOutbound && sharedVault) && (
@@ -424,7 +465,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
                 markSent={() => swapService.markDepositSent({ recordId: record.recordId })}
               />
             )}
-          </div>
+          </details>
         )}
 
         {endedBadly && (
@@ -536,7 +577,9 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
             label={
               isOutbound
                 ? t("swap.detail-sent-to", { symbol: receiveSymbol })
-                : t("swap.detail-received-at", { symbol: receiveSymbol })
+                : done
+                  ? t("swap.detail-received-at", { symbol: receiveSymbol })
+                  : t("swap.detail-receive-at", { symbol: receiveSymbol })
             }
             mono
             value={
@@ -703,6 +746,17 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
           </>
         )}
       </div>
+      {saveContactOpen && (
+        <SaveContact
+          address={outsideAddress}
+          chainLabel={chainDisplayName(outside.chain) || outside.chain}
+          modalIsOpen={saveContactOpen}
+          closeModal={() => setSaveContactOpen(false)}
+          onSave={(label) =>
+            addAddressBookEntry(label, outsideAddress, ServerChainNameEnum.mainChainName, outside.chain)
+          }
+        />
+      )}
     </Modal>
   );
 };
@@ -716,18 +770,8 @@ function PurchasePhase({ record, markSent }: { record: SwapRecordType; markSent:
   const { t } = useI18n();
   const [confirming, setConfirming] = useState<boolean>(false);
   const coin = record.sellAsset.ticker ?? record.sellAsset.symbol;
-  const phase = depositPhase(record, Date.now());
-  if (phase === "looking") {
-    return <div className={styles.purchaseNote}>{t("swap.detail-looking")}</div>;
-  }
-  if (phase === "notDetected") {
-    return (
-      <AlertBanner tone="warning" className={styles.purchaseNote}>
-        {t("swap.detail-not-seen", { amount: record.sellAmountHumanDecimal, coin })}
-      </AlertBanner>
-    );
-  }
-  if (phase !== "awaiting") return null;
+  // Looking for it, or not seen yet, the progress above says so.
+  if (depositPhase(record, Date.now()) !== "awaiting") return null;
   return (
     <div className={styles.purchaseNote}>
       {confirming && (
@@ -735,7 +779,7 @@ function PurchasePhase({ record, markSent }: { record: SwapRecordType; markSent:
           {t("swap.sent-confirm-body", {
             amount: record.sellAmountHumanDecimal,
             coin,
-            address: record.depositAddress,
+            address: Utils.trimToSmall(record.depositAddress, 6),
           })}
         </div>
       )}

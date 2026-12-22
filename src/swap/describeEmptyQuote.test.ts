@@ -1,5 +1,18 @@
-import { describeEmptyQuote } from "./describeEmptyQuote";
+import { describeEmptyQuote as describeEmptyQuoteText } from "./describeEmptyQuote";
 import type { QuoteResponseType } from "./types/QuoteResponseType";
+import en from "../i18n/translations/en.json";
+import { renderSwapText, type SwapTextType } from "./swapText";
+
+const english = (text: SwapTextType): string =>
+  renderSwapText(text, (key, params) =>
+    Object.entries(params).reduce(
+      (sentence, [name, value]) => sentence.split(`{${name}}`).join(value),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      key.split(".").reduce((node: any, part) => node[part], en) as string,
+    ),
+  );
+const describeEmptyQuote = (...args: Parameters<typeof describeEmptyQuoteText>): string =>
+  english(describeEmptyQuoteText(...args));
 
 const GENERIC = "No route is available for this swap right now.";
 

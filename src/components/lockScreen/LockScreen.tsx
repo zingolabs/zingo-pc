@@ -12,8 +12,6 @@ const { ipcRenderer } = window.electronAPI;
 
 type Props = {
   onUnlock: () => void;
-  /** Locked by hand with a wallet open: the sync goes on behind it, and it says so. */
-  syncing?: boolean;
 };
 
 type DeviceAuth = "win" | "mac" | "linux";
@@ -30,7 +28,7 @@ const AUTH_ICON: Record<DeviceAuth, LucideIcon> = { win: ScanFaceIcon, mac: Fing
 const UNLOCKED_MS = 800;
 
 /** Before anything opens, when app security asks for it: the device's own authentication. */
-const LockScreen: React.FC<Props> = ({ onUnlock, syncing = false }) => {
+const LockScreen: React.FC<Props> = ({ onUnlock }) => {
   const { t } = useI18n();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -96,7 +94,6 @@ const LockScreen: React.FC<Props> = ({ onUnlock, syncing = false }) => {
       <Button variant="primary" className={styles.unlock} onClick={handleUnlock} disabled={loading}>
         {loading ? t("lock.authenticating") : t(`lock.unlock-${auth}`)}
       </Button>
-      {syncing && <div className={styles.syncing}>{t("lock.syncing")}</div>}
       <div className={styles.version}>v{APP_VERSION}</div>
     </FullScreen>
   );

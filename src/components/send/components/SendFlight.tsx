@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import { sendArt as art } from "../../../theme/sendArt";
 import { DIRECT_TRACK, NYM_TRACK, measure, pointAt } from "./sendFlightPath";
 import styles from "./SendFlight.module.css";
@@ -10,6 +11,9 @@ type SendFlightProps = {
   nymOn: boolean;
   /** The confirmations counted so far while the stage is conf. */
   confirmations: number;
+  /** In place of the Z seal and the count: what moves from where to where (a shield: Transparent to Ironwood). */
+  from?: { icon: LucideIcon; label: string };
+  to?: { icon: LucideIcon; label: string };
 };
 
 const NYM = measure(NYM_TRACK);
@@ -60,7 +64,7 @@ const useStageClock = (stage: FlightStage): number => {
 };
 
 /** The send's route: the Z seal, the three mix nodes or the direct curve, and the confirmation ring the plane orbits. */
-const SendFlight = ({ stage, nymOn, confirmations }: SendFlightProps) => {
+const SendFlight = ({ stage, nymOn, confirmations, from, to }: SendFlightProps) => {
   // useId gives :r0:, and a colon breaks url(#…).
   const id = useId().replace(/:/g, "");
   const edge = `${id}-edge`;
@@ -158,17 +162,26 @@ const SendFlight = ({ stage, nymOn, confirmations }: SendFlightProps) => {
           strokeDasharray="3 4"
         />
         <circle cx={44} cy={94} r={15} fill={art.originFill} stroke={fail ? art.failed : art.accent} strokeWidth={2} />
-        <text
-          x={44}
-          y={95}
-          fill={art.text}
-          fontSize={13}
-          fontWeight={800}
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          Z
-        </text>
+        {from ? (
+          <>
+            <from.icon x={36} y={86} width={16} height={16} color={art.text} strokeWidth={2} />
+            <text x={44} y={132} fill={art.label} fontSize={11} fontWeight={600} textAnchor="middle">
+              {from.label}
+            </text>
+          </>
+        ) : (
+          <text
+            x={44}
+            y={95}
+            fill={art.text}
+            fontSize={13}
+            fontWeight={800}
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            Z
+          </text>
+        )}
 
         {nymOn &&
           NODES.map((node, i) => {
@@ -216,7 +229,22 @@ const SendFlight = ({ stage, nymOn, confirmations }: SendFlightProps) => {
           stroke={done ? art.direct : stage === "conf" ? art.destConfirming : art.destStroke}
           strokeWidth={1.6}
         />
-        {!done && (
+        {to && (
+          <>
+            <to.icon x={ORBIT.cx - 8} y={ORBIT.cy - 8} width={16} height={16} color={art.text} strokeWidth={2} />
+            <text
+              x={ORBIT.cx}
+              y={112}
+              fill={done ? art.text : art.label}
+              fontSize={11}
+              fontWeight={600}
+              textAnchor="middle"
+            >
+              {to.label}
+            </text>
+          </>
+        )}
+        {!done && !to && (
           <text
             x={ORBIT.cx}
             y={62.5}
@@ -229,16 +257,38 @@ const SendFlight = ({ stage, nymOn, confirmations }: SendFlightProps) => {
             {filled}/3
           </text>
         )}
-        {done && (
-          <>
+        {done && to && (
+          <g data-testid="send-flight-check">
+            <circle
+              cx={ORBIT.cx + 13}
+              cy={ORBIT.cy + 13}
+              r={7.5}
+              fill={art.accent}
+              stroke={art.destFill}
+              strokeWidth={2}
+            />
             <path
-              d="M 300 62.5 L 304.2 66.7 L 312.5 57.5"
+              d={`M ${ORBIT.cx + 9.8} ${ORBIT.cy + 13.2} L ${ORBIT.cx + 12.2} ${ORBIT.cy + 15.6} L ${ORBIT.cx + 16.6} ${ORBIT.cy + 10.8}`}
               fill="none"
-              stroke={art.direct}
-              strokeWidth={2.8}
+              stroke={art.planeBody}
+              strokeWidth={1.8}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
+          </g>
+        )}
+        {done && (
+          <>
+            {!to && (
+              <path
+                d="M 300 62.5 L 304.2 66.7 L 312.5 57.5"
+                fill="none"
+                stroke={art.direct}
+                strokeWidth={2.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
             {SPARKS.map(([cx, cy, r, color], i) => (
               <circle key={i} cx={cx} cy={cy} r={r} fill={color} />
             ))}

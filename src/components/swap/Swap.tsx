@@ -1,3 +1,4 @@
+import { renderSwapText, type SwapTextType } from "../../swap";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import styles from "./Swap.module.css";
@@ -147,6 +148,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   const swapService = useSwapService();
   const swapStatus = useSwapServiceStatus();
   const { t, language } = useI18n();
+  const swapText = useCallback((text: SwapTextType): string => renderSwapText(text, t), [t]);
   const { hide } = useDiscreet();
 
   const [direction, setDirection] = useState<SwapDirectionEnum>(() =>
@@ -159,7 +161,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   // direction and reloads when it changes, so a catalog still on screen after
   // a flip belongs to the direction just left.
   const [tokensDirection, setTokensDirection] = useState<SwapDirectionEnum | null>(null);
-  const [catalogError, setCatalogError] = useState<string>("");
+  const [catalogError, setCatalogError] = useState<SwapTextType | null>(null);
   // SwapKit's edge refusing the request outright — a region or ISP block, not
   // a server having a bad day. Told apart from any other failure because the
   // way out is different: a VPN, not waiting.
@@ -292,7 +294,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
       if (token.cancelled) return;
       setTokens(catalog);
       setTokensDirection(isOutbound ? SwapDirectionEnum.Outbound : SwapDirectionEnum.Inbound);
-      setCatalogError("");
+      setCatalogError(null);
       setCatalogEdgeBlocked(false);
       setCatalogUnreachable(false);
       setSelectedToken(catalog.find((t) => t.identifier === DEFAULT_TOKEN_IDENTIFIER) ?? catalog[0] ?? null);
@@ -305,7 +307,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
       const unreachable = error instanceof SwapKitNetworkError;
       setCatalogEdgeBlocked(edgeBlocked);
       setCatalogUnreachable(unreachable);
-      setCatalogError(edgeBlocked || unreachable ? "" : describeQuoteFailure(error));
+      setCatalogError(edgeBlocked || unreachable ? null : describeQuoteFailure(error));
     } finally {
       if (!token.cancelled) setCatalogRetrying(false);
     }
@@ -493,7 +495,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   const saveActiveAddress = (label: string) => {
     const save = () =>
       addAddressBookEntry(label, canonicalAddress, ServerChainNameEnum.mainChainName, counterpartyChain);
-    if (nearNeedsConfirm) confirmNearAccount("Save contact", save);
+    if (nearNeedsConfirm) confirmNearAccount(t("swap.save-contact"), save);
     else save();
   };
 
@@ -501,12 +503,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   // is saved or swapped to. A saved contact was confirmed when it was saved.
   const nearNeedsConfirm: boolean = counterpartyChain === "NEAR" && nearAccountNeedsConfirm(canonicalAddress);
   const confirmNearAccount = (title: string, onConfirm: () => void) =>
-    openConfirmModal(
-      title,
-      "This is a valid NEAR account name, but addresses from other chains can look like one too, and NEAR does not refuse them. " +
-        `Confirm this is a NEAR account: ${canonicalAddress}`,
-      onConfirm,
-    );
+    openConfirmModal(title, `${t("swap.near-confirm-body")} ${canonicalAddress}`, onConfirm);
   const nearWarning = useNearSmallWarningHide();
 
   const amountNumber = parseAmountInput(amount);
@@ -660,7 +657,9 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
       // gone. SwapKit says which in `providerErrors`, so quote the minimum
       // when that is the reason — "no route" sends the user hunting for a
       // fault when all they need is a slightly larger amount.
-      setQuoteError(routesNow.length === 0 ? describeEmptyQuote(result.rawResponse, quoteInput.sellAsset.ticker) : "");
+      setQuoteError(
+        routesNow.length === 0 ? swapText(describeEmptyQuote(result.rawResponse, quoteInput.sellAsset.ticker)) : "",
+      );
       // An empty answer counts as a failed attempt: asking the same question
       // again a second later gets the same answer, and the amount is the thing
       // the user has to change.
@@ -740,7 +739,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
         return;
       }
       setQuoteNotice("");
-      setQuoteError(describeQuoteFailure(error));
+      setQuoteError(swapText(describeQuoteFailure(error)));
       setRoutes(null);
       setUnavailable([]);
       setQuoteContext(null);
@@ -748,7 +747,18 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     } finally {
       setQuoting(false);
     }
-  }, [swapService, selectedToken, isOutbound, amount, slippageBps, boundAddress, deriveEphemeral, t, language]);
+  }, [
+    swapService,
+    selectedToken,
+    isOutbound,
+    amount,
+    slippageBps,
+    boundAddress,
+    deriveEphemeral,
+    t,
+    language,
+    swapText,
+  ]);
 
   // Quote as soon as there is something to quote, rather than waiting for a
   // press. The debounce is what makes that affordable: an amount typed digit
@@ -1116,7 +1126,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               {t("swap.unreachable-body")}
             </AlertBanner>
           )}
-          {!!catalogError && <AlertBanner tone="danger">{catalogError}</AlertBanner>}
+          {!!catalogError && <AlertBanner tone="danger">{swapText(catalogError)}</AlertBanner>}
 
           <div className={styles.legs}>
             <SwapLeg
@@ -1337,7 +1347,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
 
           {rateLimited && !!routes?.length && (
             <div className={styles.notice} data-testid="swap-rate-limited">
-              {rateLimitedNotice(rateLimitedUntilMs - nowMs)}
+              {swapText(rateLimitedNotice(rateLimitedUntilMs - nowMs))}
             </div>
           )}
           {!!quoteNotice && <div className={styles.notice}>{quoteNotice}</div>}
@@ -1352,7 +1362,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               <div data-testid="swap-quote-error">
                 {/* Counted down while held off, where the static sentence would
                     go on saying "a minute" for a whole minute. */}
-                {rateLimited ? rateLimitedNotice(rateLimitedUntilMs - nowMs) : quoteError}
+                {rateLimited ? swapText(rateLimitedNotice(rateLimitedUntilMs - nowMs)) : quoteError}
               </div>
               {/* The ring lives only beside routes, so a failure needs its own
                   retry: an edge timeout or a provider blip clears on its own,
@@ -1416,7 +1426,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               onClick={openReview}
             >
               {t("swap.review-swap")}
-              <Icon icon={ArrowRightIcon} size="md" />
+              <Icon icon={ArrowRightIcon} size="sm" />
             </Button>
           )}
           {!!reason && (
@@ -1503,7 +1513,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               currentWallet?.chain_name,
             ))
               ? null
-              : `That QR code does not carry a ${chainName} address.`
+              : t("swap.qr-not-chain", { chain: chainName })
           }
         />
       )}

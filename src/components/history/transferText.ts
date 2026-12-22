@@ -3,16 +3,20 @@ import { SwapStatusEnum } from "../../swap/enums/SwapStatusEnum";
 
 /**
  * The words a transfer is listed under, as i18n keys: the same reading as
- * `Utils.VTTypeWithConfirmations` and `swapRowLabel`, which the screens not
- * yet redesigned keep in English.
+ * `Utils.VTTypeWithConfirmations`.
  */
 
-/** A swap row's state, read from its record's own status. */
-function swapTitleKey(vt: ValueTransferClass): string {
-  if (vt.swapRefunding) return "history.swap-refunding";
-  switch (vt.swapStatus) {
+/**
+ * A swap's state, read from its record's own status: the transfer status
+ * cannot tell a deposit still awaited from one the provider is processing.
+ * `refunding` is a purchase paid after it expired, on its way back whatever
+ * the status says; `depositSent`, one the user said they paid.
+ */
+export function swapStatusKey(status: string | undefined, refunding: boolean, depositSent: boolean): string {
+  if (refunding) return "history.swap-refunding";
+  switch (status) {
     case SwapStatusEnum.AwaitingExternalDeposit:
-      return vt.swapDepositSent ? "history.swap-looking" : "history.swap-awaiting";
+      return depositSent ? "history.swap-looking" : "history.swap-awaiting";
     case SwapStatusEnum.PendingDeposit:
       return "history.swap-depositing";
     case SwapStatusEnum.IncompleteDeposit:
@@ -33,6 +37,9 @@ function swapTitleKey(vt: ValueTransferClass): string {
       return "history.kind-swap";
   }
 }
+
+const swapTitleKey = (vt: ValueTransferClass): string =>
+  swapStatusKey(vt.swapStatus, !!vt.swapRefunding, !!vt.swapDepositSent);
 
 /** A Maya deposit's memo goes out as a 0 ZEC note: a send with nothing in it. */
 export const isMemoOnly = (vt: ValueTransferClass): boolean =>

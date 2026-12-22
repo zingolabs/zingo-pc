@@ -97,7 +97,7 @@ describe("DepositSlip", () => {
 
     it("is copied whole", () => {
       renderSlip({ provider: SwapKitProviderEnum.Near });
-      fireEvent.click(screen.getByRole("button", { name: "Copy payment link" }));
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
       expect(clipboard.writeText).toHaveBeenCalledWith(LINK);
     });
 
@@ -121,7 +121,7 @@ describe("DepositSlip", () => {
     it("is not offered when the QR holds only the address", () => {
       renderSlip({ sellAsset: { ...BTC, swapKitId: "BTC.USDT-XYZ" }, depositAddress: "bc1qexample" });
       expect(screen.getByText(/Scan to fill the deposit address/)).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Copy payment link" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Copy link" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Open in wallet" })).not.toBeInTheDocument();
     });
   });
@@ -141,16 +141,6 @@ describe("DepositSlip", () => {
     expect(screen.queryByText(/Scan/)).not.toBeInTheDocument();
     expect(screen.getByText("Deposit address")).toBeInTheDocument();
   });
-
-  it("shows the route expiry when the quote carried one", () => {
-    renderSlip({ expiresAtMs: 1_800_000_000_000 });
-    expect(screen.getByText("Send before")).toBeInTheDocument();
-  });
-
-  it("omits the expiry row entirely when the quote carried none", () => {
-    renderSlip();
-    expect(screen.queryByText("Send before")).not.toBeInTheDocument();
-  });
 });
 
 describe("DepositSlip paid with a token", () => {
@@ -169,6 +159,6 @@ describe("DepositSlip paid with a token", () => {
     expect(screen.getByText(/A USDT send can’t carry this memo/)).toBeInTheDocument();
     expect(screen.getByText("Send it with the payment. Exchanges can’t.")).toBeInTheDocument();
     expect(screen.queryByText("Memo (hex calldata)")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Copy payment link" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy link" })).not.toBeInTheDocument();
   });
 });

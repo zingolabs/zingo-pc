@@ -18,6 +18,13 @@
   text-align: center;
 }
 
+/* A review row's label and its tip. */
+.tippedLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .mono {
   font-family: var(--font-mono);
   word-break: break-all;
@@ -31,24 +38,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.shieldNote {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-8);
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--border-accent);
-  border-radius: var(--radius-md);
-  background: var(--bg-accent-subtle);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-}
-
-.shieldNote svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--fg-accent);
 }
 
 /* ---------- The pair ---------- */
@@ -161,6 +150,62 @@
   color: var(--fg-muted);
 }
 
+/* A swap's steps, as mobile: done in the accent, the current one in amber. */
+.progressDots {
+  display: flex;
+  gap: var(--space-8);
+  margin: var(--space-12) 0 var(--space-4);
+}
+
+.progressDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border-muted);
+}
+
+.progressDone {
+  background: var(--fg-accent);
+}
+
+.progressNow {
+  background: var(--fg-warning);
+}
+
+.progressBanner {
+  align-self: stretch;
+  margin: var(--space-8) 0;
+  text-align: left;
+}
+
+.resultMark {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: var(--space-8);
+  border-radius: var(--radius-pill);
+}
+
+.result-accent {
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.result-warning {
+  background: var(--bg-warning-subtle);
+  color: var(--fg-warning);
+}
+
+.result-danger {
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
+}
+
+.titleAccent {
+  color: var(--fg-accent);
+}
+
 .stateList {
   align-self: stretch;
   margin-top: var(--space-12);
@@ -229,18 +274,6 @@
   cursor: pointer;
 }
 
-.deadline {
-  display: block;
-  color: var(--fg-warning);
-}
-
-.deadlineNote {
-  display: block;
-  margin-top: 2px;
-  font-weight: var(--weight-regular);
-  color: var(--fg-muted);
-}
-
 /* ---------- A swap's detail ---------- */
 
 .detailTitle {
@@ -293,4 +326,9 @@
   justify-content: center;
   gap: var(--space-8);
   margin-top: var(--space-8);
+}
+
+/* A swap's deposit data in its detail: open until the user says it was paid, then folded. */
+.depositDetails > summary {
+  cursor: pointer;
 }

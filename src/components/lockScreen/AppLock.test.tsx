@@ -13,7 +13,7 @@ Object.defineProperty(window, "electronAPI", {
 const AppLock = require("./AppLock").default;
 
 describe("AppLock", () => {
-  it("Tests that it covers a body marked as locked, says the sync goes on, and lets go once unlocked", async () => {
+  it("Tests that it covers a body marked as locked, and lets go once unlocked", async () => {
     mockInvoke.mockResolvedValue({ success: true });
     const onUnlock = jest.fn();
     const { unmount } = render(<AppLock onUnlock={onUnlock} />);
@@ -22,7 +22,6 @@ describe("AppLock", () => {
     expect(document.body).toHaveAttribute("data-locked");
     expect(button.closest("[data-lock-root]")?.parentElement).toBe(document.body);
     expect(button).toHaveFocus();
-    expect(screen.getByText("Sync stays active in the background")).toBeInTheDocument();
 
     fireEvent.click(button);
     await waitFor(() => expect(onUnlock).toHaveBeenCalledTimes(1));

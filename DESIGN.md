@@ -181,6 +181,8 @@ sizes:
   transferAmountWidthCompact: "136px"
   dashboardSideWidth: "300px"
   segmentHeightCompact: "24px"
+  messagesWidth: "720px"
+  iconButtonCompact: "28px"
   migrationDoneSize: "72px"
   migrationStateSize: "54px"
   migrationNoteSize: "52px"

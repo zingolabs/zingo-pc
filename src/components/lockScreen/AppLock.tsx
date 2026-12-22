@@ -24,7 +24,7 @@ const AppLock = ({ onUnlock }: { onUnlock: () => void }) => {
     };
   }, [host]);
 
-  return createPortal(<LockScreen onUnlock={onUnlock} syncing />, host);
+  return createPortal(<LockScreen onUnlock={onUnlock} />, host);
 };
 
 export default AppLock;

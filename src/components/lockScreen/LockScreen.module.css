@@ -58,7 +58,6 @@
   width: 100%;
 }
 
-.syncing,
 .version {
   color: var(--fg-muted);
   font-family: var(--font-mono);

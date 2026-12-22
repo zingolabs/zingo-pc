@@ -50,7 +50,8 @@ export type { SwapStoreChangeListener } from "./SwapStore";
 export { readCurrentWalletFingerprint } from "./currentWalletFingerprint";
 export { swapRecordToValueTransfer, isOutboundSwap } from "./swapRecordToValueTransfer";
 export { formatAmountForDisplay, formatMinimumAmount } from "./formatAmountForDisplay";
-export { swapRowLabel } from "./swapRowLabel";
+export { renderSwapText, swapKey, swapRaw } from "./swapText";
+export type { SwapTextType } from "./swapText";
 export { extractFiatValueBasis } from "./quoteFiatBasis";
 export { describeEmptyQuote } from "./describeEmptyQuote";
 export { describeCommitFailure, commitRefusalCondemnsRoute } from "./describeCommitFailure";
@@ -97,7 +98,12 @@ export {
   isUtxoSourceChain,
   memoToHexCalldata,
 } from "./chainMemoEncoding";
-export { depositCarriesMemo, depositSpendsSourceAddress, zecNetworkFeeReserve } from "./depositRouting";
+export {
+  depositCarriesMemo,
+  depositSpendsSourceAddress,
+  zecNetworkFeeReserve,
+  saleTransactionCount,
+} from "./depositRouting";
 export { orderNamesEphemeral, quoteAddressPair, quoteBindsAddress } from "./quoteAddressBinding";
 export { unavailableProviders } from "./unavailableProviders";
 export type { UnavailableProviderType } from "./unavailableProviders";
@@ -145,6 +151,7 @@ export {
   depositOverdue,
   depositPhase,
   depositWarnAtMs,
+  slowDeposit,
 } from "./depositDeadline";
 export type { DepositPhase } from "./depositDeadline";
 export { LATE_WATCH_MS, acceptsLateUpdate, isRefunding, watchesLateDeposit } from "./lateDeposit";

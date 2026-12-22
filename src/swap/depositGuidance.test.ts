@@ -1,13 +1,32 @@
 import {
-  buildDepositQr,
-  exactAmountWarningText,
-  memoFieldHintForChain,
+  buildDepositQr as buildDepositQrKey,
+  exactAmountWarningText as exactAmountWarningTextKey,
+  memoFieldHintForChain as memoFieldHintForChainKey,
   providerRequiresMemo,
   requiresExactAmountWarning,
 } from "./depositGuidance";
 import { SwapDirectionEnum } from "./enums/SwapDirectionEnum";
 import { SwapKitProviderEnum } from "./enums/SwapKitProviderEnum";
 import type { SwapAssetType } from "./types/SwapAssetType";
+import en from "../i18n/translations/en.json";
+import { renderSwapText, type SwapTextType } from "./swapText";
+
+const english = (text: SwapTextType): string =>
+  renderSwapText(text, (key, params) =>
+    Object.entries(params).reduce(
+      (sentence, [name, value]) => sentence.split(`{${name}}`).join(value),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      key.split(".").reduce((node: any, part) => node[part], en) as string,
+    ),
+  );
+const exactAmountWarningText = (...args: Parameters<typeof exactAmountWarningTextKey>): string =>
+  english(exactAmountWarningTextKey(...args));
+const memoFieldHintForChain = (...args: Parameters<typeof memoFieldHintForChainKey>): string =>
+  english(memoFieldHintForChainKey(...args));
+const buildDepositQr = (...args: Parameters<typeof buildDepositQrKey>) => {
+  const qr = buildDepositQrKey(...args);
+  return qr && { ...qr, hint: english(qr.hint) };
+};
 
 const ETH: SwapAssetType = {
   swapKitId: "ETH.ETH",

@@ -205,6 +205,8 @@
   --transfer-amount-width-compact: 136px;
   --dashboard-side-width: 300px;
   --segment-height-compact: 24px;
+  --messages-width: 720px;
+  --icon-button-compact: 28px;
   --migration-done-size: 72px;
   --migration-state-size: 54px;
   --migration-note-size: 52px;

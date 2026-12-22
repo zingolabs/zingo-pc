@@ -166,7 +166,7 @@ describe("SwapExecute deposit routing", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(deposit.mock.calls[0][0]).toMatchObject({ viaSourceAddress: true });
   });
 
@@ -178,7 +178,7 @@ describe("SwapExecute deposit routing", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(deposit.mock.calls[0][0].viaSourceAddress).toBeUndefined();
   });
 });
@@ -203,7 +203,7 @@ describe("SwapExecute refund-address claiming", () => {
     renderExecute(SwapDirectionEnum.Outbound);
     fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(native.reserve_refund_address).toHaveBeenCalledTimes(1);
   });
 
@@ -227,7 +227,7 @@ describe("SwapExecute refund-address claiming", () => {
     renderExecute(SwapDirectionEnum.Outbound, undefined, { requiresDepositFromSourceAddress: true });
     fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(native.reserve_refund_address).not.toHaveBeenCalled();
   });
 
@@ -235,7 +235,7 @@ describe("SwapExecute refund-address claiming", () => {
     renderExecute(SwapDirectionEnum.Outbound, undefined, { memoBytes: new TextEncoder().encode("=:b:bc1q") });
     fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(native.reserve_refund_address).not.toHaveBeenCalled();
   });
 
@@ -280,7 +280,7 @@ describe("SwapExecute deposit retry", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /try the deposit again/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(commitRoute).toHaveBeenCalledTimes(1);
     expect(deposit).toHaveBeenCalledTimes(2);
   });
@@ -306,7 +306,7 @@ describe("SwapExecute deposit retry", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /try the deposit again/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(claimSaleDeposits).toHaveBeenCalledTimes(1);
     expect(deposit).toHaveBeenCalledTimes(1);
   });
@@ -323,7 +323,7 @@ describe("SwapExecute deposit retry", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /try the deposit again/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(screen.queryByText(/the deposit did not broadcast/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /try the deposit again/i })).not.toBeInTheDocument();
   });
@@ -384,7 +384,7 @@ describe("SwapExecute device lock", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(sendSwapDeposit).toHaveBeenCalledTimes(1);
     expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("auth:verify", expect.anything());
   });
@@ -474,7 +474,7 @@ describe("SwapExecute deposit stopped after its deshield", () => {
     fireEvent.click(screen.getByRole("button", { name: /confirm & send deposit/i }));
     fireEvent.click(await screen.findByRole("button", { name: /try the deposit again/i }));
 
-    await screen.findByText("Swap in progress");
+    await screen.findByTestId("swap-progress");
     expect(sendSwapDeposit).toHaveBeenCalledTimes(1);
     expect(resumeSwapDeposit).toHaveBeenCalledWith(opReturnTxId);
     // The deshield first, the vault payment last: the one the provider watches.
@@ -509,7 +509,7 @@ describe("SwapExecute review", () => {
 
 // A purchase is paid from another wallet, which this one cannot see.
 describe("SwapExecute purchase deposit", () => {
-  it("keeps the moment the user confirms they sent it", async () => {
+  it("Tests that the swap is followed live once the user confirms they sent the deposit.", async () => {
     const { markDepositSent, onDone } = renderExecute(SwapDirectionEnum.Inbound);
     fireEvent.click(screen.getByRole("button", { name: /create deposit slip/i }));
 
@@ -518,7 +518,8 @@ describe("SwapExecute purchase deposit", () => {
     fireEvent.click(screen.getByRole("button", { name: /yes, i sent it/i }));
 
     await waitFor(() => expect(markDepositSent).toHaveBeenCalledWith({ recordId: "rec-1" }));
-    expect(onDone).toHaveBeenCalled();
+    expect(await screen.findByTestId("swap-progress")).toHaveTextContent("1.5 BTC → 0.002 ZEC");
+    expect(onDone).not.toHaveBeenCalled();
   });
 });
 

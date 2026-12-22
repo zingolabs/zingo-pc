@@ -116,11 +116,8 @@ const TokenLogo: React.FC<TokenLogoProps> = ({ token, size, surfaceColor, forceB
   // without colliding with neighbouring text.
   const badgeOverhang = ring + 2;
 
-  // Up to the first three characters for the avatar fallback — prefer the clean
-  // `ticker`, fall back to whichever short identifier is available. Three
-  // letters read as a mini-ticker (BTC, SOL, USD…) and fill the circle better
-  // than a single glyph.
-  const avatarLabel = (token.ticker || token.symbol || "?").slice(0, 3).toUpperCase();
+  // Up to four characters, so GRAM, USDT or USDC read whole.
+  const avatarLabel = (token.ticker || token.symbol || "?").slice(0, 4).toUpperCase();
 
   // Fallback avatar colour (only used when there is no logo image):
   // deterministic on the ticker so each token owns a stable, distinct colour
@@ -201,9 +198,8 @@ const TokenLogo: React.FC<TokenLogoProps> = ({ token, size, surfaceColor, forceB
  * user can tell at a glance which token it is.
  */
 const LetterAvatar: React.FC<{ label: string; size: number; bg: string; fg: string }> = ({ label, size, bg, fg }) => {
-  // Shrink the font as the label grows so up to three characters fit inside the
-  // circle without clipping.
-  const fontScale = label.length >= 3 ? 0.3 : label.length === 2 ? 0.4 : 0.5;
+  // Shrink the font as the label grows so up to four characters fit inside the circle.
+  const fontScale = label.length >= 4 ? 0.24 : label.length === 3 ? 0.3 : label.length === 2 ? 0.4 : 0.5;
   return (
     <div
       style={{

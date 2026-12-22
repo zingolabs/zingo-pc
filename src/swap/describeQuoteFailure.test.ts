@@ -1,6 +1,19 @@
 import { SwapOperationEnum } from "./enums/SwapErrorCategoryEnum";
 import { SwapKitHttpError } from "./errors";
-import { describeQuoteFailure } from "./describeQuoteFailure";
+import { describeQuoteFailure as describeQuoteFailureText } from "./describeQuoteFailure";
+import en from "../i18n/translations/en.json";
+import { renderSwapText, type SwapTextType } from "./swapText";
+
+const english = (text: SwapTextType): string =>
+  renderSwapText(text, (key, params) =>
+    Object.entries(params).reduce(
+      (sentence, [name, value]) => sentence.split(`{${name}}`).join(value),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      key.split(".").reduce((node: any, part) => node[part], en) as string,
+    ),
+  );
+const describeQuoteFailure = (...args: Parameters<typeof describeQuoteFailureText>): string =>
+  english(describeQuoteFailureText(...args));
 
 describe("describeQuoteFailure", () => {
   // Measured against the live API: 0.735 ZEC, a little over $1,000, was

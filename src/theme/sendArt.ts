@@ -17,6 +17,7 @@ export const sendArt = {
   destStroke: "#1B4D54",
   destConfirming: "#24C62A",
   text: "#D3E2F8",
+  label: "#8DA0B8",
   planeBody: "#061C34",
   planeLight: "#FFFFFF",
   planeMid: "#D9ECFF",

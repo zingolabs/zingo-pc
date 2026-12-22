@@ -7,6 +7,7 @@ import {
   depositOverdue,
   depositPhase,
   depositWarnAtMs,
+  slowDeposit,
 } from "./depositDeadline";
 import { SwapDirectionEnum } from "./enums/SwapDirectionEnum";
 import { SwapKitProviderEnum } from "./enums/SwapKitProviderEnum";
@@ -149,15 +150,20 @@ describe("SwapService.markDepositSent", () => {
   });
 });
 
-test("The wait turns to a warning half an hour after the payment address was made", () => {
-  expect(depositWarnAtMs(makeRecord())).toBe(T0 + 30 * 60 * 1000);
+test("Tests that the wait turns to a warning half an hour after the payment address was made, when the chain is quick.", () => {
+  expect(depositWarnAtMs(makeRecord({ sellAsset: { ...BTC, chain: "ETH" } }))).toBe(T0 + 30 * 60 * 1000);
+});
+
+test("Tests that the wait turns to a warning an hour and a half after the payment address was made, when the chain is BTC.", () => {
+  expect(depositWarnAtMs(makeRecord())).toBe(T0 + 90 * 60 * 1000);
+  expect(slowDeposit(makeRecord())).toBe(true);
 });
 
 test("A purchase reads awaiting, looking, not detected, detected and swapping as it moves", () => {
   expect(depositPhase(makeRecord(), T0 + 1_000)).toBe("awaiting");
   const sent = makeRecord({ depositSentAtMs: T0 + 1_000 });
-  expect(depositPhase(sent, T0 + 30 * 60 * 1000 - 1)).toBe("looking");
-  expect(depositPhase(sent, T0 + 30 * 60 * 1000)).toBe("notDetected");
+  expect(depositPhase(sent, T0 + 90 * 60 * 1000 - 1)).toBe("looking");
+  expect(depositPhase(sent, T0 + 90 * 60 * 1000)).toBe("notDetected");
   expect(
     depositPhase(
       makeRecord({

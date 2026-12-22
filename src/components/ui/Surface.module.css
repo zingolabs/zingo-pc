@@ -435,7 +435,8 @@ button.row:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  max-width: 100%;
+  /* The negative margin lends the padding back: the text keeps the whole width. */
+  max-width: calc(100% + var(--space-8));
   margin: -2px -4px;
   padding: 2px var(--space-4);
   border: none;

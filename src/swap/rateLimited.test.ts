@@ -1,6 +1,24 @@
 import { SwapOperationEnum } from "./enums/SwapErrorCategoryEnum";
 import { SwapKitHttpError, parseRetryAfter } from "./errors";
-import { RATE_LIMIT_DEFAULT_WAIT_MS, isRateLimited, rateLimitWaitMs, rateLimitedNotice } from "./rateLimited";
+import {
+  RATE_LIMIT_DEFAULT_WAIT_MS,
+  isRateLimited,
+  rateLimitWaitMs,
+  rateLimitedNotice as rateLimitedNoticeText,
+} from "./rateLimited";
+import en from "../i18n/translations/en.json";
+import { renderSwapText, type SwapTextType } from "./swapText";
+
+const english = (text: SwapTextType): string =>
+  renderSwapText(text, (key, params) =>
+    Object.entries(params).reduce(
+      (sentence, [name, value]) => sentence.split(`{${name}}`).join(value),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      key.split(".").reduce((node: any, part) => node[part], en) as string,
+    ),
+  );
+const rateLimitedNotice = (...args: Parameters<typeof rateLimitedNoticeText>): string =>
+  english(rateLimitedNoticeText(...args));
 
 const NOW = Date.parse("2026-10-13T10:00:00Z");
 

@@ -1,6 +1,6 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRightIcon, CheckIcon, ShieldIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowRightIcon, EyeIcon, ShieldIcon } from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { ServerChainNameEnum } from "../appstate";
 import { useI18n } from "../../i18n/i18n";
@@ -12,8 +12,11 @@ import Button from "../ui/Button";
 import Icon from "../ui/Icon";
 import AlertBanner from "../ui/AlertBanner";
 import { DetailList, DetailRow } from "../ui/DetailList";
-import { ProgressRing } from "../ui/Progress";
-import { TxidList } from "../send/components/SendConfirmModal";
+import { StatusPill } from "../ui/Badge";
+import { LogIcon } from "../ui/PoolIcons";
+import SendFlight from "../send/components/SendFlight";
+import { BUILD_MS, LISTED, StepDots, TxidList } from "../send/components/SendConfirmModal";
+import { MIN_CONFIRMATIONS, STEPS, type SendStep, type SendView, followTxids } from "../send/sendProgress";
 import sendStyles from "../send/components/SendConfirmModal.module.css";
 import { useShieldState } from "./ShieldBalance";
 import styles from "./ShieldModal.module.css";
@@ -24,7 +27,7 @@ const POOL = "Ironwood";
 type Phase =
   | { kind: "review" }
   | { kind: "sending"; net: number }
-  | { kind: "done"; net: number; txids: string[] }
+  | { kind: "sent"; net: number; txids: string[] }
   | { kind: "failed"; error: string };
 
 type ShieldModalProps = {
@@ -41,6 +44,7 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
     info,
     currentWallet,
     mixnetView,
+    valueTransfers,
     shieldQuoteReason,
     blockExplorerMainnetTransaction,
     blockExplorerTestnetTransaction,
@@ -49,6 +53,8 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
   } = useContext(ContextApp);
   const { hide } = useDiscreet();
   const [phase, setPhase] = useState<Phase>({ kind: "review" });
+  const [creating, setCreating] = useState<boolean>(true);
+  const [sentNym, setSentNym] = useState<boolean>(false);
   // The fee is quoted only on the review: a quote proposes, and would race the shield.
   const { canShield, priced, shieldFee, confirmedTransparent, anyPending } = useShieldState(phase.kind === "review");
 
@@ -74,15 +80,55 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
     navigate(routes.HISTORY);
   };
 
+  // Creating, then on its way: the wallet answers only once both are over, as in Send.
+  useEffect(() => {
+    if (phase.kind !== "sending" || !creating) return;
+    const timer = setTimeout(() => setCreating(false), BUILD_MS);
+    return () => clearTimeout(timer);
+  }, [phase.kind, creating]);
+
   const run = async () => {
+    setCreating(true);
+    setSentNym(nymOn);
     setPhase({ kind: "sending", net });
     try {
       const txids: string[] = (await shield()).split(", ");
-      setPhase({ kind: "done", net, txids });
+      setPhase({ kind: "sent", net, txids });
     } catch (error) {
       setPhase({ kind: "failed", error: `${error}` });
     }
   };
+
+  const view: SendView | null =
+    phase.kind === "sent"
+      ? followTxids(phase.txids, valueTransfers)
+      : phase.kind === "sending"
+        ? { kind: "progress", step: creating ? "build" : "nym", confirmations: 0, rows: [] }
+        : null;
+  const txids: string[] = phase.kind === "sent" ? phase.txids : [];
+  const moved: number = phase.kind === "sent" || phase.kind === "sending" ? phase.net : 0;
+  const from = { icon: EyeIcon, label: t("shield.transparent") };
+  const to = { icon: LogIcon, label: POOL };
+  const stepLabel = (step: SendStep, confirmations: number): string =>
+    step === "build"
+      ? t("shield.sending-title")
+      : step === "nym"
+        ? sentNym
+          ? t("send.step-nym")
+          : t("sendscreen.step-server")
+        : step === "pool"
+          ? t("send.step-pool")
+          : t("send.step-conf", { n: Math.max(1, confirmations), of: MIN_CONFIRMATIONS });
+  const doneFooter = (
+    <>
+      <Button variant="quiet" onClick={onClose}>
+        {t("sendscreen.done")}
+      </Button>
+      <Button variant="primary" onClick={toHistory}>
+        {t("sendscreen.view-in-history")}
+      </Button>
+    </>
+  );
 
   let title: React.ReactNode;
   let body: React.ReactNode;
@@ -181,49 +227,53 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
         </Button>
       </>
     );
-  } else if (phase.kind === "sending") {
+  } else if (view && view.kind === "progress" && view.step !== "done") {
+    const at: number = LISTED.indexOf(view.step);
     body = (
       <div className={sendStyles.state}>
-        <span className={`${sendStyles.stateIcon} ${sendStyles.stateSyncing}`}>
-          <ProgressRing label={t("shield.sending-title")} size={24} tone="syncing" />
-        </span>
-        <div className={sendStyles.stateTitle}>{t("shield.sending-title")}</div>
-        <div className={sendStyles.stateText}>{t("shield.sending-text", { pool: POOL })}</div>
-        <div className={sendStyles.stateSub}>{t("shield.keep-open")}</div>
-      </div>
-    );
-  } else if (phase.kind === "done") {
-    body = (
-      <div className={sendStyles.state}>
-        <span className={`${sendStyles.stateIcon} ${sendStyles.stateAccent}`}>
-          <Icon icon={CheckIcon} size="lg" />
-        </span>
-        <div className={sendStyles.stateTitle}>{t("shield.done-title")}</div>
+        <SendFlight stage={view.step} nymOn={sentNym} confirmations={view.confirmations} from={from} to={to} />
+        <div className={sendStyles.stateTitle}>{stepLabel(view.step, view.confirmations)}</div>
+        <div className={sendStyles.stateLine}>{t("shield.moving", { amount: amount(moved), pool: POOL })}</div>
         <div className={sendStyles.stateText}>
-          {t("shield.done-text", { amount: amount(phase.net), pool: POOL })} {t("shield.done-spendable")}
+          {t(
+            at < LISTED.indexOf("pool")
+              ? "shield.keep-open"
+              : view.step === "pool"
+                ? "sendscreen.sub-pool"
+                : "sendscreen.sub-conf",
+          )}
         </div>
-        <TxidList txids={phase.txids} onOpen={canExplore ? openTxid : undefined} />
+        <StepDots lit={at} />
+        {txids.length > 0 && <TxidList txids={txids} onOpen={canExplore ? openTxid : undefined} />}
       </div>
     );
-    footer = (
-      <>
-        <Button variant="quiet" onClick={onClose}>
-          {t("sendscreen.done")}
-        </Button>
-        <Button variant="primary" onClick={toHistory}>
-          {t("sendscreen.view-in-history")}
-        </Button>
-      </>
+    footer = txids.length > 0 && doneFooter;
+  } else if (view && view.kind === "progress") {
+    body = (
+      <div className={sendStyles.state}>
+        <SendFlight stage="done" nymOn={sentNym} confirmations={MIN_CONFIRMATIONS} from={from} to={to} />
+        <div className={`${sendStyles.stateTitle} ${sendStyles.titleAccent}`}>{t("shield.done-title")}</div>
+        <div className={sendStyles.stateText}>{t("shield.done-text", { amount: amount(moved), pool: POOL })}</div>
+        <StepDots lit={STEPS.length - 1} />
+        <TxidList
+          txids={txids}
+          onOpen={canExplore ? openTxid : undefined}
+          status={<StatusPill tone="accent">{t("history.confirmed")}</StatusPill>}
+        />
+      </div>
     );
+    footer = doneFooter;
   } else {
     body = (
       <div className={sendStyles.state}>
-        <span className={`${sendStyles.stateIcon} ${sendStyles.stateDanger}`}>
-          <Icon icon={TriangleAlertIcon} size="lg" />
-        </span>
-        <div className={sendStyles.stateTitle}>{t("shield.fail-title")}</div>
+        <SendFlight stage="error" nymOn={sentNym} confirmations={0} from={from} to={to} />
+        <div className={`${sendStyles.stateTitle} ${sendStyles.titleDanger}`}>{t("shield.fail-title")}</div>
         <div className={sendStyles.stateText}>{t("shield.fail-text")}</div>
-        {!!phase.error && <div className={`${sendStyles.dangerNote} ${sendStyles.mono}`}>{phase.error}</div>}
+        <StepDots lit={0} failed={1} />
+        {phase.kind === "failed" && !!phase.error && (
+          <div className={`${sendStyles.dangerNote} ${sendStyles.mono}`}>{phase.error}</div>
+        )}
+        {txids.length > 0 && <TxidList txids={txids} onOpen={canExplore ? openTxid : undefined} />}
       </div>
     );
     footer = (
