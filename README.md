@@ -234,7 +234,8 @@ focus shows a ring on every control, and the app follows the system's
   and a failed send offers Try again (Send filled with its address, amount and memo) and Remove. History is searchable by address, contact name, memo or
   transaction id
 - Messages: every memo sent or received, newest first under its month, filtered by received or sent and
-  searchable by its text, address or contact name; each memo copies with a click and opens its transfer.
+  searchable by its text, address or contact name, in one centred column; each memo copies from its icon and
+  opens its transfer.
   The sidebar counts the memos received since Messages was last open, and History the transfers received
   since History was last open; opening the screen clears the count and lights those rows in green
   for 5 seconds, as it does a transfer that arrives while the screen is open

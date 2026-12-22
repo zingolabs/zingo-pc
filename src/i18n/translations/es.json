@@ -1053,8 +1053,7 @@
     "unlocked": "Billetera desbloqueada",
     "verified-win": "Verificado con Windows Hello",
     "verified-mac": "Verificado con Touch ID",
-    "verified-linux": "Verificado con la autenticación del sistema",
-    "syncing": "La sincronización sigue activa en segundo plano"
+    "verified-linux": "Verificado con la autenticación del sistema"
   },
   "addwallet": {
     "title": "Añadir billetera",

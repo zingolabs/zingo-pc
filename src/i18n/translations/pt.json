@@ -1053,8 +1053,7 @@
     "unlocked": "Carteira desbloqueada",
     "verified-win": "Verificado com o Windows Hello",
     "verified-mac": "Verificado com o Touch ID",
-    "verified-linux": "Verificado pela autenticação do sistema",
-    "syncing": "A sincronização continua em segundo plano"
+    "verified-linux": "Verificado pela autenticação do sistema"
   },
   "addwallet": {
     "title": "Adicionar carteira",

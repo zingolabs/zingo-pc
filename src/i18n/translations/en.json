@@ -1053,8 +1053,7 @@
     "unlocked": "Wallet unlocked",
     "verified-win": "Verified with Windows Hello",
     "verified-mac": "Verified with Touch ID",
-    "verified-linux": "Verified via system authentication",
-    "syncing": "Sync stays active in the background"
+    "verified-linux": "Verified via system authentication"
   },
   "addwallet": {
     "title": "Add wallet",

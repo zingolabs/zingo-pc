@@ -101,75 +101,77 @@ const Messages: React.FC = () => {
 
   return (
     <Screen title={t("messages.title")}>
-      {!!fetchError?.error && <AlertBanner tone="danger">{`${fetchError.command}: ${fetchError.error}`}</AlertBanner>}
-      <div className={styles.toolbar}>
-        <SearchField
-          className={styles.search}
-          label={t("messages.search")}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            resetPage();
-          }}
-        />
-        <Segmented<Filter>
-          label={t("dashboard.filters")}
-          value={filter}
-          onChange={(next) => {
-            setFilter(next);
-            resetPage();
-          }}
-          options={[
-            { value: "all", label: t("history.filter-all") },
-            { value: "received", label: t("dashboard.filter-received") },
-            { value: "sent", label: t("dashboard.filter-sent") },
-          ]}
-        />
-        <span className={styles.count}>
-          {kept.length === 1 ? t("messages.count-one") : t("messages.count-other", { n: kept.length })}
-        </span>
-      </div>
-
-      {allMemos.length === 0 ? (
-        <Card>
-          <EmptyState icon={MessagesSquareIcon} title={t("messages.empty-title")}>
-            {t("messages.empty-text")}
-          </EmptyState>
-        </Card>
-      ) : kept.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={SearchXIcon}
-            title={t("messages.no-match")}
-            action={
-              <Button
-                variant="secondary"
-                size="small"
-                onClick={() => {
-                  setQuery("");
-                  setFilter("all");
-                  resetPage();
-                }}
-              >
-                {t("history.clear-search")}
-              </Button>
-            }
-          >
-            {t("messages.empty-text")}
-          </EmptyState>
-        </Card>
-      ) : (
-        <div className={styles.feed}>
-          {feed}
-          {remaining > 0 && (
-            <div className={styles.loadMore}>
-              <Button variant="secondary" size="small" onClick={() => setShownCount((n) => n + PAGE)}>
-                {t("history.load-more", { n: remaining })}
-              </Button>
-            </div>
-          )}
+      <div className={styles.column}>
+        {!!fetchError?.error && <AlertBanner tone="danger">{`${fetchError.command}: ${fetchError.error}`}</AlertBanner>}
+        <div className={styles.toolbar}>
+          <SearchField
+            className={styles.search}
+            label={t("messages.search")}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              resetPage();
+            }}
+          />
+          <Segmented<Filter>
+            label={t("dashboard.filters")}
+            value={filter}
+            onChange={(next) => {
+              setFilter(next);
+              resetPage();
+            }}
+            options={[
+              { value: "all", label: t("history.filter-all") },
+              { value: "received", label: t("dashboard.filter-received") },
+              { value: "sent", label: t("dashboard.filter-sent") },
+            ]}
+          />
+          <span className={styles.count}>
+            {kept.length === 1 ? t("messages.count-one") : t("messages.count-other", { n: kept.length })}
+          </span>
         </div>
-      )}
+
+        {allMemos.length === 0 ? (
+          <Card>
+            <EmptyState icon={MessagesSquareIcon} title={t("messages.empty-title")}>
+              {t("messages.empty-text")}
+            </EmptyState>
+          </Card>
+        ) : kept.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={SearchXIcon}
+              title={t("messages.no-match")}
+              action={
+                <Button
+                  variant="secondary"
+                  size="small"
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("all");
+                    resetPage();
+                  }}
+                >
+                  {t("history.clear-search")}
+                </Button>
+              }
+            >
+              {t("messages.empty-text")}
+            </EmptyState>
+          </Card>
+        ) : (
+          <div className={styles.feed}>
+            {feed}
+            {remaining > 0 && (
+              <div className={styles.loadMore}>
+                <Button variant="secondary" size="small" onClick={() => setShownCount((n) => n + PAGE)}>
+                  {t("history.load-more", { n: remaining })}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {!!open && (
         <TransferDrawer

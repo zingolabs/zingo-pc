@@ -1053,8 +1053,7 @@
     "unlocked": "Cüzdan kilidi açıldı",
     "verified-win": "Windows Hello ile doğrulandı",
     "verified-mac": "Touch ID ile doğrulandı",
-    "verified-linux": "Sistem kimlik doğrulamasıyla doğrulandı",
-    "syncing": "Eşitleme arka planda sürüyor"
+    "verified-linux": "Sistem kimlik doğrulamasıyla doğrulandı"
   },
   "addwallet": {
     "title": "Cüzdan ekle",
