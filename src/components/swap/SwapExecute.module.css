@@ -161,6 +161,62 @@
   color: var(--fg-muted);
 }
 
+/* A swap's steps, as mobile: done in the accent, the current one in amber. */
+.progressDots {
+  display: flex;
+  gap: var(--space-8);
+  margin: var(--space-12) 0 var(--space-4);
+}
+
+.progressDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border-muted);
+}
+
+.progressDone {
+  background: var(--fg-accent);
+}
+
+.progressNow {
+  background: var(--fg-warning);
+}
+
+.progressBanner {
+  align-self: stretch;
+  margin: var(--space-8) 0;
+  text-align: left;
+}
+
+.resultMark {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: var(--space-8);
+  border-radius: var(--radius-pill);
+}
+
+.result-accent {
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+}
+
+.result-warning {
+  background: var(--bg-warning-subtle);
+  color: var(--fg-warning);
+}
+
+.result-danger {
+  background: var(--bg-danger-subtle);
+  color: var(--fg-danger);
+}
+
+.titleAccent {
+  color: var(--fg-accent);
+}
+
 .stateList {
   align-self: stretch;
   margin-top: var(--space-12);
@@ -293,4 +349,9 @@
   justify-content: center;
   gap: var(--space-8);
   margin-top: var(--space-8);
+}
+
+/* A swap's deposit data in its detail: open until the user says it was paid, then folded. */
+.depositDetails > summary {
+  cursor: pointer;
 }

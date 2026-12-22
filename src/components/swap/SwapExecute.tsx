@@ -1,4 +1,7 @@
-import { renderSwapText, type SwapTextType } from "../../swap";
+import { isRefunding, isTerminalStatus, renderSwapText, type SwapTextType } from "../../swap";
+import { useSwapRecords } from "../../context/ContextSwapService";
+import SwapProgress from "./SwapProgress";
+import SwapResult, { landedTransparent } from "./SwapResult";
 import React, { useCallback, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ShieldCheckIcon } from "lucide-react";
@@ -167,7 +170,8 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     direction,
     providers: [route.provider],
   }).isShielded(route.provider);
-  const { valueTransfers, fiat, zecPrice, mixnetView } = useContext(ContextApp);
+  const { valueTransfers, fiat, zecPrice, mixnetView, handleShieldButton } = useContext(ContextApp);
+  const records = useSwapRecords();
   const rate = usdRate(fiat, zecPrice);
   const [committing, setCommitting] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
@@ -189,14 +193,17 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   const memoAckNeeded = paysWithMemo && isTokenAsset(quoteInput.sellAsset);
   const [memoAcknowledged, setMemoAcknowledged] = useState<boolean>(false);
   const [confirmingSent, setConfirmingSent] = useState<boolean>(false);
+  // A purchase the user said they paid is followed here, live, as a sale is once its deposit went out.
+  const [tracking, setTracking] = useState<boolean>(false);
   const depositSent = useCallback(
     async (record: SwapRecordType) => {
       await swapService
         .markDepositSent({ recordId: record.recordId })
         .catch((e) => console.log(`SwapExecute: markDepositSent failed ${e}`));
-      onDone();
+      setConfirmingSent(false);
+      setTracking(true);
     },
-    [swapService, onDone],
+    [swapService],
   );
   const sellSymbol = quoteInput.sellAsset.ticker ?? quoteInput.sellAsset.symbol;
   const receiveSymbol = quoteInput.receiveAsset.ticker ?? quoteInput.receiveAsset.symbol;
@@ -396,31 +403,57 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   let dismissible: boolean = !committing && !postCommit;
   let onClose: () => void = onCancel;
 
-  if (postCommit && isOutbound && postCommit.txId) {
-    const { record, txId } = postCommit;
+  const followed: SwapRecordType | null =
+    postCommit && (isOutbound ? !!postCommit.txId : tracking)
+      ? (records.find((r) => r.recordId === postCommit.record.recordId) ?? postCommit.record)
+      : null;
+
+  if (followed && (isTerminalStatus(followed.status) || isRefunding(followed))) {
+    onClose = onDone;
+    dismissible = true;
+    body = <SwapResult record={followed} contactLabel={contactLabel} />;
+    footer = (
+      <>
+        <Button variant="quiet" onClick={onDone}>
+          {t("swap.close")}
+        </Button>
+        {landedTransparent(followed) ? (
+          <Button
+            variant="primary"
+            onClick={() => {
+              onDone();
+              handleShieldButton();
+            }}
+          >
+            {t("swap.result-shield-now")}
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={toHistory}>
+            {t("sendscreen.view-in-history")}
+          </Button>
+        )}
+      </>
+    );
+  } else if (followed) {
+    const txId = postCommit?.txId;
     onClose = onDone;
     dismissible = true;
     body = (
-      <div className={styles.state}>
-        {flight}
-        <div className={styles.stateTitle}>{t("swap.tracking-title")}</div>
-        <div className={styles.stateText}>
-          {t("swap.tracking-text", {
-            what: etaText ? `${providerName} · ${t("swap.est-eta", { eta: etaText })}` : providerName,
-          })}
-        </div>
-        {!!swapAddressOf(record) && <Badge tone="accent">{t("swap.shielded-created")}</Badge>}
-        <div className={styles.stateList}>
-          <DetailList>
-            <DetailRow
-              label={t("swap.deposit-tx")}
-              value={
-                <CopyInline mono value={txId} display={Utils.trimToSmall(txId, 8)} label={t("history.copy-txid")} />
-              }
-            />
-          </DetailList>
-        </div>
-      </div>
+      <>
+        <SwapProgress record={followed} onReviewPayment={isOutbound ? undefined : () => setTracking(false)} />
+        {!!txId && (
+          <div className={styles.stateList}>
+            <DetailList>
+              <DetailRow
+                label={t("swap.deposit-tx")}
+                value={
+                  <CopyInline mono value={txId} display={Utils.trimToSmall(txId, 8)} label={t("history.copy-txid")} />
+                }
+              />
+            </DetailList>
+          </div>
+        )}
+      </>
     );
     footer = (
       <>
@@ -500,7 +533,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
             {t("swap.sent-confirm-body", {
               amount: instructions.amountHumanDecimal,
               coin: record.sellAsset.ticker ?? record.sellAsset.symbol,
-              address: instructions.depositAddress,
+              address: Utils.trimToSmall(instructions.depositAddress, 6),
             })}
           </AlertBanner>
         )}
@@ -525,7 +558,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
         </Button>
       </>
     );
-  } else if (committing) {
+  } else if (committing && isOutbound) {
     body = (
       <div className={styles.state}>
         {flight}
@@ -727,11 +760,16 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     );
     footer = (
       <>
-        <Button variant="quiet" onClick={onCancel}>
+        <Button variant="quiet" disabled={committing} onClick={onCancel}>
           {refused ? t("swap.back-to-routes") : t("swap.back")}
         </Button>
         {!refused && (
-          <Button variant={mainVariant} disabled={memoAckNeeded && !memoAcknowledged} onClick={commit}>
+          <Button
+            variant={mainVariant}
+            disabled={memoAckNeeded && !memoAcknowledged}
+            busy={committing}
+            onClick={commit}
+          >
             {isOutbound ? t("swap.confirm-send-deposit") : t("swap.create-slip")}
           </Button>
         )}

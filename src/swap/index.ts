@@ -146,6 +146,7 @@ export {
   depositOverdue,
   depositPhase,
   depositWarnAtMs,
+  slowDeposit,
 } from "./depositDeadline";
 export type { DepositPhase } from "./depositDeadline";
 export { LATE_WATCH_MS, acceptsLateUpdate, isRefunding, watchesLateDeposit } from "./lateDeposit";

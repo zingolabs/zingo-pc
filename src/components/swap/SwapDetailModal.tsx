@@ -1,6 +1,6 @@
 import { swapStatusKey } from "../history/transferText";
 import { renderSwapText, type SwapTextType } from "../../swap";
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowDownIcon, ArrowUpIcon, SquareArrowOutUpRightIcon, Trash2Icon } from "lucide-react";
 
@@ -52,6 +52,7 @@ import { shorten } from "../history/components/TransferRow";
 import DepositSlip from "./DepositSlip";
 import { feeRows as feeRowsOf } from "./feeRows";
 import SwapRecordHero from "./SwapRecordHero";
+import SwapProgress from "./SwapProgress";
 import ProviderIcon from "./ProviderIcon";
 import { custodyText } from "./SwapRoutes";
 
@@ -246,6 +247,15 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
   const struck = record.status === SwapStatusEnum.Failed || record.status === SwapStatusEnum.Expired;
   const deliveryUrl = deliveryHash ? explorerForHash({ value: deliveryHash, chain: record.receiveAsset.chain }) : null;
   const halfPaid = !isTerminalStatus(record.status) && !!deshieldTxId;
+  /** On its way: told by the flight and its steps, as where it was started. */
+  const inFlight = !isTerminalStatus(record.status) && !isRefunding(record) && !halfPaid;
+  const depositDetailsRef = useRef<HTMLDetailsElement>(null);
+  const openDepositDetails = () => {
+    const details = depositDetailsRef.current;
+    if (!details) return;
+    details.open = true;
+    details.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
   const opReturnTxId = record.broadcast?.opReturnTxId;
   // Finishable when the OP_RETURN transaction was built, which the wallet
   // keeps, or when the wallet still holds this deposit's proposal, in memory only.
@@ -378,7 +388,11 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
       }
     >
       <div className={styles.stack}>
-        <SwapRecordHero record={record} badge={<StatusPill tone={statusTone}>● {statusText}</StatusPill>} />
+        {inFlight ? (
+          <SwapProgress record={record} onReviewPayment={awaitingDeposit ? openDepositDetails : undefined} />
+        ) : (
+          <SwapRecordHero record={record} badge={<StatusPill tone={statusTone}>● {statusText}</StatusPill>} />
+        )}
 
         {/* First when it applies: it is the only thing here the user can act on. */}
         {record.status === SwapStatusEnum.IncompleteDeposit && (
@@ -405,8 +419,14 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
         {!!finishError && <AlertBanner tone="danger">{finishError}</AlertBanner>}
 
         {awaitingDeposit && (
-          <div>
-            <div className={hstyles.sectionTitle}>{isOutbound ? t("swap.detail-unpaid") : t("swap.detail-pay")}</div>
+          <details
+            ref={depositDetailsRef}
+            className={styles.depositDetails}
+            open={record.depositSentAtMs === undefined}
+          >
+            <summary className={hstyles.sectionTitle}>
+              {isOutbound ? t("swap.detail-unpaid") : t("swap.detail-pay")}
+            </summary>
             {/* A Maya or THORChain sale is followed by the hash of the payment,
                 which only this wallet's own send gives the app. */}
             {!(isOutbound && sharedVault) && (
@@ -425,7 +445,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
                 markSent={() => swapService.markDepositSent({ recordId: record.recordId })}
               />
             )}
-          </div>
+          </details>
         )}
 
         {endedBadly && (
@@ -717,18 +737,8 @@ function PurchasePhase({ record, markSent }: { record: SwapRecordType; markSent:
   const { t } = useI18n();
   const [confirming, setConfirming] = useState<boolean>(false);
   const coin = record.sellAsset.ticker ?? record.sellAsset.symbol;
-  const phase = depositPhase(record, Date.now());
-  if (phase === "looking") {
-    return <div className={styles.purchaseNote}>{t("swap.detail-looking")}</div>;
-  }
-  if (phase === "notDetected") {
-    return (
-      <AlertBanner tone="warning" className={styles.purchaseNote}>
-        {t("swap.detail-not-seen", { amount: record.sellAmountHumanDecimal, coin })}
-      </AlertBanner>
-    );
-  }
-  if (phase !== "awaiting") return null;
+  // Looking for it, or not seen yet, the progress above says so.
+  if (depositPhase(record, Date.now()) !== "awaiting") return null;
   return (
     <div className={styles.purchaseNote}>
       {confirming && (
@@ -736,7 +746,7 @@ function PurchasePhase({ record, markSent }: { record: SwapRecordType; markSent:
           {t("swap.sent-confirm-body", {
             amount: record.sellAmountHumanDecimal,
             coin,
-            address: record.depositAddress,
+            address: Utils.trimToSmall(record.depositAddress, 6),
           })}
         </div>
       )}

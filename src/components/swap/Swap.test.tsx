@@ -36,6 +36,7 @@ let mockStatus: { status: string; retry: jest.Mock } = { status: "ready", retry:
 jest.mock("../../context/ContextSwapService", () => ({
   useSwapService: () => mockService,
   useSwapServiceStatus: () => mockStatus,
+  useSwapRecords: () => [],
 }));
 
 beforeAll(() => {
