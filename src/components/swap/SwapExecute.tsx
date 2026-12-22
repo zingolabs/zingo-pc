@@ -4,7 +4,6 @@ import SwapProgress from "./SwapProgress";
 import SwapResult, { landedTransparent } from "./SwapResult";
 import React, { useCallback, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ShieldCheckIcon } from "lucide-react";
 
 import styles from "./SwapExecute.module.css";
 import swapStyles from "./Swap.module.css";
@@ -23,9 +22,9 @@ import {
   providerLongLabel,
   providerShortLabel,
   recordDeshieldTxId,
-  depositCarriesMemo,
   formatAmountForDisplay,
   zecNetworkFeeReserve,
+  saleTransactionCount,
   isThorchainFamily,
   isTokenAsset,
   providerRequiresMemo,
@@ -42,7 +41,7 @@ import { costVsMarketText, custodyText } from "./SwapRoutes";
 import { formatSlippagePercent } from "./SlippageControl";
 import { Modal } from "../ui/Modal";
 import Button from "../ui/Button";
-import Icon from "../ui/Icon";
+import InfoTip from "../ui/InfoTip";
 import AlertBanner from "../ui/AlertBanner";
 import CopyInline from "../ui/CopyInline";
 import { Badge } from "../ui/Badge";
@@ -393,6 +392,13 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     onDone();
     navigate(routes.HISTORY);
   };
+  /** A row's label with its explanation in a tip beside it, as mobile's review. */
+  const tipped = (label: string, tip: string): React.ReactNode => (
+    <span className={styles.tippedLabel}>
+      {label}
+      <InfoTip label={label}>{tip}</InfoTip>
+    </span>
+  );
 
   let title: string | undefined;
   let body: React.ReactNode;
@@ -654,19 +660,36 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
               </span>
             }
           />
+          {!isOutbound && (
+            <DetailRow
+              label={tipped(
+                t("swap.review-you-get"),
+                shieldedRoute
+                  ? t("swap.tip-get-shielded", { provider: providerName, pool: shieldedPool(route.provider) })
+                  : t("swap.tip-get-transparent", { provider: providerName }),
+              )}
+              value={shieldedRoute ? t("swap.review-get-shielded") : t("swap.review-get-transparent")}
+            />
+          )}
           <DetailRow
-            label={t("swap.guaranteed-min")}
+            label={tipped(
+              t("swap.guaranteed-min"),
+              t("swap.expected-note", {
+                amount: `${formatAmountForDisplay(route.expectedReceiveAmount)} ${receiveSymbol}`,
+              }),
+            )}
             value={`${t("swap.at-least", {
               amount: `${formatAmountForDisplay(route.minReceiveAmount)} ${receiveSymbol}`,
             })} (${formatFromUsd(fiatValueBasis.receiveUsdUnitPrice * minimum, rate)})`}
           />
-          {!!feeText && <DetailRow label={t("swap.provider-fees")} value={feeText} />}
+          {!!feeText && <DetailRow label={tipped(t("swap.provider-fees"), t("swap.tip-fees"))} value={feeText} />}
           {isOutbound && (
             <DetailRow
-              label={t("swap.review-zcash-fee")}
-              value={t(depositCarriesMemo(route.provider) ? "swap.zcash-fee-two" : "swap.zcash-fee-one", {
-                fee: formatAmountForDisplay(String(zecNetworkFeeReserve(route.provider))),
-              })}
+              label={tipped(t("swap.review-zcash-fee"), t("swap.tip-net"))}
+              value={t(
+                saleTransactionCount(route.provider, shieldedRoute) === 2 ? "swap.zcash-fee-two" : "swap.zcash-fee-one",
+                { fee: formatAmountForDisplay(String(zecNetworkFeeReserve(route.provider, shieldedRoute))) },
+              )}
             />
           )}
           {!!cost && <DetailRow label={t("swap.cost-vs-market")} value={cost} />}
@@ -678,7 +701,14 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
           )}
           {!isOutbound && (
             <DetailRow
-              label={t("swap.review-how-you-pay")}
+              label={
+                paysWithMemo
+                  ? tipped(
+                      t("swap.review-how-you-pay"),
+                      t("swap.memo-required-note", { provider: providerName, coin: sellSymbol }),
+                    )
+                  : t("swap.review-how-you-pay")
+              }
               value={
                 paysWithMemo ? (
                   <span className={styles.warnText}>{t("swap.pay-address-memo")}</span>
@@ -704,47 +734,31 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
             }
           />
           {isOutbound && shieldedRoute && (
-            <DetailRow label={t("swap.if-refunded")} value={t("swap.review-refund-new-shielded")} />
+            <DetailRow
+              label={tipped(t("swap.if-refunded"), t("swap.shielded-refund-note"))}
+              value={t("swap.review-refund-new-shielded")}
+            />
           )}
           {!!slippage && (
             <DetailRow
-              label={t("swap.slippage-group")}
-              value={
-                etaText
-                  ? t("swap.slippage-eta", { pct: slippage, eta: etaText })
-                  : t("swap.slippage-pct", { pct: slippage })
-              }
+              label={tipped(t("swap.slippage-group"), t("swap.tip-slip"))}
+              value={t("swap.slippage-pct", { pct: slippage })}
+            />
+          )}
+          {!!etaText && (
+            <DetailRow
+              label={tipped(
+                t("swap.review-arrives"),
+                t("swap.tip-arrives", {
+                  min: `${formatAmountForDisplay(route.minReceiveAmount)} ${receiveSymbol}`,
+                  sellCoin: sellSymbol,
+                }),
+              )}
+              value={etaText}
             />
           )}
         </DetailList>
 
-        {/* The swap's ZEC side lands shielded: a purchase paid to a new
-            unified address, or a sale refunded to one. */}
-        {shieldedRoute && (
-          <div className={styles.shieldNote}>
-            <Icon icon={ShieldCheckIcon} size="sm" />
-            <span>
-              <b>{isOutbound ? t("swap.shielded-refund") : t("swap.receive-shielded")}</b>{" "}
-              {isOutbound
-                ? t("swap.shielded-refund-note")
-                : t("swap.receive-shielded-note", { pool: shieldedPool(route.provider) })}
-            </span>
-          </div>
-        )}
-
-        {/* The minimum is the figure the swap guarantees; what the route
-            expects to pay explains the gap rather than competing with it. */}
-        <div className={styles.note}>
-          {t("swap.expected-note", {
-            amount: `${formatAmountForDisplay(route.expectedReceiveAmount)} ${receiveSymbol}`,
-          })}
-        </div>
-
-        {paysWithMemo && (
-          <AlertBanner tone="info">
-            {t("swap.memo-required-note", { provider: providerName, coin: sellSymbol })}
-          </AlertBanner>
-        )}
         {memoAckNeeded && (
           <Checkbox
             label={t("swap.review-memo-ack", { provider: providerShortLabel(route.provider) })}
@@ -754,8 +768,10 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
           />
         )}
         {!!error && <AlertBanner tone="danger">{error}</AlertBanner>}
-        {/* Beside the press that spends the money. */}
-        <AlertBanner tone="warning">{t("swap.no-call-back")}</AlertBanner>
+        {/* One line beside the press that spends the money. */}
+        <div className={styles.note}>
+          {t("swap.review-price-fixed")}. {t("swap.no-call-back")}
+        </div>
       </div>
     );
     footer = (

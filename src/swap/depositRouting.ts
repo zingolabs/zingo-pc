@@ -91,8 +91,12 @@ const BUDGETED_ACTIONS = 4;
  * that funds the transparent address, and the transparent spend that pays the
  * vault with the memo. Each pays its own fee.
  */
-export function zecNetworkFeeReserve(provider: SwapKitProviderEnum): number {
+export function zecNetworkFeeReserve(provider: SwapKitProviderEnum, shieldedMemo: boolean = false): number {
   const perTransactionZats = MARGINAL_FEE_ZATS * BUDGETED_ACTIONS;
-  const transactions = depositCarriesMemo(provider) ? 2 : 1;
-  return (perTransactionZats * transactions) / 1e8;
+  return (perTransactionZats * saleTransactionCount(provider, shieldedMemo)) / 1e8;
+}
+
+/** The transactions a sale's deposit takes: two through a transparent address, one when Maya takes the memo in a shielded note. */
+export function saleTransactionCount(provider: SwapKitProviderEnum, shieldedMemo: boolean): 1 | 2 {
+  return depositCarriesMemo(provider) && !(provider === SwapKitProviderEnum.MayachainStreaming && shieldedMemo) ? 2 : 1;
 }

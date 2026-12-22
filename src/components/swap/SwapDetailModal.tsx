@@ -2,7 +2,8 @@ import { swapStatusKey } from "../history/transferText";
 import { renderSwapText, type SwapTextType } from "../../swap";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDownIcon, ArrowUpIcon, SquareArrowOutUpRightIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, SquareArrowOutUpRightIcon, Trash2Icon, UserPlusIcon } from "lucide-react";
+import SaveContact from "../common/SaveContact";
 
 import styles from "./SwapExecute.module.css";
 import swapStyles from "./Swap.module.css";
@@ -35,6 +36,7 @@ import {
   SwapStatusEnum,
   providerLongLabel,
   shieldedPool,
+  canonicalChainAddress,
   swapAddressOf,
 } from "../../swap";
 import type { SwapRecordType, TrackerEntryType } from "../../swap";
@@ -53,6 +55,7 @@ import DepositSlip from "./DepositSlip";
 import { feeRows as feeRowsOf } from "./feeRows";
 import SwapRecordHero from "./SwapRecordHero";
 import SwapProgress from "./SwapProgress";
+import { chainDisplayName } from "./chainDisplayName";
 import ProviderIcon from "./ProviderIcon";
 import { custodyText } from "./SwapRoutes";
 
@@ -97,7 +100,19 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
     setSwapTo,
     readOnly,
     fiat,
+    addressBook,
+    addAddressBookEntry,
   } = useContext(ContextApp);
+  const [saveContactOpen, setSaveContactOpen] = useState<boolean>(false);
+  /** The swap's address outside the wallet: where a sale went, or a purchase's refund. */
+  const outside =
+    record.direction === SwapDirectionEnum.Outbound
+      ? { chain: record.receiveAsset.chain, address: record.destinationAddress }
+      : { chain: record.sellAsset.chain, address: record.sourceAddress };
+  const outsideAddress: string = outside.address ? canonicalChainAddress(outside.chain, outside.address) : "";
+  const outsideSaved: boolean = (addressBook ?? []).some(
+    (c) => (c.swapChain ?? "").toUpperCase() === outside.chain.toUpperCase() && c.address === outsideAddress,
+  );
   const pastFiat = fiat.currency === "USD";
   const navigate = useNavigate();
   const swapService = useSwapService();
@@ -376,6 +391,11 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
               {t("swap.detail-new-quote")}
             </Button>
           )}
+          {!readOnly && !!outsideAddress && !outsideSaved && (
+            <Button variant="secondary" icon={UserPlusIcon} onClick={() => setSaveContactOpen(true)}>
+              {t("swap.save-contact")}
+            </Button>
+          )}
           {!readOnly && !!swapMoreAddress && (
             <Button variant="secondary" onClick={() => swapAgain(false)}>
               {t("swap.detail-swap-more")}
@@ -557,7 +577,9 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
             label={
               isOutbound
                 ? t("swap.detail-sent-to", { symbol: receiveSymbol })
-                : t("swap.detail-received-at", { symbol: receiveSymbol })
+                : done
+                  ? t("swap.detail-received-at", { symbol: receiveSymbol })
+                  : t("swap.detail-receive-at", { symbol: receiveSymbol })
             }
             mono
             value={
@@ -724,6 +746,17 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
           </>
         )}
       </div>
+      {saveContactOpen && (
+        <SaveContact
+          address={outsideAddress}
+          chainLabel={chainDisplayName(outside.chain) || outside.chain}
+          modalIsOpen={saveContactOpen}
+          closeModal={() => setSaveContactOpen(false)}
+          onSave={(label) =>
+            addAddressBookEntry(label, outsideAddress, ServerChainNameEnum.mainChainName, outside.chain)
+          }
+        />
+      )}
     </Modal>
   );
 };

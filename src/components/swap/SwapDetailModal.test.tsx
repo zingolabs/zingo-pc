@@ -169,6 +169,24 @@ describe("SwapDetailModal amounts", () => {
   });
 });
 
+describe("SwapDetailModal destination", () => {
+  it("Tests that the detail offers to save the address a sale paid when it is not a contact.", () => {
+    renderDetail({ status: SwapStatusEnum.Completed });
+    expect(screen.getByRole("button", { name: "Save contact" })).toBeInTheDocument();
+  });
+
+  it("Tests that a purchase reads where it will be received while it is under way.", () => {
+    renderDetail({
+      direction: SwapDirectionEnum.Inbound,
+      sellAsset: USDC,
+      receiveAsset: ZEC,
+      destinationAddress: "t1destination",
+      sourceAddress: "SoLrefund",
+    });
+    expect(screen.getByText("You receive at (ZEC)")).toBeInTheDocument();
+  });
+});
+
 describe("SwapDetailModal slippage", () => {
   it("shows the tolerance and what the swap came to", () => {
     renderDetail({

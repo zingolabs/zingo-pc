@@ -201,7 +201,8 @@ focus shows a ring on every control, and the app follows the system's
   can move
 - Encrypted memos
 - Shielding of the transparent balance, reviewed first: what moves into Ironwood, the fee and the route,
-  then the shield running and its transactions (or why it failed, with Try again)
+  then a flight from Transparent to Ironwood (through Nym or direct) that follows its transaction into the
+  mempool and through its confirmations (or why it failed, with Try again)
 - Multi-send — up to 10 recipients in one transaction. The one being edited stays open and the others fold to
   a line. Beside them, one card shows the spendable shielded balance and another sums up the send (recipients,
   network fee, privacy, total, the route it will take) with _Clear_. Privacy is the confirmation's own verdict: Private
@@ -304,9 +305,14 @@ focus shows a ring on every control, and the app follows the system's
 - While the deposit goes out, the swap is drawn as on mobile: the coin sent, the provider and the coin
   received, with a token that crosses the route (lighting the mix nodes when it goes over Nym), and the
   amounts and provider in one line under it
+- Swaps followed live, as on mobile: once a sale's deposit goes out, or a purchase is marked paid, the
+  token flies from coin to coin through the provider with the step it reached; after half an hour with no
+  payment seen (an hour and a half for BTC) a warning leads back to the deposit data. At the end a result
+  says what arrived and where, with Shield now when the ZEC landed transparent. A swap still under way
+  opens from History the same way, its deposit data folded once marked paid
 - Swap status and history, with links to each chain's explorer and refund tracking. A completed swap
   shows the value sent and the fees charged, each fee itemised under the total, and Swap more starts a
-  new one the same way. Explorers opens the record of how the swap ran: ids, route addresses and every
+  new one the same way; an address outside the wallet that is not a contact can be saved from there. Explorers opens the record of how the swap ran: ids, route addresses and every
   transaction with its explorer
 - Asset picker grouped by coin: popular coins first, a coin on several networks asks for the network
   with a wrong-network warning, and a search finds coins by name or ticker and every coin on a network
@@ -315,7 +321,8 @@ focus shows a ring on every control, and the app follows the system's
 - A provider that refuses to start a swap it has just quoted is set aside, with its reason, until the
   swap asked for changes, rather than offered again every refresh
 - Deposit slip for paying an inbound swap from another wallet: QR, payment link, and the exact amount,
-  address and memo, each copied with a click
+  address and memo, each copied with a click; a token says which network only. Its guidance, like every
+  swap message, follows the app's language
 - Buying ZEC with a token (USDT, USDC…) from another wallet never goes through Maya or THORChain: their
   memo travels only through the router contract, which no wallet's Send calls, and a plain token transfer
   to their vault is neither seen nor refunded. Those routes are listed as unavailable, with the reason;

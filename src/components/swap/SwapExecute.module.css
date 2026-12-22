@@ -18,6 +18,13 @@
   text-align: center;
 }
 
+/* A review row's label and its tip. */
+.tippedLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .mono {
   font-family: var(--font-mono);
   word-break: break-all;
@@ -31,24 +38,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.shieldNote {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-8);
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--border-accent);
-  border-radius: var(--radius-md);
-  background: var(--bg-accent-subtle);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-}
-
-.shieldNote svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--fg-accent);
 }
 
 /* ---------- The pair ---------- */
