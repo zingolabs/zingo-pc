@@ -28,7 +28,7 @@ import { contactTone } from "../../addressBook/contactKind";
 import { splitReplyTo, transferState, transferStateKey, transferTitleKey } from "../transferText";
 import { amountSign, itemAmount, KIND_ICON, POOL_FG, POOL_KEY, shorten, type TransferItem } from "./TransferRow";
 import styles from "../History.module.css";
-import { useDiscreet } from "../../common/useDiscreet";
+import { maskAddress, useDiscreet } from "../../common/useDiscreet";
 
 /** Confirmations before zingolib spends what a transfer brought in. */
 const MIN_CONFIRMATIONS = 3;
@@ -58,7 +58,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
   recipientNumber,
 }) => {
   const { t, language } = useI18n();
-  const { hide } = useDiscreet();
+  const { discreet, hide, hideAddress } = useDiscreet();
   const navigate = useNavigate();
   const {
     info,
@@ -106,7 +106,8 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
     addressesTransparent.some((a) => a.encoded_address === address);
   const replyName: string = !replyTo
     ? ""
-    : (contactOf.get(replyTo) ?? (ownAddress(replyTo) ? t("history.reply-own") : shorten(replyTo)));
+    : (contactOf.get(replyTo) ??
+      (ownAddress(replyTo) ? t("history.reply-own") : hideAddress(replyTo, shorten(replyTo))));
   const opReturn: string = (vt.opReturnData ?? []).join("\n");
   const removable: boolean = state === "failed" && vt.confirmations === 0;
   const regtest: boolean = currentWallet?.chain_name === ServerChainNameEnum.regtestChainName;
@@ -355,7 +356,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
                   {contactAvatar("small")}
                   <CopyInline
                     value={vt.address}
-                    display={recipientNumber ? undefined : shorten(vt.address)}
+                    display={discreet ? maskAddress(vt.address) : recipientNumber ? undefined : shorten(vt.address)}
                     label={t("history.copy-address")}
                     note={t("history.addresscopied")}
                     mono
@@ -440,11 +441,15 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
                   <span className={styles.legMain}>
                     {name ? (
                       <>
-                        <span className={styles.legTitle}>{hide(name)}</span>
-                        <span className={styles.legAddress}>{shorten(r.address ?? "")}</span>
+                        <span className={styles.legTitle}>{name}</span>
+                        <span className={styles.legAddress}>
+                          {hideAddress(r.address ?? "", shorten(r.address ?? ""))}
+                        </span>
                       </>
                     ) : (
-                      <span className={`${styles.legTitle} ${styles.legAddressTitle}`}>{shorten(r.address ?? "")}</span>
+                      <span className={`${styles.legTitle} ${styles.legAddressTitle}`}>
+                        {hideAddress(r.address ?? "", shorten(r.address ?? ""))}
+                      </span>
                     )}
                   </span>
                   <span className={styles.legAmount}>

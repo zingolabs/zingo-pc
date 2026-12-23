@@ -136,7 +136,7 @@ const TransferRow = ({
   compact = false,
 }: TransferRowProps) => {
   const { t, language } = useI18n();
-  const { hide } = useDiscreet();
+  const { hide, hideAddress } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
   const { vt } = item;
   const state = transferState(vt);
@@ -161,7 +161,7 @@ const TransferRow = ({
       ? t("history.recipients", { n: item.recipients.length })
       : (contact ??
         (vt.address
-          ? shorten(vt.address)
+          ? hideAddress(vt.address, shorten(vt.address))
           : vt.type === ValueTransferKindEnum.shield || vt.type === ValueTransferKindEnum.migration
             ? t("history.internal-move")
             : shorten(vt.txid)));
