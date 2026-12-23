@@ -23,6 +23,8 @@ export class ZcashURITarget {
   }
 }
 
+const KNOWN_FIELDS: ReadonlySet<string> = new Set(["address", "amount", "label", "memo", "message"]);
+
 /**
  * Every recipient a zcash: URI names, in index order. ZIP 321 lets one request
  * carry several, paid together in one transaction. A plain address comes back
@@ -75,6 +77,15 @@ export const parseZcashURITargets = async (
 
     if (typeof value !== "string") {
       return `Error: Didn't understand param ${q}`;
+    }
+
+    // ZIP 321: a parameter this parser does not know is skipped, unless its
+    // `req-` prefix says the payment depends on it.
+    if (!KNOWN_FIELDS.has(qName.toLowerCase())) {
+      if (qName.toLowerCase().startsWith("req-")) {
+        return `Error: Unknown required parameter ${qName}`;
+      }
+      continue;
     }
 
     const qIdx: number = parseInt(qIdxS, 10) || 0;
@@ -137,8 +148,6 @@ export const parseZcashURITargets = async (
 
         target.amount = a;
         break;
-      default:
-        return `Error: Unknown parameter ${qName}`;
     }
   }
 
