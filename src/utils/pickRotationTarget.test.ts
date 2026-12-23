@@ -95,7 +95,7 @@ test("stays on the wallet's chain", async () => {
 
   const target = await pickRotationTarget(ServerChainNameEnum.testChainName, ["https://testnet.zec.rocks:443"]);
 
-  expect(target).toBe("https://zcash.mysideoftheweb.com:19067");
+  expect(target).toBe("https://testnet.zec.global:443");
 });
 
 test("gives up rather than rotating to nothing", async () => {

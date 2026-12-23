@@ -20,11 +20,13 @@ beforeEach(() => {
   race.mockReset().mockResolvedValue(null);
 });
 
-test("mainnet recommends the Zaino server, which is also its default", () => {
+test("each network recommends its Zaino server, the default on mainnet", () => {
   const [zaino] = recommendedServers(ServerChainNameEnum.mainChainName);
   expect(zaino.uri).toBe(ZAINO);
   expect(zaino.default).toBe(true);
-  expect(recommendedServers(ServerChainNameEnum.testChainName)).toEqual([]);
+  expect(recommendedServers(ServerChainNameEnum.testChainName).map((s: ServerClass) => s.uri)).toEqual([
+    "https://testnet.zec.global:443",
+  ]);
 });
 
 test("a recommended server the user moved away from is not recommended", () => {

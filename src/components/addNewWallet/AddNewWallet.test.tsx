@@ -4,6 +4,7 @@ import { choose, render } from "../../test-utils";
 import AddNewWallet from "./AddNewWallet";
 import { ipcRenderer, native } from "../../electronBridge";
 import fetchServerList from "../../utils/fetchServerList";
+import * as recommendedServers from "../../utils/recommendedServers";
 import { CreationTypeEnum, ServerChainNameEnum, ServerClass } from "../appstate";
 import { SwapStore, readCurrentWalletFingerprint } from "../../swap";
 import { useSwapService } from "../../context/ContextSwapService";
@@ -272,6 +273,15 @@ describe("AddNewWallet server picker", () => {
 });
 
 describe("AddNewWallet automatic server", () => {
+  // Automatic reads the registry only when the recommended server is silent.
+  beforeEach(() => {
+    jest.spyOn(recommendedServers, "pickRecommended").mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   // The case that needed care. `init_new` dials the chosen server to build the
   // wallet, so Automatic has to resolve one for the chain being created —
   // never the app's saved URI, which belongs to whatever chain it was last on.

@@ -176,9 +176,9 @@ test("auto switches to another server, and nothing moves until asked", async () 
   expect(switchServer).not.toHaveBeenCalled();
 });
 
-// Testnet publishes a single usable server: offering a move with nowhere to go was the bug.
+// A network with a single usable server: offering a move with nowhere to go was the bug.
 test("auto says so instead of offering a move when there is nowhere to go", async () => {
-  const only = "https://testnet.zec.rocks:443";
+  const only = "https://testnet.zec.global:443";
   liveList.mockResolvedValue([
     { uri: only, chain_name: ServerChainNameEnum.testChainName, latency: 50, default: false, obsolete: false },
   ]);
