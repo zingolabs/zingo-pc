@@ -4,6 +4,7 @@ import styles from "./Messages.module.css";
 import { ValueTransferClass, ValueTransferKindEnum } from "../appstate";
 import { ContextApp } from "../../context/ContextAppState";
 import { addressNames } from "../addressBook/AddressbookImpl";
+import { useShownNames } from "../common/useDiscreet";
 import { useI18n } from "../../i18n/i18n";
 import { formatMonth } from "../../utils/dates";
 import { messageMatches } from "../../utils/messageSearch";
@@ -39,6 +40,7 @@ const Messages: React.FC = () => {
   const freshTxids = useFreshTxids("messages");
 
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
+  const shownNames = useShownNames(contactOf);
 
   const allMemos: ValueTransferClass[] = useMemo(
     () => withMemo(messages).sort((a, b) => (b.time ?? 0) - (a.time ?? 0)),
@@ -92,7 +94,7 @@ const Messages: React.FC = () => {
       <MessageCard
         key={`${index}-${vt.type}-${vt.txid}`}
         vt={vt}
-        contact={vt.address ? contactOf.get(vt.address) : undefined}
+        contact={vt.address ? shownNames.get(vt.address) : undefined}
         onOpen={() => setOpenIndex(index)}
         fresh={freshTxids.has(vt.txid)}
       />,
@@ -180,7 +182,7 @@ const Messages: React.FC = () => {
           length={shown.length}
           move={move}
           onClose={close}
-          contactOf={contactOf}
+          contactOf={shownNames}
         />
       )}
     </Screen>

@@ -245,7 +245,7 @@ focus shows a ring on every control, and the app follows the system's
   The open address takes a tag of its own (_Add tag_ / _Edit tag_, kept with the wallet), and _Verify an address_
   asks the wallet whether a pasted address or payment URI is one of its own.
   New unified addresses are Ironwood
-- Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts and the chart's axis
+- Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts, the chart's axis and the contact names
 - A start screen on the wallpaper with the wallet's name and network, a progress bar and the step in progress, which says when it is slow (after 45 s), shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
 
 **Servers**
@@ -274,7 +274,7 @@ focus shows a ring on every control, and the app follows the system's
 
 **Privacy**
 
-- Discreet mode, from the eye on the Dashboard or Settings → App Security: ZEC and fiat amounts are masked
+- Discreet mode, from the eye on the Dashboard or Settings → App Security: ZEC and fiat amounts are masked, and contact names keep only their first letter (Dashboard, History, Messages, Insight)
   on the Dashboard, History, Messages, the transfer details and the available balance in Send and Swap,
   until the app restarts
 - Nym mixnet, run inside the wallet, for sending a payment and for the USD price, with a status indicator in

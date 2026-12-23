@@ -63,7 +63,7 @@ const Insight = () => {
   const navigate = useNavigate();
   const { valueTransfers, addressBook, currentWallet, info, fiat, syncingStatus, addAddressBookEntry } =
     useContext(ContextApp);
-  const { discreet, hide } = useDiscreet();
+  const { discreet, hide, hideName } = useDiscreet();
   const insight = useMemo(() => buildInsight(valueTransfers, addressBook, new Date()), [valueTransfers, addressBook]);
   const last = insight.weeks - 1;
 
@@ -90,7 +90,7 @@ const Insight = () => {
     new Intl.DateTimeFormat(language, { month: "short", day: "numeric", year: "numeric" }).format(date);
   const rangeLabel = `${day(weekStart(insight, from))} – ${dayYear(weekEnd(insight, to))}`;
   const name = (group: Group): string =>
-    group.kind === "others" ? t("insight.others") : group.name || shorten(group.address);
+    group.kind === "others" ? t("insight.others") : group.name ? hideName(group.name) : shorten(group.address);
 
   const goTo = (a: number, b: number) => {
     setFromBack(last - a);

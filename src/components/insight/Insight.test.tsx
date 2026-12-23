@@ -170,6 +170,13 @@ describe("Insight", () => {
     expect(screen.getByRole("img", { name: /Activity/ })).toHaveTextContent("••••");
   });
 
+  it("Tests that a contact keeps only its first letter when discreet mode is on", () => {
+    const addressBook = [new AddressBookEntryClass("Alice", ALICE)];
+    render(<Insight />, { contextOverrides: { ...base, addressBook, discreet: true } });
+    expect(rows()[0]).toHaveTextContent("A.....");
+    expect(rows()[0]).not.toHaveTextContent("Alice");
+  });
+
   it("Tests that the fiat value shows beside each share when the price is known", () => {
     render(<Insight />, { contextOverrides: { ...base, fiat: { currency: "USD", price: 40 } } });
     expect(rows()[0]).toHaveTextContent("USD 60.00");
