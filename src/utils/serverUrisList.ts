@@ -27,7 +27,7 @@ const serverUrisList = (): ServerClass[] => {
       latency: null,
       obsolete: false,
     },
-    // new servers (not default) (8)
+    // new servers (not default) (7)
     {
       uri: "https://zec.rocks:443",
       chain_name: ServerChainNameEnum.mainChainName,
@@ -77,14 +77,14 @@ const serverUrisList = (): ServerClass[] => {
       latency: null,
       obsolete: false,
     },
+    // obsolete servers (15)
     {
       uri: "https://zcash.mysideoftheweb.com:19067",
       chain_name: ServerChainNameEnum.testChainName,
       default: false,
       latency: null,
-      obsolete: false,
+      obsolete: true,
     },
-    // obsolete servers (13)
     // this was a typo in the previous version.
     {
       uri: "zcash.mysideoftheweb.com:19067",
