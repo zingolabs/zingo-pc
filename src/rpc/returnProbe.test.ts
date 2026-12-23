@@ -113,3 +113,57 @@ test("Tests that a new server clears the offer and starts the run over", async (
   await checkLater(rpc, "3000000");
   expect(rpc.serverHealth.defaultBack).toBe(false);
 });
+
+test("Tests that our server is not checked while the machine is offline", async () => {
+  const { rpc } = makeRpc();
+  jest.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+
+  await checkLater(rpc, "3000000");
+
+  expect(tip).not.toHaveBeenCalled();
+});
+
+test("Tests that our server is not checked within ten seconds of the connection coming back", async () => {
+  const { rpc } = makeRpc();
+  now += TEN_MINUTES;
+  window.dispatchEvent(new Event("online"));
+
+  now += 9_999;
+  tip.mockResolvedValue("3000000");
+  await rpc.probeReturn();
+  expect(tip).not.toHaveBeenCalled();
+
+  now += 1;
+  await rpc.probeReturn();
+  expect(tip).toHaveBeenCalledWith(OURS);
+});
+
+test("Tests that our server is not checked while a spend is on its way", async () => {
+  const { rpc } = makeRpc();
+  let finish: (value: string) => void = () => {};
+  const spend = RPC.spending(() => new Promise<string>((resolve) => (finish = resolve)));
+
+  await checkLater(rpc, "3000000");
+  expect(tip).not.toHaveBeenCalled();
+
+  finish("ok");
+  await spend;
+  await checkLater(rpc, "3000000");
+  expect(tip).toHaveBeenCalledWith(OURS);
+});
+
+test("Tests that an answer that arrives while a spend started is not counted", async () => {
+  const { rpc } = makeRpc();
+  await checkLater(rpc, "3000000");
+
+  let finish: (value: string) => void = () => {};
+  now += TEN_MINUTES;
+  tip.mockImplementation(async () => {
+    void RPC.spending(() => new Promise<string>((resolve) => (finish = resolve)));
+    return "3000000";
+  });
+  await rpc.probeReturn();
+  finish("ok");
+
+  expect(rpc.serverHealth.defaultBack).toBe(false);
+});

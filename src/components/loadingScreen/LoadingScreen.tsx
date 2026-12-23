@@ -15,6 +15,7 @@ import { ContextApp } from "../../context/ContextAppState";
 import serverUrisList from "../../utils/serverUrisList";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
+import { isOnline } from "../../utils/connectivity";
 import { defaultServerUri } from "../../utils/recommendedServers";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
 import { walletNotFoundMessage } from "../../utils/walletNotFoundMessage";
@@ -109,8 +110,9 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
   // cost its timeout both times.
   private listChecked: Map<string, boolean> = new Map();
 
-  /** Whether a `list` server keeps its place: listed by the registry or the static list, and answering. */
+  /** Whether a `list` server keeps its place: listed by the registry or the static list, and answering, or the machine is offline. */
   private keepListed = async (uri: string, chain: ServerChainNameEnum): Promise<boolean> => {
+    if (!isOnline()) return true;
     const checked: boolean | undefined = this.listChecked.get(uri);
     if (checked !== undefined) return checked;
     const live: ServerClass[] = await this.stepped("fetching server list", () => fetchServerList(chain));

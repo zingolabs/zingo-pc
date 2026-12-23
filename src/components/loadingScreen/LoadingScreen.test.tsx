@@ -228,6 +228,21 @@ test("a list server stays on list when the registry is silent and it answers", a
   expect(savedSelection()).toEqual([ServerSelectionEnum.list]);
 });
 
+test("a list server neither list holds stays on list when the machine is offline", async () => {
+  const offline = jest.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  const silent = jest.spyOn(fastest, "default").mockResolvedValue(null);
+  liveList.mockResolvedValue([liveServer("https://na.zec.rocks:443")]);
+  bootWithSelection(ServerSelectionEnum.list, "https://gone.example:443");
+
+  await waitFor(() => expect(savedSelection().length).toBeGreaterThan(0));
+  expect(savedSelection()).toEqual([ServerSelectionEnum.list]);
+  expect(savedSetting("serveruri")).toEqual(["https://gone.example:443"]);
+  expect(liveList).not.toHaveBeenCalled();
+  expect(silent).not.toHaveBeenCalled();
+  silent.mockRestore();
+  offline.mockRestore();
+});
+
 test("a custom server never asks the registry", async () => {
   bootWithSelection(ServerSelectionEnum.custom, "https://my.own.node:443");
 
