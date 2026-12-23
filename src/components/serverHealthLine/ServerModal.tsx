@@ -74,8 +74,8 @@ const ServerModal: React.FC<ServerModalProps> = ({
   const [tab, setTab] = useState<ServerSelectionEnum>(mode || ServerSelectionEnum.auto);
   const network: string = Utils.chainDisplayName(chainName);
 
-  // Auto: somewhere to rotate to, asked once on open. Testnet publishes a single
-  // usable server, and offering a move with nowhere to go was the old bug.
+  // Auto: somewhere to rotate to, asked once on open. A network may publish no
+  // other server, and offering a move with nowhere to go was the old bug.
   const [elsewhere, setElsewhere] = useState<number | null>(null);
   useEffect(() => {
     let dropped = false;

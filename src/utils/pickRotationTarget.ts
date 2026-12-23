@@ -1,46 +1,62 @@
 import { ServerChainNameEnum, ServerClass } from "../components/appstate";
+import { native } from "../electronBridge";
 import fetchServerList from "./fetchServerList";
-import serverUrisList from "./serverUrisList";
-import { withRecommended } from "./recommendedServers";
-import pickBestServer from "./pickBestServer";
+import { defaultServerUri, withRecommended, withStatic } from "./recommendedServers";
 
 // A rotation is the user waiting on a click, not a launch settling in, so it
-// gives up on a silent server sooner than the boot-time race does.
+// gives up on a silent server sooner.
 const ROTATION_PROBE_MS = 5 * 1000;
 
+/** The most blocks a server may trail the highest one seen and still count as up to date, as in zingo-mobile. */
+export const MAX_BEHIND_BLOCKS = 5;
+
+type Measured = { uri: string; latency: number | null; height: number };
+
 /**
- * Where the wallet could move, best first, excluding everything already
- * rejected. Cheap: the registry read is served from the main-process cache and
- * nothing is probed, so a caller can ask before offering the user a choice.
- *
- * When the registry answered, its list is the whole truth — running out of it
- * means there is nowhere to go. Falling back to the static list there would
- * offer servers the registry has just told us are not online, which on testnet
- * meant proposing a dead host and then waiting out its timeout. The static list
- * stands in only when the registry said nothing at all.
+ * Where the wallet could move, excluding everything already rejected: the
+ * recommended servers, the registry, then the static servers it lacks. Cheap:
+ * the registry read is served from the main-process cache and nothing is
+ * probed, so a caller can ask before offering the user a choice.
  */
 export const rotationCandidates = async (
   chainName: ServerChainNameEnum,
   rejected: string[],
 ): Promise<ServerClass[]> => {
   const live: ServerClass[] = await fetchServerList(chainName);
-  if (live.length > 0) {
-    return withRecommended(chainName, live, rejected).filter((s: ServerClass) => !rejected.includes(s.uri));
-  }
-  return serverUrisList().filter(
-    (s: ServerClass) => s.chain_name === chainName && !s.obsolete && !rejected.includes(s.uri),
+  return withRecommended(chainName, withStatic(chainName, live), rejected).filter(
+    (s: ServerClass) => !rejected.includes(s.uri),
   );
 };
 
+/** One tip request: its round trip and the height, or no latency when it does not answer in time. */
+const measure = async (uri: string): Promise<Measured> => {
+  const start: number = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expiry = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ROTATION_PROBE_MS);
+  });
+  const answer: string | null = await Promise.race([native.get_latest_block_server(uri).catch(() => null), expiry]);
+  clearTimeout(timer);
+  const height: number = Number(answer) || 0;
+  return answer && height > 0 ? { uri, latency: Date.now() - start, height } : { uri, latency: null, height: 0 };
+};
+
 /**
- * The server to move to, or null when there is nowhere to go.
- *
- * The best server (`pickBestServer`), never landing on a rejected server.
- * Staying on the same chain is not negotiable — a wallet cannot follow its
- * server onto a different one.
+ * The server to move to, as zingo-mobile's health sheet offers it: ours when
+ * it answers up to date, else the quickest one that does, never one of
+ * `rejected` and never another chain's. Null when none does.
  */
-const pickRotationTarget = async (chainName: ServerChainNameEnum, rejected: string[]): Promise<string | null> =>
-  (await pickBestServer(chainName, { avoided: rejected, probeMs: ROTATION_PROBE_MS, defaultEvenIfAvoided: false }))
-    ?.uri ?? null;
+const pickRotationTarget = async (chainName: ServerChainNameEnum, rejected: string[]): Promise<string | null> => {
+  const ours: string | undefined = defaultServerUri(chainName);
+  const pool: string[] = [
+    ...new Set([...(ours ? [ours] : []), ...(await rotationCandidates(chainName, rejected)).map((s) => s.uri)]),
+  ].filter((uri: string) => !rejected.includes(uri));
+  const measured: Measured[] = await Promise.all(pool.map(measure));
+  const tip: number = Math.max(0, ...measured.map((m: Measured) => m.height));
+  const fit: Measured[] = measured
+    .filter((m: Measured) => m.latency !== null && m.height >= tip - MAX_BEHIND_BLOCKS)
+    .sort((a: Measured, b: Measured) => (a.latency ?? 0) - (b.latency ?? 0));
+  return (fit.find((m: Measured) => m.uri === ours) ?? fit[0])?.uri ?? null;
+};
 
 export default pickRotationTarget;

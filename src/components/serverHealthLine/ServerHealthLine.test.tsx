@@ -176,13 +176,13 @@ test("auto switches to another server, and nothing moves until asked", async () 
   expect(switchServer).not.toHaveBeenCalled();
 });
 
-// A network with a single usable server: offering a move with nowhere to go was the bug.
+// A network that publishes no other server: offering a move with nowhere to go was the bug.
 test("auto says so instead of offering a move when there is nowhere to go", async () => {
-  const only = "https://testnet.zec.global:443";
-  liveList.mockResolvedValue([
-    { uri: only, chain_name: ServerChainNameEnum.testChainName, latency: 50, default: false, obsolete: false },
-  ]);
-  show(ServerSelectionEnum.auto, HEALTHY, wallet(ServerSelectionEnum.auto, ServerChainNameEnum.testChainName, only));
+  show(
+    ServerSelectionEnum.auto,
+    HEALTHY,
+    wallet(ServerSelectionEnum.auto, ServerChainNameEnum.regtestChainName, "http://127.0.0.1:9067"),
+  );
   openPanel();
 
   expect(await screen.findByText("This network publishes no other server to move to.")).toBeInTheDocument();

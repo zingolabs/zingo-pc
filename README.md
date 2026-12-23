@@ -259,10 +259,11 @@ focus shows a ring on every control, and the app follows the system's
   - **Custom** — your own `lightwalletd` URI
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
   clearnet servers and ranked by 30-day uptime; the server lists add the built-in servers it lacks after
-  them, and Switch server takes the built-in list when the registry is unreachable
+  them
 - Health indicator next to the active server — green while it answers, amber after an occasional
   failure, red after three in a row or when it answers but cannot serve this wallet. Clicking it
-  opens the Server panel at the wallet's mode: Auto switches to another server for the session,
+  opens the Server panel at the wallet's mode: Auto switches for the session to ours when it answers up to date, else to the quickest server
+  that does (at most 5 blocks behind),
   List picks from the registry timed from here, Custom takes a typed URI, tests it first if asked (its network, block and
   answer time, read straight from the server without touching the wallet) or leads to the wallet settings;
   diagnostics copy from any tab

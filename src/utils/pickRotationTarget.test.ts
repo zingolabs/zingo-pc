@@ -1,18 +1,19 @@
 import { ServerChainNameEnum, ServerClass } from "../components/appstate";
+import { native } from "../electronBridge";
 import fetchServerList from "./fetchServerList";
-import selectFastestServer from "./selectFastestServer";
-import pickRotationTarget from "./pickRotationTarget";
+import pickRotationTarget, { rotationCandidates } from "./pickRotationTarget";
 
-// Automocking the two helpers still loads them to derive their shape, and they
-// reach the electron bridge on the way in.
 jest.mock("../electronBridge");
 jest.mock("./fetchServerList");
-jest.mock("./selectFastestServer");
 
 const liveList = fetchServerList as jest.MockedFunction<typeof fetchServerList>;
-const race = selectFastestServer as jest.MockedFunction<typeof selectFastestServer>;
+const tip = native.get_latest_block_server as jest.Mock;
 
-const server = (uri: string, chain = ServerChainNameEnum.mainChainName): ServerClass => ({
+const MAIN = ServerChainNameEnum.mainChainName;
+const TEST = ServerChainNameEnum.testChainName;
+const ZINGOD = "https://zec.global:443";
+
+const server = (uri: string, chain = MAIN): ServerClass => ({
   uri,
   chain_name: chain,
   latency: null,
@@ -20,110 +21,93 @@ const server = (uri: string, chain = ServerChainNameEnum.mainChainName): ServerC
   obsolete: false,
 });
 
+/** Servers that answer, each with its height and delay in ms; every other server fails at once. */
+const answering = (servers: Record<string, [height: number, ms: number]>) =>
+  tip.mockImplementation(
+    (uri: string) =>
+      new Promise((resolve, reject) => {
+        const answer = servers[uri];
+        if (!answer) return reject(new Error("down"));
+        setTimeout(() => resolve(String(answer[0])), answer[1]);
+      }),
+  );
+
 beforeEach(() => {
   liveList.mockReset().mockResolvedValue([]);
-  race.mockReset().mockResolvedValue(null);
+  tip.mockReset();
+  answering({});
 });
 
-test("takes whichever of the registry's best answers first, not the first listed", async () => {
-  liveList.mockResolvedValue([server("https://one.zec.rocks:443"), server("https://two.zec.rocks:443")]);
-  race.mockImplementation(async (servers: ServerClass[]) => servers[1] ?? null);
-
-  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, ["https://old.zec.rocks:443"])).toBe(
-    "https://two.zec.rocks:443",
-  );
-});
-
-// A registry whose best few all stay silent still has to yield a server.
-test("falls back to the default server when none of them answers", async () => {
-  liveList.mockResolvedValue([server("https://one.zec.rocks:443"), server("https://two.zec.rocks:443")]);
-
-  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, ["https://old.zec.rocks:443"])).toBe(
-    "https://zec.global:443",
-  );
-});
-
-// Every server but the recommended one answers, so the registry is reached.
-const answersButZingod = async (servers: ServerClass[]) =>
-  servers.find((s) => s.uri !== "https://zec.global:443") ?? null;
-
-// The whole point of rotating is to leave the server that is not answering.
-test("never returns the server it was asked to leave", async () => {
-  liveList.mockResolvedValue([server("https://old.zec.rocks:443"), server("https://two.zec.rocks:443")]);
-  race.mockImplementation(answersButZingod);
-
-  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, ["https://old.zec.rocks:443"])).toBe(
-    "https://two.zec.rocks:443",
-  );
-});
-
-const ZINGOD = "https://zec.global:443";
-
-test("takes the recommended server while it answers", async () => {
+test("Tests that ours is offered when it answers up to date, even when another is faster", async () => {
   liveList.mockResolvedValue([server("https://one.zec.rocks:443")]);
-  race.mockImplementation(async (servers: ServerClass[]) => servers.find((s) => s.uri === ZINGOD) ?? null);
+  answering({ [ZINGOD]: [3000000, 40], "https://one.zec.rocks:443": [3000000, 1] });
 
-  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, ["https://old.zec.rocks:443"])).toBe(ZINGOD);
+  expect(await pickRotationTarget(MAIN, ["https://zec.rocks:443"])).toBe(ZINGOD);
 });
 
-test("leaves the recommended server when it is the one being left", async () => {
+test("Tests that the quickest up-to-date server is offered when ours does not answer", async () => {
+  liveList.mockResolvedValue([server("https://one.zec.rocks:443"), server("https://two.zec.rocks:443")]);
+  answering({ "https://one.zec.rocks:443": [3000000, 40], "https://two.zec.rocks:443": [3000000, 1] });
+
+  expect(await pickRotationTarget(MAIN, [])).toBe("https://two.zec.rocks:443");
+});
+
+test("Tests that a server more than five blocks behind the highest seen is never offered, however fast", async () => {
+  liveList.mockResolvedValue([server("https://one.zec.rocks:443"), server("https://two.zec.rocks:443")]);
+  answering({ "https://one.zec.rocks:443": [3000000, 40], "https://two.zec.rocks:443": [2999994, 1] });
+
+  expect(await pickRotationTarget(MAIN, [])).toBe("https://one.zec.rocks:443");
+});
+
+test("Tests that ours is passed over when it is behind", async () => {
   liveList.mockResolvedValue([server("https://one.zec.rocks:443")]);
-  race.mockImplementation(async (servers: ServerClass[]) => servers[0] ?? null);
+  answering({ [ZINGOD]: [2999990, 1], "https://one.zec.rocks:443": [3000000, 40] });
 
-  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, [ZINGOD])).toBe("https://one.zec.rocks:443");
-});
-
-test("races the static list when the registry says nothing", async () => {
-  race.mockResolvedValue(server("https://eu.zec.rocks:443"));
-
-  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, ["https://zec.rocks:443"])).toBe(
-    "https://eu.zec.rocks:443",
-  );
-  const raced = race.mock.calls[0][0].map((s: ServerClass) => s.uri);
-  expect(raced).not.toContain("https://zec.rocks:443");
-  expect(raced.length).toBeGreaterThan(0);
-});
-
-test("falls back to the server we ship for the chain when none answer", async () => {
-  expect(await pickRotationTarget(ServerChainNameEnum.testChainName, ["https://zcash.mysideoftheweb.com:19067"])).toBe(
-    "https://testnet.zec.global:443",
-  );
-});
-
-test("stays on the wallet's chain", async () => {
-  race.mockImplementation(async (servers: ServerClass[]) => servers[0] ?? null);
-
-  const target = await pickRotationTarget(ServerChainNameEnum.testChainName, ["https://testnet.zec.rocks:443"]);
-
-  expect(target).toBe("https://testnet.zec.global:443");
-});
-
-test("gives up rather than rotating to nothing", async () => {
-  expect(await pickRotationTarget(ServerChainNameEnum.regtestChainName, ["http://127.0.0.1:9067"])).toBeNull();
+  expect(await pickRotationTarget(MAIN, [])).toBe("https://one.zec.rocks:443");
 });
 
 // Each rotation adds to the rejected list, so rotating twice keeps moving
 // forward instead of bouncing back to the first server.
-test("skips every server already rejected", async () => {
-  liveList.mockResolvedValue([
-    server("https://one.zec.rocks:443"),
-    server("https://two.zec.rocks:443"),
-    server("https://three.zec.rocks:443"),
-  ]);
+test("Tests that no rejected server is offered when it answers best", async () => {
+  liveList.mockResolvedValue([server("https://one.zec.rocks:443"), server("https://two.zec.rocks:443")]);
+  answering({
+    [ZINGOD]: [3000000, 1],
+    "https://one.zec.rocks:443": [3000000, 1],
+    "https://two.zec.rocks:443": [3000000, 30],
+  });
 
-  race.mockImplementation(answersButZingod);
-
-  const target = await pickRotationTarget(ServerChainNameEnum.mainChainName, [
-    "https://one.zec.rocks:443",
-    "https://two.zec.rocks:443",
-  ]);
-
-  expect(target).toBe("https://three.zec.rocks:443");
+  expect(await pickRotationTarget(MAIN, [ZINGOD, "https://one.zec.rocks:443"])).toBe("https://two.zec.rocks:443");
 });
 
-// Rotating away from the default too, with nothing answering, leaves nowhere.
-test("gives up when nothing answers and the default is the server being left", async () => {
+test("Tests that a static server the registry lacks is offered when it is the one answering", async () => {
+  liveList.mockResolvedValue([server("https://one.zec.rocks:443")]);
+  answering({ "https://eu.zec.rocks:443": [3000000, 5] });
+
+  expect(await pickRotationTarget(MAIN, [])).toBe("https://eu.zec.rocks:443");
+});
+
+test("Tests that only the wallet's chain is offered when its default is rejected", async () => {
+  answering({ "https://testnet.zec.rocks:443": [4774700, 5], "https://one.zec.rocks:443": [3000000, 1] });
+
+  expect(await pickRotationTarget(TEST, ["https://testnet.zec.global:443"])).toBe("https://testnet.zec.rocks:443");
+});
+
+test("Tests that nothing is offered when no server answers", async () => {
   liveList.mockResolvedValue([server("https://one.zec.rocks:443")]);
 
-  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, ["https://zec.global:443"])).toBeNull();
+  expect(await pickRotationTarget(MAIN, [])).toBeNull();
+});
+
+test("Tests that nothing is offered on a chain without servers", async () => {
+  expect(await pickRotationTarget(ServerChainNameEnum.regtestChainName, ["http://127.0.0.1:9067"])).toBeNull();
+});
+
+test("Tests that the candidates are the recommended, the registry and then the static servers it lacks, without the rejected", async () => {
+  liveList.mockResolvedValue([server("https://one.zec.rocks:443")]);
+
+  const uris = (await rotationCandidates(MAIN, ["https://zec.rocks:443"])).map((s: ServerClass) => s.uri);
+
+  expect(uris.slice(0, 2)).toEqual([ZINGOD, "https://one.zec.rocks:443"]);
+  expect(uris).toContain("https://eu.zec.rocks:443");
+  expect(uris).not.toContain("https://zec.rocks:443");
 });
