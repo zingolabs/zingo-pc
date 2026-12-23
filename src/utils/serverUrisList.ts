@@ -13,19 +13,19 @@ const serverUrisList = (): ServerClass[] => {
       recommended: true,
     },
     {
-      uri: "https://testnet.zec.rocks:443", // this will be the default server in Testnet.
+      uri: "https://testnet.zec.global:443", // this will be the default server in Testnet.
       chain_name: ServerChainNameEnum.testChainName,
       default: true,
       latency: null,
       obsolete: false,
+      recommended: true,
     },
     {
-      uri: "https://testnet.zec.global:443",
+      uri: "https://testnet.zec.rocks:443",
       chain_name: ServerChainNameEnum.testChainName,
       default: false,
       latency: null,
       obsolete: false,
-      recommended: true,
     },
     // new servers (not default) (8)
     {

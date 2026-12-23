@@ -86,7 +86,7 @@ test("races the static list when the registry says nothing", async () => {
 
 test("falls back to the server we ship for the chain when none answer", async () => {
   expect(await pickRotationTarget(ServerChainNameEnum.testChainName, ["https://zcash.mysideoftheweb.com:19067"])).toBe(
-    "https://testnet.zec.rocks:443",
+    "https://testnet.zec.global:443",
   );
 });
 
