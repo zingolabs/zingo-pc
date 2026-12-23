@@ -32,6 +32,7 @@ import type { AddressBookEntryClass, AddressTags, SwapToType } from "../componen
 import RPC from "../rpc/rpc";
 import { ZcashURITarget } from "../utils/uris";
 import pickRotationTarget from "../utils/pickRotationTarget";
+import { defaultServerUri } from "../utils/recommendedServers";
 import selectFastestServer from "../utils/selectFastestServer";
 import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
@@ -607,6 +608,13 @@ const AppRoutes: React.FC = () => {
     await switchServer(target);
   }, [avoidedServers, currentWallet, openErrorModal, serverHealth.height, switchServer]);
 
+  const returnToOurServer = useCallback(() => {
+    const ours: string | undefined = currentWallet ? defaultServerUri(currentWallet.chain_name) : undefined;
+    if (ours) switchServer(ours, ServerSelectionEnum.auto);
+  }, [currentWallet, switchServer]);
+
+  const stayOnServer = useCallback(() => rpcRef.current?.declineReturn(), []);
+
   // --- address book ---
   const addAddressBookEntry = useCallback(
     (label: string, address: string, chain: ServerChainNameEnum, swapChain?: string, znsAlias?: string) => {
@@ -909,6 +917,8 @@ const AppRoutes: React.FC = () => {
       delegateServerChoice,
       reopenWallet: navigateToLoadingScreenChangingWallet,
       avoidedServers,
+      returnToOurServer,
+      stayOnServer,
       blockExplorerMainnetAddress: blockExplorerConfig.blockExplorerMainnetAddress,
       blockExplorerMainnetAddressCustom: blockExplorerConfig.blockExplorerMainnetAddressCustom,
       blockExplorerMainnetTransaction: blockExplorerConfig.blockExplorerMainnetTransaction,
@@ -964,6 +974,8 @@ const AppRoutes: React.FC = () => {
       delegateServerChoice,
       navigateToLoadingScreenChangingWallet,
       avoidedServers,
+      returnToOurServer,
+      stayOnServer,
       blockExplorerConfig,
       setBlockExplorer,
     ],

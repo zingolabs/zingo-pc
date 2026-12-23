@@ -13,6 +13,7 @@ import {
   ValueTransferPoolEnum,
   WalletType,
   ServerChainNameEnum,
+  ServerSelectionEnum,
 } from "../components/appstate";
 
 import { native, ipcRenderer } from "../electronBridge";
@@ -29,7 +30,15 @@ import { depositTxIds } from "../swap/depositAfterDeshield";
 import { DEFAULT_FIAT, FiatCode } from "../price/fiatCurrencies";
 import { fetchFiatPrice } from "../price/fiatPrice";
 import { scanPending } from "../utils/scanPending";
-import { INITIAL_SERVER_HEALTH, ServerHealthState, recordCannotServe, recordProbe } from "./components/serverHealth";
+import {
+  INITIAL_SERVER_HEALTH,
+  MAX_BEHIND_BLOCKS,
+  RETURN_RUN,
+  ServerHealthState,
+  recordCannotServe,
+  recordProbe,
+} from "./components/serverHealth";
+import { defaultServerUri } from "../utils/recommendedServers";
 import {
   INITIAL_SYNC_FAILURES,
   SyncFailureState,
@@ -68,6 +77,8 @@ const parseValueTransferPools = (raw?: string[]): ValueTransferPoolEnum[] | unde
 // dead server therefore paces itself down to one probe per native timeout,
 // which is the right way round — the less it answers, the less we ask.
 const HEALTH_PROBE_INTERVAL_MS = 15 * 1000;
+// How often our server is checked while the wallet is elsewhere in Auto, as in zingo-mobile.
+const RETURN_PROBE_MS = 10 * 60 * 1000;
 /** How often the price in a currency other than USD is asked for. */
 const FIAT_PRICE_MS = 60 * 1000;
 
@@ -124,6 +135,11 @@ export default class RPC {
   // already asked is dropped, not queued.
   private readonly inFlight: Set<string> = new Set();
   healthProbeAt: number;
+  // The return checks: when the last one ran, the run of up-to-date answers,
+  // and whether the user chose to stay, which holds for the session.
+  returnProbeAt: number;
+  returnRun: number;
+  returnDeclined: boolean;
 
   constructor(
     fnSetTotalBalance: (tb: TotalBalanceClass) => void,
@@ -174,6 +190,9 @@ export default class RPC {
     this.serverHealth = INITIAL_SERVER_HEALTH;
 
     this.healthProbeAt = 0;
+    this.returnProbeAt = Date.now();
+    this.returnRun = 0;
+    this.returnDeclined = false;
   }
 
   /**
@@ -212,11 +231,51 @@ export default class RPC {
     }
   }
 
+  /** Our server, while the wallet is elsewhere in Auto and the user has not chosen to stay. */
+  returnTarget(): string | undefined {
+    const wallet: WalletType | null = this.currentWallet;
+    if (!wallet || wallet.selection !== ServerSelectionEnum.auto || this.returnDeclined) {
+      return undefined;
+    }
+    const ours: string | undefined = defaultServerUri(wallet.chain_name);
+    return ours && ours !== wallet.uri ? ours : undefined;
+  }
+
+  /** Checks our server every ten minutes, and offers the way back after two up-to-date answers in a row. */
+  async probeReturn(): Promise<void> {
+    const target: string | undefined = this.returnTarget();
+    if (!target || this.serverHealth.defaultBack || Date.now() - this.returnProbeAt < RETURN_PROBE_MS) {
+      return;
+    }
+    this.returnProbeAt = Date.now();
+    const uri: string = this.healthUri;
+    const reply: string = await native.get_latest_block_server(target).catch(() => "");
+    if (uri !== this.healthUri || this.returnTarget() !== target) {
+      return;
+    }
+    const height: number = Number(reply) || 0;
+    const back: boolean = height > 0 && height >= this.serverHealth.height - MAX_BEHIND_BLOCKS;
+    this.returnRun = back ? this.returnRun + 1 : 0;
+    if (this.returnRun >= RETURN_RUN) {
+      this.serverHealth = { ...this.serverHealth, defaultBack: true };
+      this.fnSetServerHealth(this.serverHealth);
+    }
+  }
+
+  /** The user stays where they are: our server is not offered again this session. */
+  declineReturn(): void {
+    this.returnDeclined = true;
+    this.serverHealth = { ...this.serverHealth, defaultBack: false };
+    this.fnSetServerHealth(this.serverHealth);
+  }
+
   /** A different server has nothing to do with the last one's record. */
   resetServerHealth(): void {
     this.healthUri = this.currentWallet?.uri ?? "";
     this.serverHealth = INITIAL_SERVER_HEALTH;
     this.healthProbeAt = 0;
+    this.returnProbeAt = Date.now();
+    this.returnRun = 0;
     this.fnSetServerHealth(this.serverHealth);
     this.applySyncFailures(resetSyncFailures());
   }
@@ -260,6 +319,7 @@ export default class RPC {
       this.once("balance", () => this.fetchTotalBalance()),
       this.once("mixnetView", () => this.getMixnetView()),
       this.once("serverHealth", () => this.probeServerHealth()),
+      this.once("returnProbe", () => this.probeReturn()),
       this.once("save", () => this.checkSave()),
       this.once("valueTransfers", () => this.fetchTandZandOValueTransfers()),
       this.once("messages", () => this.fetchTandZandOMessages()),

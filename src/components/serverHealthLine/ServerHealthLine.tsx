@@ -5,6 +5,7 @@ import { ContextApp } from "../../context/ContextAppState";
 import { ServerSelectionEnum } from "../appstate";
 import Utils from "../../utils/utils";
 import { serverHost } from "../../utils/serverHost";
+import { defaultServerUri } from "../../utils/recommendedServers";
 import { useI18n } from "../../i18n/i18n";
 import ServerIcon from "../ui/ServerIcon";
 import { ServerHealthLevel, deriveServerHealth } from "../../rpc/components/serverHealth";
@@ -43,7 +44,8 @@ type ServerHealthLineProps = {
  * Clicking opens the Server panel at the wallet's mode.
  */
 const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
-  const { currentWallet, info, serverHealth } = useContext(ContextApp);
+  const { currentWallet, info, serverHealth, openConfirmModal, returnToOurServer, stayOnServer } =
+    useContext(ContextApp);
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
@@ -60,13 +62,25 @@ const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
   // Empty for a chain name that is none of the three, which renders nothing
   // rather than an empty badge.
   const network: string = Utils.chainDisplayName(currentWallet.chain_name);
+  const ours: string = serverHost(defaultServerUri(currentWallet.chain_name) ?? "");
+  const here: string = serverHost(uri);
+  const back: boolean = serverHealth.defaultBack;
+
+  const askBack = () =>
+    openConfirmModal(
+      t("server-back.title", { host: ours }),
+      t("server-back.message", { host: here }),
+      returnToOurServer,
+      { label: t("server-back.stay", { host: here }), action: stayOnServer },
+      { label: t("server-back.return", { host: ours }) },
+    );
 
   return (
     <>
       <button
         type="button"
         className={`${styles.tile} ${TONE[level]}`}
-        onClick={() => setOpen(true)}
+        onClick={() => (back ? askBack() : setOpen(true))}
         aria-label="Active server health"
         title={`${[uri, network, mode].filter(Boolean).join(" \u00b7 ")}\n${DOT_TOOLTIP[level]}`}
       >
@@ -74,7 +88,13 @@ const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
         {!compact && (
           <span className={styles.tileText}>
             <span className={styles.tileTitle}>{serverHost(uri)}</span>
-            <span className={styles.tileSub}>{level === "ok" ? network : t(`sidebar.server-${level}`)}</span>
+            <span className={styles.tileSub}>
+              {back
+                ? t("sidebar.server-back", { host: ours })
+                : level === "ok"
+                  ? network
+                  : t(`sidebar.server-${level}`)}
+            </span>
           </span>
         )}
       </button>

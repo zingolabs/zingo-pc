@@ -325,3 +325,29 @@ test("the list reorders on what it measured, and a pick is a hand pick", async (
   fireEvent.click(screen.getAllByRole("option").find((o) => o.textContent?.includes("quick.example"))!);
   expect(switchServer).toHaveBeenCalledWith("https://quick.example:443", ServerSelectionEnum.list);
 });
+
+test("Tests that the line says our server works again and asks before going back when the return checks found it up to date", () => {
+  const returnToOurServer = jest.fn();
+  const stayOnServer = jest.fn();
+  render(<ServerHealthLine />, {
+    contextOverrides: {
+      currentWallet: wallet(ServerSelectionEnum.auto),
+      serverHealth: { ...fold(HEALTHY), defaultBack: true },
+      openConfirmModal,
+      returnToOurServer,
+      stayOnServer,
+    },
+  });
+
+  expect(screen.getByText("zec.global works again")).toBeInTheDocument();
+  fireEvent.click(tile());
+
+  expect(openConfirmModal).toHaveBeenCalledWith(
+    "zec.global works again",
+    "Go back to the default server, or stay on zec.rocks?",
+    returnToOurServer,
+    { label: "Stay on zec.rocks", action: stayOnServer },
+    { label: "Go back to zec.global" },
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

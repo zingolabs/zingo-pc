@@ -1,14 +1,12 @@
 import { ServerChainNameEnum, ServerClass } from "../components/appstate";
 import { native } from "../electronBridge";
+import { MAX_BEHIND_BLOCKS } from "../rpc/components/serverHealth";
 import fetchServerList from "./fetchServerList";
 import { defaultServerUri, withRecommended, withStatic } from "./recommendedServers";
 
 // A rotation is the user waiting on a click, not a launch settling in, so it
 // gives up on a silent server sooner.
 const ROTATION_PROBE_MS = 5 * 1000;
-
-/** The most blocks a server may trail the highest one seen and still count as up to date, as in zingo-mobile. */
-export const MAX_BEHIND_BLOCKS = 5;
 
 type Measured = { uri: string; latency: number | null; height: number };
 

@@ -267,6 +267,8 @@ focus shows a ring on every control, and the app follows the system's
   List picks from the registry timed from here, Custom takes a typed URI, tests it first if asked (its network, block and
   answer time, read straight from the server without touching the wallet) or leads to the wallet settings;
   diagnostics copy from any tab
+- In Auto on another server, the default server is checked every 10 minutes, and the way back is offered
+  once it answers up to date twice in a row. Stay keeps the wallet where it is for the session
 - A server that stops being published, or that we retire, moves the wallet back to Auto rather than
   leaving it on a dead URI
 - "Try Again" on the wallet-open error screen, to retry without changing any settings

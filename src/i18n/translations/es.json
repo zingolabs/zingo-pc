@@ -891,7 +891,8 @@
     "server-slow": "Lento",
     "server-unstable": "Inestable",
     "server-down": "Caído",
-    "server-unusable": "No sirve"
+    "server-unusable": "No sirve",
+    "server-back": "{host} vuelve a funcionar"
   },
   "header": {
     "total-balance": "Saldo total",
@@ -1614,5 +1615,11 @@
   "seednotice": {
     "button": "Respaldar"
   },
-  "verify": "Verificar"
+  "verify": "Verificar",
+  "server-back": {
+    "title": "{host} vuelve a funcionar",
+    "message": "¿Vuelves al servidor predeterminado o sigues en {host}?",
+    "return": "Volver a {host}",
+    "stay": "Seguir en {host}"
+  }
 }

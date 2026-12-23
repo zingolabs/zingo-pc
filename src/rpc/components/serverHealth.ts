@@ -35,6 +35,12 @@ const RUN_TO_CALL_IT = 3;
  */
 const SLOW_ANSWER_MS = 2_000;
 
+/** The most blocks a server may trail the highest one seen and still count as up to date, as in zingo-mobile. */
+export const MAX_BEHIND_BLOCKS = 5;
+
+/** The checks of our server in a row that must find it up to date before the way back is offered, as in zingo-mobile. */
+export const RETURN_RUN = 2;
+
 export type ServerHealthState = {
   readonly probes: number;
   readonly consecutiveOk: number;
@@ -52,6 +58,8 @@ export type ServerHealthState = {
   readonly lastDurationMs: number | null;
   // The last block height the server gave, 0 until it gives one.
   readonly height: number;
+  // Our server answers up to date again while the wallet is elsewhere in Auto.
+  readonly defaultBack: boolean;
 };
 
 export const INITIAL_SERVER_HEALTH: ServerHealthState = {
@@ -63,6 +71,7 @@ export const INITIAL_SERVER_HEALTH: ServerHealthState = {
   cannotServe: null,
   lastDurationMs: null,
   height: 0,
+  defaultBack: false,
 };
 
 /** Fold one probe outcome into the session state. */
@@ -87,6 +96,7 @@ export function recordProbe(
     cannotServe: state.cannotServe,
     lastDurationMs: durationMs,
     height: answered && height > 0 ? height : state.height,
+    defaultBack: state.defaultBack,
   };
 }
 
