@@ -269,8 +269,8 @@ focus shows a ring on every control, and the app follows the system's
   diagnostics copy from any tab
 - In Auto on another server, the default server is checked every 10 minutes, and the way back is offered
   once it answers up to date twice in a row. Stay keeps the wallet where it is for the session
-- A server that stops being published, or that we retire, moves the wallet back to Auto rather than
-  leaving it on a dead URI
+- A server that neither the registry nor the built-in list publishes, that we retire, or that does not
+  answer at launch moves the wallet back to Auto rather than leaving it on a dead URI
 - "Try Again" on the wallet-open error screen, to retry without changing any settings
 - The server list is searchable by address, with the recommended server pinned on top
 - Server info names the Zingo PC build (`zpc_<version>-<build>_<commit>`) beside zingolib's
