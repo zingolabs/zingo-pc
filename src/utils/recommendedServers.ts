@@ -6,7 +6,7 @@ import serverUrisList from "./serverUrisList";
 // registry, so a dead one costs a launch a few seconds, not the full race.
 const RECOMMENDED_PROBE_MS = 5 * 1000;
 
-/** The recommended (Zaino) servers of a chain, from the static list, minus `avoided`. */
+/** The recommended (zingod) servers of a chain, from the static list, minus `avoided`. */
 export const recommendedServers = (chain: ServerChainNameEnum, avoided: string[] = []): ServerClass[] =>
   serverUrisList().filter(
     (s: ServerClass) => s.recommended && !s.obsolete && s.chain_name === chain && !avoided.includes(s.uri),

@@ -44,33 +44,33 @@ test("falls back to the default server when none of them answers", async () => {
 });
 
 // Every server but the recommended one answers, so the registry is reached.
-const answersButZaino = async (servers: ServerClass[]) =>
+const answersButZingod = async (servers: ServerClass[]) =>
   servers.find((s) => s.uri !== "https://zec.global:443") ?? null;
 
 // The whole point of rotating is to leave the server that is not answering.
 test("never returns the server it was asked to leave", async () => {
   liveList.mockResolvedValue([server("https://old.zec.rocks:443"), server("https://two.zec.rocks:443")]);
-  race.mockImplementation(answersButZaino);
+  race.mockImplementation(answersButZingod);
 
   expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, ["https://old.zec.rocks:443"])).toBe(
     "https://two.zec.rocks:443",
   );
 });
 
-const ZAINO = "https://zec.global:443";
+const ZINGOD = "https://zec.global:443";
 
 test("takes the recommended server while it answers", async () => {
   liveList.mockResolvedValue([server("https://one.zec.rocks:443")]);
-  race.mockImplementation(async (servers: ServerClass[]) => servers.find((s) => s.uri === ZAINO) ?? null);
+  race.mockImplementation(async (servers: ServerClass[]) => servers.find((s) => s.uri === ZINGOD) ?? null);
 
-  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, ["https://old.zec.rocks:443"])).toBe(ZAINO);
+  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, ["https://old.zec.rocks:443"])).toBe(ZINGOD);
 });
 
 test("leaves the recommended server when it is the one being left", async () => {
   liveList.mockResolvedValue([server("https://one.zec.rocks:443")]);
   race.mockImplementation(async (servers: ServerClass[]) => servers[0] ?? null);
 
-  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, [ZAINO])).toBe("https://one.zec.rocks:443");
+  expect(await pickRotationTarget(ServerChainNameEnum.mainChainName, [ZINGOD])).toBe("https://one.zec.rocks:443");
 });
 
 test("races the static list when the registry says nothing", async () => {
@@ -111,7 +111,7 @@ test("skips every server already rejected", async () => {
     server("https://three.zec.rocks:443"),
   ]);
 
-  race.mockImplementation(answersButZaino);
+  race.mockImplementation(answersButZingod);
 
   const target = await pickRotationTarget(ServerChainNameEnum.mainChainName, [
     "https://one.zec.rocks:443",

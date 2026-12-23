@@ -11,7 +11,7 @@ const liveList = fetchServerList as jest.MockedFunction<typeof fetchServerList>;
 const race = selectFastestServer as jest.MockedFunction<typeof selectFastestServer>;
 
 const MAIN = ServerChainNameEnum.mainChainName;
-const ZAINO = "https://zec.global:443";
+const ZINGOD = "https://zec.global:443";
 
 const server = (uri: string): ServerClass => ({
   uri,
@@ -32,9 +32,9 @@ beforeEach(() => {
 
 // zingo-mobile's order: recommended, registry, static, default.
 test("takes the recommended server while it answers", async () => {
-  answering(ZAINO, "https://one.zec.rocks:443");
+  answering(ZINGOD, "https://one.zec.rocks:443");
 
-  expect(await pickBestServer(MAIN)).toEqual({ uri: ZAINO, tier: "recommended" });
+  expect(await pickBestServer(MAIN)).toEqual({ uri: ZINGOD, tier: "recommended" });
 });
 
 test("races the registry's best few when the recommended server is silent", async () => {
@@ -52,18 +52,18 @@ test("races the static list, minus what was tried, when the registry is silent t
 
   expect(await pickBestServer(MAIN)).toEqual({ uri: "https://eu.zec.rocks:443", tier: "static" });
   const staticRace = race.mock.calls[2][0].map((s: ServerClass) => s.uri);
-  expect(staticRace).not.toContain(ZAINO);
+  expect(staticRace).not.toContain(ZINGOD);
   expect(staticRace).not.toContain("https://one.zec.rocks:443");
 });
 
-test("lands on the default server, Zaino, when no server answers", async () => {
-  expect(await pickBestServer(MAIN)).toEqual({ uri: ZAINO, tier: "default" });
+test("lands on the default server, ours, when no server answers", async () => {
+  expect(await pickBestServer(MAIN)).toEqual({ uri: ZINGOD, tier: "default" });
 });
 
 test("offers no tier a server rotated away from", async () => {
-  answering(ZAINO, "https://one.zec.rocks:443", "https://two.zec.rocks:443");
+  answering(ZINGOD, "https://one.zec.rocks:443", "https://two.zec.rocks:443");
 
-  expect(await pickBestServer(MAIN, { avoided: [ZAINO, "https://one.zec.rocks:443"] })).toEqual({
+  expect(await pickBestServer(MAIN, { avoided: [ZINGOD, "https://one.zec.rocks:443"] })).toEqual({
     uri: "https://two.zec.rocks:443",
     tier: "registry",
   });
@@ -71,8 +71,8 @@ test("offers no tier a server rotated away from", async () => {
 
 // A rejected server beats no server at launch; rotating must not land on it.
 test("keeps the default even when rotated away from, unless told not to", async () => {
-  expect(await pickBestServer(MAIN, { avoided: [ZAINO] })).toEqual({ uri: ZAINO, tier: "default" });
-  expect(await pickBestServer(MAIN, { avoided: [ZAINO], defaultEvenIfAvoided: false })).toBeNull();
+  expect(await pickBestServer(MAIN, { avoided: [ZINGOD] })).toEqual({ uri: ZINGOD, tier: "default" });
+  expect(await pickBestServer(MAIN, { avoided: [ZINGOD], defaultEvenIfAvoided: false })).toBeNull();
 });
 
 test("uses the registry list it is handed instead of asking again", async () => {

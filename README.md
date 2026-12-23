@@ -252,7 +252,7 @@ focus shows a ring on every control, and the app follows the system's
 
 - Three selection modes per wallet. The bottom of the sidebar always names the server with its network, or what is wrong
   with it; its tooltip has the full URI and the mode:
-  - **Auto** — Zingo's Zaino server on every launch (zec.global, testnet.zec.global), answering or not.
+  - **Auto** — Zingo's zingod server on every launch (zec.global, testnet.zec.global), answering or not.
     Switch server moves the wallet elsewhere for the session only
   - **List** — you choose from the published servers
   - **Custom** — your own `lightwalletd` URI

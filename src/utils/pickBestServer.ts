@@ -8,7 +8,7 @@ import serverUrisList from "./serverUrisList";
 export type BestServerTier = "recommended" | "registry" | "static" | "default";
 
 /**
- * The best server to move to: the recommended (Zaino) server
+ * The best server to move to: the recommended (zingod) server
  * while it answers, then the fastest of the registry's best few, then the
  * fastest of the static list, and the chain's default when none answers.
  * Null only for a chain with no default (regtest), or when the default is one

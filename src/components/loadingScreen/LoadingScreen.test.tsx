@@ -22,7 +22,7 @@ jest.mock("../../utils/recommendedServers", () => ({
 
 const liveList = fetchServerList as jest.MockedFunction<typeof fetchServerList>;
 const recommended = pickRecommended as jest.MockedFunction<typeof pickRecommended>;
-const ZAINO = "https://zec.global:443";
+const ZINGOD = "https://zec.global:443";
 
 const liveServer = (uri: string, chain = ServerChainNameEnum.mainChainName): ServerClass => ({
   uri,
@@ -182,7 +182,7 @@ test("auto takes our server without timing any server", async () => {
   bootWithSelection(ServerSelectionEnum.auto, "https://zec.rocks:443");
 
   await waitFor(() => expect(savedSetting("serveruri").length).toBeGreaterThan(0));
-  expect(savedSetting("serveruri")).toEqual([ZAINO]);
+  expect(savedSetting("serveruri")).toEqual([ZINGOD]);
   expect(savedSelection()).toEqual([ServerSelectionEnum.auto]);
   expect(probedUris()).toEqual([]);
   expect(liveList).not.toHaveBeenCalled();
@@ -205,7 +205,7 @@ test("a list server dropped from the registry lands on auto", async () => {
 
   await waitFor(() => expect(savedSelection().length).toBeGreaterThan(0));
   expect(savedSelection()).toEqual([ServerSelectionEnum.auto]);
-  expect(savedSetting("serveruri")).toEqual([ZAINO]);
+  expect(savedSetting("serveruri")).toEqual([ZINGOD]);
 });
 
 test("a custom server never asks the registry", async () => {
@@ -228,7 +228,7 @@ test("auto keeps its server on a chain with none listed", async () => {
 // Rotating reopens the wallet, which lands back in this same check. The server
 // the rotation moved to holds for the session, and the next launch takes ours.
 test("auto keeps the server a rotation moved to in this session", async () => {
-  bootWithSelection(ServerSelectionEnum.auto, "https://two.zec.rocks:443", ServerChainNameEnum.mainChainName, [ZAINO]);
+  bootWithSelection(ServerSelectionEnum.auto, "https://two.zec.rocks:443", ServerChainNameEnum.mainChainName, [ZINGOD]);
 
   await waitFor(() => expect(savedSetting("serveruri").length).toBeGreaterThan(0));
   expect(savedSetting("serveruri")).toEqual(["https://two.zec.rocks:443"]);
@@ -239,7 +239,7 @@ test.each([
   [ServerSelectionEnum.list, "https://eu.zec.rocks:443"],
   [ServerSelectionEnum.custom, "https://my.own.node:443"],
 ])("a %s server is not moved to the recommended one", async (selection, uri) => {
-  recommended.mockResolvedValue(ZAINO);
+  recommended.mockResolvedValue(ZINGOD);
   liveList.mockResolvedValue([liveServer("https://eu.zec.rocks:443")]);
   bootWithSelection(selection, uri);
 
