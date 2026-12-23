@@ -282,7 +282,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
           }
           value={customUri}
           onChange={(e) => setCustomUri(e.target.value)}
-          help="Your own lightwalletd or zainod. It is used exactly as typed; the app never swaps it for another."
+          help="Your own zingod, zainod or lightwalletd. It is used exactly as typed; the app never swaps it for another."
         />
         <CustomServerTest key={customUri} uri={customUri} chainName={chainName} currentUri={currentUri} />
       </>
