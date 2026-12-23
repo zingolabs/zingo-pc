@@ -50,6 +50,8 @@ export type ServerHealthState = {
   // Round-trip of the last probe in ms, whatever its outcome. Kept so the
   // timeout can later be argued from measurements rather than from taste.
   readonly lastDurationMs: number | null;
+  // The last block height the server gave, 0 until it gives one.
+  readonly height: number;
 };
 
 export const INITIAL_SERVER_HEALTH: ServerHealthState = {
@@ -60,6 +62,7 @@ export const INITIAL_SERVER_HEALTH: ServerHealthState = {
   sawFailure: false,
   cannotServe: null,
   lastDurationMs: null,
+  height: 0,
 };
 
 /** Fold one probe outcome into the session state. */
@@ -67,6 +70,7 @@ export function recordProbe(
   state: ServerHealthState,
   answered: boolean,
   durationMs: number | null = null,
+  height: number = 0,
 ): ServerHealthState {
   // An unmeasured answer is not evidence of speed either way, so it leaves the
   // run where it was rather than clearing it.
@@ -82,6 +86,7 @@ export function recordProbe(
     // wallet: it is the same question answered the same way before and after.
     cannotServe: state.cannotServe,
     lastDurationMs: durationMs,
+    height: answered && height > 0 ? height : state.height,
   };
 }
 

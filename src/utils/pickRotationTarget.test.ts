@@ -111,3 +111,10 @@ test("Tests that the candidates are the recommended, the registry and then the s
   expect(uris).toContain("https://eu.zec.rocks:443");
   expect(uris).not.toContain("https://zec.rocks:443");
 });
+
+test("Tests that nothing is offered when every candidate trails the height the current server gave", async () => {
+  liveList.mockResolvedValue([server("https://one.zec.rocks:443")]);
+  answering({ [ZINGOD]: [2999990, 1], "https://one.zec.rocks:443": [2999990, 1] });
+
+  expect(await pickRotationTarget(MAIN, ["https://zec.rocks:443"], 3000000)).toBeNull();
+});

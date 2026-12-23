@@ -44,17 +44,22 @@ const measure = async (uri: string): Promise<Measured> => {
 /**
  * The server to move to, as zingo-mobile's health sheet offers it: ours when
  * it answers up to date, else the quickest one that does, never one of
- * `rejected` and never another chain's. Null when none does.
+ * `rejected` and never another chain's. The tip is the highest block any of
+ * them, or `tip`, gave. Null when none does.
  */
-const pickRotationTarget = async (chainName: ServerChainNameEnum, rejected: string[]): Promise<string | null> => {
+const pickRotationTarget = async (
+  chainName: ServerChainNameEnum,
+  rejected: string[],
+  tip: number = 0,
+): Promise<string | null> => {
   const ours: string | undefined = defaultServerUri(chainName);
   const pool: string[] = [
     ...new Set([...(ours ? [ours] : []), ...(await rotationCandidates(chainName, rejected)).map((s) => s.uri)]),
   ].filter((uri: string) => !rejected.includes(uri));
   const measured: Measured[] = await Promise.all(pool.map(measure));
-  const tip: number = Math.max(0, ...measured.map((m: Measured) => m.height));
+  const reference: number = Math.max(tip, ...measured.map((m: Measured) => m.height));
   const fit: Measured[] = measured
-    .filter((m: Measured) => m.latency !== null && m.height >= tip - MAX_BEHIND_BLOCKS)
+    .filter((m: Measured) => m.latency !== null && m.height >= reference - MAX_BEHIND_BLOCKS)
     .sort((a: Measured, b: Measured) => (a.latency ?? 0) - (b.latency ?? 0));
   return (fit.find((m: Measured) => m.uri === ours) ?? fit[0])?.uri ?? null;
 };

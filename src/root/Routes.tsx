@@ -596,17 +596,16 @@ const AppRoutes: React.FC = () => {
       return;
     }
     const rejected: string[] = [...avoidedServers, wallet.uri];
-    const target: string | null = await pickRotationTarget(wallet.chain_name, rejected);
+    const target: string | null = await pickRotationTarget(wallet.chain_name, rejected, serverHealth.height);
     if (!target) {
       openErrorModal("Change Server", "No other server is available for this network.");
       return;
     }
-    // Remembered before the switch: reopening the wallet runs the boot-time
-    // `auto` pick again, and without this it would take the registry head
-    // straight back to the server just rejected.
+    // Remembered before the switch: reopening the wallet in `auto` takes our
+    // server again unless the session has rejected it.
     setAvoidedServers(rejected);
     await switchServer(target);
-  }, [avoidedServers, currentWallet, openErrorModal, switchServer]);
+  }, [avoidedServers, currentWallet, openErrorModal, serverHealth.height, switchServer]);
 
   // --- address book ---
   const addAddressBookEntry = useCallback(

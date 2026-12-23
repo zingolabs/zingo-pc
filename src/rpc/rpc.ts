@@ -194,8 +194,11 @@ export default class RPC {
 
     const start: number = Date.now();
     let answered = false;
+    let height = 0;
     try {
-      answered = !!(await native.get_latest_block_server(uri));
+      const reply: string = await native.get_latest_block_server(uri);
+      answered = !!reply;
+      height = Number(reply) || 0;
     } catch (error) {
       console.log(`server health: ${uri} did not answer`, error);
     } finally {
@@ -203,7 +206,7 @@ export default class RPC {
       // Logged on both outcomes and with the duration, so the probe timeout can
       // later be argued from what servers actually do.
       console.log(`server health: ${uri} ${answered ? "answered" : "failed"} in ${durationMs}ms`);
-      this.serverHealth = recordProbe(this.serverHealth, answered, durationMs);
+      this.serverHealth = recordProbe(this.serverHealth, answered, durationMs, height);
       this.fnSetServerHealth(this.serverHealth);
       this.healthProbeAt = Date.now();
     }
