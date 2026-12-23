@@ -27,7 +27,7 @@ import serverUrisList from "../../utils/serverUrisList";
 import { userFacingError } from "../../utils/userFacingError";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
-import { withRecommended } from "../../utils/recommendedServers";
+import { withRecommended, withStatic } from "../../utils/recommendedServers";
 import pickAutoServer from "../../utils/pickAutoServer";
 import Utils from "../../utils/utils";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
@@ -151,13 +151,10 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   const swapsRef = useRef<{ fingerprint: string; addresses: string[] } | null>(null);
 
   // Both public chains, once, when the dialog opens — the picker offers either
-  // one and refetching on every chain switch would buy nothing. A chain whose
-  // request comes back empty keeps its static entries, so a silent registry
-  // degrades to the list we shipped rather than to an empty picker.
+  // one and refetching on every chain switch would buy nothing. The static
+  // servers follow the registry's, and a silent registry leaves only them.
   useEffect(() => {
     let dropped = false;
-    const staticFor = (chain: ServerChainNameEnum) =>
-      serverUrisList().filter((s: ServerClass) => !s.obsolete && s.chain_name === chain);
     (async () => {
       const [mainLive, testLive] = await Promise.all([
         fetchServerList(ServerChainNameEnum.mainChainName),
@@ -167,14 +164,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         return;
       }
       setServers([
-        ...withRecommended(
-          ServerChainNameEnum.mainChainName,
-          mainLive.length > 0 ? mainLive : staticFor(ServerChainNameEnum.mainChainName),
-        ),
-        ...withRecommended(
-          ServerChainNameEnum.testChainName,
-          testLive.length > 0 ? testLive : staticFor(ServerChainNameEnum.testChainName),
-        ),
+        ...withRecommended(ServerChainNameEnum.mainChainName, withStatic(ServerChainNameEnum.mainChainName, mainLive)),
+        ...withRecommended(ServerChainNameEnum.testChainName, withStatic(ServerChainNameEnum.testChainName, testLive)),
       ]);
     })();
     return () => {

@@ -228,7 +228,7 @@ describe("AddNewWallet server picker", () => {
     return screen.findByRole("listbox");
   };
 
-  it("offers the registry's servers when it answers", async () => {
+  it("offers the registry's servers and then the static ones when it answers", async () => {
     liveList.mockImplementation(async (chain) =>
       chain === ServerChainNameEnum.mainChainName ? [liveServer("https://one.zec.rocks:443")] : [],
     );
@@ -236,8 +236,7 @@ describe("AddNewWallet server picker", () => {
     const list = await openList();
 
     expect(await within(list).findByRole("option", { name: /one\.zec\.rocks/ })).toBeInTheDocument();
-    // the static mainnet entries gave way to the live ones
-    expect(within(list).queryByRole("option", { name: /na\.zec\.rocks/ })).toBeNull();
+    expect(within(list).getByRole("option", { name: /na\.zec\.rocks/ })).toBeInTheDocument();
   });
 
   it("keeps the static list for a chain the registry says nothing about", async () => {

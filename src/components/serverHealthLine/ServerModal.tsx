@@ -4,8 +4,7 @@ import { ContextApp } from "../../context/ContextAppState";
 import { ServerChainNameEnum, ServerClass, ServerSelectionEnum } from "../appstate";
 import fetchServerList from "../../utils/fetchServerList";
 import { latencyOf } from "../../utils/selectFastestServer";
-import serverUrisList from "../../utils/serverUrisList";
-import { withRecommended } from "../../utils/recommendedServers";
+import { withRecommended, withStatic } from "../../utils/recommendedServers";
 import pickAutoServer from "../../utils/pickAutoServer";
 import { rotationCandidates } from "../../utils/pickRotationTarget";
 import Utils from "../../utils/utils";
@@ -107,10 +106,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
     (async () => {
       const live: ServerClass[] = await fetchServerList(chainName);
       if (dropped) return;
-      const listed = withRecommended(
-        chainName,
-        live.length > 0 ? live : serverUrisList().filter((s: ServerClass) => !s.obsolete && s.chain_name === chainName),
-      );
+      const listed = withRecommended(chainName, withStatic(chainName, live));
       setServers(listed);
       if (listed.length === 0) return;
       setSweeping(true);

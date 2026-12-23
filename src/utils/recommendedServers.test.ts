@@ -1,6 +1,6 @@
 import { ServerChainNameEnum, ServerClass } from "../components/appstate";
 import selectFastestServer from "./selectFastestServer";
-import { pickRecommended, recommendedServers, withRecommended } from "./recommendedServers";
+import { pickRecommended, recommendedServers, withRecommended, withStatic } from "./recommendedServers";
 
 jest.mock("../electronBridge");
 jest.mock("./selectFastestServer");
@@ -45,4 +45,16 @@ test("lists the recommended server first, once", () => {
     server(ZAINO),
   ]);
   expect(listed.map((s: ServerClass) => s.uri)).toEqual([ZAINO, "https://one.zec.rocks:443"]);
+});
+
+test("lists the static servers after the registry's, once, and only the chain's", () => {
+  const listed = withStatic(ServerChainNameEnum.mainChainName, [
+    server("https://registry.example:443"),
+    server("https://eu.zec.rocks:443"),
+  ]).map((s: ServerClass) => s.uri);
+  expect(listed.slice(0, 2)).toEqual(["https://registry.example:443", "https://eu.zec.rocks:443"]);
+  expect(listed.filter((uri: string) => uri === "https://eu.zec.rocks:443")).toHaveLength(1);
+  expect(listed).toContain("https://zec.rocks:443");
+  expect(listed).not.toContain("https://testnet.zec.rocks:443");
+  expect(listed).not.toContain("https://lwd1.zcash-infra.com:9067");
 });

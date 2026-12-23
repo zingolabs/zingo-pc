@@ -258,8 +258,8 @@ focus shows a ring on every control, and the app follows the system's
   - **List** — you choose from the published servers
   - **Custom** — your own `lightwalletd` URI
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
-  clearnet servers and ranked by 30-day uptime; the built-in list is the fallback whenever the registry
-  is unreachable
+  clearnet servers and ranked by 30-day uptime; the server lists add the built-in servers it lacks after
+  them, and Auto takes the built-in list when the registry is unreachable
 - Health indicator next to the active server — green while it answers, amber after an occasional
   failure, red after three in a row or when it answers but cannot serve this wallet. Clicking it
   opens the Server panel at the wallet's mode: Auto switches to another server or races for the fastest,
