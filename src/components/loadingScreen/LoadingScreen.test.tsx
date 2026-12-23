@@ -175,29 +175,17 @@ test("a custom choice on a now-obsolete server lands on auto", async () => {
   expect(savedSelection()).toContain(ServerSelectionEnum.auto);
 });
 
-// The registry ranks by 30-day uptime, not by speed, so its head can be a
-// server that answers in ten seconds. Race the best few and take whoever
-// actually replies first.
-test("auto races the registry's best few instead of trusting its order", async () => {
-  const best = ["https://one.zec.rocks:443", "https://two.zec.rocks:443", "https://three.zec.rocks:443"];
-  liveList.mockResolvedValue([...best, "https://four.zec.rocks:443"].map((u) => liveServer(u)));
-  (native.get_latest_block_server as jest.Mock).mockImplementation((uri: string) =>
-    uri === "https://two.zec.rocks:443" ? Promise.resolve("2500000") : new Promise(() => {}),
-  );
+// Automatic takes our server, answering or not. A server that does not answer
+// at boot is the user's call, from the health indicator.
+test("auto takes our server without timing any server", async () => {
+  (native.get_latest_block_server as jest.Mock).mockImplementation(() => new Promise(() => {}));
   bootWithSelection(ServerSelectionEnum.auto, "https://zec.rocks:443");
 
   await waitFor(() => expect(savedSetting("serveruri").length).toBeGreaterThan(0));
-  expect(savedSetting("serveruri")).toEqual(["https://two.zec.rocks:443"]);
-  expect(probedUris().sort()).toEqual([...best].sort());
+  expect(savedSetting("serveruri")).toEqual([ZAINO]);
   expect(savedSelection()).toEqual([ServerSelectionEnum.auto]);
-});
-
-test("auto falls back to the static list when the registry is silent", async () => {
-  bootWithSelection(ServerSelectionEnum.auto, "https://zec.rocks:443");
-
-  await waitFor(() => expect(savedSetting("serveruri").length).toBeGreaterThan(0));
-  expect(probedUris()).toContain("https://zec.rocks:443");
-  expect(savedSelection()).toEqual([ServerSelectionEnum.auto]);
+  expect(probedUris()).toEqual([]);
+  expect(liveList).not.toHaveBeenCalled();
 });
 
 // The live equivalent of the obsolete flag: still published means still a valid
@@ -217,7 +205,7 @@ test("a list server dropped from the registry lands on auto", async () => {
 
   await waitFor(() => expect(savedSelection().length).toBeGreaterThan(0));
   expect(savedSelection()).toEqual([ServerSelectionEnum.auto]);
-  expect(savedSetting("serveruri")).toEqual(["https://na.zec.rocks:443"]);
+  expect(savedSetting("serveruri")).toEqual([ZAINO]);
 });
 
 test("a custom server never asks the registry", async () => {
@@ -237,51 +225,14 @@ test("auto keeps its server on a chain with none listed", async () => {
   expect(savedSelection()).toEqual([ServerSelectionEnum.auto]);
 });
 
-// Rotating reopens the wallet, which lands back in this same check. Without the
-// rejected list the pick took the registry head again and the rotation undid
-// itself — the server never actually changed.
-test("auto skips a server the user rotated away from", async () => {
-  liveList.mockResolvedValue(["https://one.zec.rocks:443", "https://two.zec.rocks:443"].map((u) => liveServer(u)));
-  bootWithSelection(ServerSelectionEnum.auto, "https://one.zec.rocks:443", ServerChainNameEnum.mainChainName, [
-    "https://one.zec.rocks:443",
-  ]);
+// Rotating reopens the wallet, which lands back in this same check. The server
+// the rotation moved to holds for the session, and the next launch takes ours.
+test("auto keeps the server a rotation moved to in this session", async () => {
+  bootWithSelection(ServerSelectionEnum.auto, "https://two.zec.rocks:443", ServerChainNameEnum.mainChainName, [ZAINO]);
 
   await waitFor(() => expect(savedSetting("serveruri").length).toBeGreaterThan(0));
   expect(savedSetting("serveruri")).toEqual(["https://two.zec.rocks:443"]);
-});
-
-// Rejecting the registry's only server must not leave the wallet with none:
-// the static list answers next.
-test("auto moves on to the static list when the registry offers only a rejected server", async () => {
-  liveList.mockResolvedValue([liveServer("https://one.zec.rocks:443")]);
-  bootWithSelection(ServerSelectionEnum.auto, "https://one.zec.rocks:443", ServerChainNameEnum.mainChainName, [
-    "https://one.zec.rocks:443",
-  ]);
-
-  await waitFor(() => expect(savedSetting("serveruri").length).toBeGreaterThan(0));
-  expect(savedSetting("serveruri")).not.toContain("https://one.zec.rocks:443");
-  expect(savedSetting("serveruri")[0]).toMatch(/zec\.rocks|zainod/);
-});
-
-// Automatic takes the recommended (Zaino) server while it answers, ahead of
-// anything the registry offers.
-test("auto takes the recommended server while it answers", async () => {
-  recommended.mockResolvedValue(ZAINO);
-  liveList.mockResolvedValue([liveServer("https://one.zec.rocks:443")]);
-  bootWithSelection(ServerSelectionEnum.auto, "https://zec.rocks:443");
-
-  await waitFor(() => expect(savedSetting("serveruri").length).toBeGreaterThan(0));
-  expect(savedSetting("serveruri")).toEqual([ZAINO]);
   expect(savedSelection()).toEqual([ServerSelectionEnum.auto]);
-  expect(probedUris()).not.toContain("https://one.zec.rocks:443");
-});
-
-// A server the user rotated away from is not picked again, recommended or not.
-test("auto asks for the recommended server without the ones rotated away from", async () => {
-  bootWithSelection(ServerSelectionEnum.auto, ZAINO, ServerChainNameEnum.mainChainName, [ZAINO]);
-
-  await waitFor(() => expect(savedSetting("serveruri").length).toBeGreaterThan(0));
-  expect(recommended.mock.calls[0].slice(0, 2)).toEqual([ServerChainNameEnum.mainChainName, [ZAINO]]);
 });
 
 test.each([

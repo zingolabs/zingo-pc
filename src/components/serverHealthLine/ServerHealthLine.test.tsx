@@ -200,60 +200,34 @@ const registry = (...uris: string[]) =>
     })),
   );
 
-const wins = (uri: string) =>
-  race.mockResolvedValue({
-    uri,
-    chain_name: ServerChainNameEnum.mainChainName,
-    latency: 10,
-    default: false,
-    obsolete: false,
-  });
-
-const useAutomatic = async () => {
-  show(ServerSelectionEnum.list, HEALTHY);
+const useAutomatic = async (uri: string = "https://zec.rocks:443") => {
+  show(ServerSelectionEnum.list, HEALTHY, wallet(ServerSelectionEnum.list, ServerChainNameEnum.mainChainName, uri));
   openPanel();
   fireEvent.click(within(await panel()).getByRole("button", { name: "Auto" }));
   fireEvent.click(screen.getByRole("button", { name: "Use automatic" }));
 };
 
-// The winner, not the first row: pressing it has to land where a restart would, and a restart races.
-test("Use automatic takes the winner of the race, not the head of the list", async () => {
-  registry("https://head.example:443", "https://second.example:443");
-  wins("https://second.example:443");
+test("Use automatic moves to our server without timing it", async () => {
   await useAutomatic();
 
-  await waitFor(() =>
-    expect(switchServer).toHaveBeenCalledWith("https://second.example:443", ServerSelectionEnum.auto),
-  );
+  await waitFor(() => expect(switchServer).toHaveBeenCalledWith("https://zec.global:443", ServerSelectionEnum.auto));
+  expect(race).not.toHaveBeenCalled();
   expect(delegateServerChoice).not.toHaveBeenCalled();
 });
 
-// Nothing to move to, so only the mode is recorded.
-test("Use automatic records the mode alone when the race lands on the server in use", async () => {
-  wins("https://zec.rocks:443");
-  await useAutomatic();
+test("Use automatic records the mode alone when the wallet already uses our server", async () => {
+  await useAutomatic("https://zec.global:443");
 
   await waitFor(() => expect(delegateServerChoice).toHaveBeenCalledTimes(1));
   expect(switchServer).not.toHaveBeenCalled();
 });
 
-test("Use automatic falls back to the default server when no candidate answers", async () => {
-  race.mockResolvedValue(null);
-  await useAutomatic();
-
-  await waitFor(() => expect(switchServer).toHaveBeenCalledWith("https://zec.global:443", ServerSelectionEnum.auto));
-});
-
-// On auto, asking for the current best is a real request rather than a no-op.
-test("a wallet on auto can still race for the fastest", async () => {
-  wins("https://faster.example:443");
+test("a wallet on auto can switch server and has no race for the fastest", async () => {
   show(ServerSelectionEnum.auto, HEALTHY);
   openPanel();
 
-  fireEvent.click(await screen.findByRole("button", { name: "Pick the fastest" }));
-  await waitFor(() =>
-    expect(switchServer).toHaveBeenCalledWith("https://faster.example:443", ServerSelectionEnum.auto),
-  );
+  expect(await screen.findByRole("button", { name: "Switch server" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Pick the fastest" })).toBeNull();
 });
 
 test("custom takes a typed URI, and still leads to the wallet settings", async () => {

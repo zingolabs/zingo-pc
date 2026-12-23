@@ -2,7 +2,7 @@ import { ServerChainNameEnum, ServerClass } from "../components/appstate";
 import fetchServerList from "./fetchServerList";
 import serverUrisList from "./serverUrisList";
 import { withRecommended } from "./recommendedServers";
-import pickAutoServer from "./pickAutoServer";
+import pickBestServer from "./pickBestServer";
 
 // A rotation is the user waiting on a click, not a launch settling in, so it
 // gives up on a silent server sooner than the boot-time race does.
@@ -35,12 +35,12 @@ export const rotationCandidates = async (
 /**
  * The server to move to, or null when there is nowhere to go.
  *
- * The launch pick (`pickAutoServer`), never landing on a rejected server.
+ * The best server (`pickBestServer`), never landing on a rejected server.
  * Staying on the same chain is not negotiable — a wallet cannot follow its
  * server onto a different one.
  */
 const pickRotationTarget = async (chainName: ServerChainNameEnum, rejected: string[]): Promise<string | null> =>
-  (await pickAutoServer(chainName, { avoided: rejected, probeMs: ROTATION_PROBE_MS, defaultEvenIfAvoided: false }))
+  (await pickBestServer(chainName, { avoided: rejected, probeMs: ROTATION_PROBE_MS, defaultEvenIfAvoided: false }))
     ?.uri ?? null;
 
 export default pickRotationTarget;

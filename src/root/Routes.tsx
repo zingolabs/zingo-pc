@@ -24,7 +24,6 @@ import {
   ConfirmModalClass,
   ErrorModalClass,
   WalletType,
-  ServerClass,
   ServerChainNameEnum,
   ServerSelectionEnum,
   BlockExplorerEnum,
@@ -526,10 +525,13 @@ const AppRoutes: React.FC = () => {
       }
       // Probe before committing: reopening against a dead server would drop the
       // user on the wallet-open error screen instead of on their balances.
-      const answered: ServerClass | null = await selectFastestServer([
-        { uri: target, chain_name: wallet.chain_name, latency: null, default: false, obsolete: false },
-      ]);
-      if (!answered) {
+      // Automatic takes our server, answering or not.
+      const silent: boolean =
+        selection !== ServerSelectionEnum.auto &&
+        !(await selectFastestServer([
+          { uri: target, chain_name: wallet.chain_name, latency: null, default: false, obsolete: false },
+        ]));
+      if (silent) {
         openErrorModal("Change Server", `${target} is not responding. Staying on the current server.`);
         return;
       }
@@ -571,16 +573,8 @@ const AppRoutes: React.FC = () => {
     [wallets, currentWallet, setCurrentWallet, setWallets],
   );
 
-  // Hand the choice of server back to the wallet.
-  //
-  // The mode changes and the server does not. Auto means "you may move me",
-  // not "move me now": the one in use was reachable a moment ago, and throwing
-  // away a working connection to prove the point would cost a reload for
-  // nothing. Rotation is what moves it, on its own trigger, when this one
-  // stops answering.
-  //
-  // So no reopen either, unlike `switchServer` — nothing the session is
-  // talking to has changed.
+  // Sets Automatic on a wallet that already uses our server: the mode changes,
+  // the server does not, and nothing reopens.
   const delegateServerChoice = useCallback(async () => {
     const wallet: WalletType | null = currentWallet;
     if (!wallet || wallet.selection === ServerSelectionEnum.auto) {

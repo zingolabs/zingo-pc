@@ -4,11 +4,11 @@ import { pickRecommended } from "./recommendedServers";
 import selectFastestServer, { RACE_CANDIDATES } from "./selectFastestServer";
 import serverUrisList from "./serverUrisList";
 
-/** Where Automatic's pick came from; `default` means no server answered. */
-export type AutoServerTier = "recommended" | "registry" | "static" | "default";
+/** Where the pick came from; `default` means no server answered. */
+export type BestServerTier = "recommended" | "registry" | "static" | "default";
 
 /**
- * Automatic's server, in zingo-mobile's order: the recommended (Zaino) server
+ * The best server to move to: the recommended (Zaino) server
  * while it answers, then the fastest of the registry's best few, then the
  * fastest of the static list, and the chain's default when none answers.
  * Null only for a chain with no default (regtest), or when the default is one
@@ -17,7 +17,7 @@ export type AutoServerTier = "recommended" | "registry" | "static" | "default";
  * `avoided` are the servers the user rotated away from: no tier offers them.
  * `live` is the registry list when the caller has already read it.
  */
-const pickAutoServer = async (
+const pickBestServer = async (
   chain: ServerChainNameEnum,
   {
     avoided = [],
@@ -25,7 +25,7 @@ const pickAutoServer = async (
     probeMs,
     defaultEvenIfAvoided = true,
   }: { avoided?: string[]; live?: ServerClass[]; probeMs?: number; defaultEvenIfAvoided?: boolean } = {},
-): Promise<{ uri: string; tier: AutoServerTier } | null> => {
+): Promise<{ uri: string; tier: BestServerTier } | null> => {
   const recommended: string | null = await pickRecommended(chain, avoided, probeMs);
   if (recommended) {
     return { uri: recommended, tier: "recommended" };
@@ -63,4 +63,4 @@ const pickAutoServer = async (
   return { uri: fallback, tier: "default" };
 };
 
-export default pickAutoServer;
+export default pickBestServer;

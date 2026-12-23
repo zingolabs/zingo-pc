@@ -27,8 +27,7 @@ import serverUrisList from "../../utils/serverUrisList";
 import { userFacingError } from "../../utils/userFacingError";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
-import { withRecommended, withStatic } from "../../utils/recommendedServers";
-import pickAutoServer from "../../utils/pickAutoServer";
+import { defaultServerUri, withRecommended, withStatic } from "../../utils/recommendedServers";
 import Utils from "../../utils/utils";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
 import { defaultWalletAlias } from "../../utils/defaultWalletAlias";
@@ -231,11 +230,11 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   // whatever chain it was last on, which is the whole hazard when the new
   // wallet is the first on a different one.
   //
-  // The pick LoadingScreen makes (`pickAutoServer`), for that chain. Empty only
-  // for a chain with no default, so a caller can say so instead of dialling
-  // another chain's server.
+  // Our server for that chain, as LoadingScreen takes it. Empty only for a
+  // chain with no default, so a caller can say so instead of dialling another
+  // chain's server.
   const resolveAutoServer = useCallback(
-    async (chain: ServerChainNameEnum): Promise<string> => (await pickAutoServer(chain))?.uri ?? "",
+    async (chain: ServerChainNameEnum): Promise<string> => defaultServerUri(chain) ?? "",
     [],
   );
 
@@ -585,8 +584,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         setError(t("addwallet.err-chain-change"));
         return;
       }
-      // verify the server right here
-      if (selectedServer !== currentWallet.uri) {
+      // verify the server right here; Automatic takes ours, answering or not
+      if (selectedServer !== currentWallet.uri && selectedSelection !== ServerSelectionEnum.auto) {
         setSaveState("testing");
         const serverFaster = await selectFastestServer([
           {

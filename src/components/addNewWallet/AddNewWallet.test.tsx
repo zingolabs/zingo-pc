@@ -4,7 +4,6 @@ import { choose, render } from "../../test-utils";
 import AddNewWallet from "./AddNewWallet";
 import { ipcRenderer, native } from "../../electronBridge";
 import fetchServerList from "../../utils/fetchServerList";
-import * as recommendedServers from "../../utils/recommendedServers";
 import { CreationTypeEnum, ServerChainNameEnum, ServerClass } from "../appstate";
 import { SwapStore, readCurrentWalletFingerprint } from "../../swap";
 import { useSwapService } from "../../context/ContextSwapService";
@@ -273,43 +272,26 @@ describe("AddNewWallet server picker", () => {
 });
 
 describe("AddNewWallet automatic server", () => {
-  // Automatic reads the registry only when the recommended server is silent.
-  beforeEach(() => {
-    jest.spyOn(recommendedServers, "pickRecommended").mockResolvedValue(null);
-  });
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
-  // The case that needed care. `init_new` dials the chosen server to build the
-  // wallet, so Automatic has to resolve one for the chain being created —
-  // never the app's saved URI, which belongs to whatever chain it was last on.
-  it("resolves a server for the chain being created, not the one last used", async () => {
-    liveList.mockResolvedValue([liveServer("https://testnet.example:443", ServerChainNameEnum.testChainName)]);
+  // `init_new` dials the chosen server to build the wallet, so Automatic names
+  // our server for the chain being created, never the one last used.
+  it("Tests that Automatic names our server for the chain being created", async () => {
     await openForm("Create a new wallet");
 
     choose(screen.getByLabelText("Network"), "Testnet");
     fireEvent.click(screen.getByRole("button", { name: "Automatic" }));
 
-    await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
+    expect(await screen.findByText(/testnet\.zec\.global/)).toBeInTheDocument();
   });
 
-  // Changing the chain afterwards has to re-resolve. Automatic says how to
-  // pick, not which server, so it survives the change — and the server it
-  // resolved for the previous chain must not.
-  it("re-resolves when the chain changes underneath it", async () => {
-    liveList.mockResolvedValue([liveServer("https://mainnet.example:443")]);
+  it("Tests that Automatic follows the chain when it changes underneath it", async () => {
     await openForm("Create a new wallet");
 
     choose(screen.getByLabelText("Network"), "Mainnet");
     fireEvent.click(screen.getByRole("button", { name: "Automatic" }));
-    await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.mainChainName));
+    expect(await screen.findByText(/https:\/\/zec\.global/)).toBeInTheDocument();
 
-    liveList.mockClear();
     choose(screen.getByLabelText("Network"), "Testnet");
-
-    await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
+    expect(await screen.findByText(/testnet\.zec\.global/)).toBeInTheDocument();
   });
 });
 

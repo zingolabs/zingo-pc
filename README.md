@@ -252,17 +252,16 @@ focus shows a ring on every control, and the app follows the system's
 
 - Three selection modes per wallet. The bottom of the sidebar always names the server with its network, or what is wrong
   with it; its tooltip has the full URI and the mode:
-  - **Auto** — picks a server on every launch and stays automatic: Zingo's recommended Zaino server
-    (zec.global, testnet.zec.global) while it answers, then the fastest of the registry's best few, then the built-in list, and the network's
-    default when none answers
+  - **Auto** — Zingo's Zaino server on every launch (zec.global, testnet.zec.global), answering or not.
+    Switch server moves the wallet elsewhere for the session only
   - **List** — you choose from the published servers
   - **Custom** — your own `lightwalletd` URI
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
   clearnet servers and ranked by 30-day uptime; the server lists add the built-in servers it lacks after
-  them, and Auto takes the built-in list when the registry is unreachable
+  them, and Switch server takes the built-in list when the registry is unreachable
 - Health indicator next to the active server — green while it answers, amber after an occasional
   failure, red after three in a row or when it answers but cannot serve this wallet. Clicking it
-  opens the Server panel at the wallet's mode: Auto switches to another server or races for the fastest,
+  opens the Server panel at the wallet's mode: Auto switches to another server for the session,
   List picks from the registry timed from here, Custom takes a typed URI, tests it first if asked (its network, block and
   answer time, read straight from the server without touching the wallet) or leads to the wallet settings;
   diagnostics copy from any tab

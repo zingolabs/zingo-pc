@@ -1,6 +1,6 @@
 import { native } from "../electronBridge";
-import { ServerChainNameEnum, ServerSelectionEnum, WalletType } from "../components/appstate";
-import pickRotationTarget from "../utils/pickRotationTarget";
+import { ServerSelectionEnum, WalletType } from "../components/appstate";
+import { defaultServerUri } from "../utils/recommendedServers";
 import { SessionPoll, SyncAllDeps } from "./runSyncAll";
 
 // The same wallet-file arguments the loading screen opens a wallet with.
@@ -30,24 +30,15 @@ export function parseSessionPoll(reply: string): SessionPoll {
 /**
  * The run's hands on the wallet and the network: the native module's
  * background slot, which holds a wallet beside the one on screen.
- *
- * One instance per run: it remembers the server picked for each network, so
- * every `auto` wallet on a network syncs from the same one and the race is
- * run once, as a launch does.
+ * An `auto` wallet syncs from our server, as a launch opens it.
  */
 export function nativeSyncAllDeps(): SyncAllDeps {
-  const autoPicked = new Map<ServerChainNameEnum, string>();
-
   return {
     resolveServer: async (wallet: WalletType): Promise<string> => {
       // `list` and `custom` are servers the user named. Only `auto` is ours
       // to choose, and it chooses the way it does when the wallet is opened.
       if (wallet.selection !== ServerSelectionEnum.auto) return wallet.uri;
-      const already = autoPicked.get(wallet.chain_name);
-      if (already) return already;
-      const picked = (await pickRotationTarget(wallet.chain_name, [])) ?? wallet.uri;
-      autoPicked.set(wallet.chain_name, picked);
-      return picked;
+      return defaultServerUri(wallet.chain_name) ?? wallet.uri;
     },
 
     walletExists: (wallet: WalletType, server: string): Promise<boolean> =>

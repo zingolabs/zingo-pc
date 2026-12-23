@@ -44,3 +44,7 @@ export const withStatic = (chain: ServerChainNameEnum, live: ServerClass[]): Ser
     ...serverUrisList().filter((s: ServerClass) => !s.obsolete && s.chain_name === chain && !uris.has(s.uri)),
   ];
 };
+
+/** The chain's default server, which is ours, or undefined for a chain without one. */
+export const defaultServerUri = (chain: ServerChainNameEnum): string | undefined =>
+  serverUrisList().find((s: ServerClass) => s.chain_name === chain && s.default && !s.obsolete)?.uri;

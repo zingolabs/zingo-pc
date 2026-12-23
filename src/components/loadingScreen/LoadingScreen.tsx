@@ -14,7 +14,7 @@ import RPC from "../../rpc/rpc";
 import { ContextApp } from "../../context/ContextAppState";
 import serverUrisList from "../../utils/serverUrisList";
 import fetchServerList from "../../utils/fetchServerList";
-import pickAutoServer from "../../utils/pickAutoServer";
+import { defaultServerUri } from "../../utils/recommendedServers";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
 import { walletNotFoundMessage } from "../../utils/walletNotFoundMessage";
 import { userFacingError } from "../../utils/userFacingError";
@@ -83,12 +83,6 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
   // The step as set, ahead of the state, which a batched update may not have
   // reached when a failure reads it.
   private currentStep: string = "starting";
-
-  // One `auto` pick per chain per launch. loadCurrentWallet runs the settings
-  // check twice — once against settings.json, once against the wallet record —
-  // and racing the same servers again would double the launch latency for a
-  // result we already have.
-  private autoPicked: Map<ServerChainNameEnum, string> = new Map();
 
   constructor(props: LoadingScreenProps) {
     super(props);
@@ -210,12 +204,10 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
       selection = ServerSelectionEnum.auto;
     }
 
-    // One registry read for the rest of the check. `custom` is left out: a
-    // server the user typed is not meant to be in the registry, so asking about
-    // it would only be a request nobody reads. An unreachable registry gives an
-    // empty list and every branch below falls back to the static one.
+    // Only a `list` server is checked against the registry. An unreachable
+    // registry gives an empty list and keeps the server.
     const live: ServerClass[] =
-      selection === ServerSelectionEnum.auto || selection === ServerSelectionEnum.list
+      selection === ServerSelectionEnum.list
         ? await this.stepped("fetching server list", () => fetchServerList(chain_name))
         : [];
 
@@ -226,30 +218,15 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
       selection = ServerSelectionEnum.auto;
     }
 
-    // `auto` is a standing choice, not a one-shot action: it re-picks the best
-    // server on every launch and stays `auto`. Writing `list` back here pinned
-    // the wallet to whichever server won the first boot, and showed the user a
-    // mode they never chose. Only `uri` moves.
+    // `auto` takes our server, answering or not, and the user decides when it
+    // fails. A rotation in this session keeps the server it moved to, which
+    // reopening the wallet brings back here. A chain without a default
+    // (regtest) keeps the URI it came with.
     if (selection === ServerSelectionEnum.auto) {
-      // Servers the user has rotated away from this session. Rotating reopens
-      // the wallet, which lands right back here, and without this the pick would
-      // undo the rotation by taking the same server again. The default still
-      // stands when nothing else answers: a rejected server beats no server.
       const { avoidedServers } = this.context as React.ContextType<typeof ContextApp>;
-
-      const alreadyPicked: string | undefined = this.autoPicked.get(chain_name);
-      if (alreadyPicked) {
-        uri = alreadyPicked;
-      } else {
-        // Keep the URI we came in with when the chain has no default
-        // (regtest), rather than blanking a working localhost node.
-        const picked = await this.stepped("selecting server", () =>
-          pickAutoServer(chain_name, { avoided: avoidedServers, live }),
-        );
-        uri = picked ? picked.uri : uri;
-        if (uri) {
-          this.autoPicked.set(chain_name, uri);
-        }
+      const ours: string | undefined = defaultServerUri(chain_name);
+      if (ours && !avoidedServers.includes(ours)) {
+        uri = ours;
       }
     }
     // server settings checked
