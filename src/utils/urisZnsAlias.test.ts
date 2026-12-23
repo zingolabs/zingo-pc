@@ -28,11 +28,12 @@ describe("parseZcashURITargets and ZNS names", () => {
     (targets as ZcashURITarget[]).forEach((target) => expect(target.znsAlias).toBeUndefined());
   });
 
-  it("refuses a request that tries to name one", async () => {
+  it("ignores a request that tries to name one", async () => {
     const targets = await parseZcashURITargets(
       "zcash:u1ana?amount=1&znsAlias=pepe.zec",
       ServerChainNameEnum.mainChainName,
     );
-    expect(targets).toEqual(expect.stringMatching(/^Error/));
+    expect(Array.isArray(targets)).toBe(true);
+    (targets as ZcashURITarget[]).forEach((target) => expect(target.znsAlias).toBeUndefined());
   });
 });
