@@ -12,17 +12,11 @@ import {
 } from "../appstate";
 import fetchServerList from "../../utils/fetchServerList";
 import * as fastest from "../../utils/selectFastestServer";
-import { pickRecommended } from "../../utils/recommendedServers";
 
 jest.mock("../../electronBridge");
 jest.mock("../../utils/fetchServerList");
-jest.mock("../../utils/recommendedServers", () => ({
-  ...jest.requireActual("../../utils/recommendedServers"),
-  pickRecommended: jest.fn(),
-}));
 
 const liveList = fetchServerList as jest.MockedFunction<typeof fetchServerList>;
-const recommended = pickRecommended as jest.MockedFunction<typeof pickRecommended>;
 const ZINGOD = "https://zec.global:443";
 
 const liveServer = (uri: string, chain = ServerChainNameEnum.mainChainName): ServerClass => ({
@@ -63,9 +57,6 @@ beforeEach(() => {
   // Registry silent by default, so every test that doesn't care about it runs
   // against the static list.
   liveList.mockReset().mockResolvedValue([]);
-  // The recommended server silent by default, so the tests below reach the
-  // registry and the static list.
-  recommended.mockReset().mockResolvedValue(null);
 });
 
 test("LoadingScreen renders without crashing", () => {
@@ -267,14 +258,12 @@ test("auto keeps the server a rotation moved to in this session", async () => {
 test.each([
   [ServerSelectionEnum.list, "https://eu.zec.rocks:443"],
   [ServerSelectionEnum.custom, "https://my.own.node:443"],
-])("a %s server is not moved to the recommended one", async (selection, uri) => {
-  recommended.mockResolvedValue(ZINGOD);
+])("a %s server is not moved to our server", async (selection, uri) => {
   liveList.mockResolvedValue([liveServer("https://eu.zec.rocks:443")]);
   bootWithSelection(selection, uri);
 
   await waitFor(() => expect(savedSetting("serveruri").length).toBeGreaterThan(0));
   expect(savedSetting("serveruri")).toEqual([uri]);
-  expect(recommended).not.toHaveBeenCalled();
 });
 
 // A saved wallet whose birthday was below Sapling activation: zingolib raises it
