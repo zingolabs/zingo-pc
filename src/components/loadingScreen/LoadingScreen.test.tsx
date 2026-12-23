@@ -11,6 +11,7 @@ import {
   WalletType,
 } from "../appstate";
 import fetchServerList from "../../utils/fetchServerList";
+import * as fastest from "../../utils/selectFastestServer";
 import { pickRecommended } from "../../utils/recommendedServers";
 
 jest.mock("../../electronBridge");
@@ -188,8 +189,8 @@ test("auto takes our server without timing any server", async () => {
   expect(liveList).not.toHaveBeenCalled();
 });
 
-// The live equivalent of the obsolete flag: still published means still a valid
-// choice, gone means the choice can no longer be honoured.
+// A list server keeps its place while the registry or the static list holds it
+// and it answers. Otherwise it lands on auto, as an obsolete one does.
 test("a list server still published stays on list", async () => {
   liveList.mockResolvedValue([liveServer("https://eu.zec.rocks:443")]);
   bootWithSelection(ServerSelectionEnum.list, "https://eu.zec.rocks:443");
@@ -199,13 +200,41 @@ test("a list server still published stays on list", async () => {
   expect(savedSetting("serveruri")).toEqual(["https://eu.zec.rocks:443"]);
 });
 
-test("a list server dropped from the registry lands on auto", async () => {
+test("a list server the registry dropped stays on list while the static list holds it", async () => {
   liveList.mockResolvedValue([liveServer("https://na.zec.rocks:443")]);
+  bootWithSelection(ServerSelectionEnum.list, "https://eu.zec.rocks:443");
+
+  await waitFor(() => expect(savedSelection().length).toBeGreaterThan(0));
+  expect(savedSelection()).toEqual([ServerSelectionEnum.list]);
+  expect(savedSetting("serveruri")).toEqual(["https://eu.zec.rocks:443"]);
+});
+
+test("a list server neither list holds lands on auto", async () => {
+  liveList.mockResolvedValue([liveServer("https://na.zec.rocks:443")]);
+  bootWithSelection(ServerSelectionEnum.list, "https://gone.example:443");
+
+  await waitFor(() => expect(savedSelection().length).toBeGreaterThan(0));
+  expect(savedSelection()).toEqual([ServerSelectionEnum.auto]);
+  expect(savedSetting("serveruri")).toEqual([ZINGOD]);
+});
+
+test("a list server that does not answer lands on auto", async () => {
+  const silent = jest.spyOn(fastest, "default").mockResolvedValue(null);
+  liveList.mockResolvedValue([liveServer("https://eu.zec.rocks:443")]);
   bootWithSelection(ServerSelectionEnum.list, "https://eu.zec.rocks:443");
 
   await waitFor(() => expect(savedSelection().length).toBeGreaterThan(0));
   expect(savedSelection()).toEqual([ServerSelectionEnum.auto]);
   expect(savedSetting("serveruri")).toEqual([ZINGOD]);
+  expect(silent).toHaveBeenCalledTimes(1);
+  silent.mockRestore();
+});
+
+test("a list server stays on list when the registry is silent and it answers", async () => {
+  bootWithSelection(ServerSelectionEnum.list, "https://gone.example:443");
+
+  await waitFor(() => expect(savedSelection().length).toBeGreaterThan(0));
+  expect(savedSelection()).toEqual([ServerSelectionEnum.list]);
 });
 
 test("a custom server never asks the registry", async () => {

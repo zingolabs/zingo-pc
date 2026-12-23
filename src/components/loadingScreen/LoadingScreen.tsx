@@ -14,6 +14,7 @@ import RPC from "../../rpc/rpc";
 import { ContextApp } from "../../context/ContextAppState";
 import serverUrisList from "../../utils/serverUrisList";
 import fetchServerList from "../../utils/fetchServerList";
+import selectFastestServer from "../../utils/selectFastestServer";
 import { defaultServerUri } from "../../utils/recommendedServers";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
 import { walletNotFoundMessage } from "../../utils/walletNotFoundMessage";
@@ -102,6 +103,28 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
   private stepped = async <T,>(step: string, run: () => Promise<T>): Promise<T> => {
     this.setStep(step);
     return run();
+  };
+
+  // loadCurrentWallet runs the settings check twice, and a silent server would
+  // cost its timeout both times.
+  private listChecked: Map<string, boolean> = new Map();
+
+  /** Whether a `list` server keeps its place: listed by the registry or the static list, and answering. */
+  private keepListed = async (uri: string, chain: ServerChainNameEnum): Promise<boolean> => {
+    const checked: boolean | undefined = this.listChecked.get(uri);
+    if (checked !== undefined) return checked;
+    const live: ServerClass[] = await this.stepped("fetching server list", () => fetchServerList(chain));
+    const listed: boolean =
+      live.length === 0 ||
+      live.some((s: ServerClass) => s.uri === uri) ||
+      serverUrisList().some((s: ServerClass) => s.uri === uri && s.chain_name === chain);
+    const keep: boolean =
+      listed &&
+      !!(await this.stepped("checking server", () =>
+        selectFastestServer([{ uri, chain_name: chain, latency: null, default: false, obsolete: false }]),
+      ));
+    this.listChecked.set(uri, keep);
+    return keep;
   };
 
   // A hang is not an error: nothing throws, so the catch below never runs and
@@ -204,17 +227,10 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
       selection = ServerSelectionEnum.auto;
     }
 
-    // Only a `list` server is checked against the registry. An unreachable
-    // registry gives an empty list and keeps the server.
-    const live: ServerClass[] =
-      selection === ServerSelectionEnum.list
-        ? await this.stepped("fetching server list", () => fetchServerList(chain_name))
-        : [];
-
-    // A `list` server that has dropped off the registry is the live equivalent
-    // of the obsolete flag above, and lands the same way: on `auto`.
-    if (selection === ServerSelectionEnum.list && live.length > 0 && !live.some((s: ServerClass) => s.uri === uri)) {
-      console.log("server unlisted =>", uri, chain_name);
+    // A `list` server that neither list holds any more, or that does not
+    // answer, lands the same way as an obsolete one: on `auto`.
+    if (selection === ServerSelectionEnum.list && !(await this.keepListed(uri, chain_name))) {
+      console.log("list server gone =>", uri, chain_name);
       selection = ServerSelectionEnum.auto;
     }
 

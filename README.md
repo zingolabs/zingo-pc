@@ -254,7 +254,8 @@ focus shows a ring on every control, and the app follows the system's
   with it; its tooltip has the full URI and the mode:
   - **Auto** — Zingo's zingod server on every launch (zec.global, testnet.zec.global), answering or not.
     Switch server moves the wallet elsewhere for the session only
-  - **List** — you choose from the published servers
+  - **List** — you choose from the published servers. At launch the choice holds while the registry or the
+    built-in list has it and it answers, and goes back to Auto otherwise
   - **Custom** — your own `lightwalletd` URI
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
   clearnet servers and ranked by 30-day uptime; the server lists add the built-in servers it lacks after
