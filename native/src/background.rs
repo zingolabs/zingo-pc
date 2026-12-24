@@ -23,9 +23,9 @@ use zingolib::config::WalletConfig;
 use zingolib::lightclient::LightClient;
 
 use super::{
-    cause_chain, caught_up_report, construct_uri_load_config, launch_sync, open_wallet_file,
-    poll_sync_report, retire_client, save_wallet_report, spawn_promise, stop_sync_report,
-    with_panic_guard, ZingolibError, LIGHTCLIENT,
+    background_nym, cause_chain, caught_up_report, construct_uri_load_config, launch_sync,
+    open_wallet_file, poll_sync_report, retire_client, save_wallet_report, spawn_promise,
+    stop_sync_report, with_panic_guard, ZingolibError, LIGHTCLIENT,
 };
 
 lazy_static! {
@@ -106,6 +106,7 @@ pub(super) fn open_string(
             wallet_name,
         )?;
         let config = builder
+            .set_nym(background_nym())
             .set_wallet_config(WalletConfig::Read)
             .build()
             .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;

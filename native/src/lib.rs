@@ -2547,6 +2547,12 @@ fn session_nym() -> NymConfig {
     NymConfig { cache: NYM_CACHE_DIR.get().cloned(), request_timing: RequestTiming::Hidden }
 }
 
+// A background wallet runs its own Nym client beside the open one. Two clients
+// writing one cache directory overwrite each other's files.
+pub(crate) fn background_nym() -> NymConfig {
+    NymConfig { cache: NYM_CACHE_DIR.get().map(|dir| dir.join("background")), request_timing: RequestTiming::Hidden }
+}
+
 fn nym_json(nym: NymStatus) -> serde_json::Value {
     match nym {
         NymStatus::Starting => serde_json::json!({ "state": "starting" }),
