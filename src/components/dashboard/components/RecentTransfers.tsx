@@ -4,6 +4,7 @@ import { useSwapRecords } from "../../../context/ContextSwapService";
 import type { SwapAssetType } from "../../../swap/types/SwapAssetType";
 import { otherAsset } from "../../swap/swapAssets";
 import { addressNames } from "../../addressBook/AddressbookImpl";
+import { useShownNames } from "../../common/useDiscreet";
 import { useValueTransfersWithSwaps } from "../../../context/ContextSwapService";
 import { ValueTransferClass, ValueTransferKindEnum } from "../../appstate";
 import { useI18n } from "../../../i18n/i18n";
@@ -61,6 +62,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
     };
   }, [swapRecords]);
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
+  const shownNames = useShownNames(contactOf);
   const shown: TransferItem[] = useMemo(
     () => toItems(transfers.filter((vt) => matches(vt, filter))).slice(0, SHOWN),
     [transfers, filter],
@@ -147,7 +149,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
                   compact
                   key={item.key}
                   item={item}
-                  contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}
+                  contact={item.vt.address ? shownNames.get(item.vt.address) : undefined}
                   swapAsset={swapAssetOf(item.vt)}
                   active={item.key === openKey}
                   onOpen={() => {
@@ -170,7 +172,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
           move={move}
           onClose={close}
           onViewDetails={() => setSwapDetail(true)}
-          contactOf={contactOf}
+          contactOf={shownNames}
         />
       )}
 
@@ -194,7 +196,7 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
           length={shown.length}
           move={move}
           onClose={close}
-          contactOf={contactOf}
+          contactOf={shownNames}
         />
       )}
     </Card>

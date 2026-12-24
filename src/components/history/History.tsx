@@ -13,6 +13,7 @@ import { formatMonth } from "../../utils/dates";
 import { swapRecordSearchText, valueTransferSearchText } from "./historySearchText";
 import { ContextApp } from "../../context/ContextAppState";
 import { addressNames } from "../addressBook/AddressbookImpl";
+import { useShownNames } from "../common/useDiscreet";
 import { useSwapRecords, useValueTransfersWithSwaps } from "../../context/ContextSwapService";
 import { swapGroupOf, swapTxidIndex } from "../../swap";
 import SwapDetailModal from "../swap/SwapDetailModal";
@@ -60,6 +61,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const freshTxids = useFreshTxids("history");
   const mergedValueTransfers = useValueTransfersWithSwaps(valueTransfers);
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
+  const shownNames = useShownNames(contactOf);
 
   const hasSwaps = swapRecords.length > 0;
   const grouping = hasSwaps && groupBySwap;
@@ -169,7 +171,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
       <TransferRow
         key={item.key}
         item={item}
-        contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}
+        contact={item.vt.address ? shownNames.get(item.vt.address) : undefined}
         active={item.key === openKey}
         onOpen={() => {
           setSwapDetail(false);
@@ -272,7 +274,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
           move={move}
           onClose={close}
           onViewDetails={() => setSwapDetail(true)}
-          contactOf={contactOf}
+          contactOf={shownNames}
         />
       )}
 
@@ -296,7 +298,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
           length={shown.length}
           move={move}
           onClose={close}
-          contactOf={contactOf}
+          contactOf={shownNames}
         />
       )}
     </Screen>

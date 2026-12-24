@@ -108,6 +108,25 @@ describe("History", () => {
     expect(screen.getByText("Dave")).toBeInTheDocument();
   });
 
+  it("keeps only a contact's first letter while discreet mode is on", () => {
+    render(<History />, {
+      contextOverrides: {
+        valueTransfers: [makeVt({ address: "u1dave" })],
+        addressBook: [labelled("Dave", "u1dave")],
+        discreet: true,
+      },
+    });
+    expect(screen.getByText("D.....")).toBeInTheDocument();
+    expect(screen.queryByText("Dave")).not.toBeInTheDocument();
+  });
+
+  it("keeps only an address's first two characters while discreet mode is on", () => {
+    render(<History />, {
+      contextOverrides: { valueTransfers: [makeVt({ address: "u1stranger" })], discreet: true },
+    });
+    expect(screen.getByText("u1.....")).toBeInTheDocument();
+  });
+
   // zingolib reports a send to several as one transfer per recipient.
   it("reads a send to several recipients as one send", () => {
     render(<History />, {

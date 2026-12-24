@@ -27,7 +27,7 @@ type MessageCardProps = {
 /** One memo in the feed; pressing it opens its transfer. */
 const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = false }) => {
   const { t, language } = useI18n();
-  const { hide } = useDiscreet();
+  const { hide, hideAddress } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
   const memoCopy = useCopy(1500);
 
@@ -65,7 +65,12 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = 
         {!!vt.address && (
           /* Its own press: copying the address does not open the transfer. */
           <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} role="presentation">
-            <CopyInline value={vt.address} display={shorten(vt.address)} label={t("history.copy-address")} mono />
+            <CopyInline
+              value={vt.address}
+              display={hideAddress(vt.address, shorten(vt.address))}
+              label={t("history.copy-address")}
+              mono
+            />
           </span>
         )}
         <span className={styles.when}>{vt.time ? formatWhen(vt.time, language, t) : ""}</span>
@@ -85,7 +90,11 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = 
       <div className={styles.bodyRow}>
         <div className={styles.text}>
           <div className={styles.body}>{memo}</div>
-          {!!replyTo && <div className={styles.reply}>{t("history.reply-to", { name: shorten(replyTo) })}</div>}
+          {!!replyTo && (
+            <div className={styles.reply}>
+              {t("history.reply-to", { name: hideAddress(replyTo, shorten(replyTo)) })}
+            </div>
+          )}
         </div>
         <IconButton
           icon={memoCopy.copied ? CheckIcon : CopyIcon}
