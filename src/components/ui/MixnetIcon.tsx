@@ -1,9 +1,8 @@
 import React from "react";
 import nymOn from "../../assets/nym-on.svg";
-import nymOff from "../../assets/nym-off.svg";
 import styles from "./StatusIcons.module.css";
 
-export type MixnetPhase = "ready" | "connecting" | "retrying" | "lost" | "off";
+export type MixnetPhase = "ready" | "connecting" | "retrying" | "lost";
 
 /** The phase the logo draws for a `mixnet.status.*` key: what is not known reads as lost. */
 export const mixnetPhase = (statusKey: string): MixnetPhase => {
@@ -14,8 +13,6 @@ export const mixnetPhase = (statusKey: string): MixnetPhase => {
       return "connecting";
     case "mixnet.status.retrying":
       return "retrying";
-    case "mixnet.status.off":
-      return "off";
     default:
       return "lost";
   }
@@ -24,7 +21,7 @@ export const mixnetPhase = (statusKey: string): MixnetPhase => {
 /** Nym's own logo, for places of status and identity; never in a Badge or a Button. */
 export const NymLogo = ({ size }: { size: number }) => <img src={nymOn} width={size} height={size} alt="" />;
 
-/** Mobile's MixnetIcon: the logo in an arc that orbits while it connects, a red ring once lost, grey when off. */
+/** Mobile's MixnetIcon: the logo in an arc that orbits while it connects, a red ring once lost. */
 const MixnetIcon = ({ phase, size = 20 }: { phase: MixnetPhase; size?: number }) => {
   const logo = Math.round(size * 0.64);
   const orbiting = phase === "connecting" || phase === "retrying";
@@ -35,7 +32,7 @@ const MixnetIcon = ({ phase, size = 20 }: { phase: MixnetPhase; size?: number })
           <rect x="1" y="1" width="20" height="20" rx="6" ry="6" className={styles[phase]} />
         </svg>
       )}
-      <img src={phase === "off" ? nymOff : nymOn} width={logo} height={logo} alt="" />
+      <img src={nymOn} width={logo} height={logo} alt="" />
     </span>
   );
 };

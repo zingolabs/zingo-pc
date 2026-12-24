@@ -90,7 +90,15 @@ export function get_total_spends_to_address(): Promise<string>;
 export function zec_price_over_mixnet(): Promise<string>;
 export function set_nym_cache_dir(path: string): boolean;
 export function network_status(): Promise<string>;
-export function set_mixnet(on: boolean): Promise<string>;
+export function os_reported_change(): Promise<string>;
+export function nym_http_get(url: string, timeoutMs: number, maxBody: number): Promise<string>;
+export function nym_http_post(
+  url: string,
+  body: string,
+  contentType: string,
+  timeoutMs: number,
+  maxBody: number,
+): Promise<string>;
 export function restart_mixnet(): Promise<string>;
 export function remove_transaction(txid: string): Promise<string>;
 export function get_spendable_balance_with_address(address: string): Promise<string>;

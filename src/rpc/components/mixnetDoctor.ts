@@ -28,7 +28,6 @@ export type DoctorState = {
   app: string;
   platform: string;
   online: boolean;
-  intent: "on" | "off";
   status: RPCMixnetStatusType;
   network: DoctorNetwork | null;
   journal: DoctorJournalEntry[];
@@ -77,8 +76,7 @@ export function lastCause(state: DoctorState): string | null {
 }
 
 /** The indicator mobile reads from the same `network_status`. */
-export function indicator(state: DoctorState): "bootstrapping" | "ready" | "off" | "died" {
-  if (state.status.mode === "switched_off") return "off";
+export function indicator(state: DoctorState): "bootstrapping" | "ready" | "died" {
   const nym = state.network?.nym;
   if (nym?.state === "ready") return "ready";
   if (nym?.state === "stopped") return "died";
@@ -89,14 +87,6 @@ const directFailed = (direct: DoctorDirect) => direct.kind === "failed";
 
 /** What the state adds up to and what to do about it. */
 export function diagnose(state: DoctorState, direct: DoctorDirect = NOT_RUN): DoctorVerdict {
-  if (state.status.mode === "switched_off") {
-    return {
-      tone: "neutral",
-      headlineKey: "off",
-      detailKey: "off-detail",
-      action: "none",
-    };
-  }
   if (state.status.mode === "unattached") {
     return {
       tone: "bad",

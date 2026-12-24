@@ -192,9 +192,8 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
     </AlertBanner>
   );
   const simSuffix: string = ready ? "" : t("migration.sim-suffix");
-  // The migration's transactions travel over Nym while it is on for the session.
-  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
-  const sendVariant = nymOn ? "nym" : "primary";
+  // The migration's transactions travel over Nym.
+  const sendVariant = "nym";
 
   if (step === "private") {
     return (
@@ -332,11 +331,7 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
 
   if (step === "confirm") {
     const route: string =
-      mixnetView.statusKey === "mixnet.status.ready"
-        ? t("sendscreen.route-nym")
-        : mixnetView.statusKey === "mixnet.status.off"
-          ? t("sendscreen.route-direct")
-          : t("sendscreen.route-wait");
+      mixnetView.statusKey === "mixnet.status.ready" ? t("sendscreen.route-nym") : t("sendscreen.route-wait");
     return (
       <Modal
         isOpen
@@ -366,10 +361,7 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
               value={<span className={styles.warningText}>{zec(info.orchardDust)}</span>}
             />
           )}
-          <DetailRow
-            label={t("sendscreen.route")}
-            value={<span className={mixnetView.statusKey === "mixnet.status.off" ? "" : styles.nymText}>{route}</span>}
-          />
+          <DetailRow label={t("sendscreen.route")} value={<span className={styles.nymText}>{route}</span>} />
         </DetailList>
         {info.orchardDust > 0 && (
           <AlertBanner tone="info">{t("migration.dust-note", { amount: zec(info.orchardDust) })}</AlertBanner>

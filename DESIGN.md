@@ -363,11 +363,10 @@ when off.
 - `quiet`: Back, Cancel, Close, Not now, Skip.
 - `text`: an inline link that moves forward. Never Back or Cancel.
 - `danger` / `dangerText`: destructive actions only.
-- `nym`: only on an action that travels over Nym, and only while Nym is on
-  for the session: Send, Shield, the Orchard migration and the swap deposit
-  when selling ZEC. With Nym off the same action is `primary`. While Nym
-  connects or retries it stays `nym`, disabled, with the route under it.
-  Turning Nym on, swap quotes and buying ZEC are never `nym`.
+- `nym`: only on an action that travels over Nym: Send, Shield, the Orchard
+  migration and the swap deposit when selling ZEC. While Nym connects or
+  retries it stays `nym`, disabled, with the route under it. Swap quotes and
+  buying ZEC are never `nym`.
 
 `src/components/ui/Button.tsx` draws them all, at `regular` or `small`
 (banners, rows, drawers, toolbars; never beside a `regular` one, nor in the

@@ -18,7 +18,7 @@ type MixnetModalProps = {
   closeModal: () => void;
 };
 
-// Mobile's Mixnet Doctor, plus the per-session off switch only pc has.
+// Mobile's Mixnet Doctor.
 // Its own component so the doctor reads main only while the modal is open.
 const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
   const { mixnetView, currentWallet, info, serverHealth } = useContext(ContextApp);
@@ -32,9 +32,8 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
     mixnetView.statusKey === "mixnet.status.ready" ||
     mixnetView.statusKey === "mixnet.status.bootstrapping" ||
     mixnetView.statusKey === "mixnet.status.retrying";
-  const off = mixnetView.statusKey === "mixnet.status.off";
-  // The mixnet is absent and nobody consented to clearnet, so sends refuse.
-  const stranded = !active && !off;
+  // The mixnet is absent, and sends go only over it: they wait.
+  const stranded = !active;
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -68,15 +67,6 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
       }
       footer={
         <>
-          {off ? (
-            <Button variant="nym" onClick={() => run(RPC.startMixnet)} disabled={busy}>
-              {t("mixnetdoctor.turn-on")}
-            </Button>
-          ) : (
-            <Button variant={stranded ? "dangerText" : "secondary"} onClick={() => run(RPC.stopMixnet)} disabled={busy}>
-              {t("mixnetdoctor.turn-off")}
-            </Button>
-          )}
           <Button variant="primary" onClick={closeModal}>
             {t("close")}
           </Button>
@@ -120,7 +110,7 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
               {t("mixnetdoctor.restart")}
             </Button>
           )}
-          {!off && currentWallet && (
+          {currentWallet && (
             <Button
               variant={verdict?.action === "none" ? "primary" : "text"}
               onClick={doctor.runDiagnostics}

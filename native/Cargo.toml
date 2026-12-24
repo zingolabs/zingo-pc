@@ -294,14 +294,14 @@ crate-type = ["cdylib"]
 # is gone. A send-all covers the most valuable notes that fit one transaction,
 # and max_send_value can answer less than the shielded balance.
 #
-# This bump (1b088d2c -> c50a0bdf) runs Nym 4.0.0 inside the wallet. The
-# nym-proxy binary and its SOCKS5 tunnel are gone: the client config takes a
-# NymConfig, and the wallet publishes its indexer link and Nym client state on
-# a status channel. Sync goes straight to the indexer, sends and the USD price
-# go over Nym, and with Nym off sends go direct and the price is refused.
-zingolib ={ git = "https://github.com/zingolabs/zingolib", rev = "994eb73c1605cdaf30fd166cbe04117dc9cc656a", features = ["nym", "perspective"] }
-pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "994eb73c1605cdaf30fd166cbe04117dc9cc656a" }
-zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "994eb73c1605cdaf30fd166cbe04117dc9cc656a" }
+# This bump (994eb73c -> c75d5c0c) drops the `nym` feature: Nym is always
+# compiled and sends go only over the mixnet, so there is no Nym off. It adds
+# HTTP over Nym (https_get/https_post), which carries the server list, ZNS,
+# prices, logos and the Maya/THORChain reads, and os_reported_change, which
+# nudges the client after a wake instead of restarting it.
+zingolib ={ git = "https://github.com/zingolabs/zingolib", rev = "c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff", features = ["perspective"] }
+pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff" }
+zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff" }
 # The txid list zingolib's transmit_calculated takes; the version zingolib uses.
 nonempty = "0.11.0"
 
@@ -342,6 +342,8 @@ json = "0.12"
 serde_json = "1"
 hex = "0.4"
 http = "1"
+# The bodies of requests made over Nym cross to the main process in base64.
+base64 = "0.22"
 tokio = "1"
 
 # zingo-price fetches the ZEC price over HTTPS with reqwest built as

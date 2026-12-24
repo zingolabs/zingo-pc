@@ -1,14 +1,13 @@
 import { useEffect, useId, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { sendArt as art } from "../../../theme/sendArt";
-import { DIRECT_TRACK, NYM_TRACK, measure, pointAt } from "./sendFlightPath";
+import { NYM_TRACK, measure, pointAt } from "./sendFlightPath";
 import styles from "./SendFlight.module.css";
 
 export type FlightStage = "build" | "nym" | "pool" | "conf" | "done" | "error";
 
 type SendFlightProps = {
   stage: FlightStage;
-  nymOn: boolean;
   /** The confirmations counted so far while the stage is conf. */
   confirmations: number;
   /** In place of the Z seal and the count: what moves from where to where (a shield: Transparent to Ironwood). */
@@ -17,7 +16,6 @@ type SendFlightProps = {
 };
 
 const NYM = measure(NYM_TRACK);
-const DIRECT = measure(DIRECT_TRACK);
 const ORBIT = { cx: 306, cy: 62, r: 31 };
 const NODES = [
   { cx: 118, cy: 94, r: 4.5, at: 0.27 },
@@ -63,14 +61,14 @@ const useStageClock = (stage: FlightStage): number => {
   return elapsed;
 };
 
-/** The send's route: the Z seal, the three mix nodes or the direct curve, and the confirmation ring the plane orbits. */
-const SendFlight = ({ stage, nymOn, confirmations, from, to }: SendFlightProps) => {
+/** The send's route: the Z seal, the three mix nodes, and the confirmation ring the plane orbits. */
+const SendFlight = ({ stage, confirmations, from, to }: SendFlightProps) => {
   // useId gives :r0:, and a colon breaks url(#…).
   const id = useId().replace(/:/g, "");
   const edge = `${id}-edge`;
   const wing = `${id}-wing`;
   const el = useStageClock(stage);
-  const track = nymOn ? NYM : DIRECT;
+  const track = NYM;
   const fail = stage === "error";
   const done = stage === "done";
   const near = stage === "pool" || stage === "conf";
@@ -116,7 +114,7 @@ const SendFlight = ({ stage, nymOn, confirmations, from, to }: SendFlightProps) 
     plane = { x: at.x + 12, y: at.y + 18, scale: 0.85, opacity: 0.6, rotate: 115 };
   }
 
-  const lit = fail ? art.failed : nymOn ? art.nym : art.direct;
+  const lit = fail ? art.failed : art.nym;
   const litLength = share * track.total;
 
   return (
@@ -129,13 +127,13 @@ const SendFlight = ({ stage, nymOn, confirmations, from, to }: SendFlightProps) 
             <stop offset="1" stopColor={art.planeDeep} />
           </linearGradient>
           <linearGradient id={wing} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={nymOn ? art.nym : art.wingDirect} />
+            <stop offset="0" stopColor={art.nym} />
             <stop offset="1" stopColor={art.accent} />
           </linearGradient>
         </defs>
 
         <path
-          d={(nymOn ? NYM_TRACK : DIRECT_TRACK).d}
+          d={NYM_TRACK.d}
           fill="none"
           stroke={art.track}
           strokeWidth={2}
@@ -143,7 +141,7 @@ const SendFlight = ({ stage, nymOn, confirmations, from, to }: SendFlightProps) 
           strokeLinecap="round"
         />
         <path
-          d={(nymOn ? NYM_TRACK : DIRECT_TRACK).d}
+          d={NYM_TRACK.d}
           fill="none"
           stroke={lit}
           strokeWidth={2.2}
@@ -183,23 +181,22 @@ const SendFlight = ({ stage, nymOn, confirmations, from, to }: SendFlightProps) 
           </text>
         )}
 
-        {nymOn &&
-          NODES.map((node, i) => {
-            const failed = fail && i === 1;
-            const on = !fail && share >= node.at - 0.04;
-            return (
-              <circle
-                key={i}
-                data-testid="send-flight-node"
-                cx={node.cx}
-                cy={node.cy}
-                r={node.r}
-                fill={failed ? art.failedFill : on ? art.nodeLitFill : art.nodeFill}
-                stroke={failed ? art.failed : on ? art.nym : art.nodeStroke}
-                strokeWidth={2}
-              />
-            );
-          })}
+        {NODES.map((node, i) => {
+          const failed = fail && i === 1;
+          const on = !fail && share >= node.at - 0.04;
+          return (
+            <circle
+              key={i}
+              data-testid="send-flight-node"
+              cx={node.cx}
+              cy={node.cy}
+              r={node.r}
+              fill={failed ? art.failedFill : on ? art.nodeLitFill : art.nodeFill}
+              stroke={failed ? art.failed : on ? art.nym : art.nodeStroke}
+              strokeWidth={2}
+            />
+          );
+        })}
 
         <circle
           className={styles.spin}

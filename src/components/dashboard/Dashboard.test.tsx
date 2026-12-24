@@ -392,13 +392,10 @@ describe("Dashboard", () => {
   describe("the mixnet-only price notice", () => {
     const NOTICE = /ZEC price travels over the Nym mixnet only/;
 
-    it.each(["switched_off", "unattached", "died"] as const)(
-      "explains the blank price once the mixnet has settled on %s",
-      (mode) => {
-        renderDash({ mixnetView: deriveMixnetView({ mode }) });
-        expect(screen.getByText(NOTICE)).toBeInTheDocument();
-      },
-    );
+    it.each(["unattached", "died"] as const)("explains the blank price once the mixnet has settled on %s", (mode) => {
+      renderDash({ mixnetView: deriveMixnetView({ mode }) });
+      expect(screen.getByText(NOTICE)).toBeInTheDocument();
+    });
 
     it("says nothing while the tunnel is still coming up", () => {
       renderDash({ mixnetView: deriveMixnetView({ mode: "bootstrapping" }) });

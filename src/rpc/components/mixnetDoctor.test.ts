@@ -19,7 +19,6 @@ const state = (overrides: Partial<DoctorState> = {}): DoctorState => ({
   app: "3.1.2",
   platform: "win32 10.0 x64",
   online: true,
-  intent: "on",
   status: { mode: "ready" },
   network: { indexer: INDEXER, nym: { state: "ready" } },
   journal: [],
@@ -47,13 +46,6 @@ const silent: DoctorDirect = { kind: "failed", cause: "connection refused" };
 const answered: DoctorDirect = { kind: "answered", chainName: "main", blockHeight: 3_700_000, latencyMs: 120 };
 
 describe("diagnose", () => {
-  it("Tests that a deliberate switch-off reads as neutral when the user turned the mixnet off.", () => {
-    expect(diagnose(state({ intent: "off", status: { mode: "switched_off" } }))).toMatchObject({
-      tone: "neutral",
-      action: "none",
-    });
-  });
-
   it("Tests that the verdict says connected when the Nym client is ready.", () => {
     expect(diagnose(state())).toMatchObject({ tone: "ok", headlineKey: "connected", action: "none" });
   });

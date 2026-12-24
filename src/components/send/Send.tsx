@@ -389,14 +389,8 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   const anyKnownAddress: boolean = rows.some((r: ToAddrClass) => rowStatuses[r.id]?.addressKind !== undefined);
   const showClear: boolean = rows.length > 1 || rows.some(ToAddrClass.hasContent);
 
-  // Over Nym, direct for this session, or waiting for the mixnet.
-  const routeClass: string =
-    mixnetView.statusKey === "mixnet.status.ready"
-      ? styles.routeNym
-      : mixnetView.statusKey === "mixnet.status.off"
-        ? styles.routeDirect
-        : styles.routeWait;
-  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
+  // Over Nym, or waiting for the mixnet.
+  const routeClass: string = mixnetView.statusKey === "mixnet.status.ready" ? styles.routeNym : styles.routeWait;
   const fromFiat: string | null = fiatOf(totalAmountAvailable);
 
   return (
@@ -624,7 +618,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
             </div>
 
             <Button
-              variant={nymOn ? "nym" : "primary"}
+              variant="nym"
               className={styles.reviewButton}
               disabled={!canReview}
               busy={checkingNames}

@@ -219,7 +219,7 @@ const AppRoutes: React.FC = () => {
   const setServerHealth = useCallback((health: ServerHealthState) => setServerHealthState(health), []);
 
   // Main pushes the Mixnet Mode status on every transition (bootstrapping,
-  // narration, ready, died, switched_off); project it to the view instantly so
+  // narration, ready, died); project it to the view instantly so
   // the indicator never lags the transport.
   useEffect(() => {
     return ipcRenderer.on("mixnet-status", (_event: unknown, status: RPCMixnetStatusType) =>

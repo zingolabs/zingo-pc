@@ -1,6 +1,5 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 
-import { ContextApp } from "../../context/ContextAppState";
 import { useI18n } from "../../i18n/i18n";
 import {
   SwapDirectionEnum,
@@ -56,7 +55,6 @@ type SwapProgressProps = {
  */
 const SwapProgress: React.FC<SwapProgressProps> = ({ record, onReviewPayment }) => {
   const { t } = useI18n();
-  const { mixnetView } = useContext(ContextApp);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), TICK_MS);
@@ -64,7 +62,7 @@ const SwapProgress: React.FC<SwapProgressProps> = ({ record, onReviewPayment }) 
   }, []);
 
   const isOutbound = record.direction === SwapDirectionEnum.Outbound;
-  const nym = isOutbound && mixnetView.statusKey !== "mixnet.status.off";
+  const nym = isOutbound;
   const steps = stepKeys(record.direction, nym);
   const current = Math.min(stepIndex(record), steps.length - 1);
   const awaiting = awaitsDeposit(record);

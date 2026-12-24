@@ -45,7 +45,7 @@ async fn main() {
                     state.ironwood_tree.len() / 2,
                 );
             }
-            Err(e) => println!("    tree state failed: {}", e.message()),
+            Err(e) => println!("    tree state failed: {}", e),
         }
 
         for (name, protocol) in [("sapling", 0), ("orchard", 1), ("ironwood", 2)] {
@@ -58,13 +58,13 @@ async fn main() {
                 Ok(mut stream) => {
                     let mut count = 0usize;
                     loop {
-                        match stream.message().await {
+                        match stream.next().await {
                             Ok(Some(_)) => count += 1,
                             Ok(None) => break,
                             Err(e) => {
                                 println!(
                                     "    {name} roots: stream failed after {count}: {}",
-                                    e.message()
+                                    e
                                 );
                                 break;
                             }
@@ -72,7 +72,7 @@ async fn main() {
                     }
                     println!("    {name} roots: {count}");
                 }
-                Err(e) => println!("    {name} roots: refused — {}", e.message()),
+                Err(e) => println!("    {name} roots: refused — {}", e),
             }
         }
     }

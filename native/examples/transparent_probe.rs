@@ -50,7 +50,7 @@ async fn main() {
             "{uri} tip {tip}, protocol '{}', server '{}'",
             info.lightwallet_protocol_version, info.version
         ),
-        Err(e) => println!("{uri} tip {tip}, protocol unknown: {}", e.message()),
+        Err(e) => println!("{uri} tip {tip}, protocol unknown: {}", e),
     }
     println!("  reading the last {span} blocks");
 
@@ -84,7 +84,7 @@ async fn main() {
         .expect("the range streams");
 
     let (mut blocks, mut txs, mut vout, mut vin, mut shielded) = (0u64, 0u64, 0u64, 0u64, 0u64);
-    while let Some(block) = stream.message().await.expect("the stream holds") {
+    while let Some(block) = stream.next().await.expect("the stream holds") {
         blocks += 1;
         for tx in &block.vtx {
             txs += 1;

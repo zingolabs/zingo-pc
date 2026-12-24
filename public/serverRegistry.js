@@ -2,11 +2,9 @@
 // (zec.rocks "hosh"). It backs the `auto` and `list` server modes; the static
 // serverUrisList in the renderer is the fallback.
 //
-// This runs over clearnet, unlike the price. Boot ordering leaves no choice:
-// the wallet cannot open without a server, and in `auto` there is no server
-// until this list lands, so waiting for mixnet convergence would deadlock the
-// launch. The cache is what keeps the exposure down — inside the TTL a launch
-// makes no request at all.
+// It travels only over Nym, so it cannot be fetched before a wallet opens: a
+// launch then falls back to the cache (a list fetched earlier over Nym) or to
+// the static list, and never waits on this.
 //
 // It lives in the main process for the same three reasons as the ZNS resolver:
 // the renderer's CSP forbids `connect-src` to external hosts, CORS blocks a
@@ -16,7 +14,6 @@
 // from a test without Electron.
 
 const HOSH_URL = "https://hosh.zec.rocks/api/v0/zec.json";
-const SERVER_LIST_TIMEOUT_MS = 2000;
 const SERVER_LIST_TTL_MS = 6 * 60 * 60 * 1000;
 const SERVER_LIST_CHAINS = new Set(["main", "test"]);
 
@@ -25,10 +22,10 @@ const cacheKey = (chain) => `serverlist.${chain}`;
 
 /**
  * @param store  persistence, `{ get(key), set(key, value) }` — electron-settings in the app
- * @param fetchImpl  defaults to the global fetch
+ * @param fetchImpl  the transport (Nym in the app); there is no clearnet default
  * @param now  defaults to Date.now
  */
-function createServerRegistry({ store, fetchImpl = fetch, now = Date.now }) {
+function createServerRegistry({ store, fetchImpl, now = Date.now }) {
   // One in-flight request per chain, so the startup warm-up and the renderer's
   // ask share a single round-trip instead of racing each other.
   const inFlight = new Map();
@@ -40,9 +37,7 @@ function createServerRegistry({ store, fetchImpl = fetch, now = Date.now }) {
   };
 
   const request = async (chain) => {
-    const resp = await fetchImpl(`${HOSH_URL}?chain=${chain}`, {
-      signal: AbortSignal.timeout(SERVER_LIST_TIMEOUT_MS),
-    });
+    const resp = await fetchImpl(`${HOSH_URL}?chain=${chain}`);
     if (!resp.ok) throw new Error(`hosh responded ${resp.status}`);
     const json = await resp.json();
     if (!Array.isArray(json?.servers)) throw new Error("hosh payload has no servers array");
@@ -76,6 +71,5 @@ function createServerRegistry({ store, fetchImpl = fetch, now = Date.now }) {
 module.exports = {
   createServerRegistry,
   HOSH_URL,
-  SERVER_LIST_TIMEOUT_MS,
   SERVER_LIST_TTL_MS,
 };

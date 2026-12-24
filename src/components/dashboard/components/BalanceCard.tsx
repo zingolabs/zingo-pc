@@ -83,9 +83,7 @@ const BalanceCard = ({ syncPill, onSyncPill, onFiat, migrationBusy, headerEnd }:
   // The ZEC price comes over the mixnet only. Only once the transport has
   // settled: bootstrapping and unknown are not an answer yet.
   const priceNeedsMixnet: boolean =
-    mixnetView.statusKey === "mixnet.status.off" ||
-    mixnetView.statusKey === "mixnet.status.unattached" ||
-    mixnetView.statusKey === "mixnet.status.died";
+    mixnetView.statusKey === "mixnet.status.unattached" || mixnetView.statusKey === "mixnet.status.died";
 
   return (
     <Card>

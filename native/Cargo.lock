@@ -6391,6 +6391,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ordered-float"
+version = "2.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "68f19d67e5a2795c94e73e0bb1cc1a7edeb2e28efd39e2e1c9b7a40c1108b11c"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "p256"
 version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6561,7 +6570,7 @@ dependencies = [
 [[package]]
 name = "pepper-sync"
 version = "0.8.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=994eb73c1605cdaf30fd166cbe04117dc9cc656a#994eb73c1605cdaf30fd166cbe04117dc9cc656a"
+source = "git+https://github.com/zingolabs/zingolib?rev=c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff#c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff"
 dependencies = [
  "bip32 0.6.0",
  "crossbeam-channel",
@@ -7047,10 +7056,13 @@ version = "0.16.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "01b80ea363c31af2de2b92e3c07ed1156628f7838c4afb4df75ee78a37fedbd1"
 dependencies = [
+ "base64 0.22.1",
  "logos",
  "miette",
  "prost 0.14.4",
  "prost-types",
+ "serde",
+ "serde-value",
 ]
 
 [[package]]
@@ -8058,6 +8070,16 @@ version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f05da0d153dd4595bdffd5099dc0e9ce425b205ee648eb93437ff7302af8c9a5"
 dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "serde-value"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f3a1a3341211875ef120e117ea7fd5228530ae7e7036a779fdc9117be6b3282c"
+dependencies = [
+ "ordered-float",
  "serde",
 ]
 
@@ -10799,7 +10821,7 @@ dependencies = [
 [[package]]
 name = "zingolib"
 version = "9.0.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=994eb73c1605cdaf30fd166cbe04117dc9cc656a#994eb73c1605cdaf30fd166cbe04117dc9cc656a"
+source = "git+https://github.com/zingolabs/zingolib?rev=c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff#c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff"
 dependencies = [
  "bech32",
  "bip0039",
@@ -10845,6 +10867,7 @@ dependencies = [
 name = "zingolib-native"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "bip0039",
  "cc",
  "hex",
@@ -10907,7 +10930,7 @@ dependencies = [
 [[package]]
 name = "zl-common"
 version = "0.1.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=994eb73c1605cdaf30fd166cbe04117dc9cc656a#994eb73c1605cdaf30fd166cbe04117dc9cc656a"
+source = "git+https://github.com/zingolabs/zingolib?rev=c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff#c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff"
 dependencies = [
  "bip0039",
  "bip32 0.6.0",
@@ -10936,7 +10959,7 @@ dependencies = [
 [[package]]
 name = "zl-file-format"
 version = "0.1.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=994eb73c1605cdaf30fd166cbe04117dc9cc656a#994eb73c1605cdaf30fd166cbe04117dc9cc656a"
+source = "git+https://github.com/zingolabs/zingolib?rev=c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff#c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff"
 dependencies = [
  "append-only-vec",
  "bip0039",
@@ -10966,15 +10989,17 @@ dependencies = [
 [[package]]
 name = "zl-netutils"
 version = "8.0.0"
-source = "git+https://github.com/zingolabs/zingolib?rev=994eb73c1605cdaf30fd166cbe04117dc9cc656a#994eb73c1605cdaf30fd166cbe04117dc9cc656a"
+source = "git+https://github.com/zingolabs/zingolib?rev=c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff#c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff"
 dependencies = [
  "async-trait",
  "hickory-resolver",
  "http",
+ "http-body",
  "http-body-util",
  "hyper",
  "hyper-rustls",
  "hyper-util",
+ "libc",
  "n0-watcher",
  "netwatch",
  "nym-http-api-client",
@@ -10982,12 +11007,12 @@ dependencies = [
  "nym-sdk",
  "nym-validator-client",
  "prost 0.14.4",
+ "prost-reflect",
  "protox",
  "rand 0.10.2",
  "rustls 0.23.46",
  "serde",
  "serde_json",
- "socket2",
  "thiserror 2.0.19",
  "tokio",
  "tokio-rustls",

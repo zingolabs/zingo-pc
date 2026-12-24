@@ -146,7 +146,6 @@ describe("Sidebar", () => {
       ["mixnet.status.ready", "ready", "Ready"],
       ["mixnet.status.bootstrapping", "connecting", "Connecting"],
       ["mixnet.status.retrying", "retrying", "Retrying"],
-      ["mixnet.status.off", "off", "Off"],
       ["mixnet.status.died", "lost", "No network"],
       ["mixnet.status.unknown", "lost", "No network"],
     ])("Tests that %s shows as %s", (statusKey, phase, word) => {

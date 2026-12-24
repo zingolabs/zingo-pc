@@ -2,53 +2,15 @@ import { deriveMixnetView, UNKNOWN_MIXNET_VIEW, MixnetView, describeSendRoute } 
 import { RPCMixnetStatusType } from "./RPCMixnetStatusType";
 
 describe("deriveMixnetView", () => {
-  it("projects each of the five states to its screen view", () => {
+  it("projects each of the four states to its screen view", () => {
     const cases: [RPCMixnetStatusType, MixnetView][] = [
-      [
-        { mode: "unattached" },
-        {
-          statusKey: "mixnet.status.unattached",
-          narration: null,
-          sendBlocked: true,
-          recovery: "reenable",
-        },
-      ],
-      [
-        { mode: "switched_off" },
-        {
-          statusKey: "mixnet.status.off",
-          narration: null,
-          sendBlocked: false,
-          recovery: "reenable",
-        },
-      ],
+      [{ mode: "unattached" }, { statusKey: "mixnet.status.unattached", narration: null, sendBlocked: true }],
       [
         { mode: "bootstrapping", bootstrap_detail: "connecting to gateway" },
-        {
-          statusKey: "mixnet.status.bootstrapping",
-          narration: "connecting to gateway",
-          sendBlocked: true,
-          recovery: "wait",
-        },
+        { statusKey: "mixnet.status.bootstrapping", narration: "connecting to gateway", sendBlocked: true },
       ],
-      [
-        { mode: "ready" },
-        {
-          statusKey: "mixnet.status.ready",
-          narration: null,
-          sendBlocked: false,
-          recovery: "none",
-        },
-      ],
-      [
-        { mode: "died" },
-        {
-          statusKey: "mixnet.status.died",
-          narration: null,
-          sendBlocked: true,
-          recovery: "reenable",
-        },
-      ],
+      [{ mode: "ready" }, { statusKey: "mixnet.status.ready", narration: null, sendBlocked: false }],
+      [{ mode: "died" }, { statusKey: "mixnet.status.died", narration: null, sendBlocked: true }],
     ];
 
     for (const [status, view] of cases) {
@@ -56,10 +18,10 @@ describe("deriveMixnetView", () => {
     }
   });
 
-  it("blocks sending in every state except ready and switched_off (fail-closed)", () => {
-    const modes: RPCMixnetStatusType["mode"][] = ["unattached", "switched_off", "bootstrapping", "ready", "died"];
+  it("blocks sending in every state except ready (fail-closed)", () => {
+    const modes: RPCMixnetStatusType["mode"][] = ["unattached", "bootstrapping", "ready", "died"];
     const unblocked = modes.filter((mode) => !deriveMixnetView({ mode }).sendBlocked);
-    expect(unblocked).toEqual(["switched_off", "ready"]);
+    expect(unblocked).toEqual(["ready"]);
   });
 
   it("drops an empty bootstrap narration to null", () => {
@@ -72,16 +34,8 @@ describe("deriveMixnetView", () => {
 });
 
 describe("describeSendRoute", () => {
-  // Two of the five states are working routes, not failures: a ready mixnet and
-  // a deliberate opt-out both send, one privately and one over clearnet.
   it("names the route when the mixnet carries the send", () => {
     expect(describeSendRoute(deriveMixnetView({ mode: "ready" }))).toMatch(/over the Nym mixnet/);
-  });
-
-  it("names clearnet when the user switched the mixnet off", () => {
-    const text = describeSendRoute(deriveMixnetView({ mode: "switched_off" }));
-    expect(text).toMatch(/over clearnet/);
-    expect(text).not.toMatch(/waits/);
   });
 
   it("says what is being waited for while bootstrapping, narration included", () => {
@@ -90,14 +44,16 @@ describe("describeSendRoute", () => {
     expect(text).toMatch(/3 of 5 hops/);
   });
 
-  it("offers the way out in the states nobody consented to", () => {
+  it("points to the Nym Doctor and never to clearnet when the mixnet is down", () => {
     for (const mode of ["unattached", "died"] as const) {
-      expect(describeSendRoute(deriveMixnetView({ mode }))).toMatch(/switch it off to send over clearnet/);
+      const text = describeSendRoute(deriveMixnetView({ mode }));
+      expect(text).toMatch(/Nym Doctor/);
+      expect(text).not.toMatch(/clearnet/);
     }
   });
 
   it("says something for every state, so the route is never a mystery", () => {
-    const modes: RPCMixnetStatusType["mode"][] = ["unattached", "switched_off", "bootstrapping", "ready", "died"];
+    const modes: RPCMixnetStatusType["mode"][] = ["unattached", "bootstrapping", "ready", "died"];
     for (const mode of modes) {
       expect(describeSendRoute(deriveMixnetView({ mode })).length).toBeGreaterThan(0);
     }
@@ -120,13 +76,12 @@ describe("a bootstrap that follows a lost transport", () => {
 
     expect(view.sendBlocked).toBe(true);
     expect(view.narration).toBe("3 of 5 hops");
-    expect(view.recovery).toBe("wait");
   });
 
-  it("says the mixnet cannot be reached, and how to send anyway", () => {
+  it("says the mixnet cannot be reached", () => {
     const text = describeSendRoute(deriveMixnetView({ mode: "bootstrapping", retrying: true }));
 
     expect(text).toMatch(/cannot be reached/);
-    expect(text).toMatch(/switch it off to send over clearnet/i);
+    expect(text).not.toMatch(/clearnet/);
   });
 });

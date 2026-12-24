@@ -1,5 +1,10 @@
 # Swap traffic and the mixnet
 
+**Update 2026-12-23:** with zingolib c75d5c0c3 the Maya and THORChain reads
+(Midgard, mayanode) and the token logos go over Nym. SwapKit stays on clearnet
+until zingolib can send its `x-api-key` header and return `Retry-After` over
+Nym (zingolib#3481). The rest of this note describes the state before that.
+
 The swap layer's HTTP leaves the machine over clearnet. `swapHttp:request`,
 `swapLogo:get`, and the Midgard queries all run Electron's `net.fetch` from the
 main process, while the wallet's own indexer traffic rides the Nym mixnet.

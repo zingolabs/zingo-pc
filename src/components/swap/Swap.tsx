@@ -1008,13 +1008,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
         ? t("swap.routes-shielded-note", { tag: t("swap.routes-shielded") })
         : "";
 
-  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
-  const routeClass: string =
-    mixnetView.statusKey === "mixnet.status.ready"
-      ? styles.routeNym
-      : mixnetView.statusKey === "mixnet.status.off"
-        ? styles.routeDirect
-        : styles.routeWait;
+  const routeClass: string = mixnetView.statusKey === "mixnet.status.ready" ? styles.routeNym : styles.routeWait;
 
   const canReview: boolean =
     !!chosenRoute && !!quoteContext && routesBindAddress && !(isOutbound && mixnetView.sendBlocked);
@@ -1420,7 +1414,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
             </Button>
           ) : (
             <Button
-              variant={isOutbound && nymOn ? "nym" : "primary"}
+              variant={isOutbound ? "nym" : "primary"}
               className={styles.reviewButton}
               disabled={!canReview || overBalance}
               onClick={openReview}

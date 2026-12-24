@@ -577,11 +577,6 @@
   color: var(--fg-nym);
 }
 
-.routeDirect {
-  background: var(--bg-muted-subtle);
-  color: var(--fg-muted);
-}
-
 .routeWait {
   background: var(--bg-warning-subtle);
   color: var(--fg-syncing);

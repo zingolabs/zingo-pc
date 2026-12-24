@@ -121,19 +121,6 @@ describe("ShieldBalance", () => {
     ).toBeInTheDocument();
   });
 
-  it("leaves it live when the mixnet is off for the session", async () => {
-    // Opting out costs privacy, not the ability to shield: the route resolves
-    // to clearnet and the core transmits.
-    show({ totalBalance: balanceWithTransparent(0.05), mixnetView: deriveMixnetView({ mode: "switched_off" }) });
-
-    expect(await button()).toBeEnabled();
-    // The route is named in every state, as on the Send screen: a line that
-    // only appears when something is wrong teaches nothing about the route.
-    expect(
-      screen.getByText("This send will travel over clearnet — the Nym mixnet is off for this session."),
-    ).toBeInTheDocument();
-  });
-
   // The report this was written for: a rescan ends, the balance is the same
   // number it was while scanning, and the button never comes back — until the
   // screen is left and re-entered, which is the one thing that asked again.

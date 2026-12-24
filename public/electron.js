@@ -892,7 +892,34 @@ ipcMain.handle("clipboard:writeText", async (_e, text) => {
 
 // Live lightwalletd registry — the transport and cache live in serverRegistry.js
 // so they can be tested without Electron; see the reasoning in that file.
+// --- Requests over Nym ------------------------------------------------------
+// The app's own requests leave through a fresh Nym exit of the open wallet's
+// client, so no host sees this device's IP. With no wallet open there is no
+// Nym client, and the request is refused rather than sent over clearnet.
+// Only GET and POST with a content type: zingolib sends no other header and
+// returns only the status and the body (SwapKit waits on zingolib #3481).
+const NYM_MAX_BODY = 4 * 1024 * 1024;
+
+/** @returns {Promise<{ status: number, ok: boolean, bytes: Buffer, text: () => string }>} */
+async function nymFetch(url, { method = "GET", body, contentType = "application/json", timeoutMs, maxBody = NYM_MAX_BODY }) {
+  const native = requireNative(method === "POST" ? "nym_http_post" : "nym_http_get");
+  const answer =
+    method === "POST"
+      ? await native.nym_http_post(url, body ?? "", contentType, timeoutMs, maxBody)
+      : await native.nym_http_get(url, timeoutMs, maxBody);
+  const { status, body: b64 } = JSON.parse(answer);
+  const bytes = Buffer.from(b64, "base64");
+  return { status, ok: status >= 200 && status < 300, bytes, text: () => bytes.toString("utf8") };
+}
+
+// Hosh's list, only ever over Nym: before a wallet opens the renderer's static
+// list applies (and a list fetched earlier over Nym, from the cache).
+const SERVER_LIST_NYM_TIMEOUT_MS = 45000;
 const serverRegistry = createServerRegistry({
+  fetchImpl: async (url) => {
+    const response = await nymFetch(url, { timeoutMs: SERVER_LIST_NYM_TIMEOUT_MS });
+    return { ok: response.ok, status: response.status, json: async () => JSON.parse(response.text()) };
+  },
   store: {
     get: (key) => settings.getSync(key),
     set: (key, value) => settings.setSync(key, value),
@@ -904,7 +931,7 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
   return servers ? { ok: true, servers } : { ok: false };
 });
 
-// Zcash Names Service (ZNS) resolver.
+// Zcash Names Service (ZNS) resolver, over Nym.
 // Lives in the main process for three reasons that all apply on every platform:
 //   1. The renderer's CSP `connect-src 'self'` blocks fetch() to external hosts.
 //   2. CORS from a file:// origin breaks cross-origin requests.
@@ -912,7 +939,7 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
 //      the natural place to consume it.
 // The SDK auto-handles endpoint selection and the ZIP-321 protocol details.
 // Clients are cached per chain so we don't reconstruct on every keystroke.
-const ZNS_RESOLVE_TIMEOUT_MS = 5000;
+const ZNS_RESOLVE_TIMEOUT_MS = 45000;
 const znsClients = new Map();
 function getZnsClient(chain) {
   if (znsClients.has(chain)) return znsClients.get(chain);
@@ -920,6 +947,20 @@ function getZnsClient(chain) {
   if (!network) return null;
   const { ZNS } = require("zcashname-sdk");
   const client = new ZNS({ network });
+  // Every SDK call goes through rpc(): over Nym, never clearnet. The SDK
+  // verifies each record's signature and Merkle proof, so an exit cannot forge one.
+  client.rpc = async (method, params = {}) => {
+    const id = ++client.rpcId;
+    const response = await nymFetch(client.url, {
+      method: "POST",
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+      timeoutMs: ZNS_RESOLVE_TIMEOUT_MS,
+    });
+    if (!response.ok) throw new Error(`ZNS HTTP ${response.status}`);
+    const json = JSON.parse(response.text());
+    if (json.error) throw new Error(`ZNS RPC error ${json.error.code}: ${json.error.message}`);
+    return json.result;
+  };
   znsClients.set(chain, client);
   return client;
 }
@@ -1073,12 +1114,9 @@ ipcMain.handle("get-app-data-path", () => app.getPath("appData"));
 // than work within it. Hosts are compared exactly, so a lookalike domain does
 // not pass on a prefix.
 //
-// This `fetch` goes over clearnet while the wallet's indexer traffic rides the
-// mixnet, so a swap reaches the provider with none of the cover a send has.
-// zingolib ADR 0024 rule 6 ruled on this shape for price-fetch and zingo-pc
-// honours it there. Doing the same for swap traffic was deferred rather than
-// rejected, with the reasoning and the options in docs/swap-privacy.md. Read
-// that before changing how this request travels.
+// Maya and THORChain reads go over Nym. SwapKit still goes over clearnet, so a
+// quote or a commit reaches the provider with none of the cover a send has; see
+// docs/swap-privacy.md before changing how this request travels.
 const SWAP_HTTP_HOSTS = new Set([
   "api.swapkit.dev",
   "midgard.mayachain.info",
@@ -1088,6 +1126,10 @@ const SWAP_HTTP_HOSTS = new Set([
   "mayanode.mayachain.info",
 ]);
 const SWAP_HTTP_MAX_TIMEOUT_MS = 30000;
+// Read-only GETs that carry no key: these go over Nym. SwapKit does not, until
+// zingolib can send its x-api-key header and return Retry-After (#3481).
+const SWAP_NYM_HOSTS = new Set(["midgard.mayachain.info", "gateway.liquify.com", "mayanode.mayachain.info"]);
+const SWAP_NYM_TIMEOUT_MS = 60000;
 
 // Electron's `net.fetch` rather than Node's: it goes through Chromium's network
 // stack, so it takes the system proxy and the system certificate store, as the
@@ -1121,6 +1163,16 @@ ipcMain.handle("swapHttp:request", async (_e, request) => {
     throw new Error(`swapHttp: refusing ${parsed.protocol}//${parsed.hostname}`);
   }
 
+  if (SWAP_NYM_HOSTS.has(parsed.hostname)) {
+    if (method === "POST") throw new Error(`swapHttp: ${parsed.hostname} takes no POST`);
+    try {
+      const response = await nymFetch(url, { timeoutMs: SWAP_NYM_TIMEOUT_MS });
+      return { ok: response.ok, status: response.status, text: response.text(), retryAfter: null };
+    } catch (error) {
+      throw fetchFailure(error, false, SWAP_NYM_TIMEOUT_MS);
+    }
+  }
+
   // The renderer aborts with an AbortController it cannot send across IPC, so
   // the deadline is applied here instead. Capped so a caller cannot pin a
   // socket open indefinitely.
@@ -1147,10 +1199,10 @@ ipcMain.handle("swapHttp:request", async (_e, request) => {
 });
 
 // ZEC prices in currencies other than USD, from CoinGecko and Coinbase over
-// clearnet: zingolib fetches only the USD price, over the mixnet. Exact hosts,
-// GET only, for the same reasons as the swap layer above.
+// Nym (zingolib fetches only the USD price). Exact hosts, GET only, for the same
+// reasons as the swap layer above.
 const FIAT_HTTP_HOSTS = new Set(["api.coingecko.com", "api.coinbase.com"]);
-const FIAT_HTTP_TIMEOUT_MS = 15000;
+const FIAT_HTTP_TIMEOUT_MS = 60000;
 
 ipcMain.handle("fiat:fetch", async (_e, url) => {
   let parsed;
@@ -1162,15 +1214,11 @@ ipcMain.handle("fiat:fetch", async (_e, url) => {
   if (parsed.protocol !== "https:" || !FIAT_HTTP_HOSTS.has(parsed.hostname)) {
     throw new Error(`fiat: refusing ${parsed.protocol}//${parsed.hostname}`);
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FIAT_HTTP_TIMEOUT_MS);
   try {
-    const response = await net.fetch(url, { signal: controller.signal });
-    return { status: response.status, body: await response.text() };
+    const response = await nymFetch(url, { timeoutMs: FIAT_HTTP_TIMEOUT_MS });
+    return { status: response.status, body: response.text() };
   } catch (error) {
-    throw fetchFailure(error, controller.signal.aborted, FIAT_HTTP_TIMEOUT_MS);
-  } finally {
-    clearTimeout(timer);
+    throw fetchFailure(error, false, FIAT_HTTP_TIMEOUT_MS);
   }
 });
 
@@ -1317,11 +1365,36 @@ ipcMain.handle("swapStorage:set", async (_e, key, value) => {
 // response is constrained on top of that, by an image content-type and a size
 // cap, and a data URI rendered into an `<img>` executes nothing.
 //
-// What remains is recorded in docs/swap-privacy.md: the picker renders every
-// logo in the list, so opening it tells whichever CDNs the catalog names that
-// the user is swapping, over clearnet like the rest of the swap layer.
+// Logos travel over Nym, so the CDNs the catalog names see a Nym exit, not the
+// user's IP.
 const SWAP_LOGO_MAX_BYTES = 256 * 1024;
-const SWAP_LOGO_TIMEOUT_MS = 8000;
+const SWAP_LOGO_TIMEOUT_MS = 45000;
+// A picker asks for dozens at once; each is its own Nym exit.
+const SWAP_LOGO_PARALLEL = 3;
+let swapLogoActive = 0;
+const swapLogoQueue = [];
+async function withLogoSlot(work) {
+  if (swapLogoActive >= SWAP_LOGO_PARALLEL) await new Promise((resolve) => swapLogoQueue.push(resolve));
+  swapLogoActive += 1;
+  try {
+    return await work();
+  } finally {
+    swapLogoActive -= 1;
+    swapLogoQueue.shift()?.();
+  }
+}
+
+/** An image's type from its first bytes: the answer over Nym carries no headers. */
+function imageType(bytes) {
+  const head = bytes.subarray(0, 16);
+  if (head[0] === 0x89 && head.toString("latin1", 1, 4) === "PNG") return "image/png";
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "image/jpeg";
+  if (head.toString("latin1", 0, 4) === "GIF8") return "image/gif";
+  if (head.toString("latin1", 0, 4) === "RIFF" && head.toString("latin1", 8, 12) === "WEBP") return "image/webp";
+  const start = bytes.subarray(0, 256).toString("utf8").trimStart();
+  if (start.startsWith("<svg") || (start.startsWith("<?xml") && start.includes("<svg"))) return "image/svg+xml";
+  return null;
+}
 
 // Ceiling on everything the cache holds at once. A catalog runs to about a
 // thousand tokens, so caching all of them at the per-logo maximum would reach
@@ -1363,25 +1436,19 @@ ipcMain.handle("swapLogo:get", async (_e, url) => {
   // catalog did not supply.
   if (parsed.protocol !== "https:" || !swapLogoHosts.has(parsed.hostname)) return null;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), SWAP_LOGO_TIMEOUT_MS);
   try {
-    const response = await net.fetch(url, { signal: controller.signal });
-    const contentType = response.headers.get("content-type") ?? "";
-    if (!response.ok || !contentType.startsWith("image/")) {
+    const response = await withLogoSlot(() =>
+      nymFetch(url, { timeoutMs: SWAP_LOGO_TIMEOUT_MS, maxBody: SWAP_LOGO_MAX_BYTES }),
+    );
+    const contentType = response.ok ? imageType(response.bytes) : null;
+    if (!contentType) {
       // SwapKit's CDN lists logos that 404. Remembering the refusal keeps the
       // picker from asking again every time it renders that token.
       cacheLogo(url, null);
       return null;
     }
 
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.byteLength > SWAP_LOGO_MAX_BYTES) {
-      cacheLogo(url, null);
-      return null;
-    }
-
-    const dataUri = `data:${contentType.split(";")[0]};base64,${bytes.toString("base64")}`;
+    const dataUri = `data:${contentType};base64,${response.bytes.toString("base64")}`;
     cacheLogo(url, dataUri);
     return dataUri;
   } catch {
@@ -1389,8 +1456,6 @@ ipcMain.handle("swapLogo:get", async (_e, url) => {
     // interrupting a swap for. The caller draws its fallback. Not remembered:
     // a timeout or a dropped connection says nothing about the URL.
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 });
 
@@ -1663,12 +1728,10 @@ ipcMain.handle("native:zec_price_over_mixnet", async () => {
   }
 });
 // --- Mixnet: zingolib's in-process Nym client (ADR 0024) -------------------
-// The wallet runs its own Nym client. Main keeps the session's on/off intent,
-// hands it to the native side for every wallet that opens, and turns the
-// wallet's network status into the RPCMixnetStatusType snapshot the renderer
-// projects. The intent is never persisted: every launch starts with it on.
+// The wallet runs its own Nym client, always: zingolib sends only over the
+// mixnet. Main turns the wallet's network status into the RPCMixnetStatusType
+// snapshot the renderer projects.
 const mixnet = {
-  intent: "on",
   // The last snapshot and Nym state seen, to journal changes once.
   snapshot: { mode: "unattached" },
   nym: null,
@@ -1705,7 +1768,6 @@ function nymLine(nym) {
 }
 
 function snapshotFor(network) {
-  if (mixnet.intent === "off") return { mode: "switched_off" };
   const nym = network && network.nym;
   if (!nym) return { mode: "unattached" };
   switch (nym.state) {
@@ -1756,19 +1818,6 @@ app.whenReady().then(() => {
 
 ipcMain.handle("mixnet:get-status", async () => (await refreshMixnet()).snapshot);
 
-async function setMixnet(on) {
-  mixnet.intent = on ? "on" : "off";
-  noteMixnet("info", "intent", on ? "turned on" : "turned off for this session");
-  try {
-    await requireNative("set_mixnet").set_mixnet(on);
-  } catch (e) {
-    noteMixnet("error", "wallet", `the wallet refused the change: ${e && e.message ? e.message : e}`);
-  }
-  return (await refreshMixnet()).snapshot;
-}
-ipcMain.handle("mixnet:enable", () => setMixnet(true));
-ipcMain.handle("mixnet:disable", () => setMixnet(false));
-
 ipcMain.handle("mixnet:doctor-state", async () => {
   const { network, snapshot } = await refreshMixnet();
   return {
@@ -1776,25 +1825,66 @@ ipcMain.handle("mixnet:doctor-state", async () => {
     app: app.getVersion(),
     platform: `${process.platform} ${os.release()} ${process.arch}`,
     online: net.isOnline(),
-    intent: mixnet.intent,
     status: snapshot,
     network,
     journal: mixnetJournal.list(),
   };
 });
 
-// A new Nym client for the open wallet. A deliberate off stays off.
-async function restartMixnet(reason) {
-  if (mixnet.intent !== "on") return;
-  noteMixnet("warn", "recovery", `restarting the Nym client after ${reason}`);
+// A new Nym client for the open wallet, asked from the Nym Doctor. One at a
+// time; a failed one is tried again, at growing intervals, rather than leaving
+// the wallet offline for the rest of the session.
+const MIXNET_RESTART_RETRY_MS = [5000, 15000, 30000, 60000];
+let mixnetRestart = null;
+let mixnetRestartRetry = null;
+
+async function restartMixnet(reason, attempt = 0) {
+  if (mixnetRestart) return mixnetRestart;
+  clearTimeout(mixnetRestartRetry);
+  mixnetRestart = (async () => {
+    noteMixnet("warn", "recovery", `restarting the Nym client after ${reason}`);
+    try {
+      await requireNative("restart_mixnet").restart_mixnet();
+      noteMixnet("info", "recovery", "the restart answered");
+    } catch (e) {
+      noteMixnet("error", "recovery", `the restart failed: ${e && e.message ? e.message : e}`);
+      // With no wallet open there is nothing to bring back.
+      const noWallet = String(e && e.message ? e.message : e).includes("not initialized");
+      if (!noWallet) {
+        const wait = MIXNET_RESTART_RETRY_MS[Math.min(attempt, MIXNET_RESTART_RETRY_MS.length - 1)];
+        mixnetRestartRetry = setTimeout(
+          () => restartMixnet(`a failed restart (attempt ${attempt + 2})`, attempt + 1),
+          wait,
+        );
+      }
+    }
+    await refreshMixnet();
+  })();
   try {
-    await requireNative("restart_mixnet").restart_mixnet();
-  } catch (e) {
-    noteMixnet("error", "recovery", `the restart failed: ${e && e.message ? e.message : e}`);
+    await mixnetRestart;
+  } finally {
+    mixnetRestart = null;
   }
-  await refreshMixnet();
 }
 ipcMain.handle("mixnet:restart", () => restartMixnet("the user asked from the Nym Doctor"));
+
+// A wake or an unlock may have moved the network. zingolib watches the routes
+// itself and reconnects; this only nudges it. Tearing the client down here, the
+// moment the system resumes and before DNS is back, is what left wallets
+// offline. Windows reports one unlock twice at the same instant: told once.
+const NETWORK_NUDGE_GAP_MS = 2000;
+let lastNetworkNudge = 0;
+async function nudgeNetwork(reason) {
+  const now = Date.now();
+  if (now - lastNetworkNudge < NETWORK_NUDGE_GAP_MS) return;
+  lastNetworkNudge = now;
+  noteMixnet("info", "network", `told zingolib the network may have changed after ${reason}`);
+  try {
+    await requireNative("os_reported_change").os_reported_change();
+  } catch (e) {
+    noteMixnet("error", "network", `the wallet refused the report: ${e && e.message ? e.message : e}`);
+  }
+}
 
 // No crash reporter, deliberately — not an omission.
 //
@@ -1821,10 +1911,10 @@ ipcMain.handle("mixnet:restart", () => restartMixnet("the user asked from the Ny
 // memory for longer than the moment it is needed, and only then turn
 // collection on. The other way round ships the hazard first.
 app.whenReady().then(() => {
-  // Waking and unlocking are the two moments a laptop's Nym client is known to be
-  // suspect. Not every OS emits both, so both are handled.
-  powerMonitor.on("resume", () => restartMixnet("system resume"));
-  powerMonitor.on("unlock-screen", () => restartMixnet("screen unlock"));
+  // Waking and unlocking are the two moments a laptop's network is known to
+  // move. Not every OS emits both, so both are handled.
+  powerMonitor.on("resume", () => nudgeNetwork("system resume"));
+  powerMonitor.on("unlock-screen", () => nudgeNetwork("screen unlock"));
 });
 
 ipcMain.handle("native:remove_transaction", (_e, txid) => requireNative("remove_transaction").remove_transaction(txid));
@@ -3127,10 +3217,8 @@ app.whenReady().then(async () => {
     }
   }
 
-  // Warm the mainnet registry before the renderer exists. By the time
-  // LoadingScreen asks, the request has usually already landed, so `auto` costs
-  // the launch nothing. Testnet is fetched on demand — far rarer, and no reason
-  // to spend a second clearnet request on every launch.
+  // Before a wallet opens Nym cannot carry the request, so this only warms the
+  // registry from its cache.
   serverRegistry.load("main");
 
   if (isDev) {
