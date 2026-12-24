@@ -3,8 +3,10 @@ import { changedHandsSince, isNewOwnerAction, isSameZnsAlias, resolveZnsAlias, z
 import type { ZnsEvent, ZnsResolveResult } from "../../utils/zns";
 import { onChain } from "../addressBook/onChain";
 
-/** How long the lookup of one name may hold up opening the confirmation. */
-const RECHECK_TIMEOUT_MS = 8000;
+/** How long the lookup of one name over Nym may hold up opening the confirmation. */
+const RECHECK_TIMEOUT_MS = 45000;
+/** How long the history of a name that moved may take, all its pages over Nym. */
+const HISTORY_TIMEOUT_MS = 90000;
 
 /** What the lookup right before a payment found for one recipient. */
 export type ZnsCheckType =
@@ -97,6 +99,7 @@ export const recheckZnsContacts = async (
     resolveZnsAlias(alias, c, { fresh: true }),
   timeoutMs: number = RECHECK_TIMEOUT_MS,
   history: (alias: string, chain: ServerChainNameEnum) => Promise<ZnsEvent[] | undefined> = znsHistory,
+  historyTimeoutMs: number = HISTORY_TIMEOUT_MS,
 ): Promise<ZnsRecheckType> => {
   const named = toaddrs
     .filter((toaddr) => !!toaddr.znsAlias)
@@ -139,7 +142,7 @@ export const recheckZnsContacts = async (
   const histories = new Map<string, ZnsEvent[] | undefined>();
   await Promise.all(
     moving.map(async (alias) => {
-      const timeout = new Promise<undefined>((done) => setTimeout(() => done(undefined), timeoutMs));
+      const timeout = new Promise<undefined>((done) => setTimeout(() => done(undefined), historyTimeoutMs));
       try {
         histories.set(alias, await Promise.race([history(alias, chain), timeout]));
       } catch {

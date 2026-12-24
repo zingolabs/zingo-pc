@@ -400,7 +400,8 @@ focus shows a ring on every control, and the app follows the system's
 
 - Type `alice`, `alice.zcash` or `alice.zec` in the recipient field. The name is looked up through the public ZNS indexer
   and shown under the field with the address it points to. It goes into the field when you pick it
-- Answers are kept for five minutes, a lookup waits at most 5 s, and a lookup that fails says so apart from a name nobody holds
+- Answers are kept for five minutes, a lookup goes over the mixnet and waits at most 45 s (a name's history 90 s), and a
+  lookup that fails says so apart from a name nobody holds
 - Network-aware (`Mainnet` / `Testnet`), with a one-click link to the public ZNS explorer page
 - Save the alias as a contact: it keeps the name and the address it resolves to. The Address Book
   shows the name next to the contact (`ZNS: alice.zec`)
