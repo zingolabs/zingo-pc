@@ -161,6 +161,10 @@ export default class AppState {
   delegateServerChoice: () => void;
   reopenWallet: () => void;
   avoidedServers: string[];
+  /** Back on our server in Auto, once the user says so. */
+  returnToOurServer: () => void;
+  /** The user stays on the server in use: our server is not offered again this session. */
+  stayOnServer: () => void;
 
   // block explorer selected. Type is the enum (not a literal) so a custom
   // value can be assigned and the type narrows cleanly.
@@ -220,6 +224,8 @@ export default class AppState {
     this.delegateServerChoice = () => {};
     this.reopenWallet = () => {};
     this.avoidedServers = [];
+    this.returnToOurServer = () => {};
+    this.stayOnServer = () => {};
     this.blockExplorerMainnetTransaction = BlockExplorerEnum.Zcashexplorer;
     this.blockExplorerTestnetTransaction = BlockExplorerEnum.Zcashexplorer;
     this.blockExplorerMainnetAddress = BlockExplorerEnum.Zcashexplorer;

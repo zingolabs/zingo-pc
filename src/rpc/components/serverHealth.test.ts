@@ -158,3 +158,9 @@ describe("slow answers", () => {
     });
   });
 });
+
+test("Tests that the last height a server gave is kept when a later probe fails", () => {
+  const answered = recordProbe(INITIAL_SERVER_HEALTH, true, 120, 3000000);
+  expect(answered.height).toBe(3000000);
+  expect(recordProbe(answered, false, 30000).height).toBe(3000000);
+});

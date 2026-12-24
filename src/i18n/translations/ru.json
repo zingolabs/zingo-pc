@@ -891,7 +891,8 @@
     "server-slow": "Медленно",
     "server-unstable": "Нестабилен",
     "server-down": "Недоступен",
-    "server-unusable": "Не подходит"
+    "server-unusable": "Не подходит",
+    "server-back": "{host} снова работает"
   },
   "header": {
     "total-balance": "Общий баланс",
@@ -1614,5 +1615,11 @@
   "seednotice": {
     "button": "Сохранить"
   },
-  "verify": "Проверить"
+  "verify": "Проверить",
+  "server-back": {
+    "title": "{host} снова работает",
+    "message": "Вернуться на сервер по умолчанию или остаться на {host}?",
+    "return": "Вернуться на {host}",
+    "stay": "Остаться на {host}"
+  }
 }

@@ -35,6 +35,12 @@ const RUN_TO_CALL_IT = 3;
  */
 const SLOW_ANSWER_MS = 2_000;
 
+/** The most blocks a server may trail the highest one seen and still count as up to date, as in zingo-mobile. */
+export const MAX_BEHIND_BLOCKS = 5;
+
+/** The checks of our server in a row that must find it up to date before the way back is offered, as in zingo-mobile. */
+export const RETURN_RUN = 2;
+
 export type ServerHealthState = {
   readonly probes: number;
   readonly consecutiveOk: number;
@@ -50,6 +56,10 @@ export type ServerHealthState = {
   // Round-trip of the last probe in ms, whatever its outcome. Kept so the
   // timeout can later be argued from measurements rather than from taste.
   readonly lastDurationMs: number | null;
+  // The last block height the server gave, 0 until it gives one.
+  readonly height: number;
+  // Our server answers up to date again while the wallet is elsewhere in Auto.
+  readonly defaultBack: boolean;
 };
 
 export const INITIAL_SERVER_HEALTH: ServerHealthState = {
@@ -60,6 +70,8 @@ export const INITIAL_SERVER_HEALTH: ServerHealthState = {
   sawFailure: false,
   cannotServe: null,
   lastDurationMs: null,
+  height: 0,
+  defaultBack: false,
 };
 
 /** Fold one probe outcome into the session state. */
@@ -67,6 +79,7 @@ export function recordProbe(
   state: ServerHealthState,
   answered: boolean,
   durationMs: number | null = null,
+  height: number = 0,
 ): ServerHealthState {
   // An unmeasured answer is not evidence of speed either way, so it leaves the
   // run where it was rather than clearing it.
@@ -82,6 +95,8 @@ export function recordProbe(
     // wallet: it is the same question answered the same way before and after.
     cannotServe: state.cannotServe,
     lastDurationMs: durationMs,
+    height: answered && height > 0 ? height : state.height,
+    defaultBack: state.defaultBack,
   };
 }
 

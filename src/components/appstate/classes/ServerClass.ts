@@ -6,7 +6,7 @@ export default class ServerClass {
   latency: number | null;
   default: boolean;
   obsolete: boolean;
-  // A Zaino server Zingo recommends: Automatic takes it while it answers.
+  // A zingod server Zingo recommends, pinned on top of the server lists.
   recommended?: boolean;
 
   constructor(uri: string, chain_name: ServerChainNameEnum) {

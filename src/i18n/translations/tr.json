@@ -891,7 +891,8 @@
     "server-slow": "Yavaş",
     "server-unstable": "Kararsız",
     "server-down": "Çöktü",
-    "server-unusable": "Uygun değil"
+    "server-unusable": "Uygun değil",
+    "server-back": "{host} yeniden çalışıyor"
   },
   "header": {
     "total-balance": "Toplam bakiye",
@@ -1614,5 +1615,11 @@
   "seednotice": {
     "button": "Yedekle"
   },
-  "verify": "Doğrula"
+  "verify": "Doğrula",
+  "server-back": {
+    "title": "{host} yeniden çalışıyor",
+    "message": "Varsayılan sunucuya dönülsün mü, yoksa {host} üzerinde mi kalınsın?",
+    "return": "{host} sunucusuna dön",
+    "stay": "{host} üzerinde kal"
+  }
 }

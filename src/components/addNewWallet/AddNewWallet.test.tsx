@@ -228,7 +228,7 @@ describe("AddNewWallet server picker", () => {
     return screen.findByRole("listbox");
   };
 
-  it("offers the registry's servers when it answers", async () => {
+  it("offers the registry's servers and then the static ones when it answers", async () => {
     liveList.mockImplementation(async (chain) =>
       chain === ServerChainNameEnum.mainChainName ? [liveServer("https://one.zec.rocks:443")] : [],
     );
@@ -236,8 +236,7 @@ describe("AddNewWallet server picker", () => {
     const list = await openList();
 
     expect(await within(list).findByRole("option", { name: /one\.zec\.rocks/ })).toBeInTheDocument();
-    // the static mainnet entries gave way to the live ones
-    expect(within(list).queryByRole("option", { name: /na\.zec\.rocks/ })).toBeNull();
+    expect(within(list).getByRole("option", { name: /na\.zec\.rocks/ })).toBeInTheDocument();
   });
 
   it("keeps the static list for a chain the registry says nothing about", async () => {
@@ -273,34 +272,26 @@ describe("AddNewWallet server picker", () => {
 });
 
 describe("AddNewWallet automatic server", () => {
-  // The case that needed care. `init_new` dials the chosen server to build the
-  // wallet, so Automatic has to resolve one for the chain being created —
-  // never the app's saved URI, which belongs to whatever chain it was last on.
-  it("resolves a server for the chain being created, not the one last used", async () => {
-    liveList.mockResolvedValue([liveServer("https://testnet.example:443", ServerChainNameEnum.testChainName)]);
+  // `init_new` dials the chosen server to build the wallet, so Automatic names
+  // our server for the chain being created, never the one last used.
+  it("Tests that Automatic names our server for the chain being created", async () => {
     await openForm("Create a new wallet");
 
     choose(screen.getByLabelText("Network"), "Testnet");
     fireEvent.click(screen.getByRole("button", { name: "Automatic" }));
 
-    await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
+    expect(await screen.findByText(/testnet\.zec\.global/)).toBeInTheDocument();
   });
 
-  // Changing the chain afterwards has to re-resolve. Automatic says how to
-  // pick, not which server, so it survives the change — and the server it
-  // resolved for the previous chain must not.
-  it("re-resolves when the chain changes underneath it", async () => {
-    liveList.mockResolvedValue([liveServer("https://mainnet.example:443")]);
+  it("Tests that Automatic follows the chain when it changes underneath it", async () => {
     await openForm("Create a new wallet");
 
     choose(screen.getByLabelText("Network"), "Mainnet");
     fireEvent.click(screen.getByRole("button", { name: "Automatic" }));
-    await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.mainChainName));
+    expect(await screen.findByText(/https:\/\/zec\.global/)).toBeInTheDocument();
 
-    liveList.mockClear();
     choose(screen.getByLabelText("Network"), "Testnet");
-
-    await waitFor(() => expect(liveList).toHaveBeenCalledWith(ServerChainNameEnum.testChainName));
+    expect(await screen.findByText(/testnet\.zec\.global/)).toBeInTheDocument();
   });
 });
 

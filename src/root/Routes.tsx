@@ -24,7 +24,6 @@ import {
   ConfirmModalClass,
   ErrorModalClass,
   WalletType,
-  ServerClass,
   ServerChainNameEnum,
   ServerSelectionEnum,
   BlockExplorerEnum,
@@ -33,6 +32,7 @@ import type { AddressBookEntryClass, AddressTags, SwapToType } from "../componen
 import RPC from "../rpc/rpc";
 import { ZcashURITarget } from "../utils/uris";
 import pickRotationTarget from "../utils/pickRotationTarget";
+import { defaultServerUri } from "../utils/recommendedServers";
 import selectFastestServer from "../utils/selectFastestServer";
 import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
@@ -526,10 +526,13 @@ const AppRoutes: React.FC = () => {
       }
       // Probe before committing: reopening against a dead server would drop the
       // user on the wallet-open error screen instead of on their balances.
-      const answered: ServerClass | null = await selectFastestServer([
-        { uri: target, chain_name: wallet.chain_name, latency: null, default: false, obsolete: false },
-      ]);
-      if (!answered) {
+      // Automatic takes our server, answering or not.
+      const silent: boolean =
+        selection !== ServerSelectionEnum.auto &&
+        !(await selectFastestServer([
+          { uri: target, chain_name: wallet.chain_name, latency: null, default: false, obsolete: false },
+        ]));
+      if (silent) {
         openErrorModal("Change Server", `${target} is not responding. Staying on the current server.`);
         return;
       }
@@ -571,16 +574,8 @@ const AppRoutes: React.FC = () => {
     [wallets, currentWallet, setCurrentWallet, setWallets],
   );
 
-  // Hand the choice of server back to the wallet.
-  //
-  // The mode changes and the server does not. Auto means "you may move me",
-  // not "move me now": the one in use was reachable a moment ago, and throwing
-  // away a working connection to prove the point would cost a reload for
-  // nothing. Rotation is what moves it, on its own trigger, when this one
-  // stops answering.
-  //
-  // So no reopen either, unlike `switchServer` — nothing the session is
-  // talking to has changed.
+  // Sets Automatic on a wallet that already uses our server: the mode changes,
+  // the server does not, and nothing reopens.
   const delegateServerChoice = useCallback(async () => {
     const wallet: WalletType | null = currentWallet;
     if (!wallet || wallet.selection === ServerSelectionEnum.auto) {
@@ -602,17 +597,23 @@ const AppRoutes: React.FC = () => {
       return;
     }
     const rejected: string[] = [...avoidedServers, wallet.uri];
-    const target: string | null = await pickRotationTarget(wallet.chain_name, rejected);
+    const target: string | null = await pickRotationTarget(wallet.chain_name, rejected, serverHealth.height);
     if (!target) {
       openErrorModal("Change Server", "No other server is available for this network.");
       return;
     }
-    // Remembered before the switch: reopening the wallet runs the boot-time
-    // `auto` pick again, and without this it would take the registry head
-    // straight back to the server just rejected.
+    // Remembered before the switch: reopening the wallet in `auto` takes our
+    // server again unless the session has rejected it.
     setAvoidedServers(rejected);
     await switchServer(target);
-  }, [avoidedServers, currentWallet, openErrorModal, switchServer]);
+  }, [avoidedServers, currentWallet, openErrorModal, serverHealth.height, switchServer]);
+
+  const returnToOurServer = useCallback(() => {
+    const ours: string | undefined = currentWallet ? defaultServerUri(currentWallet.chain_name) : undefined;
+    if (ours) switchServer(ours, ServerSelectionEnum.auto);
+  }, [currentWallet, switchServer]);
+
+  const stayOnServer = useCallback(() => rpcRef.current?.declineReturn(), []);
 
   // --- address book ---
   const addAddressBookEntry = useCallback(
@@ -916,6 +917,8 @@ const AppRoutes: React.FC = () => {
       delegateServerChoice,
       reopenWallet: navigateToLoadingScreenChangingWallet,
       avoidedServers,
+      returnToOurServer,
+      stayOnServer,
       blockExplorerMainnetAddress: blockExplorerConfig.blockExplorerMainnetAddress,
       blockExplorerMainnetAddressCustom: blockExplorerConfig.blockExplorerMainnetAddressCustom,
       blockExplorerMainnetTransaction: blockExplorerConfig.blockExplorerMainnetTransaction,
@@ -971,6 +974,8 @@ const AppRoutes: React.FC = () => {
       delegateServerChoice,
       navigateToLoadingScreenChangingWallet,
       avoidedServers,
+      returnToOurServer,
+      stayOnServer,
       blockExplorerConfig,
       setBlockExplorer,
     ],

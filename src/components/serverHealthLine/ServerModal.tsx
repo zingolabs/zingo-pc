@@ -4,9 +4,7 @@ import { ContextApp } from "../../context/ContextAppState";
 import { ServerChainNameEnum, ServerClass, ServerSelectionEnum } from "../appstate";
 import fetchServerList from "../../utils/fetchServerList";
 import { latencyOf } from "../../utils/selectFastestServer";
-import serverUrisList from "../../utils/serverUrisList";
-import { withRecommended } from "../../utils/recommendedServers";
-import pickAutoServer from "../../utils/pickAutoServer";
+import { defaultServerUri, withRecommended, withStatic } from "../../utils/recommendedServers";
 import { rotationCandidates } from "../../utils/pickRotationTarget";
 import Utils from "../../utils/utils";
 import { matchesAllWords } from "../../utils/textSearch";
@@ -57,8 +55,8 @@ type ServerModalProps = {
 
 /**
  * The wallet's server, as the prototype's Server panel: its health, and the
- * three ways to pick one. Auto rotates away from the server in use or races for
- * the fastest; List picks by hand from the registry, timed from here; Custom
+ * three ways to pick one. Auto takes our server and can rotate away from it for
+ * the session; List picks by hand from the registry, timed from here; Custom
  * takes a typed URI. The mode is set per wallet.
  */
 const ServerModal: React.FC<ServerModalProps> = ({
@@ -76,10 +74,9 @@ const ServerModal: React.FC<ServerModalProps> = ({
   const [tab, setTab] = useState<ServerSelectionEnum>(mode || ServerSelectionEnum.auto);
   const network: string = Utils.chainDisplayName(chainName);
 
-  // Auto: somewhere to rotate to, asked once on open. Testnet publishes a single
-  // usable server, and offering a move with nowhere to go was the old bug.
+  // Auto: somewhere to rotate to, asked once on open. A network may publish no
+  // other server, and offering a move with nowhere to go was the old bug.
   const [elsewhere, setElsewhere] = useState<number | null>(null);
-  const [racing, setRacing] = useState<boolean>(false);
   useEffect(() => {
     let dropped = false;
     rotationCandidates(chainName, [...avoidedServers, currentUri]).then((c) => {
@@ -107,10 +104,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
     (async () => {
       const live: ServerClass[] = await fetchServerList(chainName);
       if (dropped) return;
-      const listed = withRecommended(
-        chainName,
-        live.length > 0 ? live : serverUrisList().filter((s: ServerClass) => !s.obsolete && s.chain_name === chainName),
-      );
+      const listed = withRecommended(chainName, withStatic(chainName, live));
       setServers(listed);
       if (listed.length === 0) return;
       setSweeping(true);
@@ -153,12 +147,10 @@ const ServerModal: React.FC<ServerModalProps> = ({
   const [customUri, setCustomUri] = useState<string>(mode === ServerSelectionEnum.custom ? currentUri : "");
   const customValid = validUri(customUri);
 
-  const raceToFastest = async () => {
-    setRacing(true);
-    const target = (await pickAutoServer(chainName))?.uri ?? servers[0]?.uri;
-    setRacing(false);
-    if (!target || target === currentUri) delegateServerChoice();
-    else switchServer(target, ServerSelectionEnum.auto);
+  const useAutomatic = () => {
+    const ours: string | undefined = defaultServerUri(chainName);
+    if (!ours || ours === currentUri) delegateServerChoice();
+    else switchServer(ours, ServerSelectionEnum.auto);
     closeModal();
   };
 
@@ -186,7 +178,8 @@ const ServerModal: React.FC<ServerModalProps> = ({
     body = (
       <>
         <p className={styles.text}>
-          The app picks a server for this wallet&apos;s network and picks again when it stops answering.
+          The app uses Zingo&apos;s server for this wallet&apos;s network. When it stops answering, switch server for
+          this session.
         </p>
         <DetailList>
           <DetailRow label="Current server" value={currentUri} mono />
@@ -201,9 +194,6 @@ const ServerModal: React.FC<ServerModalProps> = ({
         {diagnosticsButton}
         {onAuto ? (
           <>
-            <Button variant="secondary" busy={racing} onClick={raceToFastest}>
-              Pick the fastest
-            </Button>
             <Button
               variant="primary"
               disabled={!elsewhere}
@@ -216,7 +206,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
             </Button>
           </>
         ) : (
-          <Button variant="primary" busy={racing} onClick={raceToFastest}>
+          <Button variant="primary" onClick={useAutomatic}>
             Use automatic
           </Button>
         )}
@@ -292,7 +282,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
           }
           value={customUri}
           onChange={(e) => setCustomUri(e.target.value)}
-          help="Your own lightwalletd or zainod. It is used exactly as typed; the app never swaps it for another."
+          help="Your own zingod, zainod or lightwalletd. It is used exactly as typed; the app never swaps it for another."
         />
         <CustomServerTest key={customUri} uri={customUri} chainName={chainName} currentUri={currentUri} />
       </>

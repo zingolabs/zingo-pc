@@ -891,7 +891,8 @@
     "server-slow": "Slow",
     "server-unstable": "Unstable",
     "server-down": "Down",
-    "server-unusable": "Unusable"
+    "server-unusable": "Unusable",
+    "server-back": "{host} works again"
   },
   "header": {
     "total-balance": "Total balance",
@@ -1614,5 +1615,11 @@
   "seednotice": {
     "button": "Back up"
   },
-  "verify": "Verify"
+  "verify": "Verify",
+  "server-back": {
+    "title": "{host} works again",
+    "message": "Go back to the default server, or stay on {host}?",
+    "return": "Go back to {host}",
+    "stay": "Stay on {host}"
+  }
 }

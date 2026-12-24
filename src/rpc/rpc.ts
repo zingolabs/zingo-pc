@@ -13,6 +13,7 @@ import {
   ValueTransferPoolEnum,
   WalletType,
   ServerChainNameEnum,
+  ServerSelectionEnum,
 } from "../components/appstate";
 
 import { native, ipcRenderer } from "../electronBridge";
@@ -29,7 +30,16 @@ import { depositTxIds } from "../swap/depositAfterDeshield";
 import { DEFAULT_FIAT, FiatCode } from "../price/fiatCurrencies";
 import { fetchFiatPrice } from "../price/fiatPrice";
 import { scanPending } from "../utils/scanPending";
-import { INITIAL_SERVER_HEALTH, ServerHealthState, recordCannotServe, recordProbe } from "./components/serverHealth";
+import {
+  INITIAL_SERVER_HEALTH,
+  MAX_BEHIND_BLOCKS,
+  RETURN_RUN,
+  ServerHealthState,
+  recordCannotServe,
+  recordProbe,
+} from "./components/serverHealth";
+import { defaultServerUri } from "../utils/recommendedServers";
+import { isOnline } from "../utils/connectivity";
 import {
   INITIAL_SYNC_FAILURES,
   SyncFailureState,
@@ -68,6 +78,10 @@ const parseValueTransferPools = (raw?: string[]): ValueTransferPoolEnum[] | unde
 // dead server therefore paces itself down to one probe per native timeout,
 // which is the right way round — the less it answers, the less we ask.
 const HEALTH_PROBE_INTERVAL_MS = 15 * 1000;
+// How often our server is checked while the wallet is elsewhere in Auto, as in zingo-mobile.
+const RETURN_PROBE_MS = 10 * 60 * 1000;
+// How long the return check waits after the connection comes back, as in zingo-mobile.
+const RECONNECT_GRACE_MS = 10 * 1000;
 /** How often the price in a currency other than USD is asked for. */
 const FIAT_PRICE_MS = 60 * 1000;
 
@@ -124,6 +138,13 @@ export default class RPC {
   // already asked is dropped, not queued.
   private readonly inFlight: Set<string> = new Set();
   healthProbeAt: number;
+  // The return checks: when the last one ran, the run of up-to-date answers,
+  // and whether the user chose to stay, which holds for the session.
+  returnProbeAt: number;
+  returnRun: number;
+  returnDeclined: boolean;
+  // When the connection last came back.
+  onlineAt: number;
 
   constructor(
     fnSetTotalBalance: (tb: TotalBalanceClass) => void,
@@ -174,6 +195,13 @@ export default class RPC {
     this.serverHealth = INITIAL_SERVER_HEALTH;
 
     this.healthProbeAt = 0;
+    this.returnProbeAt = Date.now();
+    this.returnRun = 0;
+    this.returnDeclined = false;
+    this.onlineAt = 0;
+    window.addEventListener("online", () => {
+      this.onlineAt = Date.now();
+    });
   }
 
   /**
@@ -194,8 +222,11 @@ export default class RPC {
 
     const start: number = Date.now();
     let answered = false;
+    let height = 0;
     try {
-      answered = !!(await native.get_latest_block_server(uri));
+      const reply: string = await native.get_latest_block_server(uri);
+      answered = !!reply;
+      height = Number(reply) || 0;
     } catch (error) {
       console.log(`server health: ${uri} did not answer`, error);
     } finally {
@@ -203,10 +234,58 @@ export default class RPC {
       // Logged on both outcomes and with the duration, so the probe timeout can
       // later be argued from what servers actually do.
       console.log(`server health: ${uri} ${answered ? "answered" : "failed"} in ${durationMs}ms`);
-      this.serverHealth = recordProbe(this.serverHealth, answered, durationMs);
+      this.serverHealth = recordProbe(this.serverHealth, answered, durationMs, height);
       this.fnSetServerHealth(this.serverHealth);
       this.healthProbeAt = Date.now();
     }
+  }
+
+  /** Our server, while the wallet is elsewhere in Auto and the user has not chosen to stay. */
+  returnTarget(): string | undefined {
+    const wallet: WalletType | null = this.currentWallet;
+    if (!wallet || wallet.selection !== ServerSelectionEnum.auto || this.returnDeclined) {
+      return undefined;
+    }
+    const ours: string | undefined = defaultServerUri(wallet.chain_name);
+    return ours && ours !== wallet.uri ? ours : undefined;
+  }
+
+  /** Whether the return check holds off: offline, just reconnected, or with a spend on its way. */
+  returnPaused(): boolean {
+    return !isOnline() || Date.now() - this.onlineAt < RECONNECT_GRACE_MS || RPC.spendsInFlight > 0;
+  }
+
+  /** Checks our server every ten minutes, and offers the way back after two up-to-date answers in a row. */
+  async probeReturn(): Promise<void> {
+    const target: string | undefined = this.returnTarget();
+    if (
+      !target ||
+      this.serverHealth.defaultBack ||
+      Date.now() - this.returnProbeAt < RETURN_PROBE_MS ||
+      this.returnPaused()
+    ) {
+      return;
+    }
+    this.returnProbeAt = Date.now();
+    const uri: string = this.healthUri;
+    const reply: string = await native.get_latest_block_server(target).catch(() => "");
+    if (uri !== this.healthUri || this.returnTarget() !== target || this.returnPaused()) {
+      return;
+    }
+    const height: number = Number(reply) || 0;
+    const back: boolean = height > 0 && height >= this.serverHealth.height - MAX_BEHIND_BLOCKS;
+    this.returnRun = back ? this.returnRun + 1 : 0;
+    if (this.returnRun >= RETURN_RUN) {
+      this.serverHealth = { ...this.serverHealth, defaultBack: true };
+      this.fnSetServerHealth(this.serverHealth);
+    }
+  }
+
+  /** The user stays where they are: our server is not offered again this session. */
+  declineReturn(): void {
+    this.returnDeclined = true;
+    this.serverHealth = { ...this.serverHealth, defaultBack: false };
+    this.fnSetServerHealth(this.serverHealth);
   }
 
   /** A different server has nothing to do with the last one's record. */
@@ -214,6 +293,8 @@ export default class RPC {
     this.healthUri = this.currentWallet?.uri ?? "";
     this.serverHealth = INITIAL_SERVER_HEALTH;
     this.healthProbeAt = 0;
+    this.returnProbeAt = Date.now();
+    this.returnRun = 0;
     this.fnSetServerHealth(this.serverHealth);
     this.applySyncFailures(resetSyncFailures());
   }
@@ -257,6 +338,7 @@ export default class RPC {
       this.once("balance", () => this.fetchTotalBalance()),
       this.once("mixnetView", () => this.getMixnetView()),
       this.once("serverHealth", () => this.probeServerHealth()),
+      this.once("returnProbe", () => this.probeReturn()),
       this.once("save", () => this.checkSave()),
       this.once("valueTransfers", () => this.fetchTandZandOValueTransfers()),
       this.once("messages", () => this.fetchTandZandOMessages()),
@@ -1323,7 +1405,7 @@ export default class RPC {
       // for unconditionally.
       await native.stop_sync();
       await this.waitForSyncStopped();
-      return await operation();
+      return await RPC.spending(operation);
     } finally {
       await this.configure();
     }
@@ -1386,7 +1468,7 @@ export default class RPC {
   async migrateToIronwood(): Promise<{ result: FfiMigrationSummary | null; error: string }> {
     await this.clearTimers();
     try {
-      const resultStr: string = await native.migrate_to_ironwood();
+      const resultStr: string = await RPC.spending(() => native.migrate_to_ironwood());
       if (resultStr) {
         const resultJSON: FfiMigrationSummary & { error?: string } = JSON.parse(resultStr);
         if (resultJSON.error) {
@@ -1448,7 +1530,7 @@ export default class RPC {
   // `step` is null exactly when `error` is set.
   static async continueNoteSplitting(): Promise<{ step: FfiSplitStep | null; error: string }> {
     try {
-      const step: FfiSplitStep = JSON.parse(await native.continue_note_splitting());
+      const step: FfiSplitStep = JSON.parse(await RPC.spending(() => native.continue_note_splitting()));
       return { step, error: "" };
     } catch (error) {
       console.error(`Error continue note splitting ${error}`);
@@ -1476,7 +1558,7 @@ export default class RPC {
   // cadence choice).
   static async executeDueParts(spacingMs: number): Promise<{ report: FfiBatchReport | null; error: string }> {
     try {
-      const report: FfiBatchReport = JSON.parse(await native.execute_due_parts(spacingMs));
+      const report: FfiBatchReport = JSON.parse(await RPC.spending(() => native.execute_due_parts(spacingMs)));
       return { report, error: "" };
     } catch (error) {
       console.error(`Error execute due parts ${error}`);
@@ -1540,7 +1622,7 @@ export default class RPC {
   // a silent error every tick look identical otherwise.
   static async autoBroadcastIfDue(): Promise<void> {
     try {
-      const txids: string[] = JSON.parse(await native.auto_broadcast_if_due()).txids ?? [];
+      const txids: string[] = JSON.parse(await RPC.spending(() => native.auto_broadcast_if_due())).txids ?? [];
       if (txids.length > 0) {
         console.log(`[migration] auto_broadcast_if_due sent ${txids.length} part(s):`, txids);
       }
@@ -1563,6 +1645,19 @@ export default class RPC {
   // Guards against a slow drive step (proving + spaced sends can take many
   // seconds while holding the wallet lock) stacking across 5s ticks.
   static migrationDriveInFlight = false;
+
+  // Sends, shields, swap deposits and migration batches on their way.
+  static spendsInFlight = 0;
+
+  /** Runs `spend` counted as a spend on its way. */
+  static async spending<T>(spend: () => Promise<T>): Promise<T> {
+    RPC.spendsInFlight++;
+    try {
+      return await spend();
+    } finally {
+      RPC.spendsInFlight--;
+    }
+  }
 
   // The foreground migration driver, run every sync cycle. It advances the
   // migration WITHOUT ever compromising the private path's privacy:

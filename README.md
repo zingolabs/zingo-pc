@@ -252,22 +252,28 @@ focus shows a ring on every control, and the app follows the system's
 
 - Three selection modes per wallet. The bottom of the sidebar always names the server with its network, or what is wrong
   with it; its tooltip has the full URI and the mode:
-  - **Auto** — picks a server on every launch and stays automatic: Zingo's recommended Zaino server while
-    it answers, then the fastest of the registry's best few, then the built-in list, and the network's
-    default when none answers
-  - **List** — you choose from the published servers
+  - **Auto** — Zingo's zingod server on every launch (zec.global, testnet.zec.global), answering or not.
+    Switch server moves the wallet elsewhere for the session only
+  - **List** — you choose from the published servers. At launch the choice holds while the registry or the
+    built-in list has it and it answers, and goes back to Auto otherwise. With no network at launch the choice
+    holds untouched
   - **Custom** — your own `lightwalletd` URI
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
-  clearnet servers and ranked by 30-day uptime; the built-in list is the fallback whenever the registry
-  is unreachable
+  clearnet servers and ranked by 30-day uptime; the server lists add the built-in servers it lacks after
+  them
 - Health indicator next to the active server — green while it answers, amber after an occasional
   failure, red after three in a row or when it answers but cannot serve this wallet. Clicking it
-  opens the Server panel at the wallet's mode: Auto switches to another server or races for the fastest,
+  opens the Server panel at the wallet's mode: Auto switches for the session to ours when it answers up to date, else to the quickest server
+  that does (at most 5 blocks behind),
   List picks from the registry timed from here, Custom takes a typed URI, tests it first if asked (its network, block and
   answer time, read straight from the server without touching the wallet) or leads to the wallet settings;
   diagnostics copy from any tab
-- A server that stops being published, or that we retire, moves the wallet back to Auto rather than
-  leaving it on a dead URI
+- In Auto on another server, the default server is checked every 10 minutes, and the way back is offered
+  once it answers up to date twice in a row. Stay keeps the wallet where it is for the session. The check
+  waits while the machine is offline, for 10 seconds after the network comes back, and while a payment is
+  being sent
+- A server that neither the registry nor the built-in list publishes, that we retire, or that does not
+  answer at launch moves the wallet back to Auto rather than leaving it on a dead URI
 - "Try Again" on the wallet-open error screen, to retry without changing any settings
 - The server list is searchable by address, with the recommended server pinned on top
 - Server info names the Zingo PC build (`zpc_<version>-<build>_<commit>`) beside zingolib's

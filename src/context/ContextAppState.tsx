@@ -64,6 +64,8 @@ export const defaultAppState: AppState = {
   delegateServerChoice: () => {},
   reopenWallet: () => {},
   avoidedServers: [],
+  returnToOurServer: () => {},
+  stayOnServer: () => {},
   blockExplorerMainnetTransaction: BlockExplorerEnum.Zcashexplorer,
   blockExplorerTestnetTransaction: BlockExplorerEnum.Zcashexplorer,
   blockExplorerMainnetAddress: BlockExplorerEnum.Zcashexplorer,
