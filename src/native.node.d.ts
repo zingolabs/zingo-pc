@@ -99,7 +99,6 @@ export function nym_http_post(
   timeoutMs: number,
   maxBody: number,
 ): Promise<string>;
-export function restart_mixnet(): Promise<string>;
 export function remove_transaction(txid: string): Promise<string>;
 export function get_spendable_balance_with_address(address: string): Promise<string>;
 export function get_spendable_balance_total(): Promise<string>;

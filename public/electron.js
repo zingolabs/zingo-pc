@@ -940,6 +940,8 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
 // The SDK auto-handles endpoint selection and the ZIP-321 protocol details.
 // Clients are cached per chain so we don't reconstruct on every keystroke.
 const ZNS_RESOLVE_TIMEOUT_MS = 45000;
+// Every page of a name's history, each one a request over Nym.
+const ZNS_HISTORY_TIMEOUT_MS = 90000;
 const znsClients = new Map();
 function getZnsClient(chain) {
   if (znsClients.has(chain)) return znsClients.get(chain);
@@ -1020,7 +1022,7 @@ ipcMain.handle("zns:events", async (_e, name, chain) => {
     const events = await Promise.race([
       read(),
       new Promise((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error("ZNS events timed out")), ZNS_RESOLVE_TIMEOUT_MS);
+        timer = setTimeout(() => reject(new Error("ZNS events timed out")), ZNS_HISTORY_TIMEOUT_MS);
       }),
     ]);
     if (!events) return { ok: false };
@@ -1831,47 +1833,10 @@ ipcMain.handle("mixnet:doctor-state", async () => {
   };
 });
 
-// A new Nym client for the open wallet, asked from the Nym Doctor. One at a
-// time; a failed one is tried again, at growing intervals, rather than leaving
-// the wallet offline for the rest of the session.
-const MIXNET_RESTART_RETRY_MS = [5000, 15000, 30000, 60000];
-let mixnetRestart = null;
-let mixnetRestartRetry = null;
-
-async function restartMixnet(reason, attempt = 0) {
-  if (mixnetRestart) return mixnetRestart;
-  clearTimeout(mixnetRestartRetry);
-  mixnetRestart = (async () => {
-    noteMixnet("warn", "recovery", `restarting the Nym client after ${reason}`);
-    try {
-      await requireNative("restart_mixnet").restart_mixnet();
-      noteMixnet("info", "recovery", "the restart answered");
-    } catch (e) {
-      noteMixnet("error", "recovery", `the restart failed: ${e && e.message ? e.message : e}`);
-      // With no wallet open there is nothing to bring back.
-      const noWallet = String(e && e.message ? e.message : e).includes("not initialized");
-      if (!noWallet) {
-        const wait = MIXNET_RESTART_RETRY_MS[Math.min(attempt, MIXNET_RESTART_RETRY_MS.length - 1)];
-        mixnetRestartRetry = setTimeout(
-          () => restartMixnet(`a failed restart (attempt ${attempt + 2})`, attempt + 1),
-          wait,
-        );
-      }
-    }
-    await refreshMixnet();
-  })();
-  try {
-    await mixnetRestart;
-  } finally {
-    mixnetRestart = null;
-  }
-}
-ipcMain.handle("mixnet:restart", () => restartMixnet("the user asked from the Nym Doctor"));
-
-// A wake or an unlock may have moved the network. zingolib watches the routes
-// itself and reconnects; this only nudges it. Tearing the client down here, the
-// moment the system resumes and before DNS is back, is what left wallets
-// offline. Windows reports one unlock twice at the same instant: told once.
+// A wake, an unlock or the Nym Doctor: zingolib re-reads the network and, when
+// it moved, restarts the Nym client at once. A lost client on the same network
+// is restarted by zingolib itself. Windows reports one unlock twice at the same
+// instant: told once.
 const NETWORK_NUDGE_GAP_MS = 2000;
 let lastNetworkNudge = 0;
 async function nudgeNetwork(reason) {
@@ -1885,6 +1850,10 @@ async function nudgeNetwork(reason) {
     noteMixnet("error", "network", `the wallet refused the report: ${e && e.message ? e.message : e}`);
   }
 }
+ipcMain.handle("mixnet:restart", async () => {
+  await nudgeNetwork("the user asked from the Nym Doctor");
+  await refreshMixnet();
+});
 
 // No crash reporter, deliberately — not an omission.
 //

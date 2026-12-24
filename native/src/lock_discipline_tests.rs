@@ -225,14 +225,6 @@ fn balance_answers_beside_a_held_read_guard() {
     assert!(fields > 0, "the balance answer names its pools: {answer}");
 }
 
-/// A wallet in Offline Mode has no indexer to reconnect: the restart answers at once.
-#[test]
-fn restart_mixnet_leaves_an_offline_mode_wallet_as_it_is() {
-    let _serial = serialized();
-    init_offline_wallet();
-    restart_mixnet_string().expect("an Offline Mode wallet has nothing to restart");
-}
-
 /// A request over Nym needs the session's Nym client: offline, it is refused and
 /// releases the lock it read the client under.
 #[test]

@@ -292,8 +292,9 @@ focus shows a ring on every control, and the app follows the system's
   falling back to clearnet
 - Sending fails closed: a payment goes out over the mixnet, or not at all. Shielding the transparent
   balance is a payment by another name and waits the same way
-- After the machine wakes or the screen unlocks, the mixnet is told the network may have changed rather
-  than restarted; a restart from the Mixnet Doctor that fails is tried again at 5, 15, 30 and 60 seconds
+- After the machine wakes, the screen unlocks or the Mixnet Doctor asks, the wallet re-reads the network and
+  restarts the Nym client at once when the network moved; a lost client on the same network is restarted by
+  zingolib itself, within 30 seconds
 - Mixnet Doctor, the same screen as mobile's: a verdict with
   what to do next (Restart connection for a stopped Nym client, Choose server for a server that does
   not answer), Run diagnostics, which asks the server directly from your real IP to tell a dead server

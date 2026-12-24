@@ -167,7 +167,6 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("get_total_spends_to_address", get_total_spends_to_address)?;
     cx.export_function("zec_price_over_mixnet", zec_price_over_mixnet)?;
     cx.export_function("network_status", network_status)?;
-    cx.export_function("restart_mixnet", restart_mixnet)?;
     cx.export_function("os_reported_change", os_reported_change)?;
     cx.export_function("nym_http_get", nym_http_get)?;
     cx.export_function("nym_http_post", nym_http_post)?;
@@ -2584,40 +2583,6 @@ fn network_status_string() -> Result<String, ZingolibError> {
 
 fn network_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, network_status_string)
-}
-
-// A new Nym client for the open wallet. A running sync starts again; a paused one
-// stays stopped, and launch_sync starts it fresh when its owner resumes it. A
-// client that a failed restart left offline is brought back by the next call:
-// skipping it while offline is what kept a wallet dead for a whole session.
-fn restart_mixnet_string() -> Result<String, ZingolibError> {
-    with_initialized_lightclient(|lightclient| {
-        // Offline Mode: no indexer, nothing to reconnect.
-        if lightclient.indexer_uri().is_none() {
-            return Ok(object! { "status" => "ok" }.pretty(2));
-        }
-        RT.block_on(async {
-            let syncing = lightclient.sync_mode() == SyncMode::Running;
-            if lightclient.is_online() {
-                lightclient.go_offline().await;
-            }
-            lightclient
-                .go_online()
-                .await
-                .map_err(|e| ZingolibError::Read(cause_chain(&e)))?;
-            if syncing {
-                lightclient
-                    .sync()
-                    .await
-                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
-            }
-            Ok(object! { "status" => "ok" }.pretty(2))
-        })
-    })
-}
-
-fn restart_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    spawn_promise(&mut cx, restart_mixnet_string)
 }
 
 // Tells zingolib the network may have changed (a wake, an unlock). Desktop has
