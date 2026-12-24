@@ -98,6 +98,22 @@ test("Plain URI", async () => {
   expect(result).toBe("tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU");
 });
 
+test("Tests that the parser skips a parameter it does not know when it has no req- prefix", async () => {
+  const target = await parseZcashURI("zcash:tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=0.5&order=1234", "test");
+  expect(typeof target).toBe("object");
+  expect(target.address).toBe("tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU");
+  expect(target.amount).toBe(0.5);
+});
+
+test("Tests that the parser reads one payment when an unknown parameter carries an index", async () => {
+  const targets = await parseZcashURITargets(
+    "zcash:tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=0.5&order.1=1234",
+    "test",
+  );
+  expect(Array.isArray(targets)).toBe(true);
+  expect(targets).toHaveLength(1);
+});
+
 test("bad uris", async () => {
   // bad protocol
   let error = await parseZcashURI("badprotocol:tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=123.456", "test");
@@ -111,8 +127,8 @@ test("bad uris", async () => {
   error = await parseZcashURI("zcash:?amount=123.456", "test");
   expect(typeof error).toBe("string");
 
-  // bad param name
-  error = await parseZcashURI("zcash:tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?badparam=3", "test");
+  // unknown required param
+  error = await parseZcashURI("zcash:tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=1&req-asset=AEcn", "test");
   expect(typeof error).toBe("string");
 
   // index=1 doesn't have amount

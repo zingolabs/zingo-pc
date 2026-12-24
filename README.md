@@ -225,7 +225,8 @@ focus shows a ring on every control, and the app follows the system's
 - Scan a payment QR in Send — from an image (file, drag and drop, or a pasted screenshot) or the camera;
   decoded on the device, never stored or sent
 - `zcash:` URI scheme handler (ZIP-321 payment requests, including several recipients); Pay URI (Settings → Tools & Insight)
-  takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review
+  takes a pasted request or address, says in place what is wrong with it, and opens it in Send for review.
+  The parser skips parameters it does not know, and refuses a request with an unknown `req-` parameter
 - Transaction history, grouped by month and filtered by kind (received, sent, swaps, shielding, memos),
   with each swap folded into one row, which opens the swap with its wallet transactions (each a row named as on
   mobile, Payment to the provider, ZEC received or Refund, with its date, amount and `›`, opening its own detail) and the swap's full detail from there; a send to several recipients is one row, its detail listing each recipient as a row with its amount and `›` that opens that recipient (full address to copy, address type, memo, Save contact or Send more, stepping through them and back to the list); a transfer with a memo carries the Messages icon; the first step of a TEX or
