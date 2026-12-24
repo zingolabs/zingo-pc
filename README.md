@@ -288,6 +288,7 @@ focus shows a ring on every control, and the app follows the system's
   lookups and the Maya and THORChain reads of a swap, with a status indicator in the sidebar and the Nym
   Mixnet screen under Settings → General → Manage Nym (or the Nym Mixnet menu item on macOS). Syncing is not
   covered; what rides it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)
+- No spellchecker: Chromium's downloads its dictionaries from Google, outside the mixnet
 - Prices are fetched over the mixnet only; until it is ready the figures read `USD --` rather than
   falling back to clearnet
 - Sending fails closed: a payment goes out over the mixnet, or not at all. Shielding the transparent

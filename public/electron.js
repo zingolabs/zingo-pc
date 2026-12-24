@@ -2593,6 +2593,8 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      // Chromium's spellchecker downloads its dictionaries from Google, off Nym.
+      spellcheck: false,
       nodeIntegrationInWorker: false,
       preload: path.join(__dirname, "preload.js"),
       // A minimized wallet has to keep syncing, and by default Chromium will
