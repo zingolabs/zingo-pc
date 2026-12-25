@@ -15,6 +15,7 @@ import { ContextApp } from "../../context/ContextAppState";
 import serverUrisList from "../../utils/serverUrisList";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
+import { compareWalletOrder } from "../../utils/walletOrder";
 import { isOnline } from "../../utils/connectivity";
 import { defaultServerUri } from "../../utils/recommendedServers";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
@@ -434,7 +435,7 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
         // if the id is wrong, selecting the first wallet by default.
         const walletsSorted = wallets.sort((a, b) => {
           const chainCmp = a.chain_name.localeCompare(b.chain_name);
-          return chainCmp !== 0 ? chainCmp : a.id - b.id;
+          return chainCmp !== 0 ? chainCmp : compareWalletOrder(a, b);
         });
         let firstWallet: WalletType = !!walletsSorted && walletsSorted[0];
         if (firstWallet) {

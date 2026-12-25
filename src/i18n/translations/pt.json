@@ -770,6 +770,8 @@
     "settings": "Ajustes da carteira",
     "options": "Opções de {name}",
     "rename": "Renomear",
+    "move-up": "Mover para cima",
+    "move-down": "Mover para baixo",
     "seed": "Frase semente / chave de visualização",
     "viewing-key": "Chave de visualização",
     "rescan": "Reescanear a carteira",

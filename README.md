@@ -137,9 +137,9 @@ focus shows a ring on every control, and the app follows the system's
 - Looks ten transparent addresses past the last one used, so funds sent to an address you skipped are
   found rather than left behind the first gap
 - Multi-wallet support — manage several wallets in the same install; the wallet switcher at the top of the
-  sidebar lists them by network, filters them once there are more than six, and adds
+  sidebar lists them by network, in the order you give them (oldest first until moved), filters them once there are more than six, and adds
   a new one. Every wallet shows its balance (the open one live, the others as they last read it), how its last Sync all went, and
-  _Not backed up_ while its seed waits for the check. Each wallet's menu, from `⋯` or a right-click on the row, renames it, or opens its settings, seed phrase / viewing key, rescan or
+  _Not backed up_ while its seed waits for the check. Each wallet's menu, from `⋯` or a right-click on the row, renames it, moves it up or down within its network, or opens its settings, seed phrase / viewing key, rescan or
   delete; for a wallet that is not open, a confirmation says it will be switched to first
 - The sidebar's screens have Zingo's own icons, the open one on a blue pill with its icon's accent in green
 - The sidebar folds to icons from the button in its header or with `Ctrl+Shift+B` (`⌘⇧B` on macOS),

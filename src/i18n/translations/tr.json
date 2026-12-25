@@ -770,6 +770,8 @@
     "settings": "Cüzdan ayarları",
     "options": "{name} seçenekleri",
     "rename": "Yeniden adlandır",
+    "move-up": "Yukarı taşı",
+    "move-down": "Aşağı taşı",
     "seed": "Kurtarma ifadesi / görüntüleme anahtarı",
     "viewing-key": "Görüntüleme anahtarı",
     "rescan": "Cüzdanı yeniden tara",

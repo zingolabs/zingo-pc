@@ -19,6 +19,7 @@ import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
 import { onMenuAction, runMenuAction, takeAfterSwitch } from "./menuBridge";
+import type { WalletMove } from "../../utils/walletOrder";
 import { ironwoodReady } from "../../constants/ironwood";
 import { SeedPhraseModal } from "../seedBackup";
 
@@ -40,6 +41,7 @@ type SidebarProps = {
   doRescan: () => void;
   navigateToLoadingScreenChangingWallet: () => void;
   renameWallet: (id: number, alias: string) => Promise<void>;
+  moveWallet: (id: number, move: WalletMove) => Promise<void>;
   /** Absent where the system has no authentication to unlock with. */
   lockApp?: () => void;
 };
@@ -62,6 +64,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   doRescan,
   navigateToLoadingScreenChangingWallet,
   renameWallet,
+  moveWallet,
   lockApp,
 }) => {
   const { t } = useI18n();
@@ -502,6 +505,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         compact={rail}
         navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
         renameWallet={renameWallet}
+        moveWallet={moveWallet}
       />
 
       <nav className={styles.nav}>

@@ -439,7 +439,7 @@ async function updateWallet(wallet) {
   const wallets = await getWallets();
   const stored = wallets.find((w) => w.id === wallet.id);
   const temp = wallets.filter((w) => w.id !== wallet.id);
-  temp.push({ ...wallet, addressTags: stored?.addressTags, savedBalance: stored?.savedBalance });
+  temp.push({ ...wallet, addressTags: stored?.addressTags, savedBalance: stored?.savedBalance, order: stored?.order });
   await saveWallets(temp);
 }
 
@@ -459,6 +459,14 @@ async function setSavedBalance(id, balance) {
   const wallets = await getWallets();
   if (!wallets.some((w) => w.id === id)) return;
   await saveWallets(wallets.map((w) => (w.id === id ? { ...w, savedBalance: balance } : w)));
+}
+
+// The order the user gave the wallets of one network, written apart from the
+// records as the tags are: each id takes its place in `ids`.
+async function setWalletOrder(ids) {
+  if (!Array.isArray(ids)) throw new Error("wallet order is not a list");
+  const wallets = await getWallets();
+  await saveWallets(wallets.map((w) => (ids.includes(w.id) ? { ...w, order: ids.indexOf(w.id) } : w)));
 }
 
 async function removeWallet(id) {
@@ -1102,6 +1110,7 @@ ipcMain.handle("wallets:add", async (_e, wallet) => addWallet(wallet));
 ipcMain.handle("wallets:update", async (_e, wallet) => updateWallet(wallet));
 ipcMain.handle("wallets:setAddressTags", async (_e, id, tags) => setAddressTags(id, tags));
 ipcMain.handle("wallets:setSavedBalance", async (_e, id, balance) => setSavedBalance(id, balance));
+ipcMain.handle("wallets:setOrder", async (_e, ids) => setWalletOrder(ids));
 ipcMain.handle("wallets:remove", async (_e, id) => removeWallet(id));
 ipcMain.handle("wallets:clear", async () => clearWallets());
 ipcMain.handle("get-app-data-path", () => app.getPath("appData"));

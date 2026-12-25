@@ -16,6 +16,7 @@ import { Badge } from "../ui/Badge";
 import Icon from "../ui/Icon";
 import RenameWalletModal from "./RenameWalletModal";
 import { runAfterSwitch, runMenuAction, WalletAction } from "../sideBar/menuBridge";
+import { compareWalletOrder, reorderedIds, WalletMove } from "../../utils/walletOrder";
 import styles from "./WalletSwitcher.module.css";
 
 /** Past this many wallets the list gets a filter. */
@@ -41,6 +42,7 @@ const MENU_MARGIN = 8;
 type WalletSwitcherProps = {
   navigateToLoadingScreenChangingWallet: () => void;
   renameWallet: (id: number, alias: string) => Promise<void>;
+  moveWallet: (id: number, move: WalletMove) => Promise<void>;
   /** The collapsed sidebar shows the avatar only. */
   compact?: boolean;
 };
@@ -49,6 +51,7 @@ type WalletSwitcherProps = {
 const WalletSwitcher = ({
   navigateToLoadingScreenChangingWallet,
   renameWallet,
+  moveWallet,
   compact = false,
 }: WalletSwitcherProps) => {
   const { currentWallet, wallets, readOnly, openConfirmModal, totalBalance, info } = useContext(ContextApp);
@@ -132,7 +135,7 @@ const WalletSwitcher = ({
       wallets: [...wallets]
         .filter((w: WalletType) => w.chain_name === n.chain)
         .filter((w: WalletType) => !needle || w.alias.toLowerCase().includes(needle))
-        .sort((a, b) => a.id - b.id),
+        .sort(compareWalletOrder),
     })).filter((g) => g.wallets.length > 0);
   }, [wallets, filter]);
 
@@ -302,6 +305,11 @@ const WalletSwitcher = ({
                     setRenaming(w);
                   }}
                   onAction={act}
+                  canMove={(w, move) => reorderedIds(wallets, w.id, move) !== null}
+                  onMove={(w, move) => {
+                    setMenuFor(null);
+                    moveWallet(w.id, move).catch((e: unknown) => console.error("could not move the wallet", e));
+                  }}
                 />,
                 document.body,
               )}
@@ -338,45 +346,63 @@ type WalletMenuProps = {
   wallet: WalletType;
   onRename: (w: WalletType) => void;
   onAction: (w: WalletType, action: WalletAction, label: string) => void;
+  canMove: (w: WalletType, move: WalletMove) => boolean;
+  onMove: (w: WalletType, move: WalletMove) => void;
 };
 
-/** A wallet's floating menu, words only: rename, its settings, seed, rescan, and delete apart in red. */
-const WalletMenu = React.forwardRef<HTMLDivElement, WalletMenuProps>(({ at, wallet, onRename, onAction }, ref) => {
-  const { t } = useI18n();
-  const item = (action: WalletAction, key: string, danger = false) => (
-    <button
-      key={action}
-      type="button"
-      role="menuitem"
-      className={`${styles.menuItem} ${danger ? styles.menuDanger : ""}`}
-      onClick={() => onAction(wallet, action, t(key))}
-    >
-      {t(key)}
-    </button>
-  );
-  return (
-    <div
-      ref={ref}
-      className={styles.menu}
-      role="menu"
-      aria-label={t("wallets.options", { name: wallet.alias })}
-      style={{ left: at.x, top: at.y }}
-    >
-      <button type="button" role="menuitem" className={styles.menuItem} onClick={() => onRename(wallet)}>
-        {t("wallets.rename")}
+/** A wallet's floating menu, words only: rename, move, its settings, seed, rescan, and delete apart in red. */
+const WalletMenu = React.forwardRef<HTMLDivElement, WalletMenuProps>(
+  ({ at, wallet, onRename, onAction, canMove, onMove }, ref) => {
+    const { t } = useI18n();
+    const item = (action: WalletAction, key: string, danger = false) => (
+      <button
+        key={action}
+        type="button"
+        role="menuitem"
+        className={`${styles.menuItem} ${danger ? styles.menuDanger : ""}`}
+        onClick={() => onAction(wallet, action, t(key))}
+      >
+        {t(key)}
       </button>
-      {ACTIONS.map((a) =>
-        // A viewing-key wallet has a viewing key and no seed.
-        item(
-          a.action,
-          a.action === "seed" && wallet.creationType === CreationTypeEnum.Ufvk ? "wallets.viewing-key" : a.key,
-        ),
-      )}
-      <div className={styles.menuRule} role="separator" />
-      {item("deletewallet", "wallets.delete", true)}
-    </div>
-  );
-});
+    );
+    return (
+      <div
+        ref={ref}
+        className={styles.menu}
+        role="menu"
+        aria-label={t("wallets.options", { name: wallet.alias })}
+        style={{ left: at.x, top: at.y }}
+      >
+        <button type="button" role="menuitem" className={styles.menuItem} onClick={() => onRename(wallet)}>
+          {t("wallets.rename")}
+        </button>
+        {(["up", "down"] as const).map(
+          (move) =>
+            canMove(wallet, move) && (
+              <button
+                key={move}
+                type="button"
+                role="menuitem"
+                className={styles.menuItem}
+                onClick={() => onMove(wallet, move)}
+              >
+                {t(`wallets.move-${move}`)}
+              </button>
+            ),
+        )}
+        {ACTIONS.map((a) =>
+          // A viewing-key wallet has a viewing key and no seed.
+          item(
+            a.action,
+            a.action === "seed" && wallet.creationType === CreationTypeEnum.Ufvk ? "wallets.viewing-key" : a.key,
+          ),
+        )}
+        <div className={styles.menuRule} role="separator" />
+        {item("deletewallet", "wallets.delete", true)}
+      </div>
+    );
+  },
+);
 WalletMenu.displayName = "WalletMenu";
 
 export default WalletSwitcher;

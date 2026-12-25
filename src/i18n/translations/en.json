@@ -770,6 +770,8 @@
     "settings": "Wallet settings",
     "options": "Options for {name}",
     "rename": "Rename",
+    "move-up": "Move up",
+    "move-down": "Move down",
     "seed": "Seed phrase / viewing key",
     "viewing-key": "Viewing key",
     "rescan": "Rescan wallet",

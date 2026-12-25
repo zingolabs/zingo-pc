@@ -770,6 +770,8 @@
     "settings": "Ajustes de la billetera",
     "options": "Opciones de {name}",
     "rename": "Renombrar",
+    "move-up": "Subir",
+    "move-down": "Bajar",
     "seed": "Frase semilla / clave de visualización",
     "viewing-key": "Clave de visualización",
     "rescan": "Reescanear la billetera",
