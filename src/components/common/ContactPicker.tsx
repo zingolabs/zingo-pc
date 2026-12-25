@@ -13,6 +13,7 @@ import { contactTone } from "../addressBook/contactKind";
 import Segmented from "../ui/Segmented";
 import { Badge } from "../ui/Badge";
 import { mineEntries } from "./mineEntries";
+import { useDiscreet } from "./useDiscreet";
 import styles from "./ContactModals.module.css";
 
 type ContactPickerProps = {
@@ -27,7 +28,11 @@ type ContactPickerProps = {
   onSelect: (address: string, contact?: AddressBookEntryClass) => void;
   /** The wallet's own addresses, for a Zcash send: offered under My wallet. */
   own?: { unified: string[]; transparent: string[]; nameOf: (address: string) => string };
+  /** The user's other wallets of this network, each by its saved address: offered under My wallet too. */
+  otherWallets?: OtherWallet[];
 };
+
+export type OtherWallet = { id: number; name: string; address: string; viewOnly: boolean };
 
 type Tab = "contacts" | "wallet";
 
@@ -44,8 +49,10 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
   closeModal,
   onSelect,
   own,
+  otherWallets = [],
 }) => {
   const { t } = useI18n();
+  const { hideAddress, hideName } = useDiscreet();
   const [query, setQuery] = useState<string>("");
   const [tab, setTab] = useState<Tab>("contacts");
   const shown = filterContacts(contacts, query);
@@ -57,6 +64,13 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
           own.nameOf,
           { unified: t("addressbook.mine-unified"), transparent: t("addressbook.mine-transparent") },
           query,
+        )
+      : [];
+  const q = query.trim().toLowerCase();
+  const others =
+    own && tab === "wallet"
+      ? otherWallets.filter(
+          (w) => q.length === 0 || w.name.toLowerCase().includes(q) || w.address.toLowerCase().includes(q),
         )
       : [];
   const choose = (address: string, contact?: AddressBookEntryClass) => {
@@ -99,7 +113,7 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
         </div>
       )}
       {tab === "wallet" ? (
-        mine.length === 0 ? (
+        mine.length === 0 && others.length === 0 ? (
           <div className={styles.empty}>{t("contacts.no-match")}</div>
         ) : (
           <>
@@ -120,6 +134,23 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
                   }
                   subtitle={<span className={styles.address}>{Utils.trimToSmall(m.address, 10)}</span>}
                   onClick={() => choose(m.address)}
+                />
+              ))}
+              {others.length > 0 && <div className={styles.groupLabel}>{t("addressbook.other-wallets")}</div>}
+              {others.map((w) => (
+                <ListRow
+                  key={`wallet-${w.id}`}
+                  leading={<Avatar tone={contactTone(w.name)} name={hideName(w.name)} />}
+                  title={
+                    <span className={styles.mineTitle}>
+                      <span>{hideName(w.name)}</span>
+                      {w.viewOnly && <Badge tone="muted">{t("wallets.view-only")}</Badge>}
+                    </span>
+                  }
+                  subtitle={
+                    <span className={styles.address}>{hideAddress(w.address, Utils.trimToSmall(w.address, 10))}</span>
+                  }
+                  onClick={() => choose(w.address)}
                 />
               ))}
             </div>

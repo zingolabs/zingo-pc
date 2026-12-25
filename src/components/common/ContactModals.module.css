@@ -22,6 +22,13 @@
   gap: var(--space-8);
 }
 
+.groupLabel {
+  padding: var(--space-12) var(--space-8) var(--space-4);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
 .note {
   margin-top: var(--space-12);
   font-size: var(--text-xs);

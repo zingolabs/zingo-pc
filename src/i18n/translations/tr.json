@@ -759,7 +759,8 @@
     "tab-wallet": "Cüzdanım",
     "search-mine": "Adreslerimde ara",
     "public": "Herkese açık",
-    "in-use": "Kullanımda"
+    "in-use": "Kullanımda",
+    "other-wallets": "Diğer cüzdanlar"
   },
   "wallets": {
     "add": "Cüzdan ekle",

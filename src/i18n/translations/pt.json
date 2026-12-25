@@ -759,7 +759,8 @@
     "tab-wallet": "Minha carteira",
     "search-mine": "Pesquisar meus endereços",
     "public": "Público",
-    "in-use": "Em uso"
+    "in-use": "Em uso",
+    "other-wallets": "Outras carteiras"
   },
   "wallets": {
     "add": "Adicionar carteira",

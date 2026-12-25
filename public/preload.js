@@ -139,6 +139,8 @@ const ALLOWED_INVOKE = new Set([
   "wallets:setAddressTags",
   "wallets:setSavedBalance",
   "wallets:setOrder",
+  "wallets:refreshSavedAddress",
+  "wallets:backfillSavedAddresses",
   "wallets:remove",
   "wallets:clear",
   "get-app-data-path",

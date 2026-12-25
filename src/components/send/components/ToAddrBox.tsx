@@ -14,6 +14,7 @@ import { isSameZnsAlias, isZnsAlias, extractZnsName } from "../../../utils/zns";
 import { namesRecipient } from "../recheckZnsContacts";
 import { shell } from "../../../electronBridge";
 import ContactPicker from "../../common/ContactPicker";
+import { otherWalletsOf } from "../../common/otherWallets";
 import ScanQrModal from "../../common/ScanQrModal";
 import { useUsdAmount } from "../../common/useUsdAmount";
 import { parseZcashURITargets } from "../../../utils/uris";
@@ -109,7 +110,7 @@ const ToAddrBox = ({
   addAddressBookEntry,
 }: ToAddrBoxProps) => {
   const context = useContext(ContextApp);
-  const { addressBook, addressesUnified, addressesTransparent } = context;
+  const { addressBook, addressesUnified, addressesTransparent, wallets, currentWallet } = context;
   const { t } = useI18n();
   const { hide } = useDiscreet();
 
@@ -182,6 +183,7 @@ const ToAddrBox = ({
       nameOf: (address: string) => names.get(address) ?? "",
     };
   }, [addressBook, addressesUnified, addressesTransparent, swapAddresses]);
+  const otherWallets = useMemo(() => otherWalletsOf(wallets, currentWallet), [wallets, currentWallet]);
   // Wrap the setter so every local change is mirrored to the parent state.
   const setZnsAlias = (alias: string) => {
     setZnsAliasLocal(alias);
@@ -576,6 +578,7 @@ const ToAddrBox = ({
           contacts={zcashContacts}
           chainLabel={zcashChainLabel}
           own={own}
+          otherWallets={otherWallets}
           modalIsOpen={contactsOpen}
           closeModal={() => setContactsOpen(false)}
           onSelect={(address, contact) => {

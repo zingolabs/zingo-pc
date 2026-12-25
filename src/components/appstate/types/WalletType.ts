@@ -34,4 +34,9 @@ export interface WalletType {
   addressTags?: AddressTags;
   /** Where the user placed it among the wallets of its network. Written only through `wallets:setOrder`. */
   order?: number;
+  /**
+   * Its newest unified address no swap made, which the recipient picker offers
+   * while another wallet is open. Written only through main (public/savedAddress.js).
+   */
+  savedAddress?: string;
 }

@@ -759,7 +759,8 @@
     "tab-wallet": "Mi billetera",
     "search-mine": "Buscar mis direcciones",
     "public": "Pública",
-    "in-use": "En uso"
+    "in-use": "En uso",
+    "other-wallets": "Otras billeteras"
   },
   "wallets": {
     "add": "Añadir billetera",

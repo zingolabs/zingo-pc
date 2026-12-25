@@ -759,7 +759,8 @@
     "tab-wallet": "My wallet",
     "search-mine": "Search my addresses",
     "public": "Public",
-    "in-use": "In use"
+    "in-use": "In use",
+    "other-wallets": "Other wallets"
   },
   "wallets": {
     "add": "Add wallet",

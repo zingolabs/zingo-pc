@@ -67,7 +67,16 @@ const { createServerRegistry } = require("./serverRegistry");
 const { createJournal } = require("./mixnetDoctor");
 const { isOpenablePaymentUri } = require("./paymentUri");
 const { SWAP_FILE_SUFFIX, mergeSwapRecords } = require("./swapImport");
-const { deriveWalletFingerprint, recordKeyForBucket, isV2, encryptV2, decryptV2 } = require("./swapCrypto");
+const {
+  deriveRecordKey,
+  deriveWalletFingerprint,
+  recordsKeyFor,
+  recordKeyForBucket,
+  isV2,
+  encryptV2,
+  decryptV2,
+} = require("./swapCrypto");
+const { createBackgroundSlot, pickSavedAddress, swapAddressesOf } = require("./savedAddress");
 const { appOriginFor, isTrustedSender: isTrustedSenderFrom, guardIpcHandle } = require("./ipcSender");
 
 const STORAGE_KEY = "wallets";
@@ -439,7 +448,13 @@ async function updateWallet(wallet) {
   const wallets = await getWallets();
   const stored = wallets.find((w) => w.id === wallet.id);
   const temp = wallets.filter((w) => w.id !== wallet.id);
-  temp.push({ ...wallet, addressTags: stored?.addressTags, savedBalance: stored?.savedBalance, order: stored?.order });
+  temp.push({
+    ...wallet,
+    addressTags: stored?.addressTags,
+    savedBalance: stored?.savedBalance,
+    order: stored?.order,
+    savedAddress: stored?.savedAddress,
+  });
   await saveWallets(temp);
 }
 
@@ -467,6 +482,16 @@ async function setWalletOrder(ids) {
   if (!Array.isArray(ids)) throw new Error("wallet order is not a list");
   const wallets = await getWallets();
   await saveWallets(wallets.map((w) => (ids.includes(w.id) ? { ...w, order: ids.indexOf(w.id) } : w)));
+}
+
+// The address the recipient picker offers for this wallet while another one is
+// open (public/savedAddress.js), written apart from the record as the tags are.
+async function setSavedAddress(id, address) {
+  const wallets = await getWallets();
+  const stored = wallets.find((w) => w.id === id);
+  if (!stored || stored.savedAddress === address) return false;
+  await saveWallets(wallets.map((w) => (w.id === id ? { ...w, savedAddress: address } : w)));
+  return true;
 }
 
 async function removeWallet(id) {
@@ -1310,6 +1335,85 @@ async function openWalletUfvk() {
 
 ipcMain.handle("wallet:fingerprint", async () => deriveWalletFingerprint(await openWalletUfvk()));
 
+// The swap records of the wallet with this UFVK, removed markers included. A
+// legacy file is read as it is: converting it is the open wallet's job.
+async function swapRecordsOf(ufvk) {
+  const fingerprint = deriveWalletFingerprint(ufvk);
+  if (!fingerprint) throw new Error("swapStorage: no wallet fingerprint");
+  let stored;
+  try {
+    stored = await fs.promises.readFile(swapStoragePath(recordsKeyFor(fingerprint)));
+  } catch (e) {
+    if (e.code === "ENOENT") return [];
+    throw e;
+  }
+  let plaintext;
+  if (isV2(stored)) {
+    plaintext = decryptV2(stored, deriveRecordKey(ufvk));
+  } else {
+    await assertSwapEncryption();
+    plaintext = (await safeStorage.decryptStringAsync(stored)).result;
+  }
+  const parsed = JSON.parse(plaintext);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+// Records unreadable means the swap addresses are unknown: nothing is saved.
+// True when the stored address changed.
+async function saveAddressFrom(id, ufvk, addressesJson) {
+  const address = pickSavedAddress(JSON.parse(addressesJson), swapAddressesOf(await swapRecordsOf(ufvk)));
+  return address ? setSavedAddress(id, address) : false;
+}
+
+const backgroundSlot = createBackgroundSlot();
+
+// The open wallet's addresses or swaps changed.
+ipcMain.handle("wallets:refreshSavedAddress", async (_e, id) => {
+  const stored = (await getWallets()).find((w) => w.id === id);
+  if (!stored) return false;
+  // Across a wallet switch the wallet open may not be this one yet.
+  if (path.basename(requireNative("wallet_path").wallet_path()) !== stored.fileName) return false;
+  const ufvk = await openWalletUfvk();
+  if (!ufvk) return false;
+  return saveAddressFrom(id, ufvk, await requireNative("get_unified_addresses").get_unified_addresses());
+});
+
+// Once per launch, for the wallets never opened since addresses were saved:
+// each is opened offline in the background slot, one at a time, and closed.
+let savedAddressBackfill = null;
+ipcMain.handle("wallets:backfillSavedAddresses", (_e, openId) => {
+  savedAddressBackfill ??= (async () => {
+    const MIN_CONFIRMATIONS = 3;
+    for (const wallet of await getWallets()) {
+      if (wallet.id === openId || wallet.savedAddress || !wallet.fileName) continue;
+      try {
+        assertWalletName(wallet.fileName);
+        const done = await backgroundSlot.borrow(async () => {
+          const native = requireNative("background_addresses");
+          await native.background_open(
+            "",
+            wallet.chain_name,
+            wallet.performanceLevel,
+            MIN_CONFIRMATIONS,
+            wallet.fileName,
+          );
+          try {
+            const { ufvk, addresses } = JSON.parse(await native.background_addresses());
+            await saveAddressFrom(wallet.id, ufvk, JSON.stringify(addresses));
+          } finally {
+            await native.background_close();
+          }
+        });
+        // Sync all holds the slot: the rest wait for the next launch.
+        if (!done) return;
+      } catch (e) {
+        console.log(`saved address: wallet ${wallet.id} skipped: ${e?.message ?? e}`);
+      }
+    }
+  })();
+  return savedAddressBackfill;
+});
+
 ipcMain.handle("swapStorage:get", async (_e, key) => {
   const file = swapStoragePath(key);
   let stored;
@@ -1620,7 +1724,6 @@ const _NATIVE_NO_PARAM_METHODS = [
   "background_sync_caught_up",
   "background_stop_sync",
   "background_save",
-  "background_close",
   "run_rescan",
   "info_server",
   "wallet_kind",
@@ -1714,8 +1817,13 @@ ipcMain.handle("native:init_from_b64", (_e, server_uri, chain_hint, perf, min_co
 });
 ipcMain.handle("native:background_open", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
-  return requireNative("background_open").background_open(server_uri, chain_hint, perf, min_conf, wallet_name);
+  return backgroundSlot.open(() =>
+    requireNative("background_open").background_open(server_uri, chain_hint, perf, min_conf, wallet_name),
+  );
 });
+ipcMain.handle("native:background_close", () =>
+  backgroundSlot.close(() => requireNative("background_close").background_close()),
+);
 ipcMain.handle("native:get_latest_block_server", (_e, server_uri) =>
   requireNative("get_latest_block_server").get_latest_block_server(server_uri),
 );

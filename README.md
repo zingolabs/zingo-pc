@@ -389,6 +389,8 @@ focus shows a ring on every control, and the app follows the system's
 - Search contacts by any part of a name, ZNS name, chain or address, in the book and in the picker that
   fills an address field. On Send the picker is always beside the scanner and also offers My wallet: the
   wallet's own unified (the newest In use) and transparent (Public) addresses, with their names
+  and, under Other wallets, the newest unified address no swap made of each other wallet of the network
+  (view-only ones labelled), read once offline at launch for wallets not opened since
 - Each contact shows its main action (Send, or Swap for another chain); the rest (Copy address,
   Show QR, Edit, Delete) sit in its `⋯` menu, which a right-click on the row opens too
 - Edit a contact in place, and delete one after confirming
