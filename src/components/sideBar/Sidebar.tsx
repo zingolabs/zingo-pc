@@ -49,11 +49,10 @@ const NYM_TONE: Record<MixnetPhase, string> = {
   connecting: styles.toneConnecting,
   retrying: styles.toneWarn,
   lost: styles.toneErr,
-  off: "",
 };
 
 /** The keys of settings.nym-status. */
-const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "off", "unattached", "died"];
+const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "unattached", "died"];
 
 /** A shortcut as this system writes it: Ctrl+Shift, or the Mac's symbols. */
 const shortcut = (key: string): string =>

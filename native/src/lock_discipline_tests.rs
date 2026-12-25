@@ -225,25 +225,16 @@ fn balance_answers_beside_a_held_read_guard() {
     assert!(fields > 0, "the balance answer names its pools: {answer}");
 }
 
-/// Switching the mixnet off and on applies to the open wallet's next connect.
+/// A request over Nym needs the session's Nym client: offline, it is refused and
+/// releases the lock it read the client under.
 #[test]
-fn set_mixnet_changes_the_open_wallet_nym_setting_when_a_wallet_is_open() {
+fn a_nym_request_from_an_offline_wallet_is_refused_without_holding_the_lock() {
     let _serial = serialized();
     init_offline_wallet();
-
-    set_mixnet_string(false).expect("a wallet is open");
-    with_initialized_lightclient_read(|lightclient| {
-        assert!(lightclient.nym().is_none(), "the mixnet was switched off");
-        Ok(())
-    })
-    .expect("a wallet is open");
-
-    set_mixnet_string(true).expect("a wallet is open");
-    with_initialized_lightclient_read(|lightclient| {
-        assert!(lightclient.nym().is_some(), "the mixnet was switched back on");
-        Ok(())
-    })
-    .expect("a wallet is open");
+    let url: http::Uri = "https://example.com/".parse().expect("a valid url");
+    let limits = nym_limits(1000.0, 1024.0);
+    assert!(nym_request(move |lightclient| lightclient.https_get(url, limits)).is_err());
+    assert!(LIGHTCLIENT.try_write().is_ok(), "the lock is free after the refusal");
 }
 
 #[test]

@@ -13,8 +13,8 @@ import type { ZnsResolveResult } from "../../utils/zns";
 import { ipcRenderer, fs } from "../../electronBridge";
 import { onChain } from "./onChain";
 
-/** How long one ZNS lookup may take during the startup migration. */
-const ZNS_MIGRATION_TIMEOUT_MS = 8000;
+/** How long one ZNS lookup over Nym may take during the migration. */
+const ZNS_MIGRATION_TIMEOUT_MS = 45000;
 
 /** A resolution keyed by network and bare name, so `.zcash` and `.zec` meet. */
 const znsKey = (chain: string | undefined, alias: string): string => `${chain ?? ""}:${extractZnsName(alias) ?? ""}`;

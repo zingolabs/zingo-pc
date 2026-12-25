@@ -214,12 +214,37 @@ const AppRoutes: React.FC = () => {
   );
 
   const [mixnetView, setMixnetViewState] = useState<MixnetView>(defaultAppState.mixnetView);
+
+  // Contacts saved as a ZNS alias move to the address it resolves to, so the
+  // screens that label transactions by address recognise them. ZNS goes over
+  // Nym, which needs an open wallet: this waits for the first ready mixnet of
+  // the session. The result is applied to the book as it is by then, so a
+  // contact added in the meantime is kept; a name that does not resolve is
+  // tried next session.
+  const znsMigrationStarted = useRef<boolean>(false);
+  useEffect(() => {
+    if (znsMigrationStarted.current || mixnetView.statusKey !== "mixnet.status.ready") return;
+    znsMigrationStarted.current = true;
+    AddressbookImpl.resolveStoredZnsAliases(addressBook)
+      .then((resolved) => {
+        if (resolved.size === 0) return;
+        setAddressBookState((prev) => {
+          const { migrated, changed } = AddressbookImpl.migrateZnsAliases(prev, resolved);
+          if (!changed) return prev;
+          AddressbookImpl.writeAddressBook(migrated).catch((err) =>
+            console.error("address book ZNS migration write failed", err),
+          );
+          return migrated;
+        });
+      })
+      .catch((err) => console.log("address book ZNS migration failed", err));
+  }, [mixnetView.statusKey, addressBook]);
   const [serverHealth, setServerHealthState] = useState<ServerHealthState>(defaultAppState.serverHealth);
   const setMixnetView = useCallback((view: MixnetView) => setMixnetViewState(view), []);
   const setServerHealth = useCallback((health: ServerHealthState) => setServerHealthState(health), []);
 
   // Main pushes the Mixnet Mode status on every transition (bootstrapping,
-  // narration, ready, died, switched_off); project it to the view instantly so
+  // narration, ready, died); project it to the view instantly so
   // the indicator never lags the transport.
   useEffect(() => {
     return ipcRenderer.on("mixnet-status", (_event: unknown, status: RPCMixnetStatusType) =>
@@ -315,25 +340,6 @@ const AppRoutes: React.FC = () => {
     (async () => {
       const book = await AddressbookImpl.readAddressBook();
       if (book && book.length > 0) setAddressBookState(book);
-
-      // Contacts saved as a ZNS alias move to the address it resolves to, so
-      // the screens that label transactions by address recognise them. Not
-      // awaited: startup must not wait on a resolver over the network. The
-      // result is applied to the book as it is by then, so a contact added in
-      // the meantime is kept; a name that does not resolve is tried next start.
-      AddressbookImpl.resolveStoredZnsAliases(book)
-        .then((resolved) => {
-          if (resolved.size === 0) return;
-          setAddressBookState((prev) => {
-            const { migrated, changed } = AddressbookImpl.migrateZnsAliases(prev, resolved);
-            if (!changed) return prev;
-            AddressbookImpl.writeAddressBook(migrated).catch((err) =>
-              console.error("address book ZNS migration write failed", err),
-            );
-            return migrated;
-          });
-        })
-        .catch((err) => console.log("address book ZNS migration failed", err));
 
       const [allSettings, authAvailability] = await Promise.all([
         ipcRenderer.invoke("loadSettings"),

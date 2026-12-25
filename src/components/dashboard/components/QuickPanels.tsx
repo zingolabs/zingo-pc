@@ -107,17 +107,8 @@ type QuickSendProps = {
 export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) => {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const {
-    addressBook,
-    currentWallet,
-    setSendTo,
-    addressesUnified,
-    addressesTransparent,
-    info,
-    totalBalance,
-    mixnetView,
-    fiat,
-  } = useContext(ContextApp);
+  const { addressBook, currentWallet, setSendTo, addressesUnified, addressesTransparent, info, totalBalance, fiat } =
+    useContext(ContextApp);
   const { hide } = useDiscreet();
   const [memoOpen, setMemoOpen] = useState<boolean>(false);
   // Zcash contacts on this wallet's network, as the Address Book files them.
@@ -232,7 +223,6 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
         : verdict?.memoError
           ? t(verdict.memoError)
           : flow.batchError;
-  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
   const fiatOf = (amount: number): string =>
     info.currencyName === "ZEC" && fiat.price > 0 && amount > 0
       ? `≈ ${hide(Utils.getZecToFiatString(fiat, amount))}`
@@ -276,7 +266,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
       />
       <PanelHead
         title={t("dashboard.slot-send")}
-        badge={nymOn && <Badge tone="nym">{t("sendscreen.nym-tag")}</Badge>}
+        badge={<Badge tone="nym">{t("sendscreen.nym-tag")}</Badge>}
         link={t("dashboard.full-send")}
         onLink={openSend}
       />
@@ -384,12 +374,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
             )}
           </div>
         )}
-        <Button
-          variant={nymOn ? "nym" : "primary"}
-          disabled={!flow.canReview}
-          busy={flow.checkingNames}
-          onClick={flow.openModal}
-        >
+        <Button variant="nym" disabled={!flow.canReview} busy={flow.checkingNames} onClick={flow.openModal}>
           {flow.checkingNames ? t("sendscreen.checking-names") : `${t("sendscreen.review-send")} →`}
         </Button>
       </div>

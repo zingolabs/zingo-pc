@@ -25,8 +25,11 @@ static WALLET_BASE_DIR: once_cell::sync::OnceCell<std::path::PathBuf> = once_cel
 // it once, before any wallet opens.
 static NYM_CACHE_DIR: once_cell::sync::OnceCell<std::path::PathBuf> = once_cell::sync::OnceCell::new();
 
-// The per-session opt-out: on at every launch and never saved.
-static MIXNET_ON: AtomicBool = AtomicBool::new(true);
+// The bounds of the USD price race over Nym, as zingolib's FFI uses.
+const PRICE_LIMITS: zingolib::netutils::HttpLimits = zingolib::netutils::HttpLimits {
+    timeout: std::time::Duration::from_secs(90),
+    max_body: 1 << 20,
+};
 
 /// How much room a refreshed security-scoped bookmark gets, base64 encoded.
 #[cfg(target_os = "macos")]
@@ -42,7 +45,6 @@ use std::panic::{self, PanicHookInfo, UnwindSafe};
 use std::backtrace::Backtrace;
 use std::sync::Once;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
 use once_cell::sync::Lazy;
 
 use bip0039::Mnemonic;
@@ -80,7 +82,7 @@ use zcash_protocol::memo::MemoBytes;
 use zingolib::data::receivers::transaction_request_from_receivers;
 use zingolib::wallet::transparent::OpReturnData;
 use zl_netutils::{GrpcIndexer, Indexer};
-use zingolib::netutils::{NymConfig, NymStatus};
+use zingolib::netutils::{NymConfig, NymStatus, RequestTiming};
 
 /// One indexer outside any wallet session, dialled before it returns.
 async fn dial_indexer(uri: http::Uri) -> Result<GrpcIndexer, zl_netutils::GetClientError> {
@@ -165,8 +167,9 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("get_total_spends_to_address", get_total_spends_to_address)?;
     cx.export_function("zec_price_over_mixnet", zec_price_over_mixnet)?;
     cx.export_function("network_status", network_status)?;
-    cx.export_function("set_mixnet", set_mixnet)?;
-    cx.export_function("restart_mixnet", restart_mixnet)?;
+    cx.export_function("os_reported_change", os_reported_change)?;
+    cx.export_function("nym_http_get", nym_http_get)?;
+    cx.export_function("nym_http_post", nym_http_post)?;
     cx.export_function("drain_orchard_to_ironwood", drain_orchard_to_ironwood)?;
     cx.export_function("drain_status", drain_status)?;
     cx.export_function("get_ironwood_activation_height", get_ironwood_activation_height)?;
@@ -2532,22 +2535,22 @@ fn execute_due_parts_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
 // clearnet.
 fn zec_price_over_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        with_initialized_lightclient_read(|lightclient| {
-            RT.block_on(async move {
-                match lightclient.update_current_price().await {
-                    Ok(price) => Ok(object! { "current_price" => price.usd }.pretty(2)),
-                    Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
-                }
-            })
-        })
+        let fetch = with_initialized_lightclient_read(|lightclient| Ok(lightclient.update_current_price(PRICE_LIMITS)))?;
+        let fetch = std::panic::AssertUnwindSafe(fetch);
+        let usd = with_panic_guard(|| RT.block_on(fetch).map_err(|e| ZingolibError::Read(cause_chain(&e))))?.usd;
+        Ok(object! { "current_price" => usd }.pretty(2))
     })
 }
 
-/// The Nym setting a new wallet session starts with.
-fn session_nym() -> Option<NymConfig> {
-    MIXNET_ON
-        .load(Ordering::SeqCst)
-        .then(|| NymConfig { cache: NYM_CACHE_DIR.get().cloned() })
+/// The Nym client every wallet session runs: sends, the price and the app's own requests go through it.
+fn session_nym() -> NymConfig {
+    NymConfig { cache: NYM_CACHE_DIR.get().cloned(), request_timing: RequestTiming::Hidden }
+}
+
+// A background wallet runs its own Nym client beside the open one. Two clients
+// writing one cache directory overwrite each other's files.
+pub(crate) fn background_nym() -> NymConfig {
+    NymConfig { cache: NYM_CACHE_DIR.get().map(|dir| dir.join("background")), request_timing: RequestTiming::Hidden }
 }
 
 fn nym_json(nym: NymStatus) -> serde_json::Value {
@@ -2588,56 +2591,84 @@ fn network_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, network_status_string)
 }
 
-// Turns the mixnet on or off for the rest of the session, and for the open wallet
-// at once: a changed setting reconnects to the same server on a new network access.
-fn set_mixnet_string(on: bool) -> Result<String, ZingolibError> {
-    MIXNET_ON.store(on, Ordering::SeqCst);
-    let applied = with_initialized_lightclient(|lightclient| {
-        lightclient.set_nym(session_nym());
-        let Some(uri) = lightclient.connected_indexer_uri() else {
-            return Ok(());
-        };
-        RT.block_on(lightclient.set_indexer_uri(uri))
-            .map_err(|e| ZingolibError::Read(cause_chain(&e)))
-    });
-    match applied {
-        Ok(()) | Err(ZingolibError::LightclientNotInitialized) => Ok(object! { "status" => "ok" }.pretty(2)),
-        Err(e) => Err(e),
-    }
-}
-
-fn set_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    let on = cx.argument::<JsBoolean>(0)?.value(&mut cx);
-    spawn_promise(&mut cx, move || set_mixnet_string(on))
-}
-
-// A new Nym client for the open wallet. A running sync starts again; a paused one
-// stays stopped, and launch_sync starts it fresh when its owner resumes it.
-fn restart_mixnet_string() -> Result<String, ZingolibError> {
-    with_initialized_lightclient(|lightclient| {
-        if lightclient.nym().is_none() || !lightclient.is_online() {
-            return Ok(object! { "status" => "ok" }.pretty(2));
+// Tells zingolib the network may have changed (a wake, an unlock). Desktop has
+// its own route monitor; this only nudges it. Nothing to do with no wallet open.
+fn os_reported_change(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    spawn_promise(&mut cx, || {
+        match with_initialized_lightclient_read(|lightclient| {
+            lightclient.os_reported_change();
+            Ok(())
+        }) {
+            Ok(()) | Err(ZingolibError::LightclientNotInitialized) => Ok(object! { "status" => "ok" }.pretty(2)),
+            Err(e) => Err(e),
         }
-        RT.block_on(async {
-            let syncing = lightclient.sync_mode() == SyncMode::Running;
-            lightclient.go_offline().await;
-            lightclient
-                .go_online()
-                .await
-                .map_err(|e| ZingolibError::Read(cause_chain(&e)))?;
-            if syncing {
-                lightclient
-                    .sync()
-                    .await
-                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
-            }
-            Ok(object! { "status" => "ok" }.pretty(2))
-        })
     })
 }
 
-fn restart_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    spawn_promise(&mut cx, restart_mixnet_string)
+/// An answer from a host reached over Nym: its status and body, the body in base64
+/// so images cross the bridge as they came.
+fn nym_http_json(response: zingolib::netutils::HttpResponse) -> String {
+    use base64::Engine;
+    serde_json::json!({
+        "status": response.status.as_u16(),
+        "body": base64::engine::general_purpose::STANDARD.encode(&response.body),
+    })
+    .to_string()
+}
+
+fn nym_limits(timeout_ms: f64, max_body: f64) -> zingolib::netutils::HttpLimits {
+    zingolib::netutils::HttpLimits {
+        timeout: std::time::Duration::from_millis(timeout_ms.max(0.0) as u64),
+        max_body: max_body.max(0.0) as usize,
+    }
+}
+
+/// Runs one request future taken under the read lock, awaited after the lock is
+/// released so other endpoints are not held behind the mixnet trip.
+fn nym_request<F>(
+    start: impl FnOnce(&LightClient) -> F + std::panic::UnwindSafe,
+) -> Result<String, ZingolibError>
+where
+    F: std::future::Future<Output = Result<zingolib::netutils::HttpResponse, zingolib::lightclient::error::LightClientError>>,
+{
+    let request = with_initialized_lightclient_read(|lightclient| Ok(start(lightclient)))?;
+    let request = std::panic::AssertUnwindSafe(request);
+    with_panic_guard(|| RT.block_on(request).map_err(|e| ZingolibError::Read(cause_chain(&e))))
+        .map(nym_http_json)
+}
+
+fn parse_uri(url: &str) -> Result<http::Uri, ZingolibError> {
+    url.parse::<http::Uri>().map_err(|e| ZingolibError::Read(format!("{url}: {e}")))
+}
+
+// GET over a fresh Nym exit; the host never sees this device's IP. Refused
+// with no wallet open: zingolib's Nym client lives in the wallet session.
+fn nym_http_get(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let url = cx.argument::<JsString>(0)?.value(&mut cx);
+    let timeout_ms = cx.argument::<JsNumber>(1)?.value(&mut cx);
+    let max_body = cx.argument::<JsNumber>(2)?.value(&mut cx);
+    spawn_promise(&mut cx, move || {
+        let url = parse_uri(&url)?;
+        let limits = nym_limits(timeout_ms, max_body);
+        nym_request(move |lightclient| lightclient.https_get(url, limits))
+    })
+}
+
+// POST over a fresh Nym exit, like nym_http_get.
+fn nym_http_post(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let url = cx.argument::<JsString>(0)?.value(&mut cx);
+    let body = cx.argument::<JsString>(1)?.value(&mut cx);
+    let content_type = cx.argument::<JsString>(2)?.value(&mut cx);
+    let timeout_ms = cx.argument::<JsNumber>(3)?.value(&mut cx);
+    let max_body = cx.argument::<JsNumber>(4)?.value(&mut cx);
+    spawn_promise(&mut cx, move || {
+        let url = parse_uri(&url)?;
+        let content_type = http::HeaderValue::from_str(&content_type)
+            .map_err(|e| ZingolibError::Read(format!("content type {content_type}: {e}")))?;
+        let limits = nym_limits(timeout_ms, max_body);
+        let body = zingolib::netutils::Bytes::from(body.into_bytes());
+        nym_request(move |lightclient| lightclient.https_post(url, body, content_type, limits))
+    })
 }
 
 fn remove_transaction(mut cx: FunctionContext) -> JsResult<JsPromise> {

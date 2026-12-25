@@ -62,7 +62,7 @@ type Phase =
   | { kind: "failed"; stage: SendStage; since: number; error: string };
 
 /** What was sent, kept once the form is cleared: how much, to whom, and by which route. */
-type Sent = { total: number; who: string; count: number; nymOn: boolean };
+type Sent = { total: number; who: string; count: number };
 
 type SendConfirmModalProps = {
   sendPageState: SendPageStateClass;
@@ -115,7 +115,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   const recipients: ToAddrClass[] = sendPageState.toaddrs;
   const currency: string = info.currencyName;
   const [phase, setPhase] = useState<Phase>({ kind: "review" });
-  const [sent, setSent] = useState<Sent>({ total: 0, who: "", count: 1, nymOn: true });
+  const [sent, setSent] = useState<Sent>({ total: 0, who: "", count: 1 });
   const [creating, setCreating] = useState<boolean>(true);
   /** The last step the send was seen at, which tells where it expired. */
   const [reached, setReached] = useState<SendStep>("nym");
@@ -173,7 +173,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
           (entry: AddressBookEntryClass) => onChain(entry, chain) && !!entry.znsAlias && entry.address === toaddr.to,
         );
 
-  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
   const zec = (amount: number): string => `${Utils.maxPrecisionTrimmed(amount)} ${currency}`;
   const fiatOf = (amount: number): string =>
     currency === "ZEC" && fiat.price > 0 && amount > 0 ? Utils.getZecToFiatString(fiat, amount) : "";
@@ -202,7 +201,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
           ? t("sendscreen.recipients-many", { n: recipients.length })
           : nameOf(first) || Utils.trimToSmall(first.to, 8),
       count: recipients.length,
-      nymOn,
     });
     const since: number = nowSeconds();
     setCreating(true);
@@ -247,9 +245,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     step === "build"
       ? t("send.step-build")
       : step === "nym"
-        ? sent.nymOn
-          ? t("send.step-nym")
-          : t("sendscreen.step-server")
+        ? t("send.step-nym")
         : step === "pool"
           ? t("send.step-pool")
           : step === "conf"
@@ -356,9 +352,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
               <span className={mixnetView.statusKey === "mixnet.status.ready" ? styles.routeNym : undefined}>
                 {mixnetView.statusKey === "mixnet.status.ready"
                   ? t("sendscreen.route-nym")
-                  : mixnetView.statusKey === "mixnet.status.off"
-                    ? t("sendscreen.route-direct")
-                    : t("sendscreen.route-wait")}
+                  : t("sendscreen.route-wait")}
               </span>
             }
           />
@@ -378,7 +372,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         <Button variant="quiet" onClick={closeModal}>
           {t("cancel")}
         </Button>
-        <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend} disabled={authorizing}>
+        <Button variant="nym" onClick={confirmSend} disabled={authorizing}>
           {anyChanged ? t("send.confirm-nym-new") : t("sendscreen.confirm-send")}
         </Button>
       </>
@@ -390,7 +384,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     dismissible = txids.length > 0;
     body = (
       <div className={styles.state}>
-        <SendFlight stage={view.step} nymOn={sent.nymOn} confirmations={view.confirmations} />
+        <SendFlight stage={view.step} confirmations={view.confirmations} />
         <div className={styles.stateTitle}>{stepLabel(view.step, view.confirmations)}</div>
         <div className={styles.stateLine}>{sentLine}</div>
         <div className={styles.stateText}>
@@ -420,7 +414,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     const txids: string[] = view.rows.map((r) => r.txid);
     body = (
       <div className={styles.state}>
-        <SendFlight stage="done" nymOn={sent.nymOn} confirmations={MIN_CONFIRMATIONS} />
+        <SendFlight stage="done" confirmations={MIN_CONFIRMATIONS} />
         <div className={`${styles.stateTitle} ${styles.titleAccent}`}>
           {txids.length > 1 ? t("sendscreen.sent-many", { n: txids.length }) : t("sendscreen.sent-one")}
         </div>
@@ -452,24 +446,19 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
       : view.stage === "expired" && pair
         ? t("send.fail-expired-title-two")
         : t(`send.fail-${view.stage}-title`);
-    // Through NYM, or straight to the server: the words name the route taken.
     const failBodyKey: string =
       view.stage === "expired"
         ? expiredInPool(reached)
           ? "send.fail-expired-pool-body"
-          : sent.nymOn
-            ? "send.fail-expired-nym-body"
-            : "sendscreen.fail-expired-server-body"
-        : view.stage === "send" && !sent.nymOn
-          ? "sendscreen.fail-send-server-body"
-          : `send.fail-${view.stage}-body`;
+          : "send.fail-expired-nym-body"
+        : `send.fail-${view.stage}-body`;
     const failBody: string = view.partial
       ? t("send.fail-partial-body", { currency })
       : t(two(failBodyKey), { currency });
     const error: string = phase.kind === "failed" ? phase.error : "";
     body = (
       <div className={styles.state}>
-        <SendFlight stage="error" nymOn={sent.nymOn} confirmations={0} />
+        <SendFlight stage="error" confirmations={0} />
         <div className={`${styles.stateTitle} ${styles.titleDanger}`}>{failTitle}</div>
         <div className={styles.stateLine}>{sentLine}</div>
         <div className={styles.stateText}>{failBody}</div>

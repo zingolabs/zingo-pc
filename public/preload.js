@@ -169,8 +169,6 @@ const ALLOWED_INVOKE = new Set([
   "servers:fetchList",
   "fiat:fetch",
   "save-png",
-  "mixnet:enable",
-  "mixnet:disable",
   "mixnet:get-status",
   "mixnet:doctor-state",
   "mixnet:restart",

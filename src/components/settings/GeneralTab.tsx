@@ -65,7 +65,7 @@ const WalletsFolderRow = () => {
   );
 };
 
-const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "off", "unattached", "died"];
+const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "unattached", "died"];
 
 const GeneralTab = () => {
   const { t, language } = useI18n();
@@ -112,8 +112,7 @@ const GeneralTab = () => {
         title={t("settings.nym-title")}
         subtitle={
           <>
-            {t("settings.nym-current")} <span className={styles.strong}>{nymStatus}</span>.{" "}
-            {t("settings.nym-off-session")}
+            {t("settings.nym-current")} <span className={styles.strong}>{nymStatus}</span>.
           </>
         }
       >

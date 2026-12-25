@@ -14,9 +14,6 @@ import {
   ValueTransferKindEnum,
   ValueTransferStatusEnum,
 } from "../../appstate";
-import { UNKNOWN_MIXNET_VIEW } from "../../../rpc/components/mixnetPresenter";
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const buttonStyles = require("../../ui/Button.module.css");
 
 jest.mock("../../../electronBridge");
 
@@ -382,18 +379,6 @@ describe("SendConfirmModal", () => {
       await waitFor(() => expect(clearToAddrs).toHaveBeenCalledTimes(1));
       expect(screen.getByText("Sending it through NYM", { selector: "div" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "View in History" })).toBeInTheDocument();
-    });
-
-    it("Tests that a send with Nym off for the session says it goes to the server", async () => {
-      const sendTransaction = jest.fn().mockResolvedValue("txid-one");
-      render(<SendConfirmModal {...makeProps({ sendTransaction })} />, {
-        contextOverrides: {
-          mixnetView: { ...UNKNOWN_MIXNET_VIEW, statusKey: "mixnet.status.off", sendBlocked: false },
-        },
-      });
-      expect(screen.getByRole("button", { name: /Confirm & send/ })).toHaveClass(buttonStyles.primary);
-      send();
-      expect(await screen.findByText("Sending it to the server", { selector: "div" })).toBeInTheDocument();
     });
 
     it("Tests that a send in the mempool lists its transaction", async () => {

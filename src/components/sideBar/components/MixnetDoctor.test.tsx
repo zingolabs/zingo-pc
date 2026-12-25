@@ -20,7 +20,6 @@ const state: DoctorState = {
   app: "3.1.2",
   platform: "win32",
   online: true,
-  intent: "on",
   status: { mode: "ready" },
   network: { indexer: { status: "Healthy", label: "healthy", severity: "ok" }, nym: { state: "ready" } },
   journal: [

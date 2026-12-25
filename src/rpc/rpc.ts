@@ -1817,16 +1817,6 @@ export default class RPC {
     }
   }
 
-  // Turns the mixnet back on for the session and the open wallet.
-  static async startMixnet(): Promise<void> {
-    await ipcRenderer.invoke("mixnet:enable");
-  }
-
-  // The user's deliberate per-session clearnet consent.
-  static async stopMixnet(): Promise<void> {
-    await ipcRenderer.invoke("mixnet:disable");
-  }
-
   setCurrentWallet(cw: WalletType) {
     if (cw.id !== this.currentWallet?.id) {
       this.spendableAtTip = { kind: "none" };

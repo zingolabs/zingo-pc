@@ -10,8 +10,6 @@ import { DoctorNym } from "../../../rpc/components/mixnetDoctor";
 jest.mock("../../../electronBridge");
 jest.mock("../../../rpc/rpc");
 
-const startMixnet = RPC.startMixnet as jest.MockedFunction<typeof RPC.startMixnet>;
-const stopMixnet = RPC.stopMixnet as jest.MockedFunction<typeof RPC.stopMixnet>;
 const restartMixnet = RPC.restartMixnet as jest.MockedFunction<typeof RPC.restartMixnet>;
 const getState = RPC.getMixnetDoctorState as jest.MockedFunction<typeof RPC.getMixnetDoctorState>;
 
@@ -20,7 +18,6 @@ const NYM: Record<string, DoctorNym | null> = {
   bootstrapping: { state: "reconnecting", attempt: 1, cause: "gateway closed" },
   died: { state: "stopped" },
   unattached: null,
-  switched_off: { state: "ready" },
 };
 
 const show = (status: RPCMixnetStatusType) => {
@@ -29,7 +26,6 @@ const show = (status: RPCMixnetStatusType) => {
     app: "3.1.2",
     platform: "win32",
     online: true,
-    intent: status.mode === "switched_off" ? "off" : "on",
     status,
     network: { indexer: { status: "Healthy", label: "healthy", severity: "ok" }, nym: NYM[status.mode] },
     journal: [],
@@ -40,26 +36,22 @@ const show = (status: RPCMixnetStatusType) => {
 };
 
 beforeEach(() => {
-  startMixnet.mockReset().mockResolvedValue(undefined);
-  stopMixnet.mockReset().mockResolvedValue(undefined);
   restartMixnet.mockReset().mockResolvedValue(undefined);
 });
 
-test("Tests that the screen offers to turn the mixnet off and no restart when the mixnet is ready.", () => {
+test("Tests that the screen offers no restart and no way to turn the mixnet off when the mixnet is ready.", () => {
   show({ mode: "ready" });
 
-  expect(screen.getByRole("button", { name: /^Turn off for this session$/ })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^Restart connection$/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Turn off/ })).toBeNull();
 });
 
 test.each(["unattached", "died"] as const)(
-  "Tests that the user can consent to clearnet when the mixnet is %s.",
+  "Tests that sends are said to wait for Nym when the mixnet is %s.",
   (mode) => {
     show({ mode });
 
-    fireEvent.click(screen.getByRole("button", { name: /^Turn off for this session$/ }));
-
-    return waitFor(() => expect(stopMixnet).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(/Sending waits until the mixnet is ready/)).toBeInTheDocument();
   },
 );
 
@@ -78,16 +70,9 @@ test("Tests that no restart is offered when the Nym client reconnects by itself.
   expect(screen.queryByRole("button", { name: /^Restart connection$/ })).toBeNull();
 });
 
-test("Tests that only Turn on is offered when the mixnet is already off.", () => {
-  show({ mode: "switched_off" });
-
-  expect(screen.getByRole("button", { name: /^Turn on$/ })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /^Turn off for this session$/ })).toBeNull();
-});
-
 test("Tests that no restart and no refusal banner show when the mixnet is starting.", () => {
   show({ mode: "bootstrapping" });
 
   expect(screen.queryByRole("button", { name: /^Restart connection$/ })).toBeNull();
-  expect(screen.queryByText(/Sending is refused/)).toBeNull();
+  expect(screen.queryByText(/Sending waits until the mixnet is ready/)).toBeNull();
 });

@@ -54,14 +54,13 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
   const { hide } = useDiscreet();
   const [phase, setPhase] = useState<Phase>({ kind: "review" });
   const [creating, setCreating] = useState<boolean>(true);
-  const [sentNym, setSentNym] = useState<boolean>(false);
   // The fee is quoted only on the review: a quote proposes, and would race the shield.
   const { canShield, priced, shieldFee, confirmedTransparent, anyPending } = useShieldState(phase.kind === "review");
 
   const currency: string = info.currencyName;
   const num = (value: number): string => hide(Utils.maxPrecisionTrimmed(value));
   const amount = (value: number): string => hide(`${Utils.maxPrecisionTrimmed(value)} ${currency}`);
-  const nymOn: boolean = mixnetView.statusKey === "mixnet.status.ready";
+  const nymReady: boolean = mixnetView.statusKey === "mixnet.status.ready";
   const net: number = Math.max(confirmedTransparent - shieldFee, 0);
   const feeError: boolean = !priced && !!shieldQuoteReason;
 
@@ -89,7 +88,6 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
 
   const run = async () => {
     setCreating(true);
-    setSentNym(nymOn);
     setPhase({ kind: "sending", net });
     try {
       const txids: string[] = (await shield()).split(", ");
@@ -113,9 +111,7 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
     step === "build"
       ? t("shield.sending-title")
       : step === "nym"
-        ? sentNym
-          ? t("send.step-nym")
-          : t("sendscreen.step-server")
+        ? t("send.step-nym")
         : step === "pool"
           ? t("send.step-pool")
           : t("send.step-conf", { n: Math.max(1, confirmations), of: MIN_CONFIRMATIONS });
@@ -186,12 +182,8 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
           <DetailRow
             label={t("sendscreen.route")}
             value={
-              <span className={nymOn ? sendStyles.routeNym : undefined}>
-                {nymOn
-                  ? t("sendscreen.route-nym")
-                  : mixnetView.statusKey === "mixnet.status.off"
-                    ? t("sendscreen.route-direct")
-                    : t("sendscreen.route-wait")}
+              <span className={nymReady ? sendStyles.routeNym : undefined}>
+                {nymReady ? t("sendscreen.route-nym") : t("sendscreen.route-wait")}
               </span>
             }
           />
@@ -222,7 +214,7 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
         <Button variant="quiet" onClick={onClose}>
           {t("cancel")}
         </Button>
-        <Button variant={nymOn ? "nym" : "primary"} disabled={!canShield} onClick={run}>
+        <Button variant="nym" disabled={!canShield} onClick={run}>
           {t("shield.action", { amount: amount(confirmedTransparent) })}
         </Button>
       </>
@@ -231,7 +223,7 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
     const at: number = LISTED.indexOf(view.step);
     body = (
       <div className={sendStyles.state}>
-        <SendFlight stage={view.step} nymOn={sentNym} confirmations={view.confirmations} from={from} to={to} />
+        <SendFlight stage={view.step} confirmations={view.confirmations} from={from} to={to} />
         <div className={sendStyles.stateTitle}>{stepLabel(view.step, view.confirmations)}</div>
         <div className={sendStyles.stateLine}>{t("shield.moving", { amount: amount(moved), pool: POOL })}</div>
         <div className={sendStyles.stateText}>
@@ -251,7 +243,7 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
   } else if (view && view.kind === "progress") {
     body = (
       <div className={sendStyles.state}>
-        <SendFlight stage="done" nymOn={sentNym} confirmations={MIN_CONFIRMATIONS} from={from} to={to} />
+        <SendFlight stage="done" confirmations={MIN_CONFIRMATIONS} from={from} to={to} />
         <div className={`${sendStyles.stateTitle} ${sendStyles.titleAccent}`}>{t("shield.done-title")}</div>
         <div className={sendStyles.stateText}>{t("shield.done-text", { amount: amount(moved), pool: POOL })}</div>
         <StepDots lit={STEPS.length - 1} />
@@ -266,7 +258,7 @@ const ShieldModal: React.FC<ShieldModalProps> = ({ onClose, shield }) => {
   } else {
     body = (
       <div className={sendStyles.state}>
-        <SendFlight stage="error" nymOn={sentNym} confirmations={0} from={from} to={to} />
+        <SendFlight stage="error" confirmations={0} from={from} to={to} />
         <div className={`${sendStyles.stateTitle} ${sendStyles.titleDanger}`}>{t("shield.fail-title")}</div>
         <div className={sendStyles.stateText}>{t("shield.fail-text")}</div>
         <StepDots lit={0} failed={1} />

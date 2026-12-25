@@ -209,9 +209,9 @@ focus shows a ring on every control, and the app follows the system's
   inside one pool, Amount Revealed with a note when the send crosses pools, Deshielded to a transparent address, with Nym
   beside it while the mixnet is ready. A batch mixing shielded and transparent recipients folds its privacy into one line
   that opens to what each side shows
-- A send is followed after it is confirmed: Creating, through Nym (or to the server with Nym off), in the
+- A send is followed after it is confirmed: Creating, through Nym, in the
   mempool, confirming 1 to 3 of 3, then sent, read from the transactions themselves, drawn as a paper plane
-  crossing the three Nym nodes (or flying straight with Nym off) and circling until it lands, with what was sent, a
+  crossing the three Nym nodes and circling until it lands, with what was sent, a
   line on the current step and five dots for the steps. A failure says where it stopped (creating, sending, rejected
   by the network, or expired later), lights its dot red and is never retried
 - Values shown in any of 32 currencies (the ECB reference set, RUB and ARS), chosen in Settings → General
@@ -261,7 +261,7 @@ focus shows a ring on every control, and the app follows the system's
   - **Custom** — your own `lightwalletd` URI
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
   clearnet servers and ranked by 30-day uptime; the server lists add the built-in servers it lacks after
-  them
+  them. It is fetched only over Nym, so until a wallet opens the built-in list (or the last list fetched) applies
 - Health indicator next to the active server — green while it answers, amber after an occasional
   failure, red after three in a row or when it answers but cannot serve this wallet. Clicking it
   opens the Server panel at the wallet's mode: Auto switches for the session to ours when it answers up to date, else to the quickest server
@@ -284,16 +284,19 @@ focus shows a ring on every control, and the app follows the system's
 - Discreet mode, from the eye on the Dashboard or Settings → App Security: ZEC and fiat amounts are masked, contact names keep only their first letter and addresses their first two characters (Dashboard, History, Messages, Insight)
   on the Dashboard, History, Messages, the transfer details and the available balance in Send and Swap,
   until the app restarts
-- Nym mixnet, run inside the wallet, for sending a payment and for the USD price, with a status indicator in
-  the sidebar and an on/off control under Settings → General → Manage Nym (or the Nym Mixnet menu item on macOS). Syncing is not covered; what rides
-  it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)
-- The USD price is fetched over the mixnet only; while the mixnet is off the USD figures read
-  `USD --` rather than falling back to clearnet. Prices in other currencies come from CoinGecko and
-  Coinbase over clearnet
-- Sending fails closed: a payment goes out over the mixnet, or not at all, unless the mixnet has been
-  switched off deliberately. Shielding the transparent balance is a payment by another name and waits
-  the same way
-- Mixnet Doctor, the same screen as mobile's, plus turn off / on for the session: a verdict with
+- Nym mixnet, run inside the wallet and always on, for sending a payment, the prices, the server list, name
+  lookups and the Maya and THORChain reads of a swap, with a status indicator in the sidebar and the Nym
+  Mixnet screen under Settings → General → Manage Nym (or the Nym Mixnet menu item on macOS). Syncing is not
+  covered; what rides it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)
+- No spellchecker: Chromium's downloads its dictionaries from Google, outside the mixnet
+- Prices are fetched over the mixnet only; until it is ready the figures read `USD --` rather than
+  falling back to clearnet
+- Sending fails closed: a payment goes out over the mixnet, or not at all. Shielding the transparent
+  balance is a payment by another name and waits the same way
+- After the machine wakes, the screen unlocks or the Mixnet Doctor asks, the wallet re-reads the network and
+  restarts the Nym client at once when the network moved; a lost client on the same network is restarted by
+  zingolib itself, within 30 seconds
+- Mixnet Doctor, the same screen as mobile's: a verdict with
   what to do next (Restart connection for a stopped Nym client, Choose server for a server that does
   not answer), Run diagnostics, which asks the server directly from your real IP to tell a dead server
   from a dead mixnet, technical details opened in place with the Nym, indexer and server state and a
@@ -354,8 +357,9 @@ focus shows a ring on every control, and the app follows the system's
   on viewing-key wallets and off mainnet
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
-- Swap traffic goes over clearnet, not the mixnet, through the system proxy when one is set; a request that
-  cannot get through says why (the network error, or no answer within the deadline): see [docs/swap-privacy.md](docs/swap-privacy.md)
+- SwapKit traffic goes over clearnet, not the mixnet, through the system proxy when one is set, until zingolib
+  can send its key over Nym ([zingolib#3481](https://github.com/zingolabs/zingolib/issues/3481)); the Maya and
+  THORChain reads and the token logos go over Nym. A request that cannot get through says why (the network error, or no answer within the deadline): see [docs/swap-privacy.md](docs/swap-privacy.md)
 
 **Ironwood migration**
 
@@ -397,7 +401,8 @@ focus shows a ring on every control, and the app follows the system's
 
 - Type `alice`, `alice.zcash` or `alice.zec` in the recipient field. The name is looked up through the public ZNS indexer
   and shown under the field with the address it points to. It goes into the field when you pick it
-- Answers are kept for five minutes, a lookup waits at most 5 s, and a lookup that fails says so apart from a name nobody holds
+- Answers are kept for five minutes, a lookup goes over the mixnet and waits at most 45 s (a name's history 90 s), and a
+  lookup that fails says so apart from a name nobody holds
 - Network-aware (`Mainnet` / `Testnet`), with a one-click link to the public ZNS explorer page
 - Save the alias as a contact: it keeps the name and the address it resolves to. The Address Book
   shows the name next to the contact (`ZNS: alice.zec`)
@@ -480,8 +485,18 @@ payment, and fetching the price. Syncing is not one of them.
   the Shield button waits for the transport exactly as Send and Swap do
 - **The transmissions of the Ironwood migration**, which are payments by another
   name and follow the same rule
-- **The ZEC price in USD.** Mixnet-only: no setting sends it over clearnet, and
-  while the mixnet is off the figures read `USD --` rather than falling back
+- **The ZEC price**, in USD and in any other currency (CoinGecko and Coinbase,
+  asked once a minute and every 12.5 seconds until the first price arrives).
+  Until the mixnet is ready the figures read `USD --` rather than falling back
+- **The server list**, fetched from `hosh.zec.rocks` and kept for six hours.
+  Before a wallet opens there is no mixnet to carry it, so the built-in list or
+  the last list fetched applies
+- **Resolving a `name.zcash` alias**, which asks the Zcash Name Service. Every
+  send reached by a name, typed or from a contact saved from one, asks it again
+  right before the confirmation
+- **The Maya and THORChain reads of a swap**: Maya's deposit settings from
+  mayanode and the Midgard queries that follow a Maya or THORChain swap, plus the
+  token logos in the asset picker
 
 **Goes over clearnet**
 
@@ -494,21 +509,12 @@ payment, and fetching the price. Syncing is not one of them.
   against its own server
 - The server health check behind the indicator next to the active server, which
   asks each server for its latest block over an ordinary connection
-- **The ZEC price in another currency.** CoinGecko and Coinbase are asked once
-  a minute, and every 12.5 seconds until the first price arrives; the first
-  valid answer is kept. Only the chosen currency is asked for, and nothing is
-  asked while it is USD
-- Swap traffic: quotes, the commit, tracking, the token catalog with its
-  logos, Maya's deposit settings read from mayanode, and the Midgard queries
-  that follow a Maya or THORChain swap. The provider therefore sees the IP the request came from, beside the
-  addresses a quote has to carry.
-  The Swap screen says so, and [docs/swap-privacy.md](docs/swap-privacy.md) has
-  the reasoning and what it would take to change
-- Resolving a `name.zcash` alias, which asks the Zcash Name Service. Every send reached by a name, typed
-  or from a contact saved from one, asks it again right before the confirmation, so the service sees
-  which name this IP is about to pay. A pasted or scanned address asks nothing
-- The server list, fetched from `hosh.zec.rocks` at launch for Mainnet and on demand for Testnet, and
-  kept for six hours
+- SwapKit traffic: quotes, the commit, tracking and the token catalog. SwapKit
+  needs its key in a header, which zingolib cannot send over Nym yet
+  ([zingolib#3481](https://github.com/zingolabs/zingolib/issues/3481)). The
+  provider therefore sees the IP the request came from, beside the addresses a
+  quote has to carry. The Swap screen says so, and
+  [docs/swap-privacy.md](docs/swap-privacy.md) has the reasoning
 - Anything handed to your browser: a block explorer, or "Open in wallet" on a
   deposit
 - The Nym client's own hostname lookups, which go to Quad9 and Cloudflare over
@@ -523,11 +529,10 @@ than falling back — losing the transport is not consent to clearnet. That cove
 shielding and a swap deposit too: the screens hold their buttons back and say
 what they are waiting for, instead of letting the wallet refuse afterwards.
 
-**Turning it on and off.** The sidebar carries the current state, and the Nym
-Mixnet screen (from the sidebar, Settings → General or, on macOS, the Settings menu) turns the mixnet off and on. Switching it off also puts that
-session's payments on clearnet, which is the one way a payment travels that way:
-by being asked for. The choice is deliberately not saved, so the next launch
-starts on the mixnet again.
+**Always on.** There is no switch: Zingo PC sends only over Nym, so turning the
+mixnet off would only stop payments. The sidebar carries the current state, and
+the Nym Mixnet screen (from the sidebar, Settings → General or, on macOS, the
+Settings menu) can restart it.
 
 ---
 
@@ -706,9 +711,9 @@ In order of preference:
 
 A: Expected, and it comes from **Mixnet Mode**. Zingo PC runs a Nym client, which starts when a wallet opens. So that its own lookups cannot be intercepted or redirected by whatever DNS your network hands out, the Nym client resolves the hostnames it needs (its API and gateways) through a fixed group of encrypted resolvers instead of the system one: Quad9 and Cloudflare over DNS-over-TLS (port 853) and DNS-over-HTTPS (port 443). This happens once per launch, as the mixnet goes from "Connecting" to "Ready" — which is why the warning is tied to opening the wallet.
 
-Antivirus products that inspect HTTPS traffic cannot decrypt those connections, so they report that the site "may not be displayed correctly". Only hostname lookups travel over them; no wallet data is involved. To confirm, open the **Nym Mixnet** panel in the sidebar and press "Turn off for this session" — the connections stop for that session. Note the choice is deliberately not saved: the mixnet re-enables on the next launch, and so does the warning.
+Antivirus products that inspect HTTPS traffic cannot decrypt those connections, so they report that the site "may not be displayed correctly". Only hostname lookups travel over them; no wallet data is involved. The mixnet is always on, so the warning comes back with every launch.
 
-The fix is to allowlist those two hosts in your antivirus. Do not turn off Mixnet Mode just to silence it — that is what hides your IP from the indexer when you send.
+The fix is to allowlist those two hosts in your antivirus. That is what hides your IP from the indexer when you send.
 
 Unrelated to this warning: always download releases from the [official Releases page](https://github.com/zingolabs/zingo-pc/releases) and check the digital signature. That, not an antivirus popup, is how you confirm your build is genuine.
 

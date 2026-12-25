@@ -143,8 +143,8 @@ const PrivateMigration: React.FC<PrivateMigrationProps> = ({
   const { t } = useI18n();
   const { hide } = useDiscreet();
   const { mixnetView } = useContext(ContextApp);
-  // The migration's transactions travel over Nym while it is on for the session.
-  const sendVariant = mixnetView.statusKey !== "mixnet.status.off" ? "nym" : "primary";
+  // The migration's transactions travel over Nym.
+  const sendVariant = "nym";
   const [step, setStep] = useState<Step>("plan");
   const [plan, setPlan] = useState<FfiPlan | null>(null);
   const [loadingPlan, setLoadingPlan] = useState<boolean>(true);

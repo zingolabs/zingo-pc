@@ -169,7 +169,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
     direction,
     providers: [route.provider],
   }).isShielded(route.provider);
-  const { valueTransfers, fiat, zecPrice, mixnetView, handleShieldButton } = useContext(ContextApp);
+  const { valueTransfers, fiat, zecPrice, handleShieldButton } = useContext(ContextApp);
   const records = useSwapRecords();
   const rate = usdRate(fiat, zecPrice);
   const [committing, setCommitting] = useState<boolean>(false);
@@ -377,16 +377,10 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
   const counterpartyChain: string = chainDisplayName(counterparty.chain) || counterparty.chain;
   const sellEntry = assetLogoEntry(quoteInput.sellAsset, token);
   const receiveEntry = assetLogoEntry(quoteInput.receiveAsset, token);
-  const nymOn: boolean = mixnetView.statusKey !== "mixnet.status.off";
-  const mainVariant = isOutbound && nymOn ? "nym" : "primary";
+  const mainVariant = isOutbound ? "nym" : "primary";
   const etaText: string = route.estimatedTimeText ?? "";
   const flight = (
-    <SwapFlight
-      from={sellEntry}
-      to={receiveEntry}
-      provider={providerShortLabel(route.provider)}
-      nym={isOutbound && nymOn}
-    />
+    <SwapFlight from={sellEntry} to={receiveEntry} provider={providerShortLabel(route.provider)} nym={isOutbound} />
   );
   const toHistory = () => {
     onDone();
@@ -568,7 +562,7 @@ const SwapExecute: React.FC<SwapExecuteProps> = ({
         {flight}
         <div className={styles.stateTitle}>{isOutbound ? t("swap.submitting") : t("swap.creating")}</div>
         <div className={styles.stateLine}>
-          {t(isOutbound && nymOn ? "swap.flight-line-nym" : "swap.flight-line", {
+          {t(isOutbound ? "swap.flight-line-nym" : "swap.flight-line", {
             sell: `${formatAmountForDisplay(quoteInput.sellAmountHumanDecimal)} ${sellSymbol}`,
             receive: `${formatAmountForDisplay(route.expectedReceiveAmount)} ${receiveSymbol}`,
             provider: providerName,
