@@ -1083,9 +1083,10 @@
   },
   "startup": {
     "step-config": "Reading wallets configuration",
-    "step-file": "Opening wallet file",
+    "step-check": "Checking server ({server})",
+    "step-file": "Opening the wallet and connecting ({server})",
     "step-keys": "Loading keys",
-    "step-server": "Connecting to lightwalletd ({server})",
+    "step-server": "Reading server info ({server})",
     "step-sync": "Starting sync",
     "slow-title": "Taking longer than expected.",
     "slow-text": "Currently waiting on: {step}. Check your connection or switch servers once the app opens.",

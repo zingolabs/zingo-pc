@@ -115,7 +115,11 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
     if (!isOnline()) return true;
     const checked: boolean | undefined = this.listChecked.get(uri);
     if (checked !== undefined) return checked;
-    const live: ServerClass[] = await this.stepped("fetching server list", () => fetchServerList(chain));
+    // The list kept from earlier only: a fetch goes over Nym, and when this
+    // runs on a wallet switch the open wallet's client could hold it for 45 s.
+    const live: ServerClass[] = await this.stepped("reading server list", () =>
+      fetchServerList(chain, { cachedOnly: true }),
+    );
     const listed: boolean =
       live.length === 0 ||
       live.some((s: ServerClass) => s.uri === uri) ||

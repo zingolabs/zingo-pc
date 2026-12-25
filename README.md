@@ -247,7 +247,7 @@ focus shows a ring on every control, and the app follows the system's
   asks the wallet whether a pasted address or payment URI is one of its own.
   New unified addresses are Ironwood
 - Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts, the chart's axis, the contact names and the addresses
-- A start screen on the wallpaper with the wallet's name and network, a progress bar and the step in progress, which says when it is slow (after 45 s), shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
+- A start screen on the wallpaper with the wallet's name and network, a progress bar and the step in progress (checking a listed server, opening the wallet and connecting to its server, reading the server's info...), which says when it is slow (after 45 s), shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
 
 **Servers**
 
@@ -255,8 +255,9 @@ focus shows a ring on every control, and the app follows the system's
   with it; its tooltip has the full URI and the mode:
   - **Auto** — Zingo's zingod server on every launch (zec.global, testnet.zec.global), answering or not.
     Switch server moves the wallet elsewhere for the session only
-  - **List** — you choose from the published servers. At launch the choice holds while the registry or the
-    built-in list has it and it answers, and goes back to Auto otherwise. With no network at launch the choice
+  - **List** — you choose from the published servers. At launch the choice holds while the registry list
+    kept from an earlier fetch or the built-in list has it and it answers, and goes back to Auto otherwise; the
+    launch asks the registry nothing. With no network at launch the choice
     holds untouched
   - **Custom** — your own `lightwalletd` URI
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online

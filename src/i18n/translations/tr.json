@@ -1083,9 +1083,10 @@
   },
   "startup": {
     "step-config": "Cüzdan yapılandırması okunuyor",
-    "step-file": "Cüzdan dosyası açılıyor",
+    "step-check": "Sunucu kontrol ediliyor ({server})",
+    "step-file": "Cüzdan açılıyor ve bağlanılıyor ({server})",
     "step-keys": "Anahtarlar yükleniyor",
-    "step-server": "lightwalletd'ye bağlanılıyor ({server})",
+    "step-server": "Sunucu bilgileri okunuyor ({server})",
     "step-sync": "Eşitleme başlatılıyor",
     "slow-title": "Beklenenden uzun sürüyor.",
     "slow-text": "Beklenen adım: {step}. Bağlantınızı kontrol edin veya uygulama açılınca sunucu değiştirin.",

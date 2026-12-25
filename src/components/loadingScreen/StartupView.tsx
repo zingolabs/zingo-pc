@@ -17,12 +17,15 @@ import { ProgressBar } from "../ui/Progress";
 import styles from "./LoadingScreen.module.css";
 
 /** The steps the start screen goes through, in order. */
-export type StartupStep = "config" | "file" | "keys" | "server" | "sync";
-export const STARTUP_STEPS: readonly StartupStep[] = ["config", "file", "keys", "server", "sync"];
+export type StartupStep = "config" | "check" | "file" | "keys" | "server" | "sync";
+export const STARTUP_STEPS: readonly StartupStep[] = ["config", "check", "file", "keys", "server", "sync"];
 
 /** Which of those steps a step the loading screen records belongs to. */
 export const startupStepOf = (raw: string): StartupStep => {
   switch (raw) {
+    case "reading server list":
+    case "checking server":
+      return "check";
     case "checking wallet file":
     case "opening wallet":
       return "file";
@@ -97,9 +100,11 @@ const StartupView = (props: StartupViewProps) => {
   const { wallet, step, stalled } = props;
   const now = STARTUP_STEPS.indexOf(startupStepOf(step));
   const current: StartupStep = STARTUP_STEPS[now];
+  // zingolib connects to the server when it opens the wallet, so the file
+  // step names it as well.
   const label: string =
-    current === "server"
-      ? t("startup.step-server", { server: serverName(wallet?.uri ?? "") })
+    current === "check" || current === "file" || current === "server"
+      ? t(`startup.step-${current}`, { server: serverName(wallet?.uri ?? "") })
       : t(`startup.step-${current}`);
 
   return (

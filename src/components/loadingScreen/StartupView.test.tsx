@@ -36,7 +36,8 @@ beforeEach(() => mockNavigate.mockReset());
 describe("StartupView", () => {
   it("Tests that each recorded step maps to a listed one", () => {
     expect(startupStepOf("starting")).toBe("config");
-    expect(startupStepOf("selecting server")).toBe("config");
+    expect(startupStepOf("reading server list")).toBe("check");
+    expect(startupStepOf("checking server")).toBe("check");
     expect(startupStepOf("opening wallet")).toBe("file");
     expect(startupStepOf("reading wallet keys")).toBe("keys");
     expect(startupStepOf("connecting to server")).toBe("server");
@@ -50,15 +51,20 @@ describe("StartupView", () => {
     expect(screen.getByText(/Mainnet/)).toBeInTheDocument();
     expect(screen.queryByText(/savings\.dat/)).not.toBeInTheDocument();
     expect(screen.getByText("Loading keys…")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
-    expect(screen.queryByText(/Connecting to lightwalletd/)).not.toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "67");
+    expect(screen.queryByText(/Reading server info/)).not.toBeInTheDocument();
     expect(screen.queryByText("Taking longer than expected.")).not.toBeInTheDocument();
+  });
+
+  it("Tests that the server check names the server when a listed server is checked", () => {
+    render(<StartupView kind="loading" wallet={wallet} step="checking server" stalled={false} />);
+    expect(screen.getByText("Checking server (zec.rocks:443)…")).toBeInTheDocument();
   });
 
   it("Tests that a stalled step is named in the notice", () => {
     render(<StartupView kind="loading" wallet={wallet} step="connecting to server" stalled />);
     expect(screen.getByText("Taking longer than expected.")).toBeInTheDocument();
-    expect(screen.getByText(/Currently waiting on: Connecting to lightwalletd \(zec\.rocks:443\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Currently waiting on: Reading server info \(zec\.rocks:443\)/)).toBeInTheDocument();
   });
 
   it("Tests that the fatal error lists the step and copies a report", () => {

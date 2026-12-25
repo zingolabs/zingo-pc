@@ -926,8 +926,8 @@ const serverRegistry = createServerRegistry({
   },
 });
 
-ipcMain.handle("servers:fetchList", async (_e, chain) => {
-  const servers = await serverRegistry.load(chain);
+ipcMain.handle("servers:fetchList", async (_e, chain, options) => {
+  const servers = options?.cachedOnly ? serverRegistry.cached(chain) : await serverRegistry.load(chain);
   return servers ? { ok: true, servers } : { ok: false };
 });
 

@@ -1083,9 +1083,10 @@
   },
   "startup": {
     "step-config": "Leyendo la configuración de billeteras",
-    "step-file": "Abriendo el archivo de la billetera",
+    "step-check": "Comprobando el servidor ({server})",
+    "step-file": "Abriendo la billetera y conectando ({server})",
     "step-keys": "Cargando claves",
-    "step-server": "Conectando con lightwalletd ({server})",
+    "step-server": "Leyendo la información del servidor ({server})",
     "step-sync": "Iniciando la sincronización",
     "slow-title": "Está tardando más de lo esperado.",
     "slow-text": "Esperando a: {step}. Revisa tu conexión o cambia de servidor cuando se abra la app.",

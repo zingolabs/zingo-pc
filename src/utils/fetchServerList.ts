@@ -45,14 +45,17 @@ const MIN_UPTIME = 0.95;
  * payload all give `[]` so the caller can fall back to the static list. Never
  * throws.
  */
-const fetchServerList = async (chainName: ServerChainNameEnum): Promise<ServerClass[]> => {
+const fetchServerList = async (
+  chainName: ServerChainNameEnum,
+  { cachedOnly = false }: { cachedOnly?: boolean } = {},
+): Promise<ServerClass[]> => {
   if (chainName === ServerChainNameEnum.regtestChainName) {
     return [];
   }
 
   let result: FetchServerListResult;
   try {
-    result = await ipcRenderer.invoke("servers:fetchList", chainName);
+    result = await ipcRenderer.invoke("servers:fetchList", chainName, { cachedOnly });
   } catch {
     return [];
   }
