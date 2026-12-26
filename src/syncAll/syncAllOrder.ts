@@ -1,4 +1,5 @@
 import { ServerChainNameEnum, WalletType } from "../components/appstate";
+import { compareWalletOrder } from "../utils/walletOrder";
 
 // Mainnet first: it is the one holding money, so it is the one worth having
 // done if the run is cancelled part-way.
@@ -8,13 +9,13 @@ const CHAIN_ORDER: readonly ServerChainNameEnum[] = [
   ServerChainNameEnum.regtestChainName,
 ];
 
-/** The wallets in the order a run syncs them: by network, then by id. */
+/** The wallets in the order a run syncs them: by network, then as the user placed them. */
 export function syncAllOrder(wallets: readonly WalletType[]): WalletType[] {
   const rank = (wallet: WalletType): number => {
     const index = CHAIN_ORDER.indexOf(wallet.chain_name);
     return index === -1 ? CHAIN_ORDER.length : index;
   };
-  return [...wallets].sort((a, b) => rank(a) - rank(b) || a.id - b.id);
+  return [...wallets].sort((a, b) => rank(a) - rank(b) || compareWalletOrder(a, b));
 }
 
 export default syncAllOrder;

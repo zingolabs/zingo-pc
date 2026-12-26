@@ -15,6 +15,7 @@ import { ContextApp } from "../../context/ContextAppState";
 import serverUrisList from "../../utils/serverUrisList";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
+import { compareWalletOrder } from "../../utils/walletOrder";
 import { isOnline } from "../../utils/connectivity";
 import { defaultServerUri } from "../../utils/recommendedServers";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
@@ -115,7 +116,11 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
     if (!isOnline()) return true;
     const checked: boolean | undefined = this.listChecked.get(uri);
     if (checked !== undefined) return checked;
-    const live: ServerClass[] = await this.stepped("fetching server list", () => fetchServerList(chain));
+    // The list kept from earlier only: a fetch goes over Nym, and when this
+    // runs on a wallet switch the open wallet's client could hold it for 45 s.
+    const live: ServerClass[] = await this.stepped("reading server list", () =>
+      fetchServerList(chain, { cachedOnly: true }),
+    );
     const listed: boolean =
       live.length === 0 ||
       live.some((s: ServerClass) => s.uri === uri) ||
@@ -430,7 +435,7 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
         // if the id is wrong, selecting the first wallet by default.
         const walletsSorted = wallets.sort((a, b) => {
           const chainCmp = a.chain_name.localeCompare(b.chain_name);
-          return chainCmp !== 0 ? chainCmp : a.id - b.id;
+          return chainCmp !== 0 ? chainCmp : compareWalletOrder(a, b);
         });
         let firstWallet: WalletType = !!walletsSorted && walletsSorted[0];
         if (firstWallet) {

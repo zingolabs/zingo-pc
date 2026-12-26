@@ -89,6 +89,12 @@
   cursor: pointer;
 }
 
+.walletRecognized {
+  margin-left: auto;
+  color: var(--fg-wallet-recognized);
+  white-space: nowrap;
+}
+
 .saveLink:hover {
   text-decoration: underline;
   text-underline-offset: 2px;

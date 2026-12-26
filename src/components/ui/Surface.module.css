@@ -128,6 +128,13 @@ button.row:hover {
   color: var(--fg-ironwood);
 }
 
+/* Another of the user's wallets: a recipient the app recognises. */
+.toneWallet {
+  border: 1px solid var(--border-wallet);
+  background: var(--bg-wallet);
+  color: var(--fg-wallet);
+}
+
 .banner {
   display: flex;
   align-items: flex-start;
@@ -289,6 +296,12 @@ button.row:hover {
 .category5 {
   background: var(--bg-category-5);
   color: var(--fg-category-5);
+}
+
+.avatarWallet {
+  border: 1px solid var(--border-wallet-avatar);
+  background: var(--bg-wallet-avatar);
+  color: var(--fg-wallet);
 }
 
 .avatarNeutral {

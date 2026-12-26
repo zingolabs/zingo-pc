@@ -119,3 +119,9 @@ test("gives an empty list when the payload is malformed", async () => {
 
   expect(await fetchServerList(ServerChainNameEnum.mainChainName)).toEqual([]);
 });
+
+test("Tests that main is asked for the kept list only when cachedOnly is set", async () => {
+  respondWith([]);
+  await fetchServerList(ServerChainNameEnum.mainChainName, { cachedOnly: true });
+  expect(invoke).toHaveBeenCalledWith("servers:fetchList", ServerChainNameEnum.mainChainName, { cachedOnly: true });
+});

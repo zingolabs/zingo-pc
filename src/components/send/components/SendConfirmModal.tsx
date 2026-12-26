@@ -21,12 +21,13 @@ import { showSnackbar } from "../../ui/Snackbar";
 import { onChain } from "../../addressBook/onChain";
 import type { ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
-import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
+import { walletNameOf } from "../../common/otherWallets";
+import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon, WalletIcon } from "lucide-react";
 import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
 import Button from "../../ui/Button";
 import Avatar from "../../ui/Avatar";
-import { StatusPill } from "../../ui/Badge";
+import { Badge, StatusPill } from "../../ui/Badge";
 import { DetailList, DetailRow } from "../../ui/DetailList";
 import { Modal } from "../../ui/Modal";
 import SendFlight from "./SendFlight";
@@ -102,6 +103,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   const context = useContext(ContextApp);
   const {
     currentWallet,
+    wallets,
     addressBook,
     valueTransfers,
     mixnetView,
@@ -159,11 +161,17 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     if (progressStep) setReached(progressStep);
   }, [progressStep]);
 
-  /** The name a recipient is filed under, or the name it was reached through. */
+  /** Another of the user's wallets, by the address it offers to the others. */
+  const walletOf = (toaddr: ToAddrClass): string | undefined =>
+    toaddr.znsAlias ? undefined : walletNameOf(wallets, currentWallet, toaddr.to);
+
+  /** The name a recipient is filed under, the name it was reached through, or the wallet it is. */
   const nameOf = (toaddr: ToAddrClass): string | undefined =>
     addressBook?.find(
       (entry: AddressBookEntryClass) => onChain(entry, chain) && namesRecipient(entry, toaddr.to, toaddr.znsAlias),
-    )?.label || toaddr.znsAlias;
+    )?.label ||
+    toaddr.znsAlias ||
+    walletOf(toaddr);
 
   /** A contact saved from a ZNS name that holds an address entered without that name. */
   const savedFromNameFor = (toaddr: ToAddrClass): AddressBookEntryClass | undefined =>
@@ -327,6 +335,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
               toaddr={toaddr}
               index={index}
               name={nameOf(toaddr)}
+              ownWallet={!!walletOf(toaddr)}
               privacyLevel={single ? undefined : (privacyLevels[index] ?? "…")}
               currency={currency}
               fiat={fiatOf(toaddr.amount)}
@@ -500,8 +509,10 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
 type RecipientSummaryProps = {
   toaddr: ToAddrClass;
   index: number;
-  /** The contact it is filed under, or the ZNS name it was reached by. */
+  /** The contact it is filed under, the ZNS name it was reached by, or the wallet's name. */
   name?: string;
+  /** It is another of the user's wallets. */
+  ownWallet?: boolean;
   /** Each recipient's own level, in a batch only: the transaction's is stated under them all. */
   privacyLevel?: string;
   currency: string;
@@ -514,6 +525,7 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
   toaddr,
   index,
   name,
+  ownWallet = false,
   privacyLevel,
   currency,
   fiat,
@@ -532,9 +544,18 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
   return (
     <div>
       <div className={styles.recipient}>
-        {name ? <Avatar tone={2} name={name} /> : <span className={styles.numberMark}>{index + 1}</span>}
+        {ownWallet ? (
+          <Avatar tone="wallet" icon={WalletIcon} />
+        ) : name ? (
+          <Avatar tone={2} name={name} />
+        ) : (
+          <span className={styles.numberMark}>{index + 1}</span>
+        )}
         <div className={styles.recipientMain}>
-          <div className={styles.recipientName}>{name || t("sendscreen.recipient-n", { n: index + 1 })}</div>
+          <div className={styles.recipientName}>
+            <span>{name || t("sendscreen.recipient-n", { n: index + 1 })}</span>
+            {ownWallet && <Badge tone="wallet">{t("sendscreen.own-wallet")}</Badge>}
+          </div>
           {!!requestLine && <div className={styles.recipientLine}>{requestLine}</div>}
           {!!kind && <div className={styles.recipientLine}>{t(`addressbook.type-${kind}`)}</div>}
           <button

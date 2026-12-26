@@ -2,7 +2,7 @@ import React from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "../../../test-utils";
 import ToAddrBox from "./ToAddrBox";
-import { ToAddrClass, ServerChainNameEnum, AddressBookEntryClass, AddressKindEnum } from "../../appstate";
+import { ToAddrClass, ServerChainNameEnum, AddressBookEntryClass, AddressKindEnum, WalletType } from "../../appstate";
 
 jest.mock("../../../electronBridge");
 
@@ -413,6 +413,26 @@ describe("ToAddrBox", () => {
     await waitFor(() => {
       expect(screen.getByText("Contact · Bob")).toBeInTheDocument();
     });
+  });
+
+  it("Tests that the field names the user's other wallet, and offers no contact save, when its address is entered", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
+    );
+    const open = { id: 1, alias: "Main", chain_name: ServerChainNameEnum.mainChainName } as WalletType;
+    const savings = { ...open, id: 2, alias: "Savings", savedAddress: "u1savingsaddr" } as WalletType;
+    const toaddr = Object.assign(new ToAddrClass(), { to: "u1savingsaddr" });
+    render(<ToAddrBox {...makeProps({ toaddr })} />, {
+      contextOverrides: { currentWallet: open, wallets: [open, savings] },
+    });
+    expect(await screen.findByText("Wallet · Savings")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save.*contact/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Recognised as your wallet")).toBeInTheDocument();
   });
 
   it("filters address-book contacts by chain (no match when chain differs)", async () => {

@@ -32,4 +32,11 @@ export interface WalletType {
   savedBalance?: number;
   /** Written only through `wallets:setAddressTags`; an update keeps the stored ones. */
   addressTags?: AddressTags;
+  /** Where the user placed it among the wallets of its network. Written only through `wallets:setOrder`. */
+  order?: number;
+  /**
+   * Its newest unified address no swap made, which the recipient picker offers
+   * while another wallet is open. Written only through main (public/savedAddress.js).
+   */
+  savedAddress?: string;
 }

@@ -137,7 +137,7 @@ focus shows a ring on every control, and the app follows the system's
 - Looks ten transparent addresses past the last one used, so funds sent to an address you skipped are
   found rather than left behind the first gap
 - Multi-wallet support — manage several wallets in the same install; the wallet switcher at the top of the
-  sidebar lists them by network, filters them once there are more than six, and adds
+  sidebar lists them by network, in the order you give them (oldest first until moved; Order list at the foot turns each row into a grip to drag and up/down arrows, within its network), filters them once there are more than six, and adds
   a new one. Every wallet shows its balance (the open one live, the others as they last read it), how its last Sync all went, and
   _Not backed up_ while its seed waits for the check. Each wallet's menu, from `⋯` or a right-click on the row, renames it, or opens its settings, seed phrase / viewing key, rescan or
   delete; for a wallet that is not open, a confirmation says it will be switched to first
@@ -245,9 +245,9 @@ focus shows a ring on every control, and the app follows the system's
   by its tag, its contact, its swap or its number; a search that finds nothing in one tab points to the tab that has it.
   The open address takes a tag of its own (_Add tag_ / _Edit tag_, kept with the wallet), and _Verify an address_
   asks the wallet whether a pasted address or payment URI is one of its own.
-  New unified addresses are Ironwood
+  _+ New address_ makes it at once: a new unified address is always Ironwood, so there is nothing to choose
 - Financial Insight — by amount or by number of sends: weekly activity stacked by recipient (hover or click a week for its breakdown and total; ranges 4W, 3M, 6M, All and Zoom out), where it went as a donut with the network fees as their own slice, and the five largest recipients plus Others with their share, fiat value, and sends, amount and memo bytes when opened; contacts show by name, an unsaved address can be saved as a contact in place, and discreet mode masks the amounts, the chart's axis, the contact names and the addresses
-- A start screen on the wallpaper with the wallet's name and network, a progress bar and the step in progress, which says when it is slow (after 45 s), shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
+- A start screen on the wallpaper with the wallet's name and network, a progress bar and the step in progress (checking a listed server, opening the wallet and connecting to its server, reading the server's info...), which says when it is slow (after 45 s), shows a fatal error in place with its step and a Copy error button, and offers to create or restore a wallet when there is none
 
 **Servers**
 
@@ -255,8 +255,9 @@ focus shows a ring on every control, and the app follows the system's
   with it; its tooltip has the full URI and the mode:
   - **Auto** — Zingo's zingod server on every launch (zec.global, testnet.zec.global), answering or not.
     Switch server moves the wallet elsewhere for the session only
-  - **List** — you choose from the published servers. At launch the choice holds while the registry or the
-    built-in list has it and it answers, and goes back to Auto otherwise. With no network at launch the choice
+  - **List** — you choose from the published servers. At launch the choice holds while the registry list
+    kept from an earlier fetch or the built-in list has it and it answers, and goes back to Auto otherwise; the
+    launch asks the registry nothing. With no network at launch the choice
     holds untouched
   - **Custom** — your own `lightwalletd` URI
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
@@ -388,6 +389,10 @@ focus shows a ring on every control, and the app follows the system's
 - Search contacts by any part of a name, ZNS name, chain or address, in the book and in the picker that
   fills an address field. On Send the picker is always beside the scanner and also offers My wallet: the
   wallet's own unified (the newest In use) and transparent (Public) addresses, with their names
+  and, in a third tab, Other wallets: the newest unified address no swap made of each other wallet of the network
+  (view-only ones labelled), read once offline at launch for wallets not opened since. That address, picked or
+  pasted, is named after its wallet: a blue Wallet · name tag and "Recognised as your wallet" in the field (no
+  contact save), and the wallet mark, its name and an Other wallet tag in the send review
 - Each contact shows its main action (Send, or Swap for another chain); the rest (Copy address,
   Show QR, Edit, Delete) sit in its `⋯` menu, which a right-click on the row opens too
 - Edit a contact in place, and delete one after confirming

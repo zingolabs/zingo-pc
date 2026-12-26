@@ -40,6 +40,8 @@ type SidebarProps = {
   doRescan: () => void;
   navigateToLoadingScreenChangingWallet: () => void;
   renameWallet: (id: number, alias: string) => Promise<void>;
+  /** Stores the order of one network's wallets, by id. */
+  orderWallets: (ids: number[]) => Promise<void>;
   /** Absent where the system has no authentication to unlock with. */
   lockApp?: () => void;
 };
@@ -62,6 +64,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   doRescan,
   navigateToLoadingScreenChangingWallet,
   renameWallet,
+  orderWallets,
   lockApp,
 }) => {
   const { t } = useI18n();
@@ -502,6 +505,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         compact={rail}
         navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
         renameWallet={renameWallet}
+        orderWallets={orderWallets}
       />
 
       <nav className={styles.nav}>

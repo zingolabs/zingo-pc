@@ -67,6 +67,67 @@ describe("ContactPicker", () => {
     expect(onSelect).toHaveBeenCalledWith("u1old000");
   });
 
+  const own = { unified: ["u1mine000"], transparent: [], nameOf: () => "" };
+  const otherWallets = [
+    { id: 2, name: "Savings", address: "u1savings0000000000000000", viewOnly: false },
+    { id: 3, name: "Watch", address: "u1watch00000000000000000", viewOnly: true },
+  ];
+
+  it("Tests that Other wallets lists the other wallets by their saved address, view-only ones labelled, when they have one", () => {
+    const onSelect = jest.fn();
+    render(
+      <ContactPicker
+        contacts={contacts}
+        chainLabel="Zcash"
+        modalIsOpen={true}
+        closeModal={jest.fn()}
+        onSelect={onSelect}
+        own={own}
+        otherWallets={otherWallets}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Other wallets" }));
+    expect(screen.getByRole("button", { name: /^Watch View only/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "sav" } });
+    expect(screen.queryByText("Watch")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Savings"));
+    expect(onSelect).toHaveBeenCalledWith("u1savings0000000000000000");
+  });
+
+  it("Tests that the other wallets hide their names and addresses when discreet mode is on", () => {
+    render(
+      <ContactPicker
+        contacts={contacts}
+        chainLabel="Zcash"
+        modalIsOpen={true}
+        closeModal={jest.fn()}
+        onSelect={jest.fn()}
+        own={own}
+        otherWallets={otherWallets}
+      />,
+      { contextOverrides: { discreet: true } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Other wallets" }));
+    expect(screen.queryByText("Savings")).not.toBeInTheDocument();
+    expect(screen.queryByText(/u1sav/)).not.toBeInTheDocument();
+  });
+
+  it("Tests that Other wallets says so when the network has no other wallet", () => {
+    render(
+      <ContactPicker
+        contacts={contacts}
+        chainLabel="Zcash"
+        modalIsOpen={true}
+        closeModal={jest.fn()}
+        onSelect={jest.fn()}
+        own={own}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Other wallets" }));
+    expect(screen.getByText("No other wallets on this network yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Unified")).not.toBeInTheDocument();
+  });
+
   it("Tests that a picker for another chain offers no My wallet tab", () => {
     renderPicker();
     expect(screen.queryByRole("button", { name: "My wallet" })).not.toBeInTheDocument();

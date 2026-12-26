@@ -3,16 +3,18 @@ import type { LucideIcon } from "lucide-react";
 import Icon from "./Icon";
 import styles from "./Surface.module.css";
 
-export type AvatarTone = "neutral" | "warning" | "danger" | 1 | 2 | 3 | 4 | 5;
+export type AvatarTone = "neutral" | "warning" | "danger" | "wallet" | 1 | 2 | 3 | 4 | 5;
 
 const toneClass = (tone: AvatarTone): string =>
   tone === "neutral"
     ? styles.avatarNeutral
-    : tone === "warning"
-      ? styles.toneWarning
-      : tone === "danger"
-        ? styles.toneDanger
-        : styles[`category${tone}`];
+    : tone === "wallet"
+      ? styles.avatarWallet
+      : tone === "warning"
+        ? styles.toneWarning
+        : tone === "danger"
+          ? styles.toneDanger
+          : styles[`category${tone}`];
 
 const sizeClass = {
   small: styles.avatarSmall,
