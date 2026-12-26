@@ -11,6 +11,8 @@ const SIZES = {
   lg: "1.33em",
   "2x": "2em",
   "3x": "3em",
+  "avatar-small": "var(--icon-avatar-small)",
+  "avatar-mini": "var(--icon-avatar-mini)",
   sm: "var(--icon-sm)",
   md: "var(--icon-md)",
   "token-lg": "var(--icon-lg)",

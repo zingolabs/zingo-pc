@@ -173,6 +173,12 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
   const [catalogUnreachable, setCatalogUnreachable] = useState<boolean>(false);
   const [catalogRetrying, setCatalogRetrying] = useState<boolean>(false);
   const [selectedToken, setSelectedToken] = useState<TokenEntryType | null>(null);
+  // The asset a catalog that lands selects again: a flip reloads the catalog of
+  // the other direction, and the user's coin should survive it.
+  const keptTokenRef = useRef<string>("");
+  useEffect(() => {
+    if (selectedToken) keptTokenRef.current = selectedToken.identifier;
+  }, [selectedToken]);
 
   const [amount, setAmount] = useState<string>("");
   // Two fields, not one reused across directions: they mean different things
@@ -297,7 +303,12 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
       setCatalogError(null);
       setCatalogEdgeBlocked(false);
       setCatalogUnreachable(false);
-      setSelectedToken(catalog.find((t) => t.identifier === DEFAULT_TOKEN_IDENTIFIER) ?? catalog[0] ?? null);
+      setSelectedToken(
+        catalog.find((t) => t.identifier === keptTokenRef.current) ??
+          catalog.find((t) => t.identifier === DEFAULT_TOKEN_IDENTIFIER) ??
+          catalog[0] ??
+          null,
+      );
     } catch (error) {
       if (token.cancelled) return;
       setTokens([]);
@@ -801,6 +812,14 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
 
   const chosenRoute = useMemo(() => routes?.find((r) => r.routeId === chosenRouteId) ?? null, [routes, chosenRouteId]);
 
+  // The swap turned around: what the quote would have bought is what the
+  // reverse sells. With no quote the amount is cleared, as it was in the other coin.
+  const flip = () => {
+    const bought = Number(chosenRoute?.expectedReceiveAmount);
+    setAmount(chosenRoute && bought > 0 ? Utils.maxPrecisionTrimmed(bought) : "");
+    setDirection(isOutbound ? SwapDirectionEnum.Inbound : SwapDirectionEnum.Outbound);
+  };
+
   // What the routes on screen were actually quoted for.
   //
   // Read from the pinned quote input rather than the form, because those two
@@ -1190,7 +1209,7 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
                 className={styles.flip}
                 aria-label={t("swap.flip-acc")}
                 title={t("swap.flip-acc")}
-                onClick={() => setDirection(isOutbound ? SwapDirectionEnum.Inbound : SwapDirectionEnum.Outbound)}
+                onClick={flip}
               >
                 <Icon icon={ArrowUpDownIcon} size="md" />
               </button>

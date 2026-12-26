@@ -121,3 +121,14 @@ test("asks per chain, with a cache key per chain", async () => {
   ]);
   expect(Object.keys(store.data).sort()).toEqual(["serverlist.main", "serverlist.test"]);
 });
+
+test("reads a kept list of any age without a request when only the cache is asked", () => {
+  const store = makeStore();
+  store.set("serverlist.main", { at: 0, servers });
+  const fetchImpl = jest.fn();
+  const registry = createServerRegistry({ store, fetchImpl, now: () => SERVER_LIST_TTL_MS * 10 });
+
+  expect(registry.cached("main")).toEqual(servers);
+  expect(registry.cached("test")).toBeNull();
+  expect(fetchImpl).not.toHaveBeenCalled();
+});

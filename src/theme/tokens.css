@@ -56,6 +56,9 @@
   --fg-view-only: #8FB4E6;
   --bg-view-only-subtle: #8FB4E61F;
   --border-view-only-subtle: #8FB4E661;
+  --fg-wallet: #7BB6FF;
+  --bg-wallet: #3882F62E;
+  --fg-wallet-recognized: #4AD638;
   --bg-nym: #07FF94;
   --fg-nym: #07FF94;
   --bg-nym-subtle: #07FF941F;
@@ -141,6 +144,7 @@
 
   /* Spacing: mobile's scale plus 48 for desktop sections */
   --space-4: 4px;
+  --space-6: 6px;
   --space-8: 8px;
   --space-12: 12px;
   --space-16: 16px;
@@ -169,6 +173,8 @@
   --wallet-panel-width: 360px;
   --canvas-pad-y: 20px;
   --canvas-pad-x: 24px;
+  --icon-avatar-small: 11px;
+  --icon-avatar-mini: 13px;
   --icon-sm: 14px;
   --icon-md: 16px;
   --icon-lg: 20px;

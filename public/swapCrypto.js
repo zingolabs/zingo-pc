@@ -99,6 +99,7 @@ module.exports = {
   V2_MAGIC,
   deriveRecordKey,
   deriveWalletFingerprint,
+  recordsKeyFor,
   recordKeyForBucket,
   isV2,
   encryptV2,

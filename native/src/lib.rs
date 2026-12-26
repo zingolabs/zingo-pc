@@ -153,6 +153,7 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("background_stop_sync", background::stop_sync)?;
     cx.export_function("background_save", background::save)?;
     cx.export_function("background_close", background::close)?;
+    cx.export_function("background_addresses", background::addresses)?;
     cx.export_function("run_rescan", run_rescan)?;
     cx.export_function("info_server", info_server)?;
     cx.export_function("wallet_kind", wallet_kind)?;
@@ -1127,20 +1128,28 @@ fn get_seed(mut cx: FunctionContext) -> JsResult<JsPromise> {
 // every other holder for no reason it needed: the swap store binds off this
 // call on a wallet switch, exactly when sync is starting and contending, and
 // the wait showed up as a wallet's swaps arriving late enough to look missing.
+/// The encoded UFVK of account 0.
+async fn account_ufvk(lightclient: &LightClient) -> Result<String, ZingolibError> {
+    let wallet = lightclient.wallet().read().await;
+    let ufvk: UnifiedFullViewingKey = wallet
+        .unified_key_store
+        .get(&AccountId::ZERO)
+        .expect("account 0 must always exist")
+        .try_into()
+        .map_err(|e: zingolib::wallet::error::KeyError| ZingolibError::Read(cause_chain(&e)))?;
+    Ok(zingolib::wallet::keys::unified::encode_ufvk(
+        &ufvk,
+        &wallet.chain_type(),
+    ))
+}
+
 fn get_ufvk_string() -> Result<String, ZingolibError> {
     with_initialized_lightclient_read(|lightclient| {
         RT.block_on(async move {
+            let ufvk = account_ufvk(lightclient).await?;
             let wallet = lightclient.wallet().read().await;
-            let ufvk: UnifiedFullViewingKey = wallet
-                .unified_key_store
-                .get(&AccountId::ZERO)
-                .expect("account 0 must always exist")
-                .try_into()
-                .map_err(|e: zingolib::wallet::error::KeyError| {
-                    ZingolibError::Read(cause_chain(&e))
-                })?;
             let mut answer = object! {
-                "ufvk" => zingolib::wallet::keys::unified::encode_ufvk(&ufvk, &wallet.chain_type()),
+                "ufvk" => ufvk,
                 "birthday" => u32::from(wallet.birthday())
             };
             // As the seed path's RecoveryInfo does: the height the wallet held

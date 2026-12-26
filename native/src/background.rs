@@ -23,9 +23,9 @@ use zingolib::config::WalletConfig;
 use zingolib::lightclient::LightClient;
 
 use super::{
-    background_nym, cause_chain, caught_up_report, construct_uri_load_config, launch_sync,
-    open_wallet_file, poll_sync_report, retire_client, save_wallet_report, spawn_promise,
-    stop_sync_report, with_panic_guard, ZingolibError, LIGHTCLIENT,
+    account_ufvk, background_nym, caught_up_report, cause_chain, construct_uri_load_config,
+    launch_sync, open_wallet_file, poll_sync_report, retire_client, save_wallet_report,
+    spawn_promise, stop_sync_report, with_panic_guard, ZingolibError, LIGHTCLIENT, RT,
 };
 
 lazy_static! {
@@ -176,4 +176,20 @@ pub(super) fn close(mut cx: FunctionContext) -> JsResult<JsPromise> {
 #[cfg(test)]
 pub(super) fn close_for_tests() {
     close_string().expect("the background slot is not poisoned");
+}
+
+/// The UFVK and unified addresses of the wallet this slot holds, for main only:
+/// the addresses of a wallet the user has not opened since this version.
+pub(super) fn addresses_string() -> Result<String, ZingolibError> {
+    with_background_read(|lightclient| {
+        RT.block_on(async move {
+            let ufvk = account_ufvk(lightclient).await?;
+            let addresses = lightclient.unified_addresses_json().await;
+            Ok(json::object! { "ufvk" => ufvk, "addresses" => addresses }.dump())
+        })
+    })
+}
+
+pub(super) fn addresses(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    spawn_promise(&mut cx, addresses_string)
 }

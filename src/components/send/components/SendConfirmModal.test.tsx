@@ -132,6 +132,15 @@ describe("SendConfirmModal", () => {
     expect(await screen.findByText("Post-quantum transparent")).toBeInTheDocument();
   });
 
+  it("Tests that the recipient is named after the user's other wallet when the address is the one it offers", () => {
+    const savings = { ...mainnetWallet, id: 5, alias: "Savings", savedAddress: "u1savings000000000000000000000000" };
+    render(<SendConfirmModal {...makeProps({ toaddr: { to: savings.savedAddress } })} />, {
+      contextOverrides: { currentWallet: mainnetWallet, wallets: [mainnetWallet, savings] },
+    });
+    expect(screen.getByText("Savings")).toBeInTheDocument();
+    expect(screen.getByText("Other wallet")).toBeInTheDocument();
+  });
+
   it("Tests that nothing shows when closed", () => {
     render(<SendConfirmModal {...makeProps({ modalIsOpen: false })} />);
     expect(screen.queryByText("Confirm Transaction")).not.toBeInTheDocument();

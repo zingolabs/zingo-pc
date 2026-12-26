@@ -65,7 +65,14 @@ function createServerRegistry({ store, fetchImpl, now = Date.now }) {
     return started;
   };
 
-  return { load };
+  // The list kept from an earlier fetch, whatever its age, or null. No request:
+  // the launch reads this, and over Nym a fetch could hold it for 45 s.
+  const cached = (chain) => {
+    if (!SERVER_LIST_CHAINS.has(chain)) return null;
+    return readCache(chain)?.servers ?? null;
+  };
+
+  return { load, cached };
 }
 
 module.exports = {

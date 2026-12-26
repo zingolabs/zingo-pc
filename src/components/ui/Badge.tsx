@@ -13,7 +13,8 @@ export type Tone =
   | "transparent"
   | "ironwood"
   | "contact"
-  | "zns";
+  | "zns"
+  | "wallet";
 
 const toneClass: Record<Tone, string> = {
   accent: styles.toneAccent,
@@ -26,6 +27,7 @@ const toneClass: Record<Tone, string> = {
   ironwood: styles.toneIronwood,
   contact: styles.category2,
   zns: styles.category5,
+  wallet: styles.toneWallet,
 };
 
 type BadgeProps = {

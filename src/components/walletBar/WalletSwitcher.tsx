@@ -1,7 +1,17 @@
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { CheckIcon, ChevronsUpDownIcon, EllipsisIcon, PlusIcon, SnowflakeIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  ChevronsUpDownIcon,
+  EllipsisIcon,
+  GripVerticalIcon,
+  PlusIcon,
+  SnowflakeIcon,
+} from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { CreationTypeEnum, ServerChainNameEnum, TotalBalanceClass, WalletType } from "../appstate";
 import { SyncAllContext } from "../../syncAll";
@@ -14,8 +24,10 @@ import routes from "../../constants/routes.json";
 import Avatar from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
 import Icon from "../ui/Icon";
+import IconButton from "../ui/IconButton";
 import RenameWalletModal from "./RenameWalletModal";
 import { runAfterSwitch, runMenuAction, WalletAction } from "../sideBar/menuBridge";
+import { compareWalletOrder, placedIds, reorderedIds } from "../../utils/walletOrder";
 import styles from "./WalletSwitcher.module.css";
 
 /** Past this many wallets the list gets a filter. */
@@ -41,6 +53,8 @@ const MENU_MARGIN = 8;
 type WalletSwitcherProps = {
   navigateToLoadingScreenChangingWallet: () => void;
   renameWallet: (id: number, alias: string) => Promise<void>;
+  /** Stores the order of one network's wallets, by id. */
+  orderWallets: (ids: number[]) => Promise<void>;
   /** The collapsed sidebar shows the avatar only. */
   compact?: boolean;
 };
@@ -49,6 +63,7 @@ type WalletSwitcherProps = {
 const WalletSwitcher = ({
   navigateToLoadingScreenChangingWallet,
   renameWallet,
+  orderWallets,
   compact = false,
 }: WalletSwitcherProps) => {
   const { currentWallet, wallets, readOnly, openConfirmModal, totalBalance, info } = useContext(ContextApp);
@@ -62,9 +77,15 @@ const WalletSwitcher = ({
   const [menuFor, setMenuFor] = useState<MenuAt | null>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [renaming, setRenaming] = useState<WalletType | null>(null);
+  /** The list is being ordered: arrows and a grip on each row instead of switching. */
+  const [ordering, setOrdering] = useState(false);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [dropOn, setDropOn] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!open) setMenuFor(null);
+    if (open) return;
+    setMenuFor(null);
+    setOrdering(false);
   }, [open]);
 
   // Kept inside the window once its size is known.
@@ -126,15 +147,25 @@ const WalletSwitcher = ({
   }, [open]);
 
   const groups = useMemo(() => {
-    const needle = filter.trim().toLowerCase();
+    // Ordering moves a wallet among all of its network, so all of it is shown.
+    const needle = ordering ? "" : filter.trim().toLowerCase();
     return NETWORKS.map((n) => ({
       ...n,
       wallets: [...wallets]
         .filter((w: WalletType) => w.chain_name === n.chain)
         .filter((w: WalletType) => !needle || w.alias.toLowerCase().includes(needle))
-        .sort((a, b) => a.id - b.id),
+        .sort(compareWalletOrder),
     })).filter((g) => g.wallets.length > 0);
-  }, [wallets, filter]);
+  }, [wallets, filter, ordering]);
+  const canOrder = NETWORKS.some((n) => wallets.filter((w: WalletType) => w.chain_name === n.chain).length > 1);
+
+  const reorder = (ids: number[] | null) => {
+    if (ids) orderWallets(ids).catch((e: unknown) => console.error("could not order the wallets", e));
+  };
+  const endDrag = () => {
+    setDragging(null);
+    setDropOn(null);
+  };
 
   if (!currentWallet?.id) return null;
 
@@ -225,7 +256,8 @@ const WalletSwitcher = ({
             aria-label={t("wallets.title")}
             style={at ?? undefined}
           >
-            {wallets.length > FILTER_FROM && (
+            {ordering && <div className={styles.orderHint}>{t("wallets.reorder-hint")}</div>}
+            {!ordering && wallets.length > FILTER_FROM && (
               <input
                 className={styles.filter}
                 type="search"
@@ -243,48 +275,95 @@ const WalletSwitcher = ({
                   <div className={styles.group}>{t(g.key)}</div>
                   {g.wallets.map((w) => (
                     <React.Fragment key={w.id}>
-                      <div className={styles.row} onContextMenu={(e) => openMenu(w.id, e)}>
-                        <button
-                          type="button"
-                          className={styles.option}
-                          aria-current={w.id === currentWallet.id ? "true" : undefined}
-                          onClick={() => choose(w)}
+                      {ordering ? (
+                        <div
+                          className={[
+                            styles.row,
+                            styles.orderRow,
+                            dragging === w.id ? styles.dragging : "",
+                            dropOn === w.id ? styles.dropTarget : "",
+                          ].join(" ")}
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = "move";
+                            e.dataTransfer.setData("text/plain", String(w.id));
+                            setDragging(w.id);
+                          }}
+                          onDragOver={(e) => {
+                            if (dragging === null || !placedIds(wallets, dragging, w.id)) return;
+                            e.preventDefault();
+                            setDropOn(w.id);
+                          }}
+                          onDragLeave={() => setDropOn((d) => (d === w.id ? null : d))}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (dragging !== null) reorder(placedIds(wallets, dragging, w.id));
+                            endDrag();
+                          }}
+                          onDragEnd={endDrag}
                         >
+                          <Icon icon={GripVerticalIcon} size="sm" className={styles.grip} />
                           <Avatar tone={contactTone(w.alias)} name={w.alias} />
                           <span className={styles.optionText}>
                             <span className={styles.optionName}>{w.alias}</span>
-                            <span className={styles.optionSub}>
-                              {rowBalance(w) !== undefined && (
-                                <>
-                                  <span>{rowBalance(w)}</span>
-                                  <span aria-hidden="true">·</span>
-                                </>
-                              )}
-                              <span className={styles.optionState}>{rowSub(w)}</span>
-                              {w.creationType === CreationTypeEnum.Ufvk && (
-                                <span className={styles.viewOnly}>
-                                  <Icon icon={SnowflakeIcon} size="sm" />
-                                  {t("wallets.view-only")}
-                                </span>
-                              )}
-                              {w.creationType !== CreationTypeEnum.Ufvk && w.backedUp === false && (
-                                <Badge tone="warning">{t("wallets.not-backed-up")}</Badge>
-                              )}
-                            </span>
                           </span>
-                          {w.id === currentWallet.id && <Icon icon={CheckIcon} size="md" className={styles.check} />}
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.more}
-                          aria-label={t("wallets.options", { name: w.alias })}
-                          aria-haspopup="menu"
-                          aria-expanded={menuFor?.id === w.id}
-                          onClick={(e) => openMenu(w.id, e)}
-                        >
-                          <Icon icon={EllipsisIcon} size="sm" />
-                        </button>
-                      </div>
+                          <IconButton
+                            icon={ArrowUpIcon}
+                            label={t("wallets.move-up", { name: w.alias })}
+                            disabled={!reorderedIds(wallets, w.id, "up")}
+                            onClick={() => reorder(reorderedIds(wallets, w.id, "up"))}
+                          />
+                          <IconButton
+                            icon={ArrowDownIcon}
+                            label={t("wallets.move-down", { name: w.alias })}
+                            disabled={!reorderedIds(wallets, w.id, "down")}
+                            onClick={() => reorder(reorderedIds(wallets, w.id, "down"))}
+                          />
+                        </div>
+                      ) : (
+                        <div className={styles.row} onContextMenu={(e) => openMenu(w.id, e)}>
+                          <button
+                            type="button"
+                            className={styles.option}
+                            aria-current={w.id === currentWallet.id ? "true" : undefined}
+                            onClick={() => choose(w)}
+                          >
+                            <Avatar tone={contactTone(w.alias)} name={w.alias} />
+                            <span className={styles.optionText}>
+                              <span className={styles.optionName}>{w.alias}</span>
+                              <span className={styles.optionSub}>
+                                {rowBalance(w) !== undefined && (
+                                  <>
+                                    <span>{rowBalance(w)}</span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                <span className={styles.optionState}>{rowSub(w)}</span>
+                                {w.creationType === CreationTypeEnum.Ufvk && (
+                                  <span className={styles.viewOnly}>
+                                    <Icon icon={SnowflakeIcon} size="sm" />
+                                    {t("wallets.view-only")}
+                                  </span>
+                                )}
+                                {w.creationType !== CreationTypeEnum.Ufvk && w.backedUp === false && (
+                                  <Badge tone="warning">{t("wallets.not-backed-up")}</Badge>
+                                )}
+                              </span>
+                            </span>
+                            {w.id === currentWallet.id && <Icon icon={CheckIcon} size="md" className={styles.check} />}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.more}
+                            aria-label={t("wallets.options", { name: w.alias })}
+                            aria-haspopup="menu"
+                            aria-expanded={menuFor?.id === w.id}
+                            onClick={(e) => openMenu(w.id, e)}
+                          >
+                            <Icon icon={EllipsisIcon} size="sm" />
+                          </button>
+                        </div>
+                      )}
                     </React.Fragment>
                   ))}
                 </div>
@@ -305,17 +384,41 @@ const WalletSwitcher = ({
                 />,
                 document.body,
               )}
-            <button
-              type="button"
-              className={styles.add}
-              onClick={() => {
-                setOpen(false);
-                navigate(routes.ADDNEWWALLET, { state: { mode: "addnew" } });
-              }}
-            >
-              <Icon icon={PlusIcon} size="md" />
-              {t("wallets.add")}
-            </button>
+            <div className={styles.footer}>
+              {ordering ? (
+                <button type="button" className={styles.add} onClick={() => setOrdering(false)}>
+                  <Icon icon={CheckIcon} size="md" />
+                  {t("wallets.reorder-done")}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={styles.add}
+                    onClick={() => {
+                      setOpen(false);
+                      navigate(routes.ADDNEWWALLET, { state: { mode: "addnew" } });
+                    }}
+                  >
+                    <Icon icon={PlusIcon} size="md" />
+                    {t("wallets.add")}
+                  </button>
+                  {canOrder && (
+                    <button
+                      type="button"
+                      className={`${styles.add} ${styles.reorder}`}
+                      onClick={() => {
+                        setMenuFor(null);
+                        setOrdering(true);
+                      }}
+                    >
+                      <Icon icon={ArrowUpDownIcon} size="md" />
+                      {t("wallets.reorder")}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>,
           document.body,
         )}

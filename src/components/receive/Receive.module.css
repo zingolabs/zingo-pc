@@ -120,46 +120,10 @@
   cursor: pointer;
 }
 
-/* ---------- New address, and the menu of receivers it opens upwards ---------- */
-
-.newAddress {
-  position: relative;
-}
+/* ---------- New address ---------- */
 
 .newAddressButton {
   width: 100%;
-}
-
-.menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space-4));
-  left: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-4);
-  border: 1px solid var(--bottom-sheet-border);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-overlay);
-}
-
-.menuItem {
-  padding: var(--space-8) var(--space-12);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg-default);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  text-align: left;
-  cursor: pointer;
-}
-
-.menuItem:hover {
-  background: var(--bg-muted-subtle);
 }
 
 /* ---------- The open address ---------- */

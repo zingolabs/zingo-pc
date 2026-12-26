@@ -38,6 +38,7 @@ import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
 import { bookWithTags, readAddressTags, writeAddressTags } from "../components/addressBook/AddressbookImpl";
 import OwnSwapTags from "../components/swap/OwnSwapTags";
+import SavedAddress from "../components/swap/SavedAddress";
 import { Sidebar } from "../components/sideBar";
 import { SyncAllBanner, SyncAllWallets } from "../components/syncAllWallets";
 import { SeedBackup } from "../components/seedBackup";
@@ -580,6 +581,18 @@ const AppRoutes: React.FC = () => {
     [wallets, currentWallet, setCurrentWallet, setWallets],
   );
 
+  const orderWallets = useCallback(
+    async (ids: number[]) => {
+      await ipcRenderer.invoke("wallets:setOrder", ids);
+      setWallets(await ipcRenderer.invoke("wallets:all"));
+    },
+    [setWallets],
+  );
+
+  const reloadWallets = useCallback(async () => {
+    setWallets(await ipcRenderer.invoke("wallets:all"));
+  }, [setWallets]);
+
   // Sets Automatic on a wallet that already uses our server: the mode changes,
   // the server does not, and nothing reopens.
   const delegateServerChoice = useCallback(async () => {
@@ -1025,12 +1038,17 @@ const AppRoutes: React.FC = () => {
         >
           <SwapExpiryNotice />
           <OwnSwapTags claim={claimSwapTags} />
+          <SavedAddress
+            enabled={!!currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING}
+            onSaved={reloadWallets}
+          />
           <div className={styles.frame}>
             {location.pathname !== "/" && !location.pathname.toLowerCase().includes("zingo") && (
               <Sidebar
                 doRescan={runRPCRescan}
                 navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
                 renameWallet={renameWallet}
+                orderWallets={orderWallets}
                 lockApp={canLock ? lockApp : undefined}
               />
             )}

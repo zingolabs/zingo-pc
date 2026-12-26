@@ -172,15 +172,22 @@
   color: var(--fg-muted);
 }
 
+.footer {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-8);
+  border-top: 1px solid var(--border-subtle);
+}
+
 .add {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
   height: var(--control-height-sm);
+  padding: 0 var(--space-12);
   border: none;
-  border-top: 1px solid var(--border-subtle);
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--fg-accent);
   font-family: var(--font-sans);
@@ -191,6 +198,49 @@
 
 .add:hover {
   background: var(--bg-accent-subtle);
+}
+
+.reorder {
+  color: var(--fg-muted);
+}
+
+.reorder:hover {
+  background: var(--bg-muted-subtle);
+  color: var(--fg-default);
+}
+
+.orderHint {
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+/* While ordering a row is dragged by its grip and moved by its arrows; it no longer switches. */
+.orderRow {
+  gap: var(--space-8);
+  min-height: var(--control-height-sm);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  cursor: grab;
+}
+
+.orderRow:hover {
+  background: var(--bg-muted-subtle);
+}
+
+.grip {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+}
+
+.dragging {
+  opacity: 0.45;
+}
+
+.dropTarget {
+  box-shadow: inset 0 2px 0 var(--border-focus);
 }
 
 .row {
