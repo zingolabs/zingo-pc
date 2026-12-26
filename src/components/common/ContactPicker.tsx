@@ -119,27 +119,24 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
         ) : others.length === 0 ? (
           <div className={styles.empty}>{t("contacts.no-match")}</div>
         ) : (
-          <>
-            <div className={styles.list}>
-              {others.map((w) => (
-                <ListRow
-                  key={w.id}
-                  leading={<Avatar tone={contactTone(w.name)} name={hideName(w.name)} />}
-                  title={
-                    <span className={styles.mineTitle}>
-                      <span>{hideName(w.name)}</span>
-                      {w.viewOnly && <Badge tone="muted">{t("wallets.view-only")}</Badge>}
-                    </span>
-                  }
-                  subtitle={
-                    <span className={styles.address}>{hideAddress(w.address, Utils.trimToSmall(w.address, 10))}</span>
-                  }
-                  onClick={() => choose(w.address)}
-                />
-              ))}
-            </div>
-            <div className={styles.note}>{t("addressbook.mine-note")}</div>
-          </>
+          <div className={styles.list}>
+            {others.map((w) => (
+              <ListRow
+                key={w.id}
+                leading={<Avatar tone={contactTone(w.name)} name={hideName(w.name)} />}
+                title={
+                  <span className={styles.mineTitle}>
+                    <span>{hideName(w.name)}</span>
+                    {w.viewOnly && <Badge tone="muted">{t("wallets.view-only")}</Badge>}
+                  </span>
+                }
+                subtitle={
+                  <span className={styles.address}>{hideAddress(w.address, Utils.trimToSmall(w.address, 10))}</span>
+                }
+                onClick={() => choose(w.address)}
+              />
+            ))}
+          </div>
         )
       ) : tab === "wallet" ? (
         mine.length === 0 ? (
