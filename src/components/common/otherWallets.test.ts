@@ -1,5 +1,5 @@
 import { CreationTypeEnum, ServerChainNameEnum, WalletType } from "../appstate";
-import { otherWalletsOf } from "./otherWallets";
+import { otherWalletsOf, walletNameOf } from "./otherWallets";
 
 const wallet = (id: number, extra: Partial<WalletType> = {}): WalletType =>
   ({
@@ -29,5 +29,13 @@ describe("otherWalletsOf", () => {
 
   it("Tests that it offers nothing when no wallet is open", () => {
     expect(otherWalletsOf([wallet(1)], null)).toEqual([]);
+  });
+});
+
+describe("walletNameOf", () => {
+  it("Tests that an address is named after the other wallet that offers it, and the open one is not", () => {
+    const wallets = [wallet(1), wallet(2)];
+    expect(walletNameOf(wallets, wallets[0], "u1w2")).toBe("W2");
+    expect(walletNameOf(wallets, wallets[0], "u1w1")).toBeUndefined();
   });
 });

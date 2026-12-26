@@ -390,7 +390,8 @@ focus shows a ring on every control, and the app follows the system's
   fills an address field. On Send the picker is always beside the scanner and also offers My wallet: the
   wallet's own unified (the newest In use) and transparent (Public) addresses, with their names
   and, in a third tab, Other wallets: the newest unified address no swap made of each other wallet of the network
-  (view-only ones labelled), read once offline at launch for wallets not opened since
+  (view-only ones labelled), read once offline at launch for wallets not opened since. That address, picked or
+  pasted, is named after its wallet in the field (Wallet · name, no contact save) and in the send review
 - Each contact shows its main action (Send, or Swap for another chain); the rest (Copy address,
   Show QR, Edit, Delete) sit in its `⋯` menu, which a right-click on the row opens too
 - Edit a contact in place, and delete one after confirming

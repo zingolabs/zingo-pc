@@ -958,6 +958,8 @@
     "clear-title": "Alıcıları temizle",
     "clear-body": "{n} alıcının tümü bu gönderimden kaldırılsın mı?",
     "contact-tag": "Kişi · {name}",
+    "wallet-tag": "Cüzdan · {name}",
+    "own-wallet": "Cüzdanlarınızdan biri",
     "shielded-address": "Korumalı adres",
     "public-address": "Açık adres · tutar zincirde görünür olacak",
     "resolves-to": "Gösterdiği adres",

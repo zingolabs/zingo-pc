@@ -15,3 +15,7 @@ export const otherWalletsOf = (wallets: WalletType[], current: WalletType | null
           address: w.savedAddress as string,
           viewOnly: w.creationType === CreationTypeEnum.Ufvk,
         }));
+
+/** The name of the user's other wallet of this network whose saved address this is. */
+export const walletNameOf = (wallets: WalletType[], current: WalletType | null, address: string): string | undefined =>
+  otherWalletsOf(wallets, current).find((w) => w.address === address)?.name;

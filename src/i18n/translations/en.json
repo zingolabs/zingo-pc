@@ -958,6 +958,8 @@
     "clear-title": "Clear Recipients",
     "clear-body": "Remove all {n} recipients from this send?",
     "contact-tag": "Contact · {name}",
+    "wallet-tag": "Wallet · {name}",
+    "own-wallet": "One of your wallets",
     "shielded-address": "Shielded address",
     "public-address": "Public address · the amount will be visible on-chain",
     "resolves-to": "Resolves to",

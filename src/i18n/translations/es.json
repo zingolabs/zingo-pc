@@ -958,6 +958,8 @@
     "clear-title": "Borrar destinatarios",
     "clear-body": "¿Quitar los {n} destinatarios de este envío?",
     "contact-tag": "Contacto · {name}",
+    "wallet-tag": "Billetera · {name}",
+    "own-wallet": "Una de tus billeteras",
     "shielded-address": "Dirección blindada",
     "public-address": "Dirección pública · la cantidad será visible en la cadena",
     "resolves-to": "Apunta a",

@@ -14,7 +14,7 @@ import { isSameZnsAlias, isZnsAlias, extractZnsName } from "../../../utils/zns";
 import { namesRecipient } from "../recheckZnsContacts";
 import { shell } from "../../../electronBridge";
 import ContactPicker from "../../common/ContactPicker";
-import { otherWalletsOf } from "../../common/otherWallets";
+import { otherWalletsOf, walletNameOf } from "../../common/otherWallets";
 import ScanQrModal from "../../common/ScanQrModal";
 import { useUsdAmount } from "../../common/useUsdAmount";
 import { parseZcashURITargets } from "../../../utils/uris";
@@ -304,10 +304,13 @@ const ToAddrBox = ({
   // only for an address the book does not know.
   const shownContactLabel: string | null = contactLabel || aliasContactLabel;
   const showZns: boolean = !!znsAlias && !shownContactLabel;
+  // Another of the user's wallets, picked or pasted: named, and never offered as a contact.
+  const walletLabel: string | undefined =
+    !shownContactLabel && !znsAlias ? walletNameOf(wallets, currentWallet, toLocal) : undefined;
   // Saved as the address the alias resolved to, which History can match a
   // transaction against; the alias is proposed as the name (see below).
   const saveTarget = znsAlias || (addressIsValid === 1 ? toLocal : "");
-  const canSave = !!saveTarget && !shownContactLabel;
+  const canSave = !!saveTarget && !shownContactLabel && !walletLabel;
 
   // Consensus refuses a zero-valued transparent output, so a transparent or TEX
   // recipient left at zero cannot be paid. Not an error while the amount is
@@ -346,6 +349,7 @@ const ToAddrBox = ({
     const rowHasProblem: boolean = addressIsValid !== 1 || amountProblem || !!memoError;
     const name: string =
       (showZns ? znsAlias : shownContactLabel) ||
+      walletLabel ||
       toaddr.label ||
       (toLocal ? t("sendscreen.recipient") : t("sendscreen.empty-recipient"));
     return (
@@ -380,6 +384,8 @@ const ToAddrBox = ({
     <Badge tone="zns">ZNS · {znsAlias}</Badge>
   ) : shownContactLabel ? (
     <Badge tone="contact">{t("sendscreen.contact-tag", { name: shownContactLabel })}</Badge>
+  ) : walletLabel ? (
+    <Badge tone="accent">{t("sendscreen.wallet-tag", { name: walletLabel })}</Badge>
   ) : addressKind !== undefined ? (
     <Badge tone={shielded ? "accent" : "transparent"}>
       {t(`addressbook.type-${pqReceiver ? "pq" : publicReceiver ? AddressKindEnum.transparent : addressKind}`)}
