@@ -105,6 +105,28 @@ describe("TransferDrawer", () => {
     expect(screen.getByText("To")).toBeInTheDocument();
   });
 
+  const openWallet = { id: 1, alias: "Main", chain_name: ServerChainNameEnum.mainChainName } as any;
+  const savings = {
+    id: 2,
+    alias: "Savings",
+    chain_name: ServerChainNameEnum.mainChainName,
+    savedAddress: "u1somerecipient000000000000000000",
+  } as any;
+  const withWallets = { contextOverrides: { currentWallet: openWallet, wallets: [openWallet, savings] } };
+
+  it("Tests that a send to another of the user's wallets heads with its name, tagged Other wallet, with no contact save", () => {
+    renderDrawer(makeVt(), {}, withWallets);
+    expect(screen.getByText("Sent to Savings")).toBeInTheDocument();
+    expect(screen.getByText("Other wallet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save.*contact/i })).not.toBeInTheDocument();
+  });
+
+  it("Tests that a send to a contact that is also another wallet names both", () => {
+    renderDrawer(makeVt(), { contactOf: new Map([["u1somerecipient000000000000000000", "Alice"]]) }, withWallets);
+    expect(screen.getByText("Sent to Alice")).toBeInTheDocument();
+    expect(screen.getByText("Wallet · Savings")).toBeInTheDocument();
+  });
+
   it("Tests that a send shows the address type when zingolib parses its address.", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({
@@ -236,7 +258,7 @@ describe("TransferDrawer — actions", () => {
 
   it("offers no 'Save contact' for an address already saved", () => {
     renderDrawer(makeVt(), { contactOf: new Map([["u1somerecipient000000000000000000", "Alice"]]) });
-    expect(screen.queryByRole("button", { name: "Save contact" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save.*contact/i })).not.toBeInTheDocument();
   });
 
   it("sends more to the same address", () => {
@@ -247,7 +269,7 @@ describe("TransferDrawer — actions", () => {
       { onClose, contactOf: new Map([["u1somerecipient000000000000000000", "Alice"]]) },
       { contextOverrides: { setSendTo } },
     );
-    expect(screen.queryByRole("button", { name: "Save contact" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save.*contact/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Send more" }));
     expect(setSendTo).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();

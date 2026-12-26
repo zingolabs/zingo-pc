@@ -1,6 +1,14 @@
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, SendIcon, Trash2Icon, UserPlusIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronRightIcon,
+  SendIcon,
+  Trash2Icon,
+  UserPlusIcon,
+  WalletIcon,
+} from "lucide-react";
 import { ContextApp } from "../../../context/ContextAppState";
 import { ServerChainNameEnum, ValueTransferKindEnum, ValueTransferStatusEnum, ZEC_SWAP_CHAIN } from "../../appstate";
 import { native, shell } from "../../../electronBridge";
@@ -13,7 +21,7 @@ import { formatDateTime } from "../../../utils/dates";
 import SaveContact from "../../common/SaveContact";
 import { Drawer } from "../../ui/Modal";
 import { DetailList, DetailRow } from "../../ui/DetailList";
-import { StatusPill } from "../../ui/Badge";
+import { Badge, StatusPill } from "../../ui/Badge";
 import { StepIndicator, type StepState } from "../../ui/Progress";
 import AlertBanner from "../../ui/AlertBanner";
 import Button from "../../ui/Button";
@@ -29,6 +37,7 @@ import { splitReplyTo, transferState, transferStateKey, transferTitleKey } from 
 import { amountSign, itemAmount, KIND_ICON, POOL_FG, POOL_KEY, shorten, type TransferItem } from "./TransferRow";
 import styles from "../History.module.css";
 import { maskAddress, useDiscreet } from "../../common/useDiscreet";
+import { walletNameOf } from "../../common/otherWallets";
 
 /** Confirmations before zingolib spends what a transfer brought in. */
 const MIN_CONFIRMATIONS = 3;
@@ -69,6 +78,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
     addressesUnified,
     addressesTransparent,
     currentWallet,
+    wallets,
     blockExplorerMainnetTransaction,
     blockExplorerTestnetTransaction,
     blockExplorerMainnetTransactionCustom,
@@ -100,6 +110,9 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
   // The value at the time of the transfer, which is in USD; an old one has no price kept.
   const pastFiat: boolean = info.currencyName === "ZEC" && fiat.currency === "USD" && price > 0;
   const contact: string | undefined = vt.address ? contactOf.get(vt.address) : undefined;
+  /** Another of the user's wallets, by the address it offers; named beside the contact when both. */
+  const walletOf = (address: string | undefined): string | undefined =>
+    address ? walletNameOf(wallets, currentWallet, address) : undefined;
   const { memo, replyTo } = splitReplyTo(vt.memos);
   const ownAddress = (address: string): boolean =>
     addressesUnified.some((a) => a.encoded_address === address) ||
@@ -190,9 +203,10 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
     currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName,
   );
   const failed: boolean = state === "failed";
+  const wallet: string | undefined = sent ? walletOf(vt.address) : undefined;
   const head: string =
-    sent && contact
-      ? t("history.sent-to", { name: hide(contact) })
+    sent && (contact || wallet)
+      ? t("history.sent-to", { name: hide((contact || wallet) as string) })
       : recipientNumber
         ? t("history.recipient-n", { n: recipientNumber })
         : t(transferTitleKey(vt));
@@ -208,10 +222,11 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
         )
       : "";
   const contactAvatar = (size: "small" | "large") =>
-    contact ? (
+    contact || wallet ? (
       <Avatar
-        tone={contactTone(contact)}
+        tone={contact ? contactTone(contact) : "wallet"}
         name={contact}
+        icon={contact ? undefined : WalletIcon}
         size={size}
         corner={
           size === "large" ? (
@@ -299,7 +314,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
         </div>
       )}
       <div className={styles.hero}>
-        {sent && contact ? (
+        {sent && (contact || wallet) ? (
           <div className={styles.heroAvatar}>{contactAvatar("large")}</div>
         ) : (
           <div className={styles.heroIcon}>
@@ -307,6 +322,13 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
           </div>
         )}
         <div className={styles.heroKind}>{head}</div>
+        {!!wallet && (
+          <div className={styles.heroWallet}>
+            <Badge tone="wallet" icon={contact ? WalletIcon : undefined}>
+              {contact ? t("sendscreen.wallet-tag", { name: hide(wallet) }) : t("sendscreen.own-wallet")}
+            </Badge>
+          </div>
+        )}
         <div
           className={`${styles.heroAmount} ${
             failed ? styles.struck : vt.type === ValueTransferKindEnum.received ? styles.positive : ""
@@ -411,7 +433,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
 
       {contactAction && (
         <div className={styles.contactAction}>
-          {!contact ? (
+          {!contact && !wallet ? (
             <Button variant="text" size="small" icon={UserPlusIcon} onClick={() => setSaveContactOpen(true)}>
               {t("swap.save-contact")}
             </Button>
@@ -430,7 +452,8 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
           <div className={styles.sectionTitle}>{t("history.recipients", { n: recipients.length })}</div>
           <div className={styles.legs}>
             {recipients.map((r, i) => {
-              const name: string | undefined = r.address ? contactOf.get(r.address) : undefined;
+              const name: string | undefined =
+                (r.address ? contactOf.get(r.address) : undefined) ?? walletOf(r.address);
               return (
                 <button
                   key={`${r.address}-${i}`}

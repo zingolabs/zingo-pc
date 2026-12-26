@@ -113,6 +113,10 @@
   font-size: var(--text-sm);
 }
 
+.heroWallet {
+  margin-bottom: var(--space-4);
+}
+
 .heroPill {
   margin-top: var(--space-8);
 }
