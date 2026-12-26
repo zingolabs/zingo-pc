@@ -48,7 +48,6 @@ import { Swap } from "../components/swap";
 import { removeSwapAndTag } from "../components/swap/removeSwapAndTag";
 import type { SwapRecordType } from "../swap";
 import { ContextAppProvider, defaultAppState } from "../context/ContextAppState";
-import { reorderedIds, WalletMove } from "../utils/walletOrder";
 import { SwapServiceProvider } from "../context/ContextSwapService";
 import SwapExpiryNotice from "../components/swap/SwapExpiryNotice";
 
@@ -582,14 +581,12 @@ const AppRoutes: React.FC = () => {
     [wallets, currentWallet, setCurrentWallet, setWallets],
   );
 
-  const moveWallet = useCallback(
-    async (id: number, move: WalletMove) => {
-      const ids: number[] | null = reorderedIds(wallets, id, move);
-      if (!ids) return;
+  const orderWallets = useCallback(
+    async (ids: number[]) => {
       await ipcRenderer.invoke("wallets:setOrder", ids);
       setWallets(await ipcRenderer.invoke("wallets:all"));
     },
-    [wallets, setWallets],
+    [setWallets],
   );
 
   const reloadWallets = useCallback(async () => {
@@ -1051,7 +1048,7 @@ const AppRoutes: React.FC = () => {
                 doRescan={runRPCRescan}
                 navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
                 renameWallet={renameWallet}
-                moveWallet={moveWallet}
+                orderWallets={orderWallets}
                 lockApp={canLock ? lockApp : undefined}
               />
             )}

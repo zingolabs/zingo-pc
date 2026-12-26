@@ -28,3 +28,18 @@ export const reorderedIds = (wallets: readonly WalletType[], id: number, move: W
   [ids[from], ids[to]] = [ids[to], ids[from]];
   return ids;
 };
+
+/** The ids of the wallet's network with it dropped at the target's place, or null when it cannot go there. */
+export const placedIds = (wallets: readonly WalletType[], id: number, targetId: number): number[] | null => {
+  const wallet = wallets.find((w) => w.id === id);
+  const target = wallets.find((w) => w.id === targetId);
+  if (!wallet || !target || id === targetId || wallet.chain_name !== target.chain_name) return null;
+  const ids = wallets
+    .filter((w) => w.chain_name === wallet.chain_name)
+    .sort(compareWalletOrder)
+    .map((w) => w.id);
+  const to = ids.indexOf(targetId);
+  ids.splice(ids.indexOf(id), 1);
+  ids.splice(to, 0, id);
+  return ids;
+};

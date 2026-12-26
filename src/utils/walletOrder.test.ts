@@ -5,7 +5,7 @@ import {
   ServerSelectionEnum,
   WalletType,
 } from "../components/appstate";
-import { compareWalletOrder, reorderedIds } from "./walletOrder";
+import { compareWalletOrder, placedIds, reorderedIds } from "./walletOrder";
 
 const wallet = (id: number, chain_name: ServerChainNameEnum, order?: number): WalletType => ({
   id,
@@ -39,5 +39,13 @@ describe("walletOrder", () => {
     expect(reorderedIds(wallets, 1, "up")).toBeNull();
     expect(reorderedIds(wallets, 3, "down")).toBeNull();
     expect(reorderedIds(wallets, 7, "up")).toBeNull();
+  });
+
+  it("Tests that a dropped wallet takes the target's place within its network, and never crosses networks", () => {
+    const wallets = [wallet(1, MAIN), wallet(2, TEST), wallet(3, MAIN), wallet(4, MAIN)];
+    expect(placedIds(wallets, 4, 1)).toEqual([4, 1, 3]);
+    expect(placedIds(wallets, 1, 4)).toEqual([3, 4, 1]);
+    expect(placedIds(wallets, 1, 2)).toBeNull();
+    expect(placedIds(wallets, 1, 1)).toBeNull();
   });
 });

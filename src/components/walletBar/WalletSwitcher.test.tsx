@@ -49,7 +49,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: null },
@@ -63,7 +63,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: {} as WalletType },
@@ -77,7 +77,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [main] },
@@ -92,7 +92,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [test, second, main] },
@@ -115,7 +115,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, second] },
@@ -129,7 +129,11 @@ describe("WalletSwitcher", () => {
     const reopen = jest.fn();
     const openErrorModal = jest.fn();
     render(
-      <WalletSwitcher navigateToLoadingScreenChangingWallet={reopen} renameWallet={jest.fn()} moveWallet={jest.fn()} />,
+      <WalletSwitcher
+        navigateToLoadingScreenChangingWallet={reopen}
+        renameWallet={jest.fn()}
+        orderWallets={jest.fn()}
+      />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, second], openErrorModal },
       },
@@ -144,7 +148,11 @@ describe("WalletSwitcher", () => {
   it("does nothing when the current wallet is chosen again", () => {
     const reopen = jest.fn();
     render(
-      <WalletSwitcher navigateToLoadingScreenChangingWallet={reopen} renameWallet={jest.fn()} moveWallet={jest.fn()} />,
+      <WalletSwitcher
+        navigateToLoadingScreenChangingWallet={reopen}
+        renameWallet={jest.fn()}
+        orderWallets={jest.fn()}
+      />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, second] },
       },
@@ -160,7 +168,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [main] },
@@ -177,7 +185,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: many[0], wallets: many },
@@ -194,7 +202,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, second] },
@@ -209,7 +217,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
         compact
       />,
       {
@@ -227,7 +235,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, second] },
@@ -244,7 +252,11 @@ describe("WalletSwitcher", () => {
     const reopen = jest.fn();
     const openConfirmModal = jest.fn();
     render(
-      <WalletSwitcher navigateToLoadingScreenChangingWallet={reopen} renameWallet={jest.fn()} moveWallet={jest.fn()} />,
+      <WalletSwitcher
+        navigateToLoadingScreenChangingWallet={reopen}
+        renameWallet={jest.fn()}
+        orderWallets={jest.fn()}
+      />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, second], openConfirmModal },
       },
@@ -272,7 +284,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, vk] },
@@ -291,7 +303,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={reopen}
         renameWallet={renameWallet}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, second] },
@@ -307,21 +319,62 @@ describe("WalletSwitcher", () => {
     expect(reopen).not.toHaveBeenCalled();
   });
 
-  it("Tests that a wallet moves up one place among its network when Move up is chosen", async () => {
-    const moveWallet = jest.fn().mockResolvedValue(undefined);
+  it("Tests that a wallet moves up one place among its network when its arrow is used while ordering", async () => {
+    const orderWallets = jest.fn().mockResolvedValue(undefined);
+    const reopen = jest.fn();
+    render(
+      <WalletSwitcher
+        navigateToLoadingScreenChangingWallet={reopen}
+        renameWallet={jest.fn()}
+        orderWallets={orderWallets}
+      />,
+      { contextOverrides: { currentWallet: main, wallets: [main, second, test] } },
+    );
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Order list" }));
+    expect(screen.queryByRole("button", { name: "Options for Savings" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Move Savings down" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move Test wallet up" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Move Savings up" }));
+    await waitFor(() => expect(orderWallets).toHaveBeenCalledWith([3, 1]));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Options for Savings" })).toBeInTheDocument();
+    expect(reopen).not.toHaveBeenCalled();
+  });
+
+  it("Tests that a wallet dropped on another of its network takes its place while ordering", async () => {
+    const orderWallets = jest.fn().mockResolvedValue(undefined);
+    const third = makeWallet(4, "Travel", ServerChainNameEnum.mainChainName);
     render(
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={moveWallet}
+        orderWallets={orderWallets}
       />,
-      { contextOverrides: { currentWallet: main, wallets: [main, second] } },
+      { contextOverrides: { currentWallet: main, wallets: [main, second, third] } },
     );
     open();
-    fireEvent.click(screen.getByRole("button", { name: "Options for Savings" }));
-    expect(screen.queryByRole("menuitem", { name: "Move down" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Move up" }));
-    await waitFor(() => expect(moveWallet).toHaveBeenCalledWith(3, "up"));
+    fireEvent.click(screen.getByRole("button", { name: "Order list" }));
+    const rowOf = (name: string) =>
+      screen.getByRole("button", { name: `Move ${name} up` }).closest("[draggable]") as HTMLElement;
+    const dataTransfer = { setData: jest.fn(), effectAllowed: "" };
+    fireEvent.dragStart(rowOf("Travel"), { dataTransfer });
+    fireEvent.dragOver(rowOf("Main wallet"), { dataTransfer });
+    fireEvent.drop(rowOf("Main wallet"), { dataTransfer });
+    await waitFor(() => expect(orderWallets).toHaveBeenCalledWith([4, 1, 3]));
+  });
+
+  it("Tests that the list offers no ordering when no network has two wallets", () => {
+    render(
+      <WalletSwitcher
+        navigateToLoadingScreenChangingWallet={jest.fn()}
+        renameWallet={jest.fn()}
+        orderWallets={jest.fn()}
+      />,
+      { contextOverrides: { currentWallet: main, wallets: [main, test] } },
+    );
+    open();
+    expect(screen.queryByRole("button", { name: "Order list" })).not.toBeInTheDocument();
   });
 
   it("Tests that the wallets of a network follow the order the user gave them", () => {
@@ -329,7 +382,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: {
@@ -357,7 +410,7 @@ describe("WalletSwitcher", () => {
         <WalletSwitcher
           navigateToLoadingScreenChangingWallet={jest.fn()}
           renameWallet={jest.fn()}
-          moveWallet={jest.fn()}
+          orderWallets={jest.fn()}
         />
       </SyncAllContext.Provider>,
       { contextOverrides: { currentWallet: main, wallets: [main, second], totalBalance } },
@@ -371,7 +424,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, second] },
@@ -391,7 +444,7 @@ describe("WalletSwitcher", () => {
       <WalletSwitcher
         navigateToLoadingScreenChangingWallet={jest.fn()}
         renameWallet={jest.fn()}
-        moveWallet={jest.fn()}
+        orderWallets={jest.fn()}
       />,
       {
         contextOverrides: { currentWallet: main, wallets: [main, saved] },
