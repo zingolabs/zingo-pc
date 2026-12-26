@@ -23,16 +23,13 @@ beforeEach(() => {
 });
 
 describe("NewAddressButton", () => {
-  // A unified address asks first which receivers it carries.
-  it.each([["Ironwood", "o"]])("creates a unified address with %s receivers", async (option, type) => {
+  it("Tests that a unified address is made at once with the Ironwood receiver, with no choice asked", async () => {
     const onCreated = jest.fn();
     render(<NewAddressButton kind="unified" onCreated={onCreated} />);
     fireEvent.click(screen.getByRole("button", { name: "+ New address" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: option }));
-
-    expect(RPC.createNewAddressUnified).toHaveBeenCalledWith(type);
-    await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(RPC.createNewAddressUnified).toHaveBeenCalledWith("o");
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
   });
 
   it("creates a transparent address at once", async () => {
@@ -43,21 +40,12 @@ describe("NewAddressButton", () => {
     expect(await screen.findByRole("button", { name: "Creating…" })).toBeDisabled();
   });
 
-  it("closes the menu on Escape", () => {
-    render(<NewAddressButton kind="unified" onCreated={jest.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "+ New address" }));
-    expect(screen.getByRole("menu", { name: "New address type" })).toBeInTheDocument();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-  });
-
   it("opens the error modal when RPC throws", async () => {
     RPC.createNewAddressUnified.mockRejectedValue(new Error("rate limit"));
     const openErrorModal = jest.fn();
     const onCreated = jest.fn();
     render(<NewAddressButton kind="unified" onCreated={onCreated} />, { contextOverrides: { openErrorModal } });
     fireEvent.click(screen.getByRole("button", { name: "+ New address" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Ironwood" }));
     await waitFor(() => expect(openErrorModal).toHaveBeenCalledWith("New address", "Error: rate limit"));
     expect(onCreated).not.toHaveBeenCalled();
   });

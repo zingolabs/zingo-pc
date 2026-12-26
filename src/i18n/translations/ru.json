@@ -71,7 +71,6 @@
     "found-in": "Найдено {n}: {tab} →",
     "nothing": "Нечего показать",
     "new-address": "+ Новый адрес",
-    "new-address-type": "Тип нового адреса",
     "new-address-error": "Новый адрес",
     "creating": "Создание…",
     "name-unified": "Унифицированный адрес #{n}",
