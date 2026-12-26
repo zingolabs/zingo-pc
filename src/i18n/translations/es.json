@@ -760,7 +760,8 @@
     "search-mine": "Buscar mis direcciones",
     "public": "Pública",
     "in-use": "En uso",
-    "other-wallets": "Otras billeteras"
+    "other-wallets": "Otras billeteras",
+    "no-other-wallets": "Aún no hay otras billeteras en esta red."
   },
   "wallets": {
     "add": "Añadir billetera",

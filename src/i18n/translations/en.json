@@ -760,7 +760,8 @@
     "search-mine": "Search my addresses",
     "public": "Public",
     "in-use": "In use",
-    "other-wallets": "Other wallets"
+    "other-wallets": "Other wallets",
+    "no-other-wallets": "No other wallets on this network yet."
   },
   "wallets": {
     "add": "Add wallet",

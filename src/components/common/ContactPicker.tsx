@@ -28,13 +28,13 @@ type ContactPickerProps = {
   onSelect: (address: string, contact?: AddressBookEntryClass) => void;
   /** The wallet's own addresses, for a Zcash send: offered under My wallet. */
   own?: { unified: string[]; transparent: string[]; nameOf: (address: string) => string };
-  /** The user's other wallets of this network, each by its saved address: offered under My wallet too. */
+  /** The user's other wallets of this network, each by its saved address: offered under Other wallets. */
   otherWallets?: OtherWallet[];
 };
 
 export type OtherWallet = { id: number; name: string; address: string; viewOnly: boolean };
 
-type Tab = "contacts" | "wallet";
+type Tab = "contacts" | "wallet" | "others";
 
 /**
  * Contacts for one chain, to fill an address field.
@@ -68,7 +68,7 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
       : [];
   const q = query.trim().toLowerCase();
   const others =
-    own && tab === "wallet"
+    own && tab === "others"
       ? otherWallets.filter(
           (w) => q.length === 0 || w.name.toLowerCase().includes(q) || w.address.toLowerCase().includes(q),
         )
@@ -93,7 +93,7 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
         <SearchField
           autoFocus
           label={t("contacts.search")}
-          placeholder={tab === "wallet" ? t("addressbook.search-mine") : t("contacts.search-placeholder")}
+          placeholder={tab !== "contacts" ? t("addressbook.search-mine") : t("contacts.search-placeholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -106,14 +106,43 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
             options={[
               { value: "contacts", label: t("addressbook.tab-contacts") },
               { value: "wallet", label: t("addressbook.tab-wallet") },
+              { value: "others", label: t("addressbook.other-wallets") },
             ]}
             value={tab}
             onChange={setTab}
           />
         </div>
       )}
-      {tab === "wallet" ? (
-        mine.length === 0 && others.length === 0 ? (
+      {tab === "others" ? (
+        otherWallets.length === 0 ? (
+          <div className={styles.empty}>{t("addressbook.no-other-wallets")}</div>
+        ) : others.length === 0 ? (
+          <div className={styles.empty}>{t("contacts.no-match")}</div>
+        ) : (
+          <>
+            <div className={styles.list}>
+              {others.map((w) => (
+                <ListRow
+                  key={w.id}
+                  leading={<Avatar tone={contactTone(w.name)} name={hideName(w.name)} />}
+                  title={
+                    <span className={styles.mineTitle}>
+                      <span>{hideName(w.name)}</span>
+                      {w.viewOnly && <Badge tone="muted">{t("wallets.view-only")}</Badge>}
+                    </span>
+                  }
+                  subtitle={
+                    <span className={styles.address}>{hideAddress(w.address, Utils.trimToSmall(w.address, 10))}</span>
+                  }
+                  onClick={() => choose(w.address)}
+                />
+              ))}
+            </div>
+            <div className={styles.note}>{t("addressbook.mine-note")}</div>
+          </>
+        )
+      ) : tab === "wallet" ? (
+        mine.length === 0 ? (
           <div className={styles.empty}>{t("contacts.no-match")}</div>
         ) : (
           <>
@@ -134,23 +163,6 @@ const ContactPicker: React.FC<ContactPickerProps> = ({
                   }
                   subtitle={<span className={styles.address}>{Utils.trimToSmall(m.address, 10)}</span>}
                   onClick={() => choose(m.address)}
-                />
-              ))}
-              {others.length > 0 && <div className={styles.groupLabel}>{t("addressbook.other-wallets")}</div>}
-              {others.map((w) => (
-                <ListRow
-                  key={`wallet-${w.id}`}
-                  leading={<Avatar tone={contactTone(w.name)} name={hideName(w.name)} />}
-                  title={
-                    <span className={styles.mineTitle}>
-                      <span>{hideName(w.name)}</span>
-                      {w.viewOnly && <Badge tone="muted">{t("wallets.view-only")}</Badge>}
-                    </span>
-                  }
-                  subtitle={
-                    <span className={styles.address}>{hideAddress(w.address, Utils.trimToSmall(w.address, 10))}</span>
-                  }
-                  onClick={() => choose(w.address)}
                 />
               ))}
             </div>

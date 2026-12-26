@@ -760,7 +760,8 @@
     "search-mine": "Adreslerimde ara",
     "public": "Herkese açık",
     "in-use": "Kullanımda",
-    "other-wallets": "Diğer cüzdanlar"
+    "other-wallets": "Diğer cüzdanlar",
+    "no-other-wallets": "Bu ağda henüz başka cüzdan yok."
   },
   "wallets": {
     "add": "Cüzdan ekle",

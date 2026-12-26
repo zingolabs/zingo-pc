@@ -760,7 +760,8 @@
     "search-mine": "Pesquisar meus endereços",
     "public": "Público",
     "in-use": "Em uso",
-    "other-wallets": "Outras carteiras"
+    "other-wallets": "Outras carteiras",
+    "no-other-wallets": "Ainda não há outras carteiras nesta rede."
   },
   "wallets": {
     "add": "Adicionar carteira",
