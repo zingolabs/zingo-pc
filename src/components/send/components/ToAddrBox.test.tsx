@@ -432,6 +432,7 @@ describe("ToAddrBox", () => {
     });
     expect(await screen.findByText("Wallet · Savings")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /save.*contact/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Recognised as your wallet")).toBeInTheDocument();
   });
 
   it("filters address-book contacts by chain (no match when chain differs)", async () => {

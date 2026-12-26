@@ -22,12 +22,12 @@ import { onChain } from "../../addressBook/onChain";
 import type { ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
 import { walletNameOf } from "../../common/otherWallets";
-import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon, WalletIcon } from "lucide-react";
 import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
 import Button from "../../ui/Button";
 import Avatar from "../../ui/Avatar";
-import { StatusPill } from "../../ui/Badge";
+import { Badge, StatusPill } from "../../ui/Badge";
 import { DetailList, DetailRow } from "../../ui/DetailList";
 import { Modal } from "../../ui/Modal";
 import SendFlight from "./SendFlight";
@@ -544,10 +544,18 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
   return (
     <div>
       <div className={styles.recipient}>
-        {name ? <Avatar tone={2} name={name} /> : <span className={styles.numberMark}>{index + 1}</span>}
+        {ownWallet ? (
+          <Avatar tone="wallet" icon={WalletIcon} />
+        ) : name ? (
+          <Avatar tone={2} name={name} />
+        ) : (
+          <span className={styles.numberMark}>{index + 1}</span>
+        )}
         <div className={styles.recipientMain}>
-          <div className={styles.recipientName}>{name || t("sendscreen.recipient-n", { n: index + 1 })}</div>
-          {ownWallet && <div className={styles.recipientLine}>{t("sendscreen.own-wallet")}</div>}
+          <div className={styles.recipientName}>
+            <span>{name || t("sendscreen.recipient-n", { n: index + 1 })}</span>
+            {ownWallet && <Badge tone="wallet">{t("sendscreen.own-wallet")}</Badge>}
+          </div>
           {!!requestLine && <div className={styles.recipientLine}>{requestLine}</div>}
           {!!kind && <div className={styles.recipientLine}>{t(`addressbook.type-${kind}`)}</div>}
           <button

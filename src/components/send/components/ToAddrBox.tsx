@@ -34,6 +34,7 @@ import {
   Trash2Icon,
   TriangleAlertIcon,
   UserPlusIcon,
+  WalletIcon,
   XIcon,
 } from "lucide-react";
 import Icon from "../../ui/Icon";
@@ -385,7 +386,9 @@ const ToAddrBox = ({
   ) : shownContactLabel ? (
     <Badge tone="contact">{t("sendscreen.contact-tag", { name: shownContactLabel })}</Badge>
   ) : walletLabel ? (
-    <Badge tone="accent">{t("sendscreen.wallet-tag", { name: walletLabel })}</Badge>
+    <Badge tone="wallet" icon={WalletIcon}>
+      {t("sendscreen.wallet-tag", { name: walletLabel })}
+    </Badge>
   ) : addressKind !== undefined ? (
     <Badge tone={shielded ? "accent" : "transparent"}>
       {t(`addressbook.type-${pqReceiver ? "pq" : publicReceiver ? AddressKindEnum.transparent : addressKind}`)}
@@ -430,10 +433,14 @@ const ToAddrBox = ({
       </>
     );
   }
-  const addressHelp: React.ReactNode = (!!said || canSave) && (
+  const recognized: React.ReactNode = !!walletLabel && addressIsValid === 1 && (
+    <span className={styles.walletRecognized}>{t("sendscreen.wallet-recognized")}</span>
+  );
+  const addressHelp: React.ReactNode = (!!said || canSave || !!recognized) && (
     <span className={styles.helpLine}>
       {said}
       {saveLink}
+      {recognized}
     </span>
   );
 

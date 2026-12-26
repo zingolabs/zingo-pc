@@ -138,7 +138,7 @@ describe("SendConfirmModal", () => {
       contextOverrides: { currentWallet: mainnetWallet, wallets: [mainnetWallet, savings] },
     });
     expect(screen.getByText("Savings")).toBeInTheDocument();
-    expect(screen.getByText("One of your wallets")).toBeInTheDocument();
+    expect(screen.getByText("Other wallet")).toBeInTheDocument();
   });
 
   it("Tests that nothing shows when closed", () => {
