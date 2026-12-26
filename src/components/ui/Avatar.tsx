@@ -16,6 +16,16 @@ const toneClass = (tone: AvatarTone): string =>
           ? styles.toneDanger
           : styles[`category${tone}`];
 
+/** An icon keeps room inside its circle at every size. */
+const iconSize = {
+  small: "avatar-small",
+  mini: "avatar-mini",
+  compact: "md",
+  regular: "md",
+  medium: "md",
+  large: "token-lg",
+} as const;
+
 const sizeClass = {
   small: styles.avatarSmall,
   mini: styles.avatarMini,
@@ -46,11 +56,7 @@ const Avatar = ({ tone, icon, text, name, size = "regular", corner, testId }: Av
     data-testid={testId}
     className={[styles.avatar, toneClass(tone), sizeClass[size]].filter(Boolean).join(" ")}
   >
-    {icon ? (
-      <Icon icon={icon} size={size === "large" ? "token-lg" : "md"} />
-    ) : (
-      (text ?? (name ?? "").trim().charAt(0).toUpperCase())
-    )}
+    {icon ? <Icon icon={icon} size={iconSize[size]} /> : (text ?? (name ?? "").trim().charAt(0).toUpperCase())}
     {corner && <span className={styles.avatarCorner}>{corner}</span>}
   </span>
 );

@@ -188,7 +188,6 @@
     "next": "Next transaction",
     "nav-hint": "Use ↑ ↓ to move between transactions",
     "confirmed-n": "Confirmed · {n} confirmations",
-    "pending-note": "Waiting for the minimum confirmations (3). Balances may change until then.",
     "failed-note": "The network rejected this transaction. No funds left your wallet.",
     "fee-label": "Transaction fee",
     "txid-label": "TXID",

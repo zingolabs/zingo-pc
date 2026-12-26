@@ -121,22 +121,12 @@
   margin-top: var(--space-8);
 }
 
-.timeline {
-  margin: var(--space-4) 0 var(--space-12);
-}
-
-.noteWarn,
 .noteDanger {
   padding: var(--space-8) var(--space-12);
   border-radius: var(--radius-md);
   color: var(--fg-default);
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
-}
-
-.noteWarn {
-  border: 1px solid var(--border-warning);
-  background: var(--bg-warning);
 }
 
 .noteDanger {

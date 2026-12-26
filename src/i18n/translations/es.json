@@ -188,7 +188,6 @@
     "next": "Transacción siguiente",
     "nav-hint": "Usa ↑ ↓ para moverte entre transacciones",
     "confirmed-n": "Confirmada · {n} confirmaciones",
-    "pending-note": "Esperando las confirmaciones mínimas (3). Los saldos pueden cambiar hasta entonces.",
     "failed-note": "La red rechazó esta transacción. Ningún fondo salió de tu billetera.",
     "fee-label": "Comisión de la transacción",
     "txid-label": "TXID",

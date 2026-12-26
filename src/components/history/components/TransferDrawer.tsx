@@ -10,7 +10,7 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { ContextApp } from "../../../context/ContextAppState";
-import { ServerChainNameEnum, ValueTransferKindEnum, ValueTransferStatusEnum, ZEC_SWAP_CHAIN } from "../../appstate";
+import { ServerChainNameEnum, ValueTransferKindEnum, ZEC_SWAP_CHAIN } from "../../appstate";
 import { native, shell } from "../../../electronBridge";
 import routes from "../../../constants/routes.json";
 import { useI18n } from "../../../i18n/i18n";
@@ -21,8 +21,7 @@ import { formatDateTime } from "../../../utils/dates";
 import SaveContact from "../../common/SaveContact";
 import { Drawer } from "../../ui/Modal";
 import { DetailList, DetailRow } from "../../ui/DetailList";
-import { Badge, StatusPill } from "../../ui/Badge";
-import { StepIndicator, type StepState } from "../../ui/Progress";
+import { StatusPill } from "../../ui/Badge";
 import AlertBanner from "../../ui/AlertBanner";
 import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
@@ -103,7 +102,8 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
   }, [move, recipientIndex]);
 
   const state = transferState(vt);
-  const pending: boolean = state === "pending" || (state === "confirmed" && vt.confirmations < MIN_CONFIRMATIONS);
+  // Confirmed in a block but short of the minimum: still on its way, as mobile says it.
+  const confirming: boolean = state === "confirmed" && vt.confirmations < MIN_CONFIRMATIONS;
   const amount: number = itemAmount(item);
   const fee: number = Math.max(0, ...(recipients ?? [vt]).map((r) => r.fee ?? 0));
   const price: number = vt.zec_price || 0;
@@ -125,29 +125,6 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
   const removable: boolean = state === "failed" && vt.confirmations === 0;
   const regtest: boolean = currentWallet?.chain_name === ServerChainNameEnum.regtestChainName;
   const mainnet: boolean = currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
-
-  const steps: { label: React.ReactNode; state: StepState }[] = [
-    {
-      label: t("history.transmitted"),
-      state: vt.status === ValueTransferStatusEnum.calculated ? "now" : "done",
-    },
-    {
-      label: t("history.in-mempool"),
-      state:
-        vt.status === ValueTransferStatusEnum.mempool || vt.status === ValueTransferStatusEnum.confirmed
-          ? "done"
-          : vt.status === ValueTransferStatusEnum.transmitted
-            ? "now"
-            : "todo",
-    },
-    {
-      label:
-        vt.confirmations >= 1
-          ? t("history.confirming", { n: vt.confirmations, of: MIN_CONFIRMATIONS })
-          : t("history.confirmed"),
-      state: vt.status === ValueTransferStatusEnum.confirmed ? "now" : "todo",
-    },
-  ];
 
   const remove = async () => {
     setRemoving(true);
@@ -324,9 +301,9 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
         <div className={styles.heroKind}>{head}</div>
         {!!wallet && (
           <div className={styles.heroWallet}>
-            <Badge tone="wallet" icon={contact ? WalletIcon : undefined}>
+            <StatusPill tone="wallet" icon={contact ? WalletIcon : undefined}>
               {contact ? t("sendscreen.wallet-tag", { name: hide(wallet) }) : t("sendscreen.own-wallet")}
-            </Badge>
+            </StatusPill>
           </div>
         )}
         <div
@@ -343,20 +320,14 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
           </div>
         )}
         <div className={styles.heroPill}>
-          <StatusPill tone={failed ? "danger" : state === "confirmed" ? "accent" : "warning"}>
-            {t(transferStateKey(vt))}
+          <StatusPill tone={failed ? "danger" : state === "confirmed" && !confirming ? "accent" : "warning"}>
+            {confirming
+              ? t("history.confirming", { n: vt.confirmations, of: MIN_CONFIRMATIONS })
+              : t(transferStateKey(vt))}
           </StatusPill>
         </div>
       </div>
 
-      {pending && (
-        <>
-          <div className={styles.timeline}>
-            <StepIndicator steps={steps} />
-          </div>
-          <div className={styles.noteWarn}>{t("history.pending-note")}</div>
-        </>
-      )}
       {failed && <div className={styles.noteDanger}>{t("history.failed-note")}</div>}
       {!!removeError && (
         <AlertBanner tone="danger" className={styles.section}>

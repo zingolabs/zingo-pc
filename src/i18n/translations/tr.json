@@ -188,7 +188,6 @@
     "next": "Sonraki işlem",
     "nav-hint": "İşlemler arasında gezinmek için ↑ ↓ kullanın",
     "confirmed-n": "Onaylandı · {n} onay",
-    "pending-note": "Asgari onay (3) bekleniyor. O zamana kadar bakiyeler değişebilir.",
     "failed-note": "Ağ bu işlemi reddetti. Cüzdanınızdan hiçbir fon çıkmadı.",
     "fee-label": "İşlem ücreti",
     "txid-label": "TXID",

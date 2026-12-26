@@ -321,20 +321,21 @@ describe("TransferDrawer — actions", () => {
 });
 
 describe("TransferDrawer — on its way", () => {
-  it("shows where a pending transfer is, and that balances may change", () => {
+  it("Tests that a transfer in the mempool says so in its one pill, with no list of steps", () => {
     renderDrawer(makeVt({ confirmations: 0, status: ValueTransferStatusEnum.mempool }));
-    expect(within(drawer()).getAllByText("In mempool").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Waiting for the minimum confirmations \(3\)/)).toBeInTheDocument();
+    expect(within(drawer()).getByText("In mempool")).toBeInTheDocument();
+    expect(screen.queryByText("Transmitted")).not.toBeInTheDocument();
   });
 
-  it("counts the confirmations still under the minimum", () => {
+  it("Tests that the pill counts the confirmations, never Confirmed, while under the minimum", () => {
     renderDrawer(makeVt({ confirmations: 1, status: ValueTransferStatusEnum.confirmed }));
     expect(screen.getByText("Confirming 1 of 3")).toBeInTheDocument();
+    expect(screen.queryByText("Confirmed")).not.toBeInTheDocument();
   });
 
-  it("shows no steps once confirmed past the minimum", () => {
+  it("Tests that the pill says Confirmed once past the minimum", () => {
     renderDrawer();
-    expect(screen.queryByText(/Waiting for the minimum confirmations/)).not.toBeInTheDocument();
+    expect(screen.getByText("Confirmed")).toBeInTheDocument();
   });
 });
 
