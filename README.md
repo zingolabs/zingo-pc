@@ -306,6 +306,8 @@ focus shows a ring on every control, and the app follows the system's
 **Swaps**
 
 - Swap ZEC to and from assets on other chains through SwapKit (NEAR Intents, Maya, THORChain and Flashnet)
+- Reverse direction keeps the coin chosen and turns the amount around: what the quote would buy becomes the
+  amount sold (1 ZEC → 800 USDT becomes 800 USDT → ZEC); with no quote yet the amount is cleared
 - Mainnet only. While swaps start the screen says so, and a start that failed (the wallet's swap history
   could not be opened) offers Try again
 - Routes compared side by side beside the swap, refreshed every 20 seconds: what arrives, the guaranteed

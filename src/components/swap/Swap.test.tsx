@@ -228,6 +228,74 @@ describe("Swap buying ZEC in dollars", () => {
   });
 });
 
+// Reversing turns the swap around: the coin stays, and what the quote would
+// have bought becomes the amount sold.
+describe("Swap reversed", () => {
+  const quoted = () => {
+    const quote = jest.fn(async () => ({
+      routes: [
+        {
+          routeId: "r1",
+          provider: "NEAR",
+          expectedReceiveAmount: "0.5",
+          minReceiveAmount: "0.49",
+          expiresAtMs: Date.now() + 600_000,
+        },
+      ],
+      unavailable: [],
+      rawResponse: { routes: [], assets: [] },
+    }));
+    mockService = { usdPrice: async () => null, listRoutableTokens: jest.fn(async () => CATALOG), quote };
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { native } = require("../../electronBridge");
+    native.derive_refund_address = jest.fn(async () => JSON.stringify({ encoded_address: "t1ephemeral" }));
+  };
+
+  it("Tests that a reversed swap keeps its coin and sells what the quote would have bought", async () => {
+    quoted();
+    jest.useFakeTimers();
+    try {
+      render(
+        <Arriving
+          spendable={0}
+          handoff={{ address: "SoLcontactAddress", swapChain: "SOL", direction: SwapDirectionEnum.Inbound }}
+        />,
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+      fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "1" } });
+      await act(async () => {
+        jest.advanceTimersByTime(1_100);
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Reverse direction" }));
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(screen.getByRole("button", { name: "Change asset, currently SOL" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("0.5");
+  });
+
+  it("Tests that a reversed swap with no quote clears the amount, which was in the other coin", async () => {
+    serviceWithCatalogs();
+    render(
+      <Arriving
+        spendable={0}
+        handoff={{ address: "SoLcontactAddress", swapChain: "SOL", direction: SwapDirectionEnum.Inbound }}
+      />,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reverse direction" }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+    expect(screen.getByRole("button", { name: "Change asset, currently SOL" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("");
+  });
+});
+
 describe("Swap arriving from the Address Book", () => {
   it("Swap From flips to inbound and keeps the contact's asset and refund address", async () => {
     serviceWithCatalogs();
