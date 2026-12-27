@@ -636,3 +636,25 @@
 .reasonErr {
   color: var(--fg-danger);
 }
+
+.solFunding {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.solFunding summary,
+.solFunding button {
+  cursor: pointer;
+  color: var(--fg-default);
+}
+
+.solFunding button {
+  display: block;
+  background: none;
+  border: none;
+  padding: var(--space-8) 0;
+  text-align: start;
+  font: inherit;
+  text-decoration: underline;
+}

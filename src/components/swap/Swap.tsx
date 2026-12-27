@@ -7,7 +7,7 @@ import { ServerChainNameEnum, ValueTransferPoolEnum } from "../appstate";
 import { useSwapService, useSwapServiceStatus } from "../../context/ContextSwapService";
 import Utils from "../../utils/utils";
 import { describeSendRoute } from "../../rpc/components/mixnetPresenter";
-import { native } from "../../electronBridge";
+import { native, shell } from "../../electronBridge";
 import {
   SwapDirectionEnum,
   SwapKitHttpError,
@@ -1252,6 +1252,28 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               }
             />
           </div>
+
+          {process.env.REACT_APP_SOL_FUNDING === "bitpont" &&
+            currentWallet?.chain_name === ServerChainNameEnum.mainChainName &&
+            !isOutbound &&
+            selectedToken?.identifier === "SOL.SOL" &&
+            counterpartyChain === "SOL" &&
+            !amount.trim() &&
+            !reviewing && (
+              <details className={styles.solFunding}>
+                <summary>{t("swap.sol-funding")}</summary>
+                <p>{t("swap.sol-funding-info")}</p>
+                <button type="button" onClick={() => shell.openExternal("https://www.bitpont.com/swap/usdc/sol/#swap-workspace")}>
+                  {t("swap.sol-funding-swap")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => shell.openExternal("https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/#bridgeTicket")}
+                >
+                  {t("swap.sol-funding-bridge")}
+                </button>
+              </details>
+            )}
 
           {/* Outbound it is where the bought asset lands, inbound where the
               sold one returns if the swap fails: "where funds reach you"

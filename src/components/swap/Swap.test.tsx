@@ -678,3 +678,43 @@ describe("Swap form", () => {
     expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("1.5");
   });
 });
+
+describe("Funding an external SOL wallet before requesting a quote", () => {
+  const prior = process.env.REACT_APP_SOL_FUNDING;
+  const show = (direction: SwapDirectionEnum, swapChain = "SOL") => {
+    serviceWithCatalogs();
+    render(<Arriving spendable={0} handoff={{ address: "privateExample", swapChain, direction }} />);
+  };
+  afterEach(() => {
+    if (prior === undefined) delete process.env.REACT_APP_SOL_FUNDING;
+    else process.env.REACT_APP_SOL_FUNDING = prior;
+  });
+
+  it("only opens a fixed market after a deliberate click", async () => {
+    process.env.REACT_APP_SOL_FUNDING = "bitpont";
+    const { shell } = jest.requireMock("../../electronBridge");
+    shell.openExternal.mockClear();
+    show(SwapDirectionEnum.Inbound);
+    fireEvent.click(await screen.findByText("Need SOL in your Solana wallet?"));
+    expect(shell.openExternal).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Swap USDC for SOL on Bitpont"));
+    fireEvent.click(screen.getByText("Bridge Ethereum USDC to SOL on Bitpont"));
+    expect(shell.openExternal.mock.calls).toEqual([
+      ["https://www.bitpont.com/swap/usdc/sol/#swap-workspace"],
+      ["https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/#bridgeTicket"],
+    ]);
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "1" } });
+    expect(screen.queryByText("Need SOL in your Solana wallet?")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["", SwapDirectionEnum.Inbound, "SOL"],
+    ["bitpont", SwapDirectionEnum.Outbound, "SOL"],
+    ["bitpont", SwapDirectionEnum.Inbound, "BTC"],
+  ] as const)("keeps other states unchanged %s %s %s", async (flag, direction, chain) => {
+    process.env.REACT_APP_SOL_FUNDING = flag;
+    show(direction, chain);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+    expect(screen.queryByText("Need SOL in your Solana wallet?")).not.toBeInTheDocument();
+  });
+});
