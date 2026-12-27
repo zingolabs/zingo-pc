@@ -1,3 +1,3 @@
 #!/bin/bash
-VERSION="3.1.2-211"
+VERSION="3.1.2-212"
 echo "VERSION=$VERSION" >> $GITHUB_ENV
