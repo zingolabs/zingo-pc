@@ -7,7 +7,7 @@ import { useI18n } from "../../i18n/i18n";
 export const SNACKBAR_MS = 2500;
 
 /** Without text, it is a copy: "Copied". */
-type Note = { id: number; text?: string };
+type Note = { id: number; text?: string; ms: number };
 
 let current: Note | null = null;
 let nextId = 1;
@@ -26,8 +26,8 @@ const set = (note: Note | null) => {
 };
 
 /** Says something happened, bottom right, for a moment; a new one replaces the last. */
-export function showSnackbar(text?: string): void {
-  set({ id: nextId++, text });
+export function showSnackbar(text?: string, ms: number = SNACKBAR_MS): void {
+  set({ id: nextId++, text, ms });
 }
 
 /** Where the snackbars appear, on the body over everything; mounted once, at the root. */
@@ -39,7 +39,7 @@ export const SnackbarHost = () => {
     if (!note) return;
     const timer = window.setTimeout(() => {
       if (current?.id === note.id) set(null);
-    }, SNACKBAR_MS);
+    }, note.ms);
     return () => window.clearTimeout(timer);
   }, [note]);
 

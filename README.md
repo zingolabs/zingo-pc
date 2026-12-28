@@ -293,7 +293,8 @@ focus shows a ring on every control, and the app follows the system's
   covered; what rides it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)
 - New version notice, outside the Mac App Store and Flatpak (they update themselves): a while after Nym is
   ready, the wallet reads GitHub's releases feed over Nym, at most once a day and never over clearnet, and when a
-  newer version or build is out the Dashboard shows a notice with View release and Copy link. Hiding it lasts until
+  newer version or build is out the Dashboard shows a notice with View release and Copy link (when the feed was read
+  and there is none, a note says for 5 seconds that this is the latest version). Hiding it lasts until
   the next version; Settings → General turns it off. Installing stays with you
 - No spellchecker: Chromium's downloads its dictionaries from Google, outside the mixnet
 - Prices are fetched over the mixnet only; until it is ready the figures read `USD --` rather than

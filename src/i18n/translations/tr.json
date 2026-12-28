@@ -1627,6 +1627,7 @@
     "view-release": "Sürümü gör",
     "dismiss": "Sonraki sürüme kadar gizle",
     "setting-title": "Yeni sürüm bildirimi",
-    "setting-desc": "GitHub'ı günde bir kez Nym üzerinden kontrol eder."
+    "setting-desc": "GitHub'ı günde bir kez Nym üzerinden kontrol eder.",
+    "up-to-date": "Zingo'nun en son sürümünü kullanıyorsunuz"
   }
 }

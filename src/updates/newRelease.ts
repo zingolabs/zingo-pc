@@ -38,13 +38,21 @@ const save = (key: string, value: unknown) =>
     .then(() => ipcRenderer.invoke("saveSettings", { key, value }))
     .catch((error: unknown) => console.log(`Saving ${key} failed: ${error}`));
 
-/** Asks main for the newest release; main keeps the answer a day. */
-export const checkForRelease = async (): Promise<void> => {
-  const release: Release | null = await Promise.resolve()
+/** Main's answer: `fresh` when it read the feed now rather than its copy of the day. */
+export type Check = { release: Release | null; fresh: boolean };
+
+/** Asks main for the newest release; main keeps the answer a day. Null when it could not tell. */
+export const checkForRelease = async (): Promise<Check | null> => {
+  const answer: Check | null = await Promise.resolve()
     .then(() => ipcRenderer.invoke("updates:latest"))
     .catch(() => null);
-  publish({ release });
+  publish({ release: answer?.release ?? null });
+  return answer ?? null;
 };
+
+/** A check that read the feed now and found nothing newer than this build. */
+export const confirmsLatest = (answer: Check | null, current: string = APP_VERSION): boolean =>
+  !!answer?.fresh && !!answer.release && !isNewer(answer.release, current);
 
 /** For tests: forget what this session learned. */
 export const resetNewRelease = () => {

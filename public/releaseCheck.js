@@ -28,20 +28,21 @@ function compareKeys(a, b) {
 }
 
 /**
- * At most one feed request a day, the answer kept between launches. A failed
- * request is not remembered, so the next launch tries again.
+ * At most one feed request a day, the answer kept between launches; `fresh`
+ * says the feed was read this time. A failed request is not remembered, so
+ * the next launch tries again.
  */
 function createReleaseCheck({ fetchText, store, now = () => Date.now() }) {
   let inFlight = null;
   return {
     latest: async () => {
       const cached = store.get("updates.lastCheck");
-      if (cached && now() - cached.at < CHECK_EVERY_MS) return cached.release;
+      if (cached && now() - cached.at < CHECK_EVERY_MS) return { release: cached.release, fresh: false };
       inFlight ??= (async () => {
         try {
           const release = newestRelease(await fetchText(FEED_URL));
           store.set("updates.lastCheck", { at: now(), release });
-          return release;
+          return { release, fresh: true };
         } finally {
           inFlight = null;
         }

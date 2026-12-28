@@ -31,10 +31,10 @@ describe("releaseCheck", () => {
     const fetchText = jest.fn(async () => feed("zingo-pc-3.1.2-212"));
     let at = 1000;
     const check = createReleaseCheck({ fetchText, store, now: () => at });
-    await check.latest();
+    expect((await check.latest()).fresh).toBe(true);
     at += 23 * 60 * 60 * 1000;
     const again = createReleaseCheck({ fetchText, store, now: () => at });
-    expect((await again.latest()).build).toBe(212);
+    expect(await again.latest()).toMatchObject({ release: { build: 212 }, fresh: false });
     expect(fetchText).toHaveBeenCalledTimes(1);
     at += 2 * 60 * 60 * 1000;
     await again.latest();
@@ -51,6 +51,6 @@ describe("releaseCheck", () => {
     const check = createReleaseCheck({ fetchText, store });
     await expect(check.latest()).rejects.toThrow("nym down");
     expect(stored["updates.lastCheck"]).toBeUndefined();
-    expect((await check.latest()).build).toBe(212);
+    expect((await check.latest()).release.build).toBe(212);
   });
 });

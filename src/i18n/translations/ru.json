@@ -1627,6 +1627,7 @@
     "view-release": "Открыть релиз",
     "dismiss": "Скрыть до следующей версии",
     "setting-title": "Уведомление о новой версии",
-    "setting-desc": "Раз в день проверяет GitHub через Nym."
+    "setting-desc": "Раз в день проверяет GitHub через Nym.",
+    "up-to-date": "У вас последняя версия Zingo"
   }
 }
