@@ -759,7 +759,8 @@
     "public": "Herkese açık",
     "in-use": "Kullanımda",
     "other-wallets": "Diğer cüzdanlar",
-    "no-other-wallets": "Bu ağda henüz başka cüzdan yok."
+    "no-other-wallets": "Bu ağda henüz başka cüzdan yok.",
+    "others-note": "Her cüzdanın en yeni birleşik adresi, en son açık olduğunda kaydedilir. Kendi cüzdanlarınız arasında gönderim yalnızca ağ ücretine mal olur."
   },
   "wallets": {
     "add": "Cüzdan ekle",

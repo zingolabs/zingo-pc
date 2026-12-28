@@ -435,6 +435,29 @@ describe("ToAddrBox", () => {
     expect(screen.getByText("Recognised as your wallet")).toBeInTheDocument();
   });
 
+  it("Tests that an address both a contact and the user's other wallet is named as both", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({
+        status: "success",
+        address_kind: "unified",
+        chain_name: "main",
+        receivers_available: ["orchard"],
+      }),
+    );
+    const open = { id: 1, alias: "Main", chain_name: ServerChainNameEnum.mainChainName } as WalletType;
+    const savings = { ...open, id: 2, alias: "Savings", savedAddress: "u1savingsaddr" } as WalletType;
+    const ab = new AddressBookEntryClass("Me at home", "u1savingsaddr");
+    ab.chain = ServerChainNameEnum.mainChainName;
+    const toaddr = Object.assign(new ToAddrClass(), { to: "u1savingsaddr" });
+    render(<ToAddrBox {...makeProps({ toaddr })} />, {
+      contextOverrides: { currentWallet: open, wallets: [open, savings], addressBook: [ab] },
+    });
+    expect(await screen.findByText("Wallet · Savings")).toBeInTheDocument();
+    expect(screen.getByText(/Me at home/)).toBeInTheDocument();
+    expect(screen.getByText("Recognised as your wallet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save.*contact/i })).not.toBeInTheDocument();
+  });
+
   it("filters address-book contacts by chain (no match when chain differs)", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({

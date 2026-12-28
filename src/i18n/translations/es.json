@@ -759,7 +759,8 @@
     "public": "Pública",
     "in-use": "En uso",
     "other-wallets": "Otras billeteras",
-    "no-other-wallets": "Aún no hay otras billeteras en esta red."
+    "no-other-wallets": "Aún no hay otras billeteras en esta red.",
+    "others-note": "La dirección unificada más reciente de cada billetera, guardada la última vez que estuvo abierta. Enviar entre tus billeteras solo cuesta la comisión de red."
   },
   "wallets": {
     "add": "Añadir billetera",

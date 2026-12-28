@@ -759,7 +759,8 @@
     "public": "Public",
     "in-use": "In use",
     "other-wallets": "Other wallets",
-    "no-other-wallets": "No other wallets on this network yet."
+    "no-other-wallets": "No other wallets on this network yet.",
+    "others-note": "Each wallet's newest unified address, saved the last time it was open. Sending between your own wallets only costs the network fee."
   },
   "wallets": {
     "add": "Add wallet",

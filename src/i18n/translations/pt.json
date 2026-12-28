@@ -759,7 +759,8 @@
     "public": "Público",
     "in-use": "Em uso",
     "other-wallets": "Outras carteiras",
-    "no-other-wallets": "Ainda não há outras carteiras nesta rede."
+    "no-other-wallets": "Ainda não há outras carteiras nesta rede.",
+    "others-note": "O endereço unificado mais recente de cada carteira, salvo na última vez em que esteve aberta. Enviar entre suas carteiras só custa a taxa de rede."
   },
   "wallets": {
     "add": "Adicionar carteira",
