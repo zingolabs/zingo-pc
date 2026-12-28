@@ -34,7 +34,7 @@ const ServerInfoCard = () => {
         <Badge tone="accent">{Utils.chainDisplayName(info.chainName)}</Badge>
       </div>
       <DetailList className={styles.spreadRows}>
-        <DetailRow label={t("info.zainod")} value={info.serverUri} mono />
+        <DetailRow label={t("info.zainod")} value={info.serverUri} mono stack />
         <DetailRow label={t("info.blockheight")} value={`${info.latestBlock}`} mono />
         {info.currencyName === "ZEC" && (
           <DetailRow label={t("info.zecprice")} value={Utils.getZecToFiatString(fiat, 1)} />
