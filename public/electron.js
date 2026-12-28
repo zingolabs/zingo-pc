@@ -77,6 +77,7 @@ const {
   decryptV2,
 } = require("./swapCrypto");
 const { createBackgroundSlot, pickSavedAddress, swapAddressesOf } = require("./savedAddress");
+const { createReleaseCheck } = require("./releaseCheck");
 const { appOriginFor, isTrustedSender: isTrustedSenderFrom, guardIpcHandle } = require("./ipcSender");
 
 const STORAGE_KEY = "wallets";
@@ -1255,6 +1256,33 @@ ipcMain.handle("fiat:fetch", async (_e, url) => {
     return { status: response.status, body: response.text() };
   } catch (error) {
     throw fetchFailure(error, false, FIAT_HTTP_TIMEOUT_MS);
+  }
+});
+
+// The new-version notice: the newest release on GitHub, over Nym. Builds a
+// store updates (Mac App Store, Flatpak) never ask, nor does a user who
+// turned the notice off.
+const RELEASE_FEED_TIMEOUT_MS = 60000;
+const RELEASE_FEED_MAX_BYTES = 1024 * 1024;
+const releaseCheck = createReleaseCheck({
+  fetchText: async (url) => {
+    const response = await nymFetch(url, { timeoutMs: RELEASE_FEED_TIMEOUT_MS, maxBody: RELEASE_FEED_MAX_BYTES });
+    if (!response.ok) throw new Error(`releases feed HTTP ${response.status}`);
+    return response.text();
+  },
+  store: {
+    get: (key) => settings.getSync(key),
+    set: (key, value) => settings.setSync(key, value),
+  },
+});
+
+ipcMain.handle("updates:latest", async () => {
+  if (process.mas === true || process.env.FLATPAK_ID || settings.getSync("all.updates_notify") === false) return null;
+  try {
+    return await releaseCheck.latest();
+  } catch (error) {
+    console.log(`releases feed: ${error?.message ?? error}`);
+    return null;
   }
 });
 

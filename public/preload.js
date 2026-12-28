@@ -171,6 +171,7 @@ const ALLOWED_INVOKE = new Set([
   "zns:events",
   "servers:fetchList",
   "fiat:fetch",
+  "updates:latest",
   "save-png",
   "mixnet:get-status",
   "mixnet:doctor-state",

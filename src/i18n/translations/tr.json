@@ -1619,5 +1619,14 @@
     "message": "Varsayılan sunucuya dönülsün mü, yoksa {host} üzerinde mi kalınsın?",
     "return": "{host} sunucusuna dön",
     "stay": "{host} üzerinde kal"
+  },
+  "updates": {
+    "notice-title": "Zingo {version} ({build}) kullanılabilir",
+    "notice-text": "GitHub'dan indirin. Tarayıcınız Nym üzerinden geçmez.",
+    "copy-link": "Bağlantıyı kopyala",
+    "view-release": "Sürümü gör",
+    "dismiss": "Sonraki sürüme kadar gizle",
+    "setting-title": "Yeni sürüm bildirimi",
+    "setting-desc": "GitHub'ı günde bir kez Nym üzerinden kontrol eder."
   }
 }

@@ -1619,5 +1619,14 @@
     "message": "Go back to the default server, or stay on {host}?",
     "return": "Go back to {host}",
     "stay": "Stay on {host}"
+  },
+  "updates": {
+    "notice-title": "Zingo {version} ({build}) is available",
+    "notice-text": "Download it from GitHub. Your browser doesn't go through Nym.",
+    "copy-link": "Copy link",
+    "view-release": "View release",
+    "dismiss": "Hide until the next version",
+    "setting-title": "New version notice",
+    "setting-desc": "Checks GitHub over Nym once a day."
   }
 }

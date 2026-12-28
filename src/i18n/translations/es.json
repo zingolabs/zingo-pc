@@ -1619,5 +1619,14 @@
     "message": "¿Vuelves al servidor predeterminado o sigues en {host}?",
     "return": "Volver a {host}",
     "stay": "Seguir en {host}"
+  },
+  "updates": {
+    "notice-title": "Zingo {version} ({build}) está disponible",
+    "notice-text": "Descárgala desde GitHub. Tu navegador no pasa por Nym.",
+    "copy-link": "Copiar enlace",
+    "view-release": "Ver release",
+    "dismiss": "Ocultar hasta la próxima versión",
+    "setting-title": "Aviso de nueva versión",
+    "setting-desc": "Consulta GitHub por Nym una vez al día."
   }
 }

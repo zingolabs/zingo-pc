@@ -1619,5 +1619,14 @@
     "message": "Вернуться на сервер по умолчанию или остаться на {host}?",
     "return": "Вернуться на {host}",
     "stay": "Остаться на {host}"
+  },
+  "updates": {
+    "notice-title": "Доступна Zingo {version} ({build})",
+    "notice-text": "Скачайте её с GitHub. Браузер работает не через Nym.",
+    "copy-link": "Копировать ссылку",
+    "view-release": "Открыть релиз",
+    "dismiss": "Скрыть до следующей версии",
+    "setting-title": "Уведомление о новой версии",
+    "setting-desc": "Раз в день проверяет GitHub через Nym."
   }
 }
