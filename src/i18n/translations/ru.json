@@ -1629,6 +1629,9 @@
     "setting-title": "Уведомление о новой версии",
     "setting-desc": "Раз в день проверяет GitHub через Nym.",
     "up-to-date": "У вас последняя версия Zingo",
-    "about-latest": "У вас последняя версия. Проверено: {when}."
+    "about-latest": "У вас последняя версия. Проверено: {when}.",
+    "pill-latest": "Последняя",
+    "pill-available": "Доступна {version}",
+    "pill-show": "Показать уведомление о новой версии"
   }
 }

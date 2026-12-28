@@ -1629,6 +1629,9 @@
     "setting-title": "New version notice",
     "setting-desc": "Checks GitHub over Nym once a day.",
     "up-to-date": "You have the latest version of Zingo",
-    "about-latest": "You have the latest version. Checked {when}."
+    "about-latest": "You have the latest version. Checked {when}.",
+    "pill-latest": "Latest",
+    "pill-available": "{version} available",
+    "pill-show": "Show the new version notice"
   }
 }

@@ -1629,6 +1629,9 @@
     "setting-title": "Yeni sürüm bildirimi",
     "setting-desc": "GitHub'ı günde bir kez Nym üzerinden kontrol eder.",
     "up-to-date": "Zingo'nun en son sürümünü kullanıyorsunuz",
-    "about-latest": "En son sürümü kullanıyorsunuz. Denetlendi: {when}."
+    "about-latest": "En son sürümü kullanıyorsunuz. Denetlendi: {when}.",
+    "pill-latest": "En son",
+    "pill-available": "{version} kullanılabilir",
+    "pill-show": "Yeni sürüm bildirimini göster"
   }
 }

@@ -297,7 +297,9 @@ focus shows a ring on every control, and the app follows the system's
   and there is none, a note says for 5 seconds that this is the latest version). Hiding it lasts until
   the next version; Settings → General turns it off. About & Help says it too, in Check for updates: the newer
   release with a link to its page, or that this is the latest and when that was checked (opened before the check ran,
-  it asks then). Installing stays with you
+  it asks then). On the Dashboard's server card, beside Zingo PC, a small pill says Latest once a check confirmed it,
+  or names the newer version; clicking that one brings the notice into view, back if it was hidden, lit for 5 seconds
+  like a fresh row in History. Installing stays with you
 - No spellchecker: Chromium's downloads its dictionaries from Google, outside the mixnet
 - Prices are fetched over the mixnet only; until it is ready the figures read `USD --` rather than
   falling back to clearnet

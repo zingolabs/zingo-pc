@@ -25,10 +25,20 @@ export const storeUpdated = (): boolean => isSandboxed || isFlatpak;
 export const UPDATES_NOTIFY_KEY = "updates_notify";
 export const UPDATES_DISMISSED_KEY = "updates_dismissed";
 
-/** `checkedAt` is when main last read the feed; null until it answered this session. */
-type State = { loaded: boolean; notify: boolean; dismissed: string; release: Release | null; checkedAt: number | null };
+/**
+ * `checkedAt` is when main last read the feed, null until it answered this
+ * session; `revealed` counts the asks to bring the notice back into view.
+ */
+type State = {
+  loaded: boolean;
+  notify: boolean;
+  dismissed: string;
+  release: Release | null;
+  checkedAt: number | null;
+  revealed: number;
+};
 
-const INITIAL: State = { loaded: false, notify: true, dismissed: "", release: null, checkedAt: null };
+const INITIAL: State = { loaded: false, notify: true, dismissed: "", release: null, checkedAt: null, revealed: 0 };
 let shared: State = INITIAL;
 const listeners = new Set<(state: State) => void>();
 const publish = (next: Partial<State>) => {
@@ -102,6 +112,7 @@ export function useNewRelease() {
     loaded: state.loaded,
     notify: state.notify,
     shown,
+    revealed: state.revealed,
     setNotify: (notify: boolean) => {
       publish({ notify });
       save(UPDATES_NOTIFY_KEY, notify);
@@ -110,6 +121,11 @@ export function useNewRelease() {
       if (!release) return;
       publish({ dismissed: release.url });
       save(UPDATES_DISMISSED_KEY, release.url);
+    },
+    /** Brings a hidden notice back and into view. */
+    reveal: () => {
+      publish({ dismissed: "", revealed: shared.revealed + 1 });
+      save(UPDATES_DISMISSED_KEY, "");
     },
   };
 }

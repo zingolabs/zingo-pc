@@ -26,6 +26,12 @@
   color: var(--fg-muted);
 }
 
+.versionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
 .pillButton {
   padding: 0;
   border: none;
@@ -166,6 +172,31 @@
 .noticePlain {
   border-color: var(--border-focus);
   background: var(--bg-surface);
+}
+
+/* Asked for from the version pill: lit, then faded out by LIT_MS (UpdateNotice), as a fresh row in History. */
+.noticeLit {
+  animation: noticeLit 5s var(--ease-in) forwards;
+}
+
+@keyframes noticeLit {
+  0%,
+  80% {
+    background-color: var(--bg-accent-subtle);
+    box-shadow: inset 3px 0 0 var(--border-accent);
+  }
+  100% {
+    background-color: var(--bg-surface);
+    box-shadow: inset 3px 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noticeLit {
+    animation-name: none;
+    background-color: var(--bg-accent-subtle);
+    box-shadow: inset 3px 0 0 var(--border-accent);
+  }
 }
 
 .noticeBody {
