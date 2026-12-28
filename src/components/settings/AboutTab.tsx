@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useContext, useEffect } from "react";
 import { BugIcon, DownloadIcon, ExternalLinkIcon, ScaleIcon } from "lucide-react";
 import { isSandboxed, shell } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
@@ -7,7 +7,68 @@ import Button from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { DetailList, DetailRow } from "../ui/DetailList";
 import { runMenuAction } from "../sideBar/menuBridge";
+import { ContextApp } from "../../context/ContextAppState";
+import { checkForRelease, useNewRelease } from "../../updates/newRelease";
+import { formatWhen } from "../../utils/dates";
 import { SectionHead, SettingRow } from "./parts";
+
+const RELEASES_URL = "https://github.com/zingolabs/zingo-pc/releases";
+
+/**
+ * Check for updates, with what this session learned: a newer release and its
+ * page, or the latest as of the last check. Opened before the background
+ * check ran, it asks at once: the user came here for it.
+ */
+const UpdatesRow = () => {
+  const { t, language } = useI18n();
+  const { mixnetView } = useContext(ContextApp);
+  const { known, loaded, notify } = useNewRelease();
+  const ready: boolean = mixnetView.statusKey === "mixnet.status.ready";
+  const unasked: boolean = loaded && notify && ready && known === null;
+
+  useEffect(() => {
+    if (unasked) checkForRelease();
+  }, [unasked]);
+
+  if (known?.newer) {
+    return (
+      <SettingRow
+        icon={DownloadIcon}
+        title={
+          <>
+            <span>{t("updates.notice-title", { version: known.release.version, build: known.release.build })}</span>
+            <Badge tone="accent">{t("settings.new")}</Badge>
+          </>
+        }
+        subtitle={t("updates.notice-text")}
+      >
+        <Button
+          variant="primary"
+          size="small"
+          icon={ExternalLinkIcon}
+          onClick={() => shell.openExternal(known.release.url)}
+        >
+          {t("updates.view-release")}
+        </Button>
+      </SettingRow>
+    );
+  }
+  return (
+    <SettingRow
+      icon={DownloadIcon}
+      title={t("settings.updates-title")}
+      subtitle={
+        known
+          ? t("updates.about-latest", { when: formatWhen(known.checkedAt / 1000, language, t) })
+          : t("settings.updates-desc")
+      }
+    >
+      <Button variant="secondary" size="small" icon={ExternalLinkIcon} onClick={() => shell.openExternal(RELEASES_URL)}>
+        {t("settings.open-github")}
+      </Button>
+    </SettingRow>
+  );
+};
 
 const AboutTab = () => {
   const { t } = useI18n();
@@ -29,18 +90,7 @@ const AboutTab = () => {
       </SettingRow>
       {/* The App Store build updates through the App Store, and pointing at
           another channel is what guideline 2.4.5(vii) forbids. */}
-      {!isSandboxed && (
-        <SettingRow icon={DownloadIcon} title={t("settings.updates-title")} subtitle={t("settings.updates-desc")}>
-          <Button
-            variant="secondary"
-            size="small"
-            icon={ExternalLinkIcon}
-            onClick={() => shell.openExternal("https://github.com/zingolabs/zingo-pc/releases")}
-          >
-            {t("settings.open-github")}
-          </Button>
-        </SettingRow>
-      )}
+      {!isSandboxed && <UpdatesRow />}
       <SettingRow icon={BugIcon} title={t("settings.bug-title")} subtitle={t("settings.bug-desc")}>
         <Button
           variant="secondary"

@@ -29,7 +29,7 @@ function compareKeys(a, b) {
 
 /**
  * At most one feed request a day, the answer kept between launches; `fresh`
- * says the feed was read this time. A failed request is not remembered, so
+ * says the feed was read this time, `checkedAt` when it last was. A failed request is not remembered, so
  * the next launch tries again.
  */
 function createReleaseCheck({ fetchText, store, now = () => Date.now() }) {
@@ -37,12 +37,13 @@ function createReleaseCheck({ fetchText, store, now = () => Date.now() }) {
   return {
     latest: async () => {
       const cached = store.get("updates.lastCheck");
-      if (cached && now() - cached.at < CHECK_EVERY_MS) return { release: cached.release, fresh: false };
+      if (cached && now() - cached.at < CHECK_EVERY_MS) return { release: cached.release, fresh: false, checkedAt: cached.at };
       inFlight ??= (async () => {
         try {
           const release = newestRelease(await fetchText(FEED_URL));
-          store.set("updates.lastCheck", { at: now(), release });
-          return { release, fresh: true };
+          const at = now();
+          store.set("updates.lastCheck", { at, release });
+          return { release, fresh: true, checkedAt: at };
         } finally {
           inFlight = null;
         }

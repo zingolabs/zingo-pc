@@ -43,7 +43,7 @@ describe("UpdateCheck", () => {
   ])("Tests that up to date is said for 5 s only when the feed was read now (fresh: %s)", async (fresh, calls) => {
     const release = { version: "3.1.2", build: 212, url: "u" };
     invoke.mockImplementation(async (channel: string) =>
-      channel === "loadSettings" ? {} : channel === "updates:latest" ? { release, fresh } : null,
+      channel === "loadSettings" ? {} : channel === "updates:latest" ? { release, fresh, checkedAt: Date.now() } : null,
     );
     render(<UpdateCheck wait={() => 1000} />, { contextOverrides: ready });
     await act(() => Promise.resolve());

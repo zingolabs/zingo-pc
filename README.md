@@ -295,7 +295,9 @@ focus shows a ring on every control, and the app follows the system's
   ready, the wallet reads GitHub's releases feed over Nym, at most once a day and never over clearnet, and when a
   newer version or build is out the Dashboard shows a notice with View release and Copy link (when the feed was read
   and there is none, a note says for 5 seconds that this is the latest version). Hiding it lasts until
-  the next version; Settings → General turns it off. Installing stays with you
+  the next version; Settings → General turns it off. About & Help says it too, in Check for updates: the newer
+  release with a link to its page, or that this is the latest and when that was checked (opened before the check ran,
+  it asks then). Installing stays with you
 - No spellchecker: Chromium's downloads its dictionaries from Google, outside the mixnet
 - Prices are fetched over the mixnet only; until it is ready the figures read `USD --` rather than
   falling back to clearnet

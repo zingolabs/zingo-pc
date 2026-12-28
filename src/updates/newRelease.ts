@@ -25,9 +25,11 @@ export const storeUpdated = (): boolean => isSandboxed || isFlatpak;
 export const UPDATES_NOTIFY_KEY = "updates_notify";
 export const UPDATES_DISMISSED_KEY = "updates_dismissed";
 
-type State = { loaded: boolean; notify: boolean; dismissed: string; release: Release | null };
+/** `checkedAt` is when main last read the feed; null until it answered this session. */
+type State = { loaded: boolean; notify: boolean; dismissed: string; release: Release | null; checkedAt: number | null };
 
-let shared: State = { loaded: false, notify: true, dismissed: "", release: null };
+const INITIAL: State = { loaded: false, notify: true, dismissed: "", release: null, checkedAt: null };
+let shared: State = INITIAL;
 const listeners = new Set<(state: State) => void>();
 const publish = (next: Partial<State>) => {
   shared = { ...shared, ...next };
@@ -39,14 +41,14 @@ const save = (key: string, value: unknown) =>
     .catch((error: unknown) => console.log(`Saving ${key} failed: ${error}`));
 
 /** Main's answer: `fresh` when it read the feed now rather than its copy of the day. */
-export type Check = { release: Release | null; fresh: boolean };
+export type Check = { release: Release | null; fresh: boolean; checkedAt: number };
 
 /** Asks main for the newest release; main keeps the answer a day. Null when it could not tell. */
 export const checkForRelease = async (): Promise<Check | null> => {
   const answer: Check | null = await Promise.resolve()
     .then(() => ipcRenderer.invoke("updates:latest"))
     .catch(() => null);
-  publish({ release: answer?.release ?? null });
+  publish(answer ? { release: answer.release, checkedAt: answer.checkedAt } : { release: null });
   return answer ?? null;
 };
 
@@ -56,7 +58,7 @@ export const confirmsLatest = (answer: Check | null, current: string = APP_VERSI
 
 /** For tests: forget what this session learned. */
 export const resetNewRelease = () => {
-  shared = { loaded: false, notify: true, dismissed: "", release: null };
+  shared = INITIAL;
 };
 
 /** The release to tell the user about, if any, and the notice's preference. */
@@ -89,7 +91,14 @@ export function useNewRelease() {
       ? release
       : null;
 
+  /** What this session learned, for About: a newer release, or the latest as of `checkedAt`. */
+  const known: { release: Release; newer: boolean; checkedAt: number } | null =
+    !storeUpdated() && state.notify && release && state.checkedAt !== null
+      ? { release, newer: isNewer(release), checkedAt: state.checkedAt }
+      : null;
+
   return {
+    known,
     loaded: state.loaded,
     notify: state.notify,
     shown,

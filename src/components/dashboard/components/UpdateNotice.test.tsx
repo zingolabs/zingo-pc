@@ -13,7 +13,7 @@ const url = "https://github.com/zingolabs/zingo-pc/releases/tag/zingo-pc-3.1.3-2
 
 const arrange = (settings: Record<string, unknown>, release: object | null) =>
   invoke.mockImplementation(async (channel: string) =>
-    channel === "loadSettings" ? settings : channel === "updates:latest" ? { release, fresh: true } : undefined,
+    channel === "loadSettings" ? settings : channel === "updates:latest" ? { release, fresh: true, checkedAt: Date.now() } : undefined,
   );
 
 describe("UpdateNotice", () => {

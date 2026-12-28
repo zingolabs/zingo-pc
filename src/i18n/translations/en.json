@@ -1628,6 +1628,7 @@
     "dismiss": "Hide until the next version",
     "setting-title": "New version notice",
     "setting-desc": "Checks GitHub over Nym once a day.",
-    "up-to-date": "You have the latest version of Zingo"
+    "up-to-date": "You have the latest version of Zingo",
+    "about-latest": "You have the latest version. Checked {when}."
   }
 }
