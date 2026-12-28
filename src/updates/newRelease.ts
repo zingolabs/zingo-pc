@@ -66,9 +66,18 @@ export const checkForRelease = async (): Promise<Check | null> => {
 export const confirmsLatest = (answer: Check | null, current: string = APP_VERSION): boolean =>
   !!answer?.fresh && !!answer.release && !isNewer(answer.release, current);
 
+/** The last ask to reveal the notice already acted on, so a remount does not act on it again. */
+let revealHandled = 0;
+export const takeReveal = (revealed: number): boolean => {
+  if (revealed <= revealHandled) return false;
+  revealHandled = revealed;
+  return true;
+};
+
 /** For tests: forget what this session learned. */
 export const resetNewRelease = () => {
   shared = INITIAL;
+  revealHandled = 0;
 };
 
 /** The release to tell the user about, if any, and the notice's preference. */

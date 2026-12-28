@@ -66,6 +66,21 @@ describe("ServerInfoCard version pill", () => {
     expect(notice()).toHaveAttribute("data-lit", "false");
   });
 
+  it("Tests that coming back to the Dashboard does not light the notice again", async () => {
+    arrange({}, { version: "3.1.3", build: 213, url });
+    const { unmount } = render(
+      <>
+        <UpdateNotice />
+        <ServerInfoCard />
+      </>,
+    );
+    await act(() => checkForRelease());
+    fireEvent.click(await screen.findByRole("button", { name: "Show the new version notice" }));
+    unmount();
+    render(<UpdateNotice />);
+    expect(screen.getByRole("status", { name: "Zingo 3.1.3 (213) is available" })).toHaveAttribute("data-lit", "false");
+  });
+
   it("Tests that a newer release's pill brings a hidden notice back", async () => {
     arrange({ updates_dismissed: url }, { version: "3.1.3", build: 213, url });
     render(

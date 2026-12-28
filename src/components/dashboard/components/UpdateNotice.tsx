@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowUpCircleIcon, CheckIcon, CopyIcon, ExternalLinkIcon, XIcon } from "lucide-react";
 import { useI18n } from "../../../i18n/i18n";
 import { ipcRenderer } from "../../../electronBridge";
-import { useNewRelease } from "../../../updates/newRelease";
+import { takeReveal, useNewRelease } from "../../../updates/newRelease";
 import Button from "../../ui/Button";
 import IconButton from "../../ui/IconButton";
 import { useCopy } from "../../common/useCopy";
@@ -23,7 +23,7 @@ const UpdateNotice = () => {
   // Asked for from the version pill on the server card, further down: in view
   // and lit, again from the start on every ask.
   useEffect(() => {
-    if (revealed === 0) return;
+    if (!takeReveal(revealed)) return;
     ref.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
     setLit(revealed);
     const id = setTimeout(() => setLit(0), LIT_MS);
