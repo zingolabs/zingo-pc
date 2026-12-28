@@ -5,6 +5,8 @@ import { BlockExplorerEnum, InfoClass } from "../appstate";
 import { SyncAllContext } from "../../syncAll";
 import type { SyncAllRun } from "../../syncAll";
 import Settings from "./Settings";
+import APP_VERSION from "../../version";
+import { parseAppVersion, resetNewRelease } from "../../updates/newRelease";
 
 let mockSandboxed = false;
 let mockFlatpak = false;
@@ -68,6 +70,7 @@ beforeEach(() => {
   ipcRenderer.invoke.mockReset();
   ipcRenderer.invoke.mockResolvedValue(undefined);
   shell.openExternal.mockReset();
+  resetNewRelease();
 });
 
 describe("Settings", () => {
@@ -321,6 +324,41 @@ describe("Settings", () => {
       renderSettings({ tab: "about" });
       fireEvent.click(screen.getByRole("button", { name: "Open GitHub" }));
       expect(shell.openExternal).toHaveBeenCalledWith("https://github.com/zingolabs/zingo-pc/releases");
+    });
+
+    const ready = { mixnetView: { statusKey: "mixnet.status.ready", narration: null, sendBlocked: false } };
+    const answer = (release: object) =>
+      ipcRenderer.invoke.mockImplementation(async (channel: string) =>
+        channel === "updates:latest"
+          ? { release, fresh: false, checkedAt: Date.now() }
+          : channel === "loadSettings"
+            ? {}
+            : undefined,
+      );
+
+    it("Tests that opening About asks at once, and a newer release is named with a link to its page", async () => {
+      const url = "https://github.com/zingolabs/zingo-pc/releases/tag/zingo-pc-99.0.0-1";
+      answer({ version: "99.0.0", build: 1, url });
+      renderSettings({ tab: "about", overrides: ready });
+      expect(await screen.findByText("Zingo 99.0.0 (1) is available")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "View release" }));
+      expect(shell.openExternal).toHaveBeenCalledWith(url);
+    });
+
+    it("Tests that the latest version is said with when it was checked", async () => {
+      const [a, b, c, build] = parseAppVersion(APP_VERSION) as number[];
+      answer({ version: `${a}.${b}.${c}`, build, url: "u" });
+      renderSettings({ tab: "about", overrides: ready });
+      expect(await screen.findByText(/^You have the latest version\. Checked Today · /)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Open GitHub" })).toBeInTheDocument();
+    });
+
+    it("Tests that nothing is asked before Nym is ready", async () => {
+      answer({ version: "99.0.0", build: 1, url: "u" });
+      renderSettings({ tab: "about" });
+      await waitFor(() => expect(ipcRenderer.invoke).toHaveBeenCalledWith("loadSettings"));
+      expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("updates:latest");
+      expect(screen.getByText("Opens the latest releases page on GitHub.")).toBeInTheDocument();
     });
 
     it("Tests that the Mac App Store build has no update link", () => {

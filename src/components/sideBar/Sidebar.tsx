@@ -10,6 +10,7 @@ import PayURIModal from "./components/PayURIModal";
 import SidebarMenuItem from "./components/SidebarMenuItem";
 import { ContextApp } from "../../context/ContextAppState";
 import MixnetModal from "./components/MixnetModal";
+import { VersionDot, VersionStatus } from "./components/VersionStatus";
 import logo from "../../assets/img/logobig.png";
 import { WalletSwitcher } from "../walletBar";
 import { ServerHealthLine } from "../serverHealthLine";
@@ -486,11 +487,17 @@ const Sidebar: React.FC<SidebarProps> = ({
 
       <div className={styles.header}>
         <div className={styles.brand}>
-          <img src={logo} alt="" className={styles.brandMark} />
+          <span className={styles.brandMarkWrap}>
+            <img src={logo} alt="" className={styles.brandMark} />
+            {rail && <VersionDot />}
+          </span>
           {!rail && (
             <span className={styles.brandText}>
               <span className={styles.brandWord}>Zingo PC</span>
-              <span className={styles.brandVersion}>v{APP_VERSION}</span>
+              <span className={styles.brandVersion}>
+                v{APP_VERSION}
+                <VersionStatus />
+              </span>
             </span>
           )}
         </div>

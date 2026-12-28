@@ -39,6 +39,7 @@ import { AddressBook, AddressbookImpl } from "../components/addressBook";
 import { bookWithTags, readAddressTags, writeAddressTags } from "../components/addressBook/AddressbookImpl";
 import OwnSwapTags from "../components/swap/OwnSwapTags";
 import SavedAddress from "../components/swap/SavedAddress";
+import UpdateCheck from "../updates/UpdateCheck";
 import { Sidebar } from "../components/sideBar";
 import { SyncAllBanner, SyncAllWallets } from "../components/syncAllWallets";
 import { SeedBackup } from "../components/seedBackup";
@@ -1042,6 +1043,7 @@ const AppRoutes: React.FC = () => {
             enabled={!!currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING}
             onSaved={reloadWallets}
           />
+          <UpdateCheck />
           <div className={styles.frame}>
             {location.pathname !== "/" && !location.pathname.toLowerCase().includes("zingo") && (
               <Sidebar

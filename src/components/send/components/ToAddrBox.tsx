@@ -305,9 +305,10 @@ const ToAddrBox = ({
   // only for an address the book does not know.
   const shownContactLabel: string | null = contactLabel || aliasContactLabel;
   const showZns: boolean = !!znsAlias && !shownContactLabel;
-  // Another of the user's wallets, picked or pasted: named, and never offered as a contact.
-  const walletLabel: string | undefined =
-    !shownContactLabel && !znsAlias ? walletNameOf(wallets, currentWallet, toLocal) : undefined;
+  // Another of the user's wallets, picked or pasted: named, and never offered
+  // as a contact. Filed as a contact too, both are named, as in History.
+  const ownWalletName: string | undefined = !znsAlias ? walletNameOf(wallets, currentWallet, toLocal) : undefined;
+  const walletLabel: string | undefined = shownContactLabel ? undefined : ownWalletName;
   // Saved as the address the alias resolved to, which History can match a
   // transaction against; the alias is proposed as the name (see below).
   const saveTarget = znsAlias || (addressIsValid === 1 ? toLocal : "");
@@ -383,6 +384,13 @@ const ToAddrBox = ({
   // field says what paying it means.
   const tag: React.ReactNode = showZns ? (
     <Badge tone="zns">ZNS · {znsAlias}</Badge>
+  ) : shownContactLabel && ownWalletName ? (
+    <span className={styles.tagPair}>
+      <Badge tone="contact">{t("sendscreen.contact-tag", { name: shownContactLabel })}</Badge>
+      <Badge tone="wallet" icon={WalletIcon}>
+        {t("sendscreen.wallet-tag", { name: ownWalletName })}
+      </Badge>
+    </span>
   ) : shownContactLabel ? (
     <Badge tone="contact">{t("sendscreen.contact-tag", { name: shownContactLabel })}</Badge>
   ) : walletLabel ? (
@@ -433,7 +441,7 @@ const ToAddrBox = ({
       </>
     );
   }
-  const recognized: React.ReactNode = !!walletLabel && addressIsValid === 1 && (
+  const recognized: React.ReactNode = !!ownWalletName && addressIsValid === 1 && (
     <span className={styles.walletRecognized}>{t("sendscreen.wallet-recognized")}</span>
   );
   const addressHelp: React.ReactNode = (!!said || canSave || !!recognized) && (

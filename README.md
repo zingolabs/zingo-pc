@@ -291,6 +291,16 @@ focus shows a ring on every control, and the app follows the system's
   lookups and the Maya and THORChain reads of a swap, with a status indicator in the sidebar and the Nym
   Mixnet screen under Settings → General → Manage Nym (or the Nym Mixnet menu item on macOS). Syncing is not
   covered; what rides it and what does not is set out in [The Nym mixnet](#the-nym-mixnet)
+- New version notice, outside the Mac App Store and Flatpak (they update themselves): a while after Nym is
+  ready, the wallet reads GitHub's releases feed over Nym, at most once a day and never over clearnet, and when a
+  newer version or build is out the Dashboard shows a notice with View release and Copy link (when the feed was read
+  and there is none, a note says for 5 seconds that this is the latest version). Hiding it lasts until
+  the next version; Settings → General turns it off. About & Help says it too, in Check for updates: the newer
+  release with a link to its page, or that this is the latest and when that was checked (opened before the check ran,
+  it asks then). On the Dashboard's server card, beside Zingo PC, a small pill says Latest once a check confirmed it,
+  or names the newer version; clicking that one brings the notice into view, back if it was hidden, lit for 5 seconds
+  like a fresh row in History. The version under the sidebar's logo says the same: a check for the latest, or the newer
+  version, which opens the Dashboard with the notice (a dot on the logo when the sidebar is folded). Installing stays with you
 - No spellchecker: Chromium's downloads its dictionaries from Google, outside the mixnet
 - Prices are fetched over the mixnet only; until it is ready the figures read `USD --` rather than
   falling back to clearnet
@@ -394,10 +404,11 @@ focus shows a ring on every control, and the app follows the system's
   fills an address field. On Send the picker is always beside the scanner and also offers My wallet: the
   wallet's own unified (the newest In use) and transparent (Public) addresses, with their names
   and, in a third tab, Other wallets: the newest unified address no swap made of each other wallet of the network
-  (view-only ones labelled), read once offline at launch for wallets not opened since. That address, picked or
+  (view-only ones labelled), read once offline at launch for wallets not opened since, with a note saying so. That address, picked or
   pasted, is named after its wallet: a blue Wallet · name tag and "Recognised as your wallet" in the field (no
   contact save), the wallet mark, its name and an Other wallet tag in the send review, and the same in a sent
-  transfer's detail; an address that is a contact too shows the contact and a Wallet · name tag
+  transfer's detail; an address that is a contact too shows the contact and a Wallet · name tag, in the Send field
+  (with "Recognised as your wallet") as in the detail
 - Each contact shows its main action (Send, or Swap for another chain); the rest (Copy address,
   Show QR, Edit, Delete) sit in its `⋯` menu, which a right-click on the row opens too
 - Edit a contact in place, and delete one after confirming
@@ -433,7 +444,7 @@ focus shows a ring on every control, and the app follows the system's
 - Wallpaper for the start and lock screens: Green valley (default), Jade islands, Cypherpunk or none, still or
   moving (never with reduced motion), chosen in Settings → General or with the corner button that names it while the first wallet is added
 - One Settings screen, at the foot of the sidebar, with a tab for each group: General (language,
-  currency, wallpaper, Nym, the wallets folder on the Mac App Store, the live rate), Block Explorers, App Security,
+  currency, wallpaper, Nym, the wallets folder on the Mac App Store, the new version notice outside the stores, the live rate), Block Explorers, App Security,
   Wallet (for the open wallet: seed phrase / viewing key, whose dialog holds the backup, wallet settings, rescan,
   Orchard → Ironwood migration, delete), Background Sync, Import Data (Mac App Store and Flatpak only),
   Tools & Insight (Pay URI, Financial Insight; Mixnet Doctor opens from Manage Nym under General) and About & Help (version, license, updates
@@ -507,6 +518,7 @@ payment, and fetching the price. Syncing is not one of them.
 - **The Maya and THORChain reads of a swap**: Maya's deposit settings from
   mayanode and the Midgard queries that follow a Maya or THORChain swap, plus the
   token logos in the asset picker
+- **The new version check**: GitHub's releases feed, read at most once a day
 
 **Goes over clearnet**
 
@@ -525,8 +537,8 @@ payment, and fetching the price. Syncing is not one of them.
   provider therefore sees the IP the request came from, beside the addresses a
   quote has to carry. The Swap screen says so, and
   [docs/swap-privacy.md](docs/swap-privacy.md) has the reasoning
-- Anything handed to your browser: a block explorer, or "Open in wallet" on a
-  deposit
+- Anything handed to your browser: a block explorer, a release page, or "Open in
+  wallet" on a deposit
 - The Nym client's own hostname lookups, which go to Quad9 and Cloudflare over
   DNS-over-TLS and DNS-over-HTTPS (see the antivirus entry under Troubleshooting)
 

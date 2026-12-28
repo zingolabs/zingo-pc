@@ -759,7 +759,8 @@
     "public": "Pública",
     "in-use": "En uso",
     "other-wallets": "Otras billeteras",
-    "no-other-wallets": "Aún no hay otras billeteras en esta red."
+    "no-other-wallets": "Aún no hay otras billeteras en esta red.",
+    "others-note": "La dirección unificada más reciente de cada billetera, guardada la última vez que estuvo abierta. Enviar entre tus billeteras solo cuesta la comisión de red."
   },
   "wallets": {
     "add": "Añadir billetera",
@@ -1619,5 +1620,19 @@
     "message": "¿Vuelves al servidor predeterminado o sigues en {host}?",
     "return": "Volver a {host}",
     "stay": "Seguir en {host}"
+  },
+  "updates": {
+    "notice-title": "Zingo {version} ({build}) está disponible",
+    "notice-text": "Descárgala desde GitHub. Tu navegador no pasa por Nym.",
+    "copy-link": "Copiar enlace",
+    "view-release": "Ver release",
+    "dismiss": "Ocultar hasta la próxima versión",
+    "setting-title": "Aviso de nueva versión",
+    "setting-desc": "Consulta GitHub por Nym una vez al día.",
+    "up-to-date": "Tienes la última versión de Zingo",
+    "about-latest": "Tienes la última versión. Comprobado: {when}.",
+    "pill-latest": "Última",
+    "pill-available": "{version} disponible",
+    "pill-show": "Mostrar el aviso de nueva versión"
   }
 }

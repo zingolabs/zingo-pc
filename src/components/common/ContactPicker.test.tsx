@@ -91,7 +91,8 @@ describe("ContactPicker", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "sav" } });
     expect(screen.queryByText("Watch")).not.toBeInTheDocument();
     // Moving funds between pools is what sending to the open wallet's own addresses is for, not to another wallet.
-    expect(screen.queryByText(/only costs the network fee/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/between pools/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Each wallet's newest unified address, saved the last time it was open\./)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Savings"));
     expect(onSelect).toHaveBeenCalledWith("u1savings0000000000000000");
   });

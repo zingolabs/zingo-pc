@@ -1,5 +1,14 @@
 import React, { useContext, useEffect, useState } from "react";
-import { CoinsIcon, CheckIcon, CopyIcon, FolderIcon, ImageIcon, LanguagesIcon, TrendingUpIcon } from "lucide-react";
+import {
+  ArrowUpCircleIcon,
+  CoinsIcon,
+  CheckIcon,
+  CopyIcon,
+  FolderIcon,
+  ImageIcon,
+  LanguagesIcon,
+  TrendingUpIcon,
+} from "lucide-react";
 import { ContextApp } from "../../context/ContextAppState";
 import { SyncAllContext } from "../../syncAll";
 import { useI18n } from "../../i18n/i18n";
@@ -8,6 +17,8 @@ import { FIAT_CODES } from "../../price/fiatCurrencies";
 import Utils from "../../utils/utils";
 import Button from "../ui/Button";
 import { Badge } from "../ui/Badge";
+import { Switch } from "../ui/Choice";
+import { storeUpdated, useNewRelease } from "../../updates/newRelease";
 import { useCopy } from "../common/useCopy";
 import { runMenuAction } from "../sideBar/menuBridge";
 import WallpaperPicker, { useWallpaperLabel } from "../common/WallpaperPicker";
@@ -61,6 +72,17 @@ const WalletsFolderRow = () => {
       >
         {t("settings.change-folder")}
       </Button>
+    </SettingRow>
+  );
+};
+
+/** GitHub builds only: a store updates the others. */
+const UpdatesRow = () => {
+  const { t } = useI18n();
+  const { loaded, notify, setNotify } = useNewRelease();
+  return (
+    <SettingRow icon={ArrowUpCircleIcon} title={t("updates.setting-title")} subtitle={t("updates.setting-desc")}>
+      <Switch checked={notify} onChange={setNotify} label={t("updates.setting-title")} disabled={!loaded} />
     </SettingRow>
   );
 };
@@ -122,6 +144,8 @@ const GeneralTab = () => {
       </SettingRow>
 
       {isSandboxed && <WalletsFolderRow />}
+
+      {!storeUpdated() && <UpdatesRow />}
 
       <SettingRow
         icon={TrendingUpIcon}

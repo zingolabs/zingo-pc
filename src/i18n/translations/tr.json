@@ -759,7 +759,8 @@
     "public": "Herkese açık",
     "in-use": "Kullanımda",
     "other-wallets": "Diğer cüzdanlar",
-    "no-other-wallets": "Bu ağda henüz başka cüzdan yok."
+    "no-other-wallets": "Bu ağda henüz başka cüzdan yok.",
+    "others-note": "Her cüzdanın en yeni birleşik adresi, en son açık olduğunda kaydedilir. Kendi cüzdanlarınız arasında gönderim yalnızca ağ ücretine mal olur."
   },
   "wallets": {
     "add": "Cüzdan ekle",
@@ -1619,5 +1620,19 @@
     "message": "Varsayılan sunucuya dönülsün mü, yoksa {host} üzerinde mi kalınsın?",
     "return": "{host} sunucusuna dön",
     "stay": "{host} üzerinde kal"
+  },
+  "updates": {
+    "notice-title": "Zingo {version} ({build}) kullanılabilir",
+    "notice-text": "GitHub'dan indirin. Tarayıcınız Nym üzerinden geçmez.",
+    "copy-link": "Bağlantıyı kopyala",
+    "view-release": "Sürümü gör",
+    "dismiss": "Sonraki sürüme kadar gizle",
+    "setting-title": "Yeni sürüm bildirimi",
+    "setting-desc": "GitHub'ı günde bir kez Nym üzerinden kontrol eder.",
+    "up-to-date": "Zingo'nun en son sürümünü kullanıyorsunuz",
+    "about-latest": "En son sürümü kullanıyorsunuz. Denetlendi: {when}.",
+    "pill-latest": "En son",
+    "pill-available": "{version} kullanılabilir",
+    "pill-show": "Yeni sürüm bildirimini göster"
   }
 }

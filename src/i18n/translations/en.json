@@ -759,7 +759,8 @@
     "public": "Public",
     "in-use": "In use",
     "other-wallets": "Other wallets",
-    "no-other-wallets": "No other wallets on this network yet."
+    "no-other-wallets": "No other wallets on this network yet.",
+    "others-note": "Each wallet's newest unified address, saved the last time it was open. Sending between your own wallets only costs the network fee."
   },
   "wallets": {
     "add": "Add wallet",
@@ -1619,5 +1620,19 @@
     "message": "Go back to the default server, or stay on {host}?",
     "return": "Go back to {host}",
     "stay": "Stay on {host}"
+  },
+  "updates": {
+    "notice-title": "Zingo {version} ({build}) is available",
+    "notice-text": "Download it from GitHub. Your browser doesn't go through Nym.",
+    "copy-link": "Copy link",
+    "view-release": "View release",
+    "dismiss": "Hide until the next version",
+    "setting-title": "New version notice",
+    "setting-desc": "Checks GitHub over Nym once a day.",
+    "up-to-date": "You have the latest version of Zingo",
+    "about-latest": "You have the latest version. Checked {when}.",
+    "pill-latest": "Latest",
+    "pill-available": "{version} available",
+    "pill-show": "Show the new version notice"
   }
 }
