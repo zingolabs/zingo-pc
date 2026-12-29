@@ -17,6 +17,8 @@ const readSeen = (key: string): Set<string> | undefined => {
  * The received transfers that arrived since the user was last on a screen.
  * Being on it marks everything as seen. A wallet with nothing stored yet takes
  * its first non-empty list as seen, so an update does not flag the whole past.
+ * An empty list is a wallet still loading or being left (a switch empties the
+ * lists while the screen is still open): it is never stored over the record.
  * What the screen clears is lit there for a moment (`markFresh`).
  */
 export function useUnseenCount(
@@ -39,7 +41,7 @@ export function useUnseenCount(
 
   useEffect(() => {
     if (!key) return;
-    if (!onScreen && (known || keys.length === 0)) {
+    if (keys.length === 0 || (!onScreen && known)) {
       if (held.key !== key) setHeld({ key, seen: known });
       return;
     }

@@ -65,6 +65,15 @@ describe("useUnseenCount", () => {
     expect(view.result.current).toBe(1);
   });
 
+  it("keeps the record when the list empties while on the screen, as a wallet switch does", () => {
+    const { rerender, unmount } = setup({ walletId: 1, transfers: [vt("a"), vt("b")], onScreen: true });
+    rerender({ walletId: 1, transfers: [], onScreen: true });
+    unmount();
+
+    const view = setup({ walletId: 1, transfers: [vt("a"), vt("b")], onScreen: false });
+    expect(view.result.current).toBe(0);
+  });
+
   // The screen lights what its count was clearing, then lets it go.
   it("lights what entering the screen clears, and what arrives while on it, for a moment", () => {
     const { result: lit } = renderHook(() => useFreshTxids("messages"));
