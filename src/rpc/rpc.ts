@@ -422,7 +422,17 @@ export default class RPC {
     await this.sanitizeTimers();
   }
 
+  /**
+   * Bumped whenever the loop stops, a wallet switch above all. A read that
+   * started before answers for what was open then, so its result is dropped.
+   */
+  private epoch = 0;
+  private stale(epoch: number): boolean {
+    return epoch !== this.epoch;
+  }
+
   async clearTimers(): Promise<void> {
+    this.epoch += 1;
     if (this.updateTimerID) {
       clearInterval(this.updateTimerID);
       this.updateTimerID = undefined;
@@ -688,7 +698,9 @@ export default class RPC {
   }
 
   async fetchInfo(): Promise<void> {
+    const epoch = this.epoch;
     const info: InfoClass = await RPC.getInfoObject(!this.readOnly, this.currentWallet?.chain_name);
+    if (this.stale(epoch)) return;
 
     this.fnSetInfo(info);
   }
@@ -886,9 +898,11 @@ export default class RPC {
   }
 
   async fetchSyncStatus(): Promise<void> {
+    const epoch = this.epoch;
     try {
       // A failed status rejects (typed error on the throw channel), caught below.
       const returnStatus: string = await native.status_sync();
+      if (this.stale(epoch)) return;
       let ss = {} as SyncStatusType;
       try {
         ss = JSON.parse(returnStatus);
@@ -995,6 +1009,7 @@ export default class RPC {
 
   // This method will get the total balances
   async fetchTotalBalance() {
+    const epoch = this.epoch;
     try {
       // Both guards return. Falling through left `JSON.parse("")` to throw a
       // `SyntaxError: Unexpected end of JSON input`, and the catch below then
@@ -1007,7 +1022,9 @@ export default class RPC {
         return;
       }
       const spendableJSON = JSON.parse(spendableStr);
-      const spendableZats: number = this.spendableShown(spendableJSON.spendable_balance || 0, await scanPending());
+      const pending = await scanPending();
+      if (this.stale(epoch)) return;
+      const spendableZats: number = this.spendableShown(spendableJSON.spendable_balance || 0, pending);
 
       const balanceStr: string = await native.get_balance();
       if (!balanceStr) {
@@ -1032,6 +1049,7 @@ export default class RPC {
         //totalSpendableBalance: ((balanceJSON.confirmed_orchard_balance + balanceJSON.confirmed_sapling_balance) || 0) / 10 ** 8,
       };
 
+      if (this.stale(epoch)) return;
       this.fnSetTotalBalance(balance);
       this.saveBalance(TotalBalanceClass.total(balance));
     } catch (error) {
@@ -1052,6 +1070,7 @@ export default class RPC {
   }
 
   async fetchAddresses() {
+    const epoch = this.epoch;
     try {
       // UNIFIED
       const unifiedAddressesStr: string = await native.get_unified_addresses();
@@ -1069,6 +1088,7 @@ export default class RPC {
       }
       const transparentAddressesJSON: TransparentAddressClass[] = JSON.parse(transparentAddressStr) || [];
 
+      if (this.stale(epoch)) return;
       this.fnSetAddressesUnified(unifiedAddressesJSON);
       this.fnSetAddressesTransparent(transparentAddressesJSON);
     } catch (error) {
@@ -1158,6 +1178,7 @@ export default class RPC {
     fetcher: () => Promise<RPCValueTransferType[]>,
     setter: (list: ValueTransferClass[]) => void,
   ): Promise<void> {
+    const epoch = this.epoch;
     try {
       let latestBlockHeight: number = 0;
       const heightStr: string = await native.get_latest_block_server(this.currentWallet ? this.currentWallet.uri : "");
@@ -1232,6 +1253,7 @@ export default class RPC {
         return vt;
       });
 
+      if (this.stale(epoch)) return;
       setter(list);
     } catch (error) {
       console.error(`Critical Error ${fetchLabel.toLowerCase()} ${error}`);
@@ -1820,6 +1842,7 @@ export default class RPC {
   setCurrentWallet(cw: WalletType) {
     if (cw.id !== this.currentWallet?.id) {
       this.spendableAtTip = { kind: "none" };
+      this.savedBalance = undefined;
     }
     this.currentWallet = cw;
   }

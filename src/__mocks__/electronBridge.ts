@@ -45,6 +45,12 @@ export const native = {
   get_total_number_of_sends: jest.fn(),
   get_total_spends_to_address: jest.fn(),
   get_total_memobytes_to_address: jest.fn(),
+  // Wallet reads
+  get_value_transfers: jest.fn(),
+  get_messages: jest.fn(),
+  get_balance: jest.fn(),
+  get_spendable_balance_total: jest.fn(),
+  get_latest_block_wallet: jest.fn(),
 };
 
 export const clipboard = {
