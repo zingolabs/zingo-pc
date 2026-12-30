@@ -305,6 +305,7 @@
     "msg-below-market": "На {percent}% ниже рыночной цены, с учётом комиссий",
     "msg-above-market": "На {percent}% выше рыночной цены, с учётом комиссий",
     "result-try-again": "Попробовать снова",
+    "retry-wait": "Доступно через {seconds} с",
     "sell-zec": "Продать ZEC",
     "buy-zec": "Купить ZEC",
     "slippage-group": "Допустимое проскальзывание",

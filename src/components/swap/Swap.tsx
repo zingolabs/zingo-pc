@@ -921,13 +921,16 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     return () => clearInterval(timer);
   }, [routes, reviewing, quoting, rateLimitedUntilMs]);
 
-  // The clock above stops with no routes on screen, as after a failed quote,
-  // and the hand retry would stay disabled for good: its cooldown ends here.
+  // The clock above stops with no routes on screen, as after a failed quote:
+  // the hand retry's cooldown ticks it itself, for its countdown and its end.
   useEffect(() => {
-    const wait = manualRefreshCooldownUntilMs - Date.now();
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setNowMs(Date.now()), wait);
-    return () => clearTimeout(timer);
+    if (manualRefreshCooldownUntilMs <= Date.now()) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setNowMs(now);
+      if (now >= manualRefreshCooldownUntilMs) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
   }, [manualRefreshCooldownUntilMs]);
 
   const rateLimited: boolean = nowMs < rateLimitedUntilMs;
@@ -1056,13 +1059,17 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               : "";
 
   const refreshQuote = () => {
-    setManualRefreshCooldownUntilMs(Date.now() + MANUAL_REFRESH_COOLDOWN_MS);
+    // The clock may have stopped long ago; the countdown starts from now.
+    const now = Date.now();
+    setNowMs(now);
+    setManualRefreshCooldownUntilMs(now + MANUAL_REFRESH_COOLDOWN_MS);
     // A hand-asked quote is a new attempt by definition, so a previous
     // failure must not silence it.
     setQuoteAttemptFailed(false);
     requestQuote();
   };
   const refreshDisabled: boolean = quoting || reviewing || rateLimited || nowMs < manualRefreshCooldownUntilMs;
+  const retryWaitSeconds: number = Math.ceil((manualRefreshCooldownUntilMs - nowMs) / 1000);
 
   const openReview = () => {
     if (!chosenRoute || !quoteContext) return;
@@ -1389,9 +1396,14 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
               {/* The ring lives only beside routes, so a failure needs its own
                   retry: an edge timeout or a provider blip clears on its own,
                   and the inputs may be exactly what the user wants. */}
-              <Button variant="secondary" size="small" disabled={refreshDisabled} onClick={refreshQuote}>
-                {quoting ? t("swap.quoting") : t("swap.result-try-again")}
-              </Button>
+              <div className={styles.retryRow}>
+                <Button variant="secondary" size="small" disabled={refreshDisabled} onClick={refreshQuote}>
+                  {quoting ? t("swap.quoting") : t("swap.result-try-again")}
+                </Button>
+                {!quoting && !rateLimited && retryWaitSeconds > 0 && (
+                  <span className={styles.retryWait}>{t("swap.retry-wait", { seconds: retryWaitSeconds })}</span>
+                )}
+              </div>
             </div>
           )}
 

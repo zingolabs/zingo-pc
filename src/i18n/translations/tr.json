@@ -305,6 +305,7 @@
     "msg-below-market": "Piyasa değerinin %{percent} altında, ücretler dahil",
     "msg-above-market": "Piyasa değerinin %{percent} üstünde, ücretler dahil",
     "result-try-again": "Yeniden dene",
+    "retry-wait": "{seconds} sn sonra",
     "sell-zec": "ZEC sat",
     "buy-zec": "ZEC al",
     "slippage-group": "Kayma toleransı",

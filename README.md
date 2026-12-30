@@ -342,7 +342,8 @@ focus shows a ring on every control, and the app follows the system's
 - Asset picker grouped by coin: popular coins first, a coin on several networks asks for the network
   with a wrong-network warning, and a search finds coins by name or ticker and every coin on a network
 - When no route is offered, each provider's own reason is given (a minimum to reach, a provider that
-  cannot price the pair right now), and a route already quoted is kept while it is still valid
+  cannot price the pair right now), and a route already quoted is kept while it is still valid. A failed
+  quote offers Try again, which waits 5 seconds between presses and shows the seconds left beside it
 - A provider that refuses to start a swap it has just quoted is set aside, with its reason, until the
   swap asked for changes, rather than offered again every refresh
 - Deposit slip for paying an inbound swap from another wallet: QR, payment link, and the exact amount,

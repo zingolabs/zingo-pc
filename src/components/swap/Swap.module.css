@@ -486,6 +486,17 @@
   white-space: pre-line;
 }
 
+.retryRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.retryWait {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .routesEmpty {
   padding: var(--space-20) 10px;
   font-size: var(--text-sm);
