@@ -1,3 +1,3 @@
-const APP_VERSION = "3.1.2 (212)";
+const APP_VERSION = "3.1.3 (213)";
 
 export default APP_VERSION;
