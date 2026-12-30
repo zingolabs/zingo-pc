@@ -429,7 +429,7 @@ describe("Swap over the app's request quota", () => {
 // A failed quote leaves no routes on screen, and so no countdown ticking the
 // screen's clock. The hand retry's short cooldown must still run out.
 describe("Swap retrying a quote that found no route", () => {
-  it("Tests that Try again takes clicks again once its cooldown is over when no route came back", async () => {
+  it("Tests that Try again counts down its cooldown and takes clicks again after it when no route came back", async () => {
     const listRoutableTokens = jest.fn(async () => CATALOG);
     const quote = jest.fn(async () => {
       throw new Error("no route");
@@ -462,11 +462,18 @@ describe("Swap retrying a quote that found no route", () => {
       });
       expect(quote).toHaveBeenCalledTimes(2);
       expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
+      expect(screen.getByText("Available in 5 s")).toBeInTheDocument();
 
       await act(async () => {
-        jest.advanceTimersByTime(5_000);
+        jest.advanceTimersByTime(2_000);
+      });
+      expect(screen.getByText("Available in 3 s")).toBeInTheDocument();
+
+      await act(async () => {
+        jest.advanceTimersByTime(3_000);
       });
       expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+      expect(screen.queryByText(/Available in/)).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       await act(async () => {
         jest.advanceTimersByTime(100);

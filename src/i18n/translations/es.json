@@ -305,6 +305,7 @@
     "msg-below-market": "{percent}% por debajo del valor de mercado, comisiones incluidas",
     "msg-above-market": "{percent}% por encima del valor de mercado, comisiones incluidas",
     "result-try-again": "Probar de nuevo",
+    "retry-wait": "Disponible en {seconds} s",
     "sell-zec": "Vender ZEC",
     "buy-zec": "Comprar ZEC",
     "slippage-group": "Tolerancia de deslizamiento",

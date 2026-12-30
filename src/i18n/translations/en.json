@@ -305,6 +305,7 @@
     "msg-below-market": "{percent}% below market value, fees included",
     "msg-above-market": "{percent}% above market value, fees included",
     "result-try-again": "Try again",
+    "retry-wait": "Available in {seconds} s",
     "sell-zec": "Sell ZEC",
     "buy-zec": "Buy ZEC",
     "slippage-group": "Slippage tolerance",
