@@ -921,6 +921,15 @@ const Swap: React.FC<SwapProps> = ({ sendSwapDeposit, resumeSwapDeposit, addAddr
     return () => clearInterval(timer);
   }, [routes, reviewing, quoting, rateLimitedUntilMs]);
 
+  // The clock above stops with no routes on screen, as after a failed quote,
+  // and the hand retry would stay disabled for good: its cooldown ends here.
+  useEffect(() => {
+    const wait = manualRefreshCooldownUntilMs - Date.now();
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setNowMs(Date.now()), wait);
+    return () => clearTimeout(timer);
+  }, [manualRefreshCooldownUntilMs]);
+
   const rateLimited: boolean = nowMs < rateLimitedUntilMs;
   // The hold is over: quoting picks up by itself, and an error the 429 left
   // with no routes on screen is not the last word for these inputs.

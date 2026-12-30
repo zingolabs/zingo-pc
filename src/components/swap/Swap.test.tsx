@@ -426,6 +426,58 @@ describe("Swap over the app's request quota", () => {
   });
 });
 
+// A failed quote leaves no routes on screen, and so no countdown ticking the
+// screen's clock. The hand retry's short cooldown must still run out.
+describe("Swap retrying a quote that found no route", () => {
+  it("Tests that Try again takes clicks again once its cooldown is over when no route came back", async () => {
+    const listRoutableTokens = jest.fn(async () => CATALOG);
+    const quote = jest.fn(async () => {
+      throw new Error("no route");
+    });
+    mockService = { usdPrice: async () => null, listRoutableTokens, quote };
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { native } = require("../../electronBridge");
+    native.derive_refund_address = jest.fn(async () => JSON.stringify({ encoded_address: "t1ephemeral" }));
+
+    jest.useFakeTimers();
+    try {
+      render(
+        <Arriving
+          spendable={0}
+          handoff={{ address: "SoLcontactAddress", swapChain: "SOL", direction: SwapDirectionEnum.Inbound }}
+        />,
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+      fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "1" } });
+      await act(async () => {
+        jest.advanceTimersByTime(1_100);
+      });
+      expect(quote).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(quote).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
+
+      await act(async () => {
+        jest.advanceTimersByTime(5_000);
+      });
+      expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(quote).toHaveBeenCalledTimes(3);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 // A QR code carries a bech32 address in uppercase. The quote goes out with the
 // lowercase form SwapKit and the providers take.
 describe("Swap with an uppercase bech32 address", () => {
