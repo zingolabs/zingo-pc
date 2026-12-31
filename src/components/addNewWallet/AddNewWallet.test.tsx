@@ -7,6 +7,7 @@ import fetchServerList from "../../utils/fetchServerList";
 import { CreationTypeEnum, ServerChainNameEnum, ServerClass } from "../appstate";
 import { SwapStore, readCurrentWalletFingerprint } from "../../swap";
 import { useSwapService } from "../../context/ContextSwapService";
+import { FfiFailure } from "../../rpc/ffi";
 
 let mockFlatpak = false;
 jest.mock("../../electronBridge", () => ({
@@ -347,7 +348,9 @@ describe("AddNewWallet delete", () => {
   });
 
   it("Tests that a wallet whose file cannot be deleted stays in the list, says why and opens again on leaving", async () => {
-    (native.delete_wallet as jest.Mock).mockResolvedValue('{"error":"deleting file: access denied"}');
+    (native.delete_wallet as jest.Mock).mockRejectedValue(
+      new FfiFailure({ code: "Wallet", message: "deleting file: access denied" }),
+    );
     (ipcRenderer.invoke as jest.Mock).mockClear();
     (SwapStore.clearForWallet as jest.Mock).mockClear();
     await confirmDelete(CreationTypeEnum.Seed);

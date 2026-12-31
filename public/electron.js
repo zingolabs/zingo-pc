@@ -1692,6 +1692,34 @@ function getNative() {
   return _mainNative;
 }
 
+// Electron carries only the message of an error thrown by a handler. A native
+// rejection also has a `code`, a node's refusal and the deshield of a swap
+// deposit, so they cross inside the message, after this mark, and
+// `src/rpc/ffi.ts` reads them back in the renderer.
+const NATIVE_FAILURE_MARK = "zingolib-failure:";
+
+function nativeFailure(error) {
+  const failure = {
+    code: typeof error?.code === "string" ? error.code : "Unknown",
+    message: error instanceof Error ? error.message : String(error),
+  };
+  if (typeof error?.rejectCode === "number" && typeof error?.rejectReason === "string") {
+    failure.reject = { code: error.rejectCode, reason: error.rejectReason };
+  }
+  if (error?.afterDeshield) failure.afterDeshield = error.afterDeshield;
+  return failure;
+}
+
+function handleNative(channel, handler) {
+  ipcMain.handle(channel, async (...args) => {
+    try {
+      return await handler(...args);
+    } catch (error) {
+      throw new Error(NATIVE_FAILURE_MARK + JSON.stringify(nativeFailure(error)));
+    }
+  });
+}
+
 // Throws the load failure rather than letting callers trip over a null.
 function requireNative(method) {
   const native = getNative();
@@ -1789,7 +1817,7 @@ const _NATIVE_NO_PARAM_METHODS = [
 ];
 
 for (const method of _NATIVE_NO_PARAM_METHODS) {
-  ipcMain.handle(`native:${method}`, () => requireNative(method)[method]());
+  handleNative(`native:${method}`, () => requireNative(method)[method]());
 }
 
 // Sync no-param methods (also routed to main — become async over IPC)
@@ -1798,24 +1826,24 @@ for (const method of [
   "get_developer_donation_address",
   "get_zennies_for_zingo_donation_address",
 ]) {
-  ipcMain.handle(`native:${method}`, () => requireNative(method)[method]());
+  handleNative(`native:${method}`, () => requireNative(method)[method]());
 }
 
 // Methods with parameters
-ipcMain.handle("native:wallet_exists", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+handleNative("native:wallet_exists", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
   return requireNative("wallet_exists").wallet_exists(server_uri, chain_hint, perf, min_conf, wallet_name);
 });
-ipcMain.handle("native:locate_wallet", (_e, uri, chain, perf, minConf, name, lastKnown) => {
+handleNative("native:locate_wallet", (_e, uri, chain, perf, minConf, name, lastKnown) => {
   assertWalletName(name);
   const last = typeof lastKnown === "string" ? lastKnown : "";
   return requireNative("locate_wallet").locate_wallet(uri, chain, perf, minConf, name, last);
 });
-ipcMain.handle("native:init_new", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+handleNative("native:init_new", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
   return requireNative("init_new").init_new(server_uri, chain_hint, perf, min_conf, wallet_name);
 });
-ipcMain.handle("native:init_from_seed", (_e, seed, birthday, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+handleNative("native:init_from_seed", (_e, seed, birthday, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
   return requireNative("init_from_seed").init_from_seed(
     seed,
@@ -1827,7 +1855,7 @@ ipcMain.handle("native:init_from_seed", (_e, seed, birthday, server_uri, chain_h
     wallet_name,
   );
 });
-ipcMain.handle("native:init_from_ufvk", (_e, ufvk, birthday, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+handleNative("native:init_from_ufvk", (_e, ufvk, birthday, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
   return requireNative("init_from_ufvk").init_from_ufvk(
     ufvk,
@@ -1839,32 +1867,30 @@ ipcMain.handle("native:init_from_ufvk", (_e, ufvk, birthday, server_uri, chain_h
     wallet_name,
   );
 });
-ipcMain.handle("native:init_from_b64", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+handleNative("native:init_from_b64", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
   return requireNative("init_from_b64").init_from_b64(server_uri, chain_hint, perf, min_conf, wallet_name);
 });
-ipcMain.handle("native:background_open", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+handleNative("native:background_open", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
   return backgroundSlot.open(() =>
     requireNative("background_open").background_open(server_uri, chain_hint, perf, min_conf, wallet_name),
   );
 });
-ipcMain.handle("native:background_close", () =>
+handleNative("native:background_close", () =>
   backgroundSlot.close(() => requireNative("background_close").background_close()),
 );
-ipcMain.handle("native:get_latest_block_server", (_e, server_uri) =>
+handleNative("native:get_latest_block_server", (_e, server_uri) =>
   requireNative("get_latest_block_server").get_latest_block_server(server_uri),
 );
-ipcMain.handle("native:get_lightd_info_server", (_e, server_uri) =>
+handleNative("native:get_lightd_info_server", (_e, server_uri) =>
   requireNative("get_lightd_info_server").get_lightd_info_server(server_uri),
 );
-ipcMain.handle("native:parse_address", (_e, address) => requireNative("parse_address").parse_address(address));
-ipcMain.handle("native:check_my_address", (_e, address) =>
-  requireNative("check_my_address").check_my_address(address),
-);
-ipcMain.handle("native:parse_ufvk", (_e, ufvk) => requireNative("parse_ufvk").parse_ufvk(ufvk));
-ipcMain.handle("native:get_messages", (_e, address) => requireNative("get_messages").get_messages(address));
-ipcMain.handle("native:zec_price_over_mixnet", async () => {
+handleNative("native:parse_address", (_e, address) => requireNative("parse_address").parse_address(address));
+handleNative("native:check_my_address", (_e, address) => requireNative("check_my_address").check_my_address(address));
+handleNative("native:parse_ufvk", (_e, ufvk) => requireNative("parse_ufvk").parse_ufvk(ufvk));
+handleNative("native:get_messages", (_e, address) => requireNative("get_messages").get_messages(address));
+handleNative("native:zec_price_over_mixnet", async () => {
   try {
     const price = await requireNative("zec_price_over_mixnet").zec_price_over_mixnet();
     noteMixnetPrice(null);
@@ -2031,14 +2057,14 @@ app.whenReady().then(() => {
   powerMonitor.on("unlock-screen", () => nudgeNetwork("screen unlock"));
 });
 
-ipcMain.handle("native:remove_transaction", (_e, txid) => requireNative("remove_transaction").remove_transaction(txid));
-ipcMain.handle("native:get_spendable_balance_with_address", (_e, address) =>
+handleNative("native:remove_transaction", (_e, txid) => requireNative("remove_transaction").remove_transaction(txid));
+handleNative("native:get_spendable_balance_with_address", (_e, address) =>
   requireNative("get_spendable_balance_with_address").get_spendable_balance_with_address(address),
 );
-ipcMain.handle("native:create_new_unified_address", (_e, receivers) =>
+handleNative("native:create_new_unified_address", (_e, receivers) =>
   requireNative("create_new_unified_address").create_new_unified_address(receivers),
 );
-ipcMain.handle("native:set_config_wallet_to_prod", (_e, perf, min_conf) =>
+handleNative("native:set_config_wallet_to_prod", (_e, perf, min_conf) =>
   requireNative("set_config_wallet_to_prod").set_config_wallet_to_prod(perf, min_conf),
 );
 /**
@@ -2077,7 +2103,8 @@ async function guardedSpend(reason, run, preauthorized = false) {
   if (spendInFlight) throw new Error("A transaction is already waiting for authorization.");
   spendInFlight = true;
   try {
-    if (!(preauthorized || (await askSpend(reason)))) throw new Error(SPEND_DECLINED);
+    if (!(preauthorized || (await askSpend(reason))))
+      throw Object.assign(new Error(SPEND_DECLINED), { code: "SpendDeclined" });
     return await run();
   } finally {
     spendInFlight = false;
@@ -2095,69 +2122,55 @@ ipcMain.handle("spend:authorize", async () => {
     spendInFlight = false;
   }
 });
-const answersWithoutError = (raw) => {
-  try {
-    return !!raw && !JSON.parse(raw).error;
-  } catch {
-    return false;
-  }
-};
 
-ipcMain.handle("native:shield", async () => {
+handleNative("native:shield", async () => {
   shieldProposed = false;
   const answer = await requireNative("shield").shield();
-  shieldProposed = answersWithoutError(answer);
+  shieldProposed = true;
   return answer;
 });
-ipcMain.handle("native:clear_proposal", () => {
+handleNative("native:clear_proposal", () => {
   shieldProposed = false;
   return requireNative("clear_proposal").clear_proposal();
 });
-ipcMain.handle("native:confirm", async () => {
+handleNative("native:confirm", async () => {
   const shield = shieldProposed;
   shieldProposed = false;
   const preauthorized = takeSpendAuthorization();
   if (shield) return requireNative("confirm").confirm();
-  try {
-    return await guardedSpend("Authorize transaction", () => requireNative("confirm").confirm(), preauthorized);
-  } catch (e) {
-    // Answered the way confirm answers its own failures, so the send flow
-    // shows it like any other.
-    if (e.message === SPEND_DECLINED) return JSON.stringify({ error: SPEND_DECLINED });
-    throw e;
-  }
+  return guardedSpend("Authorize transaction", () => requireNative("confirm").confirm(), preauthorized);
 });
-ipcMain.handle("native:send", (_e, send_json) => {
+handleNative("native:send", (_e, send_json) => {
   shieldProposed = false;
   return requireNative("send").send(send_json);
 });
 // A deposit the provider must be able to attribute: the memo rides in an
 // OP_RETURN, and an empty one still asks for the transparent hop, which is
 // what gives the deposit a sender to read.
-ipcMain.handle("native:send_swap_deposit", (_e, vault_address, amount, memo_hex) => {
+handleNative("native:send_swap_deposit", (_e, vault_address, amount, memo_hex) => {
   shieldProposed = false;
   return guardedSpend("Authorize swap deposit", () =>
     requireNative("send_swap_deposit").send_swap_deposit(vault_address, amount, memo_hex),
   );
 });
-ipcMain.handle("native:resume_swap_deposit", (_e, op_return_txid) => {
+handleNative("native:resume_swap_deposit", (_e, op_return_txid) => {
   shieldProposed = false;
   return guardedSpend("Authorize swap deposit", () =>
     requireNative("resume_swap_deposit").resume_swap_deposit(op_return_txid),
   );
 });
-ipcMain.handle("native:pending_swap_deposit", () => requireNative("pending_swap_deposit").pending_swap_deposit());
-ipcMain.handle("native:delete_wallet", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+handleNative("native:pending_swap_deposit", () => requireNative("pending_swap_deposit").pending_swap_deposit());
+handleNative("native:delete_wallet", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
   return requireNative("delete_wallet").delete_wallet(server_uri, chain_hint, perf, min_conf, wallet_name);
 });
-ipcMain.handle("native:start_ironwood_migration", (_e, consented_plan_hash, per_bucket) =>
+handleNative("native:start_ironwood_migration", (_e, consented_plan_hash, per_bucket) =>
   requireNative("start_ironwood_migration").start_ironwood_migration(consented_plan_hash, per_bucket),
 );
-ipcMain.handle("native:reschedule_parts", (_e, per_bucket) =>
+handleNative("native:reschedule_parts", (_e, per_bucket) =>
   requireNative("reschedule_parts").reschedule_parts(per_bucket),
 );
-ipcMain.handle("native:execute_due_parts", (_e, spacing_ms) =>
+handleNative("native:execute_due_parts", (_e, spacing_ms) =>
   requireNative("execute_due_parts").execute_due_parts(spacing_ms),
 );
 

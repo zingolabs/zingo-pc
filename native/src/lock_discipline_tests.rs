@@ -288,7 +288,7 @@ fn spendable_balance_with_address_answers_beside_a_held_read_guard() {
                 "the answer names the balance: {parsed}"
             );
         }
-        Err(ZingolibError::Read(_)) => (),
+        Err(refusal) if failed_as(&refusal, FailureKind::Read) => (),
         other => panic!("expected an answer or a typed Read refusal, got: {other:?}"),
     }
 }
@@ -478,7 +478,7 @@ fn the_background_refuses_the_wallet_open_on_screen() {
         .expect_err("the fixture wallet is open on screen");
 
     assert!(
-        matches!(&refusal, ZingolibError::Init(reason) if reason.contains("open in the app")),
+        matches!(&refusal, ZingolibError::Failed { failure: FailureKind::Initialization, detail } if detail.contains("open in the app")),
         "refused for being the wallet on screen: {refusal:?}"
     );
 }
@@ -501,7 +501,7 @@ fn a_wallet_the_background_holds_is_refused_on_screen_until_it_is_closed() {
     let refusal = background::refuse_a_file_it_holds(&wallet_path)
         .expect_err("the background holds this file");
     assert!(
-        matches!(&refusal, ZingolibError::Init(reason) if reason.contains("in the background")),
+        matches!(&refusal, ZingolibError::Failed { failure: FailureKind::Initialization, detail } if detail.contains("in the background")),
         "refused for being synced in the background: {refusal:?}"
     );
 

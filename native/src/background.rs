@@ -25,7 +25,7 @@ use zingolib::lightclient::LightClient;
 use super::{
     account_ufvk, background_nym, caught_up_report, chain_text, construct_uri_load_config,
     launch_sync, open_wallet_file, poll_sync_report, retire_client, save_wallet_report,
-    spawn_promise, stop_sync_report, with_panic_guard, ZingolibError, LIGHTCLIENT, RT,
+    spawn_promise, stop_sync_report, with_panic_guard, FailureKind, ZingolibError, LIGHTCLIENT, RT,
 };
 
 lazy_static! {
@@ -42,7 +42,7 @@ fn file_held_by(slot: &RwLock<Option<LightClient>>) -> Option<std::path::PathBuf
 /// Refuses to open `wallet_path` on screen while this slot holds it.
 pub(super) fn refuse_a_file_it_holds(wallet_path: &Path) -> Result<(), ZingolibError> {
     if file_held_by(&BACKGROUND).as_deref() == Some(wallet_path) {
-        return Err(ZingolibError::Init(
+        return Err(FailureKind::Initialization.with(
             "this wallet is being synced in the background".to_string(),
         ));
     }
@@ -109,9 +109,9 @@ pub(super) fn open_string(
             .set_nym(background_nym())
             .set_wallet_config(WalletConfig::Read)
             .build()
-            .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
+            .map_err(|e| FailureKind::Initialization.with(chain_text(&e)))?;
         if file_held_by(&LIGHTCLIENT).as_deref() == Some(&*config.get_wallet_path()) {
-            return Err(ZingolibError::Init(
+            return Err(FailureKind::Initialization.with(
                 "this wallet is the one open in the app".to_string(),
             ));
         }

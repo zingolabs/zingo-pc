@@ -11,6 +11,7 @@ import {
   ServerChainNameEnum,
 } from "../../appstate";
 import routes from "../../../constants/routes.json";
+import { FfiFailure } from "../../../rpc/ffi";
 
 jest.mock("../../../electronBridge");
 
@@ -366,7 +367,10 @@ describe("TransferDrawer — removing a failed transaction", () => {
   });
 
   it("says why when zingolib refuses", async () => {
-    (native.remove_transaction as jest.Mock).mockResolvedValue(JSON.stringify({ error: "not allowed" }));
+    (native.remove_transaction as jest.Mock).mockRejectedValue(
+      new FfiFailure({ code: "Wallet", message: "not allowed" }),
+    );
+    const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     const onClose = jest.fn();
     renderDrawer(failed(), { onClose });
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
@@ -374,6 +378,7 @@ describe("TransferDrawer — removing a failed transaction", () => {
 
     expect(await screen.findByText("not allowed")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+    consoleErrorSpy.mockRestore();
   });
 
   it("says why when the call throws", async () => {

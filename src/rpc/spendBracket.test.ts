@@ -13,6 +13,7 @@
  */
 import { native } from "../electronBridge";
 import RPC from "./rpc";
+import { FfiFailure } from "./ffi";
 
 // Hoisted above the imports by the transform, so the bridge is the mock.
 jest.mock("../electronBridge");
@@ -101,7 +102,10 @@ describe("a spend runs with the engine stopped", () => {
   });
 
   it("relaunches the engine even when the spend fails", async () => {
-    answering("confirm", JSON.stringify({ error: "Send error. Unable to compute root" }));
+    (native.confirm as jest.Mock).mockImplementation(async () => {
+      calls.push("confirm");
+      throw new FfiFailure({ code: "Send", message: "Send error. Unable to compute root" });
+    });
 
     await expect(makeRpc().shieldTransparentBalanceToIronwood()).rejects.toThrow("Unable to compute root");
 

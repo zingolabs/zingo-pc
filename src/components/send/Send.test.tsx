@@ -13,6 +13,7 @@ import {
   AddressBookEntryClass,
 } from "../appstate";
 import { ContextApp } from "../../context/ContextAppState";
+import { FfiFailure } from "../../rpc/ffi";
 
 jest.mock("../../electronBridge");
 
@@ -841,7 +842,7 @@ describe("Send", () => {
 
     it("shows the proposal's own error under the recipients", async () => {
       spendable(2);
-      (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ error: "insufficient" }));
+      (native.send as jest.Mock).mockRejectedValue(new FfiFailure({ code: "Send", message: "insufficient" }));
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: { sendPageState: stateWith({ to: "u1abc", amount: 0.5 }) },
       });

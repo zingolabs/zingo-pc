@@ -787,26 +787,19 @@ const AppRoutes: React.FC = () => {
         return 0;
       }
       const resultJSON = JSON.parse(result);
-      if (resultJSON.error) {
-        // A quote the wallet cannot give yet is an answer, not a fault: see
-        // `shieldQuoteSaysNotYet`. No fee means no button, which is the right
-        // screen either way.
-        const reason: string = userFacingError(resultJSON.error);
-        // Said in three places, because each answers a different question: the
-        // log for a report, the banner for a fault, and the shield block for
-        // the user looking at transparent funds and no button. The refusals
-        // kept off the banner are ordinary states rather than faults — and
-        // they are precisely the ones that used to leave the screen silent.
-        console.log(`Shield quote refused: ${reason}`);
-        setShieldQuoteReason(reason);
-        if (!shieldQuoteSaysNotYet(reason)) setFetchError("Shield", reason);
-        return 0;
-      }
       setShieldQuoteReason("");
       return resultJSON.fee ? resultJSON.fee / 10 ** 8 : 0;
     } catch (error) {
-      console.error(`Critical Error calculate shield fee ${error}`);
+      // A quote the wallet cannot give yet is an answer, not a fault: see
+      // `shieldQuoteSaysNotYet`. No fee means no button, which is the right
+      // screen either way.
       const reason: string = userFacingError(error);
+      // Said in three places, because each answers a different question: the
+      // log for a report, the banner for a fault, and the shield block for
+      // the user looking at transparent funds and no button. The refusals
+      // kept off the banner are ordinary states rather than faults — and
+      // they are precisely the ones that used to leave the screen silent.
+      console.log(`Shield quote refused: ${reason}`);
       setShieldQuoteReason(reason);
       if (!shieldQuoteSaysNotYet(reason)) setFetchError("Shield", reason);
       return 0;

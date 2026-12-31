@@ -1,5 +1,12 @@
 import { PerformanceLevelEnum, ServerChainNameEnum } from "./components/appstate";
 
+/**
+ * Every method resolves a success payload only. A failure is a rejection: an
+ * `Error` whose `code` is a `FailureKind` or a `ZingolibError` variant
+ * name, the contract of the mobile binding. The renderer reads it as an
+ * `FfiFailure` (`src/rpc/ffi.ts`).
+ */
+
 export function deinitialize(): string;
 export function locate_wallet(
   server_uri: string,

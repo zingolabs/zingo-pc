@@ -84,9 +84,6 @@ async function calculateSendFee(toaddrs: ToAddrClass[]): Promise<{ fee: number; 
       return { fee: 0, error: "" };
     }
     const resultJSON = JSON.parse(result);
-    if (resultJSON.error) {
-      return { fee: 0, error: resultJSON.error };
-    }
     return { fee: resultJSON.fee ? resultJSON.fee / ZATS_PER_ZEC : 0, error: "" };
   } catch (error: any) {
     console.error(`Critical Error calculate send fee ${error}`);

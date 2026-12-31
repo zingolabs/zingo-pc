@@ -227,7 +227,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
       clearToAddrs();
     } catch (err) {
       const error: string = err instanceof Error ? err.message : `${err}`;
-      setPhase({ kind: "failed", stage: sendStage(error), since, error });
+      setPhase({ kind: "failed", stage: sendStage(err), since, error });
     }
   };
 

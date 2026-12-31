@@ -3,6 +3,7 @@ import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { render } from "../../../test-utils";
 import SendConfirmModal from "./SendConfirmModal";
 import { worstPrivacyLevel } from "../privacyLevel";
+import { FfiFailure } from "../../../rpc/ffi";
 import {
   AddressBookEntryClass,
   SendPageStateClass,
@@ -450,14 +451,20 @@ describe("SendConfirmModal", () => {
     });
 
     it("Tests that a send whose transmission failed says it did not get through", async () => {
-      const sendTransaction = jest.fn().mockRejectedValue(new Error("Transmission error. timed out"));
+      const sendTransaction = jest
+        .fn()
+        .mockRejectedValue(new FfiFailure({ code: "Transmission", message: "Transmission error. timed out" }));
       render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
       send();
       expect(await screen.findByText("Couldn’t send it")).toBeInTheDocument();
     });
 
     it("Tests that a send the node turned away says it was rejected", async () => {
-      const sendTransaction = jest.fn().mockRejectedValue(new Error("Transmission error. 18: bad-txns-inputs-spent"));
+      const sendTransaction = jest
+        .fn()
+        .mockRejectedValue(
+          new FfiFailure({ code: "Transmission", message: "Transmission error. 18: bad-txns-inputs-spent" }),
+        );
       render(<SendConfirmModal {...makeProps({ sendTransaction })} />);
       send();
       expect(await screen.findByText("Rejected by the network")).toBeInTheDocument();

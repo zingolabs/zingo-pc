@@ -1,4 +1,5 @@
 import { ValueTransferClass, ValueTransferKindEnum, ValueTransferStatusEnum } from "../appstate";
+import { toFfiError } from "../../rpc/ffi";
 
 /** The confirmations after which a send is told as sent. */
 export const MIN_CONFIRMATIONS: number = 3;
@@ -23,19 +24,23 @@ export type SendView =
   | { kind: "failed"; stage: FailStage; rows: ValueTransferClass[]; partial: boolean };
 
 /**
- * zingolib's display of `SendError::TransmissionError`: the transactions
- * were created, and their transmission failed.
- */
-const TRANSMISSION_MARKER: string = "Transmission error.";
-/**
- * A node's refusal: the reply's `SendRejection`, as in "code -25: failed to
- * validate", or a reject code inside a gRPC status, as in "18: bad-txns-…".
+ * A node's refusal the wallet could only pass on as text: a reject code
+ * inside a gRPC status, as in "18: bad-txns-…", or "code -25: failed to
+ * validate". A refusal the node answered in its reply arrives typed, as the
+ * failure's `reject`.
  */
 const NODE_REJECT: RegExp = /\bcode -?\d+: |\b\d{1,3}: [a-z][\w-]*/;
 
-/** Where a send stopped, read from the error the wallet answered. */
-export const sendStage = (error: string): SendStage =>
-  !error.includes(TRANSMISSION_MARKER) ? "create" : NODE_REJECT.test(error) ? "rejected" : "send";
+/**
+ * Where a send stopped, read from what the wallet rejected with. A
+ * `Transmission` failure means the transactions were created and did not go
+ * out; any other stopped before that.
+ */
+export const sendStage = (rejection: unknown): SendStage => {
+  const failure = toFfiError(rejection);
+  if (failure.code !== "Transmission") return "create";
+  return failure.reject || NODE_REJECT.test(failure.message) ? "rejected" : "send";
+};
 
 /** Now, in the seconds a value transfer's `time` counts in. */
 export const nowSeconds = (): number => Math.floor(Date.now() / 1000);

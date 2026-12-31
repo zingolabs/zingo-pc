@@ -31,7 +31,7 @@ const noArgumentBlock: string = electronSource.slice(
 );
 const registeredWithoutArguments: string[] = namesIn(noArgumentBlock);
 
-const registeredExplicitly: string[] = [...electronSource.matchAll(/ipcMain\.handle\("native:([a-z0-9_]+)"/g)].map(
+const registeredExplicitly: string[] = [...electronSource.matchAll(/handleNative\("native:([a-z0-9_]+)"/g)].map(
   (m) => m[1],
 );
 

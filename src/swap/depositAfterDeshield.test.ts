@@ -6,58 +6,63 @@ import {
 } from "./depositAfterDeshield";
 import { BroadcastStatusEnum } from "./enums/BroadcastStatusEnum";
 import type { SwapRecordType } from "./types/SwapRecordType";
+import { FfiFailure, type FfiError } from "../rpc/ffi";
 
 const DESHIELD = "d".repeat(64);
 const OP_RETURN = "e".repeat(64);
 
-// The native deposit answers on the data channel: txids, a failure, or a
-// failure after the deshield went out, which the swap screen resumes.
+const refusal = (failure: FfiError) => Promise.reject(new FfiFailure(failure));
+
+// The native deposit resolves its txids and rejects with a typed failure. One
+// after the deshield went out names it, and the swap screen resumes it.
 describe("depositTxIds", () => {
-  it("answers the txids in order", () => {
-    expect(depositTxIds(JSON.stringify({ txids: [DESHIELD, OP_RETURN] }))).toEqual([DESHIELD, OP_RETURN]);
+  it("answers the txids in order", async () => {
+    await expect(depositTxIds(Promise.resolve(JSON.stringify({ txids: [DESHIELD, OP_RETURN] })))).resolves.toEqual([
+      DESHIELD,
+      OP_RETURN,
+    ]);
   });
 
-  it("throws a plain error for a failure before anything went out", () => {
-    expect(() => depositTxIds(JSON.stringify({ error: "insufficient funds" }))).toThrow("insufficient funds");
+  it("passes on a failure before anything went out as it came", async () => {
+    const failure = new FfiFailure({ code: "Send", message: "insufficient funds" });
+    await expect(depositTxIds(Promise.reject(failure))).rejects.toBe(failure);
   });
 
-  it("throws DepositAfterDeshieldError with both txids when the deshield went out", () => {
-    let thrown: unknown;
-    try {
-      depositTxIds(
-        JSON.stringify({
-          error: "OP_RETURN send failed after the deshield",
-          after_deshield: { deshield_txid: DESHIELD, op_return_txid: OP_RETURN },
-        }),
-      );
-    } catch (e) {
-      thrown = e;
-    }
+  it("throws DepositAfterDeshieldError with both txids when the deshield went out", async () => {
+    const thrown = await depositTxIds(
+      refusal({
+        code: "SendAfterDeshield",
+        message: "OP_RETURN send failed after the deshield",
+        afterDeshield: { kind: "failed", deshieldTxid: DESHIELD, opReturnTxid: OP_RETURN },
+      }),
+    ).catch((e) => e);
     expect(thrown).toBeInstanceOf(DepositAfterDeshieldError);
-    expect(thrown).toMatchObject({ deshieldTxId: DESHIELD, opReturnTxId: OP_RETURN });
+    expect(thrown).toMatchObject({
+      message: "OP_RETURN send failed after the deshield",
+      kind: "failed",
+      deshieldTxId: DESHIELD,
+      opReturnTxId: OP_RETURN,
+    });
   });
 
-  it("leaves the OP_RETURN txid out when that step was never built", () => {
-    expect(() =>
-      depositTxIds(JSON.stringify({ error: "x", after_deshield: { deshield_txid: DESHIELD, op_return_txid: null } })),
-    ).toThrow(expect.objectContaining({ deshieldTxId: DESHIELD, opReturnTxId: undefined }));
-  });
-});
-
-describe("the kind of a deposit after a deshield", () => {
-  it("reads `pending` when another deposit waits to resume", () => {
-    expect(() =>
-      depositTxIds(JSON.stringify({ error: "x", after_deshield: { kind: "pending", deshield_txid: DESHIELD } })),
-    ).toThrow(expect.objectContaining({ kind: "pending", deshieldTxId: DESHIELD }));
+  it("leaves the OP_RETURN txid out when that step was never built", async () => {
+    await expect(
+      depositTxIds(
+        refusal({ code: "SendAfterDeshield", message: "x", afterDeshield: { kind: "failed", deshieldTxid: DESHIELD } }),
+      ),
+    ).rejects.toMatchObject({ deshieldTxId: DESHIELD, opReturnTxId: undefined });
   });
 
-  it("reads `failed` for this deposit, and for an answer without a kind", () => {
-    expect(() =>
-      depositTxIds(JSON.stringify({ error: "x", after_deshield: { kind: "failed", deshield_txid: DESHIELD } })),
-    ).toThrow(expect.objectContaining({ kind: "failed" }));
-    expect(() => depositTxIds(JSON.stringify({ error: "x", after_deshield: { deshield_txid: DESHIELD } }))).toThrow(
-      expect.objectContaining({ kind: "failed" }),
-    );
+  it("reads `pending` when another deposit waits to resume", async () => {
+    await expect(
+      depositTxIds(
+        refusal({
+          code: "SendAfterDeshield",
+          message: "x",
+          afterDeshield: { kind: "pending", deshieldTxid: DESHIELD },
+        }),
+      ),
+    ).rejects.toMatchObject({ kind: "pending", deshieldTxId: DESHIELD });
   });
 });
 
