@@ -101,7 +101,7 @@ describe("a spend runs with the engine stopped", () => {
   });
 
   it("relaunches the engine even when the spend fails", async () => {
-    answering("confirm", JSON.stringify({ error: "Send error. ← Unable to compute root" }));
+    answering("confirm", JSON.stringify({ error: "Send error. Unable to compute root" }));
 
     await expect(makeRpc().shieldTransparentBalanceToIronwood()).rejects.toThrow("Unable to compute root");
 

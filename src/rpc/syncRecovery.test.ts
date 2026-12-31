@@ -23,7 +23,7 @@ const failedPoll = (recovery: string, reason = "Error: Invalid shielded protocol
   JSON.stringify({ sync_failed: { recovery, reason } });
 
 const shardTree =
-  "shard tree error ← Inserted root conflicts with existing root at address Address { level: Level(5), index: 10850 }";
+  "shard tree error: Inserted root conflicts with existing root at address Address { level: Level(5), index: 10850 }";
 
 type Published = {
   errors: { command: string; error: string }[];
@@ -125,7 +125,7 @@ describe("a sync session that failed", () => {
     );
 
     for (let session = 0; session < 10; session += 1) {
-      await failSession(rpc, "maybe_recoverable_server", "transport error ← Timeout expired");
+      await failSession(rpc, "maybe_recoverable_server", "transport error: Timeout expired");
       scanned += 500;
       await rpc.fetchSyncStatus();
     }
@@ -139,7 +139,7 @@ describe("a sync session that failed", () => {
 
   it("gives up on a recoverable failure that keeps happening without progress", async () => {
     const { rpc, published } = makeRpc();
-    await failSessions(rpc, 6, "maybe_recoverable_server", "transport error ← Timeout expired");
+    await failSessions(rpc, 6, "maybe_recoverable_server", "transport error: Timeout expired");
     (rpc.refreshSync as jest.Mock).mockClear();
 
     answering("poll_sync", "Sync task has not been launched.");
@@ -151,7 +151,7 @@ describe("a sync session that failed", () => {
 
   it("says what happened from the second failure, before the cycle gives up", async () => {
     const { rpc, published } = makeRpc();
-    await failSessions(rpc, 2, "maybe_recoverable_server", "transport error ← Timeout expired");
+    await failSessions(rpc, 2, "maybe_recoverable_server", "transport error: Timeout expired");
 
     expect(published.errors.at(-1)?.error).toBe("The server stopped answering — reconnecting.");
   });

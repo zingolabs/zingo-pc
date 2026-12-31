@@ -435,28 +435,20 @@ fn fixture_transparent_address() -> String {
 }
 
 #[test]
-fn an_unscanned_wallet_is_told_to_scan_rather_than_given_a_consensus_error() {
+fn an_unscanned_wallet_has_nothing_to_send_rather_than_an_error() {
     let _serial = serialized();
     init_offline_wallet();
 
-    // `max_send_value` once priced a trial payment of the whole shielded
-    // balance, and with nothing shielded that was a zero-valued output to a
-    // transparent recipient, which zip321 refuses: asking what could be sent
-    // answered "zero-valued transparent outputs are disallowed by consensus".
-    // The Send screen asks on every address change, so it arrived on the
-    // keystroke that finished pasting an address.
-    //
-    // zingolib answers zero for a scanned wallet with nothing to send, and
-    // since #2774 prices through the send path, which needs the chain height:
-    // a wallet that has never scanned is told so. This fixture never scans, so
-    // that is the answer it pins, and the Send screen shows it as it is.
-    let refusal = get_spendable_balance_with_address_string(fixture_transparent_address())
-        .expect_err("a wallet with no chain height has nothing to price a send against");
+    // A wallet that has never scanned knows no chain height, and zingolib
+    // refuses to size a send for it (`ScanRequired`). The Send screen asks on
+    // every address change, so the refusal stood there for as long as the
+    // server was down. It is a wallet with nothing to send yet, and answers
+    // zero, as the mobile binding does.
+    let answer = get_spendable_balance_with_address_string(fixture_transparent_address())
+        .expect("an unscanned wallet answers, it does not refuse");
+    let parsed = json::parse(&answer).expect("well-formed JSON");
 
-    assert!(
-        matches!(&refusal, ZingolibError::Read(reason) if reason.contains("Must scan blocks first")),
-        "an unscanned wallet is asked to scan, not handed a consensus error: {refusal:?}"
-    );
+    assert_eq!(parsed["spendable_balance"].as_u64(), Some(0), "{parsed}");
 }
 
 /// The name `init_offline_wallet` gives its wallet file.
@@ -591,4 +583,32 @@ fn a_closed_wallet_stops_saving() {
     RT.block_on(async { wallet.write().await.mark_dirty() });
     std::thread::sleep(std::time::Duration::from_secs(3));
     assert!(!wallet_path.exists(), "a closed wallet was saved again");
+}
+
+/// The file keeps the settings its wallet was created with; the ones it is
+/// opened with are the ones in force.
+#[test]
+fn a_wallet_opens_under_the_settings_it_is_opened_with() {
+    let _serial = serialized();
+    init_offline_wallet();
+    with_initialized_lightclient(save_wallet_report).expect("the fixture wallet is written");
+    reset_lightclient();
+
+    let (builder, settings, _uri) = construct_uri_load_config(
+        String::new(),
+        "main".to_string(),
+        "Low".to_string(),
+        3.0,
+        FIXTURE_WALLET_NAME.to_string(),
+    )
+    .expect("a valid config");
+    let config = builder
+        .set_wallet_config(WalletConfig::Read)
+        .build()
+        .expect("a config naming the fixture file");
+    let lightclient = open_wallet_file(config, &settings).expect("the fixture file opens");
+
+    let in_force = RT.block_on(async { lightclient.wallet().read().await.wallet_settings.clone() });
+    assert_eq!(in_force.sync_config.performance_level, PerformanceLevel::Low);
+    assert_eq!(in_force.min_confirmations.get(), 3);
 }

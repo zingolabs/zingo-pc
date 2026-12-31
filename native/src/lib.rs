@@ -45,6 +45,7 @@ use std::panic::{self, PanicHookInfo, UnwindSafe};
 use std::backtrace::Backtrace;
 use std::sync::Once;
 use std::sync::Mutex;
+use std::cell::RefCell;
 use once_cell::sync::Lazy;
 
 use bip0039::Mnemonic;
@@ -59,20 +60,21 @@ use zingolib::lightclient::migrate::{
 };
 use zcash_protocol::consensus::{NetworkType, NetworkUpgrade, Parameters};
 
-use pepper_sync::config::SyncConfig;
-use pepper_sync::config::{PerformanceLevel, TransparentAddressDiscovery};
+use zingolib::{
+    KeyIdInterface, PerformanceLevel, SyncConfig, SyncMode, SyncModeError,
+    SyncRecoveryObservables, TransparentAddressDiscovery,
+};
 use zcash_keys::encoding::AddressCodec;
-use pepper_sync::wallet::{KeyIdInterface, SyncMode};
-use pepper_sync::error::{SyncModeError, SyncRecoveryObservables};
 use zingolib::config::{ChainType, ClientConfig, WalletConfig, construct_indexer_uri};
 use zingolib::data::PollReport;
 use zingolib::data::parsed_address::parse_address_json;
 use zingolib::lightclient::LightClient;
 use zingolib::lightclient::error::{LightClientError, SendError};
 use zingolib::utils::conversion::txid_from_hex_encoded_str;
-use zingolib::wallet::keys::unified::{ReceiverSelection, UnifiedKeyStore};
+use zingolib::wallet::keys::unified::ReceiverSelection;
 use zingolib::wallet::keys::AddressOwnership;
 use zingolib::wallet::WalletSettings;
+use zingolib::wallet::error::ProposeSendError;
 use zingolib::perspective::sync_progress::{SessionReport, SyncProgress};
 use zingolib::data::receivers::Receivers;
 use zcash_address::ZcashAddress;
@@ -81,12 +83,11 @@ use tokio::runtime::Runtime;
 use zcash_protocol::memo::MemoBytes;
 use zingolib::data::receivers::transaction_request_from_receivers;
 use zingolib::wallet::transparent::OpReturnData;
-use zl_netutils::{GrpcIndexer, Indexer};
-use zingolib::netutils::{NymConfig, NymStatus, RequestTiming};
+use zingolib::netutils::{self, GrpcIndexer, Indexer, NymConfig, NymStatus, RequestTiming};
 
 /// One indexer outside any wallet session, dialled before it returns.
-async fn dial_indexer(uri: http::Uri) -> Result<GrpcIndexer, zl_netutils::GetClientError> {
-    zl_netutils::indexer_channel(uri).await.map(GrpcIndexer::over_channel)
+async fn dial_indexer(uri: http::Uri) -> Result<GrpcIndexer, netutils::GetClientError> {
+    netutils::indexer_channel(uri).await.map(GrpcIndexer::over_channel)
 }
 
 // Minimal `log` backend so zingolib's log records surface instead of vanishing
@@ -350,43 +351,43 @@ struct PanicReport {
     backtrace: Option<String>,
 }
 
-static LAST_PANIC: Lazy<Mutex<PanicReport>> =
-    Lazy::new(|| Mutex::new(PanicReport::default()));
+thread_local! {
+    static LAST_PANIC: RefCell<PanicReport> = RefCell::new(PanicReport::default());
+}
 
 fn set_last_panic(report: PanicReport) {
-    if let Ok(mut r) = LAST_PANIC.lock() {
-        *r = report;
-    }
+    LAST_PANIC.with(|last| *last.borrow_mut() = report);
 }
 
 fn take_last_panic() -> PanicReport {
-    if let Ok(mut r) = LAST_PANIC.lock() {
-        let out = r.clone();
-        *r = PanicReport::default();
-        out
-    } else {
-        PanicReport::default()
-    }
+    LAST_PANIC.with(|last| std::mem::take(&mut *last.borrow_mut()))
+}
+
+fn location_text(info: &PanicHookInfo<'_>) -> String {
+    info.location().map_or_else(
+        || "an unknown location".to_string(),
+        |location| format!("{}:{}:{}", location.file(), location.line(), location.column()),
+    )
 }
 
 static PANIC_HOOK_ONCE: Once = Once::new();
 
+/// - Replaces the process-wide panic hook once.
+/// - The hook writes each panic's message, location and backtrace to the `log` sink and to stderr.
+/// - The hook stores the report for the panicking thread alone.
 fn install_panic_hook_once() {
     PANIC_HOOK_ONCE.call_once(|| {
         panic::set_hook(Box::new(|info: &PanicHookInfo<'_>| {
-            let payload = if let Some(s) = info.payload().downcast_ref::<&str>() {
-                (*s).to_string()
-            } else if let Some(s) = info.payload().downcast_ref::<String>() {
-                s.clone()
-            } else {
-                info.to_string()
-            };
-
+            let payload = zingolib::data::panic_text(info.payload());
+            let location = location_text(info);
             let (file, line, col) = info.location()
                 .map(|l| (Some(l.file().to_string()), Some(l.line()), Some(l.column())))
                 .unwrap_or((None, None, None));
-
             let bt = Backtrace::force_capture().to_string();
+
+            let report_text = format!("panic at {location}: {payload}\n{}", clean_backtrace(&bt));
+            log::error!("{report_text}");
+            eprintln!("{report_text}");
 
             set_last_panic(PanicReport {
                 msg: payload,
@@ -419,13 +420,7 @@ fn clean_backtrace(bt_raw: &str) -> String {
 fn format_panic_text(payload: Box<dyn Any + Send>) -> String {
     let rpt = take_last_panic();
 
-    let fallback = if let Some(s) = payload.downcast_ref::<&str>() {
-        (*s).to_string()
-    } else if let Some(s) = payload.downcast_ref::<String>() {
-        s.clone()
-    } else {
-        "unknown panic payload".to_string()
-    };
+    let fallback = zingolib::data::panic_text(payload.as_ref());
 
     let mut out = String::new();
 
@@ -459,7 +454,7 @@ lazy_static! {
 // A clone of the active drain's live-progress handle, grabbed before the drain
 // takes the wallet write lock. Read by `drain_status()` without the client lock,
 // so the "executing" screen can poll progress while the drain (which holds the
-// lock across its whole run) is in flight. Follows the LAST_PANIC global pattern.
+// lock across its whole run) is in flight. A global, so a poll on any thread reads it.
 static DRAIN_PROGRESS: Lazy<Mutex<Option<ImmediateMigrationProgressHandle>>> = Lazy::new(|| Mutex::new(None));
 
 // A clone of the active execute_due_parts batch's live-progress handle, read by
@@ -706,7 +701,7 @@ fn locate_wallet(mut cx: FunctionContext) -> JsResult<JsString> {
         let config = builder
             .set_wallet_config(WalletConfig::Read)
             .build()
-            .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;
+            .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
         let path = config.get_wallet_path();
         Ok(object! {
             "path" => path.display().to_string(),
@@ -752,7 +747,7 @@ fn wallet_exists(mut cx: FunctionContext) -> JsResult<JsBoolean> {
         let config = builder
             .set_wallet_config(WalletConfig::Read)
             .build()
-            .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;
+            .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
         Ok(config.get_wallet_path().exists())
     });
 
@@ -783,12 +778,12 @@ fn init_new(mut cx: FunctionContext) -> JsResult<JsString> {
             // actually failed lives in `source()`.
             let mut indexer = dial_indexer(lightwalletd_uri)
                 .await
-                .map_err(|e| cause_chain(&e))?;
+                .map_err(|e| chain_text(&e))?;
             indexer
                 .get_latest_block(INDEXER_REQUEST_TIMEOUT)
                 .await
                 .map(|block_id| block_id.height as u32)
-                .map_err(|e| cause_chain(&e))
+                .map_err(|e| chain_text(&e))
         })
         .map_err(ZingolibError::Init)?;
         let config = builder
@@ -798,10 +793,10 @@ fn init_new(mut cx: FunctionContext) -> JsResult<JsString> {
                 wallet_settings,
             })
             .build()
-            .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;
+            .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
         let mut lightclient = match RT.block_on(async { LightClient::new(config, false).await }) {
             Ok(l) => l,
-            Err(e) => return Err(ZingolibError::Init(cause_chain(&e))),
+            Err(e) => return Err(ZingolibError::Init(chain_text(&e))),
         };
         // save the wallet file here
         RT.block_on(async { lightclient.save_task().await });
@@ -833,7 +828,7 @@ fn init_from_seed_string(
         // Validate the phrase up front to surface a specific error before any
         // config/disk work; the resolved phrase is then handed to the wallet.
         let mnemonic = Mnemonic::<bip0039::English>::from_phrase(seed)
-            .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;
+            .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
         let config = builder
             .set_wallet_config(WalletConfig::MnemonicPhrase {
                 mnemonic_phrase: mnemonic.phrase().to_string(),
@@ -842,10 +837,10 @@ fn init_from_seed_string(
                 wallet_settings,
             })
             .build()
-            .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;
+            .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
         let mut lightclient = match RT.block_on(async { LightClient::new(config, false).await }) {
             Ok(l) => l,
-            Err(e) => return Err(ZingolibError::Init(cause_chain(&e))),
+            Err(e) => return Err(ZingolibError::Init(chain_text(&e))),
         };
         // save the wallet file here
         RT.block_on(async { lightclient.save_task().await });
@@ -898,10 +893,10 @@ fn init_from_ufvk(mut cx: FunctionContext) -> JsResult<JsString> {
                 wallet_settings,
             })
             .build()
-            .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;
+            .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
         let mut lightclient = match RT.block_on(async { LightClient::new(config, false).await }) {
             Ok(l) => l,
-            Err(e) => return Err(ZingolibError::Init(cause_chain(&e))),
+            Err(e) => return Err(ZingolibError::Init(chain_text(&e))),
         };
         // save the wallet file here
         RT.block_on(async { lightclient.save_task().await });
@@ -916,11 +911,15 @@ fn init_from_ufvk(mut cx: FunctionContext) -> JsResult<JsString> {
     }
 }
 
-/// Opens the wallet file `config` names and starts its save task.
-fn open_wallet_file(config: zingolib::config::ClientConfig) -> Result<LightClient, ZingolibError> {
+/// Opens the wallet file `config` names, under the caller's `settings`, and
+/// starts its save task.
+fn open_wallet_file(
+    config: zingolib::config::ClientConfig,
+    settings: &WalletSettings,
+) -> Result<LightClient, ZingolibError> {
     let mut lightclient = match RT.block_on(async { LightClient::new(config, false).await }) {
         Ok(l) => l,
-        Err(e) => return Err(ZingolibError::Init(cause_chain(&e))),
+        Err(e) => return Err(ZingolibError::Init(chain_text(&e))),
     };
 
     // A wallet opened here carries the gap limit it was created with, and
@@ -934,6 +933,18 @@ fn open_wallet_file(config: zingolib::config::ClientConfig) -> Result<LightClien
         let wanted = TransparentAddressDiscovery::default().gap_limit;
         if wallet.wallet_settings.sync_config.transparent_address_discovery.gap_limit < wanted {
             wallet.wallet_settings.sync_config.transparent_address_discovery.gap_limit = wanted;
+            wallet.mark_dirty();
+        }
+        // The file keeps the settings the wallet was created with. The ones the
+        // caller opens it with are the ones in force, as in the mobile binding.
+        let stored = &mut wallet.wallet_settings;
+        if stored.sync_config.performance_level != settings.sync_config.performance_level
+            || stored.sync_config.shutdown_on_completion != settings.sync_config.shutdown_on_completion
+            || stored.min_confirmations != settings.min_confirmations
+        {
+            stored.sync_config.performance_level = settings.sync_config.performance_level;
+            stored.sync_config.shutdown_on_completion = settings.sync_config.shutdown_on_completion;
+            stored.min_confirmations = settings.min_confirmations;
             wallet.mark_dirty();
         }
     });
@@ -951,18 +962,18 @@ fn init_from_b64(mut cx: FunctionContext) -> JsResult<JsString> {
     let wallet_name = cx.argument::<JsString>(4)?.value(&mut cx);
 
     let res: Result<String, ZingolibError> = with_panic_guard(|| {
-        let (builder, _wallet_settings, _lightwalletd_uri) =
+        let (builder, wallet_settings, _lightwalletd_uri) =
             construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
         // Read the existing wallet file from disk (Read variant).
         let config = builder
             .set_wallet_config(WalletConfig::Read)
             .build()
-            .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;
+            .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
         // Before the wallet that was open is let go: a refusal here leaves it
         // where it was.
         background::refuse_a_file_it_holds(&config.get_wallet_path())?;
         reset_lightclient();
-        let lightclient = open_wallet_file(config)?;
+        let lightclient = open_wallet_file(config, &wallet_settings)?;
         let _ = store_client(lightclient);
 
         opened_wallet_string()
@@ -1029,7 +1040,7 @@ fn save_wallet_report(lightclient: &mut LightClient) -> Result<String, ZingolibE
                 Ok(format!("Wallet saved successfully. Size: {} bytes.", wallet_bytes.len()))
             }
             Ok(None) => Ok("Wallet is empty. Nothing to save.".to_string()),
-            Err(e) => Err(ZingolibError::Save(cause_chain(&e))),
+            Err(e) => Err(ZingolibError::Save(chain_text(&e))),
         }
     })
 }
@@ -1048,7 +1059,7 @@ fn check_save_error(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     Ok(()) => Ok(String::new()),
                     Err(e) => Err(ZingolibError::Save(format!(
                         "save failed. {}\nRestarting save task...",
-                        cause_chain(&e)
+                        chain_text(&e)
                     ))),
                 }
             })
@@ -1136,7 +1147,7 @@ async fn account_ufvk(lightclient: &LightClient) -> Result<String, ZingolibError
         .get(&AccountId::ZERO)
         .expect("account 0 must always exist")
         .try_into()
-        .map_err(|e: zingolib::wallet::error::KeyError| ZingolibError::Read(cause_chain(&e)))?;
+        .map_err(|e: zingolib::wallet::error::KeyError| ZingolibError::Read(chain_text(&e)))?;
     Ok(zingolib::wallet::keys::unified::encode_ufvk(
         &ufvk,
         &wallet.chain_type(),
@@ -1180,30 +1191,33 @@ fn get_ufvk(mut cx: FunctionContext) -> JsResult<JsPromise> {
 /// in 140ms told us "sync: server error" every five seconds for an hour, which
 /// is indistinguishable from every other server failure there is.
 ///
-/// Causes left to right, joined with an arrow — the same shape the mixnet
-/// surface already uses for its `cause_chain`.
-fn cause_chain(error: &dyn std::error::Error) -> String {
-    let mut chain = vec![error.to_string()];
-    let mut cause = error.source();
-    while let Some(source) = cause {
-        let text = source.to_string();
-        // Some errors print their own cause and also expose it through
-        // `source()`. Walking both then says everything twice — "zero-valued
-        // transparent outputs are disallowed by consensus ← zero-valued
-        // transparent outputs are disallowed by consensus" — which reads as a
-        // fault in the reporting rather than the report. A layer that adds
-        // nothing to the one above it is not worth a segment.
-        if !chain.last().is_some_and(|last| last.contains(&text)) {
-            chain.push(text);
+/// Same rendering as the mobile binding (zingolib ffi `chain_text`): a link
+/// is appended only when the text so far does not already hold it, and the
+/// walk goes on either way.
+const CAUSE_CHAIN_SEPARATOR: &str = ": ";
+const CAUSE_CHAIN_SEPARATOR_AFTER_SENTENCE: &str = " ";
+
+fn chain_text(error: &(dyn std::error::Error + 'static)) -> String {
+    let mut text = error.to_string();
+    let mut link = error.source();
+    while let Some(cause) = link {
+        let cause_text = cause.to_string();
+        if !text.contains(&cause_text) {
+            text.push_str(if text.ends_with(['.', '!', '?', ':']) {
+                CAUSE_CHAIN_SEPARATOR_AFTER_SENTENCE
+            } else {
+                CAUSE_CHAIN_SEPARATOR
+            });
+            text.push_str(&cause_text);
         }
-        cause = source.source();
+        link = cause.source();
     }
-    chain.join(" ← ")
+    text
 }
 
 #[cfg(test)]
-mod cause_chain_tests {
-    use super::cause_chain;
+mod chain_text_tests {
+    use super::chain_text;
 
     // The three-level shape this exists for: pepper-sync's `SyncError` wrapping
     // `ServerError` wrapping the `tonic::Status` that names what went wrong.
@@ -1229,8 +1243,8 @@ mod cause_chain_tests {
             "the outermost label is all Display gives, which is the problem"
         );
         assert_eq!(
-            cause_chain(&error),
-            "server error ← server request failed ← status: Unavailable, message: \"connection refused\"",
+            chain_text(&error),
+            "server error: server request failed: status: Unavailable, message: \"connection refused\"",
         );
     }
 
@@ -1243,14 +1257,14 @@ mod cause_chain_tests {
     #[test]
     fn a_layer_that_repeats_its_cause_earns_no_segment() {
         assert_eq!(
-            cause_chain(&Echoing(Status)),
+            chain_text(&Echoing(Status)),
             "outer: status: Unavailable, message: \"connection refused\"",
         );
     }
 
     #[test]
     fn an_error_with_no_cause_reads_as_itself() {
-        assert_eq!(cause_chain(&Status), "status: Unavailable, message: \"connection refused\"");
+        assert_eq!(chain_text(&Status), "status: Unavailable, message: \"connection refused\"");
     }
 }
 
@@ -1368,11 +1382,11 @@ fn get_latest_block_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 // the user typed is unreachable, or why. Walk the chain.
                 let mut indexer = dial_indexer(lightwalletd_uri)
                     .await
-                    .map_err(|e| cause_chain(&e))?;
+                    .map_err(|e| chain_text(&e))?;
                 indexer
                     .get_latest_block(INDEXER_REQUEST_TIMEOUT)
                     .await
-                    .map_err(|e| cause_chain(&e))
+                    .map_err(|e| chain_text(&e))
             }) {
                 Ok(block_id) => Ok(block_id.height.to_string()),
                 Err(e) => Err(ZingolibError::Read(e)),
@@ -1397,11 +1411,11 @@ fn get_lightd_info_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
             match RT.block_on(async move {
                 let mut indexer = dial_indexer(lightwalletd_uri)
                     .await
-                    .map_err(|e| cause_chain(&e))?;
+                    .map_err(|e| chain_text(&e))?;
                 indexer
                     .get_lightd_info(INDEXER_REQUEST_TIMEOUT)
                     .await
-                    .map_err(|e| cause_chain(&e))
+                    .map_err(|e| chain_text(&e))
             }) {
                 Ok(info) => Ok(serde_json::json!({
                     "version": info.version,
@@ -1442,7 +1456,7 @@ fn get_value_transfers_string() -> Result<String, ZingolibError> {
                 .await
             {
                 Ok(value_transfers) => Ok(json::JsonValue::from(value_transfers).pretty(2)),
-                Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
+                Err(e) => Err(ZingolibError::Read(chain_text(&e))),
             }
         })
     })
@@ -1485,7 +1499,7 @@ fn poll_sync_report(lightclient: &mut LightClient) -> Result<String, ZingolibErr
             Err(e) => Ok(json::object! {
                 "sync_failed" => json::object! {
                     "recovery" => recovery_token(e.recovery_recommendation()),
-                    "reason" => cause_chain(&e),
+                    "reason" => chain_text(&e),
                 }
             }
             .pretty(2)),
@@ -1517,7 +1531,7 @@ fn launch_sync(lightclient: &mut LightClient) -> Result<String, ZingolibError> {
         // would poison the client's lock.
         match lightclient.resume_sync() {
             Ok(_) => Ok("Resuming sync task...".to_string()),
-            Err(e) => Err(ZingolibError::Sync(cause_chain(&e))),
+            Err(e) => Err(ZingolibError::Sync(chain_text(&e))),
         }
     } else {
         RT.block_on(async move {
@@ -1530,7 +1544,7 @@ fn launch_sync(lightclient: &mut LightClient) -> Result<String, ZingolibError> {
                 Err(LightClientError::SyncModeError(
                     SyncModeError::SyncAlreadyRunning,
                 )) => Ok("Sync task already running.".to_string()),
-                Err(e) => Err(ZingolibError::Sync(cause_chain(&e))),
+                Err(e) => Err(ZingolibError::Sync(chain_text(&e))),
             }
         })
     }
@@ -1549,30 +1563,30 @@ fn pause_sync(mut cx: FunctionContext) -> JsResult<JsPromise> {
         with_initialized_lightclient(|lightclient| {
             match lightclient.pause_sync() {
                 Ok(_) => Ok("Pausing sync task...".to_string()),
-                Err(e) => Err(ZingolibError::Sync(cause_chain(&e))),
+                Err(e) => Err(ZingolibError::Sync(chain_text(&e))),
             }
         })
     })
 }
 
 /// Asks `lightclient`'s sync session to stop.
-fn stop_sync_report(lightclient: &mut LightClient) -> Result<String, ZingolibError> {
+fn stop_sync_report(lightclient: &LightClient) -> Result<String, ZingolibError> {
     match lightclient.stop_sync() {
         Ok(_) => Ok("Stopping sync task...".to_string()),
         // Stopping when nothing is running is a no-op, not a failure.
         // Callers bracket a drain/spend with stop_sync and the sync
         // loop may already be idle; surfacing this as an error made the
         // migration falsely report "failed".
-        Err(pepper_sync::error::SyncModeError::SyncNotRunning) => {
+        Err(SyncModeError::SyncNotRunning) => {
             Ok("Sync already stopped.".to_string())
         }
-        Err(e) => Err(ZingolibError::Sync(cause_chain(&e))),
+        Err(e) => Err(ZingolibError::Sync(chain_text(&e))),
     }
 }
 
 fn stop_sync(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        with_initialized_lightclient(stop_sync_report)
+        with_initialized_lightclient_read(stop_sync_report)
     })
 }
 
@@ -1595,9 +1609,9 @@ fn status_sync_string() -> Result<String, ZingolibError> {
             return Ok(json::JsonValue::from(SyncProgress::from(published)).pretty(2));
         }
         RT.block_on(async move {
-            match pepper_sync::sync_status(&*lightclient.wallet().read().await).await {
+            match lightclient.sync_status().await {
                 Ok(status) => Ok(json::JsonValue::from(SyncProgress::from(status)).pretty(2)),
-                Err(e) => Err(ZingolibError::Sync(cause_chain(&e))),
+                Err(e) => Err(ZingolibError::Sync(chain_text(&e))),
             }
         })
     })
@@ -1631,7 +1645,7 @@ fn run_rescan(mut cx: FunctionContext) -> JsResult<JsPromise> {
             RT.block_on(async move {
                 match lightclient.rescan().await {
                     Ok(_) => Ok("Launching rescan...".to_string()),
-                    Err(e) => Err(ZingolibError::Rescan(cause_chain(&e))),
+                    Err(e) => Err(ZingolibError::Rescan(chain_text(&e))),
                 }
             })
         })
@@ -1668,7 +1682,7 @@ fn info_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
                         "latest_block_height": info.latest_block_height,
                     })
                     .to_string()),
-                    Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
+                    Err(e) => Err(ZingolibError::Read(chain_text(&e))),
                 }
             })
         })
@@ -1676,46 +1690,27 @@ fn info_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
 }
 
 fn wallet_kind_string() -> Result<String, ZingolibError> {
+    use zingolib::wallet::keys::WalletKind;
+
     with_initialized_lightclient_read(|lightclient| {
-        Ok(RT.block_on(async move {
-            let wallet = lightclient.wallet().read().await;
-            if wallet.mnemonic_phrase().is_some() {
-                object! {"kind" => "Loaded from seed or mnemonic phrase",
-                        "transparent" => true,
-                        "sapling" => true,
-                        "orchard" => true,
-                }
-                .pretty(2)
-            } else {
-                match wallet
-                    .unified_key_store
-                    .get(&AccountId::ZERO)
-                    .expect("account 0 must always exist")
-                {
-                    UnifiedKeyStore::Spend(_) => object! {
-                        "kind" => "Loaded from unified spending key",
-                        "transparent" => true,
-                        "sapling" => true,
-                        "orchard" => true,
-                    }
-                    .pretty(2),
-                    UnifiedKeyStore::View(ufvk) => object! {
-                        "kind" => "Loaded from unified full viewing key",
-                        "transparent" => ufvk.p2pkh().is_some(),
-                        "sapling" => ufvk.sapling().is_some(),
-                        "orchard" => ufvk.orchard().is_some(),
-                    }
-                    .pretty(2),
-                    UnifiedKeyStore::Empty => object! {
-                        "kind" => "No keys found",
-                        "transparent" => false,
-                        "sapling" => false,
-                        "orchard" => false,
-                    }
-                    .pretty(2),
-                }
+        let kind = RT
+            .block_on(async move { lightclient.wallet().read().await.kind() })
+            .map_err(|e| ZingolibError::Read(chain_text(&e)))?;
+        let (kind, transparent, sapling, orchard) = match kind {
+            WalletKind::Mnemonic => ("Loaded from seed or mnemonic phrase", true, true, true),
+            WalletKind::SpendingKey => ("Loaded from unified spending key", true, true, true),
+            WalletKind::ViewingKey { transparent, sapling, orchard } => {
+                ("Loaded from unified full viewing key", transparent, sapling, orchard)
             }
-        }))
+            WalletKind::NoKeys => ("No keys found", false, false, false),
+        };
+        Ok(object! {
+            "kind" => kind,
+            "transparent" => transparent,
+            "sapling" => sapling,
+            "orchard" => orchard,
+        }
+        .pretty(2))
     })
 }
 
@@ -1729,7 +1724,7 @@ fn ownership_report(
     ownership: Result<Option<AddressOwnership>, zingolib::wallet::error::KeyError>,
 ) -> Result<String, ZingolibError> {
     match ownership {
-        Err(unreadable) => Err(ZingolibError::Read(cause_chain(&unreadable))),
+        Err(unreadable) => Err(ZingolibError::Read(chain_text(&unreadable))),
         Ok(ownership) => Ok(AddressOwnership::json(ownership.as_ref()).pretty(2)),
     }
 }
@@ -1741,7 +1736,7 @@ fn check_my_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
         with_initialized_lightclient_read(|lightclient| {
             RT.block_on(async move {
                 let address = ZcashAddress::try_from_encoded(&address).map_err(|e| {
-                    ZingolibError::Read(format!("unknown address format. {}", cause_chain(&e)))
+                    ZingolibError::Read(format!("unknown address format. {}", chain_text(&e)))
                 })?;
                 let wallet = lightclient.wallet().read().await;
                 ownership_report(wallet.address_ownership(&address))
@@ -1852,7 +1847,7 @@ fn get_messages_string(address: String) -> Result<String, ZingolibError> {
                 .await
             {
                 Ok(value_transfers) => Ok(json::JsonValue::from(value_transfers).pretty(2)),
-                Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
+                Err(e) => Err(ZingolibError::Read(chain_text(&e))),
             }
         })
     })
@@ -1872,7 +1867,7 @@ fn get_balance_string() -> Result<String, ZingolibError> {
                 .await
             {
                 Ok(bal) => Ok(json::JsonValue::from(bal).pretty(2)),
-                Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
+                Err(e) => Err(ZingolibError::Read(chain_text(&e))),
             }
         })
     })
@@ -1887,7 +1882,7 @@ fn get_total_memobytes_to_address_string() -> Result<String, ZingolibError> {
         RT.block_on(async move {
             match lightclient.do_total_memobytes_to_address().await {
                 Ok(total_memo_bytes) => Ok(json::JsonValue::from(total_memo_bytes).pretty(2)),
-                Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
+                Err(e) => Err(ZingolibError::Read(chain_text(&e))),
             }
         })
     })
@@ -1902,7 +1897,7 @@ fn get_total_value_to_address_string() -> Result<String, ZingolibError> {
         RT.block_on(async move {
             match lightclient.do_total_value_to_address().await {
                 Ok(total_values) => Ok(json::JsonValue::from(total_values).pretty(2)),
-                Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
+                Err(e) => Err(ZingolibError::Read(chain_text(&e))),
             }
         })
     })
@@ -1917,7 +1912,7 @@ fn get_total_spends_to_address_string() -> Result<String, ZingolibError> {
         RT.block_on(async move {
             match lightclient.do_total_spends_to_address().await {
                 Ok(total_spends) => Ok(json::JsonValue::from(total_spends).pretty(2)),
-                Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
+                Err(e) => Err(ZingolibError::Read(chain_text(&e))),
             }
         })
     })
@@ -1948,7 +1943,7 @@ fn plan_orchard_drain(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     // chain: `LightClientError` alone is "Ironwood migration
                     // error." / "Wallet error.", which hides the typed
                     // `MigrationError` that says what the user must do.
-                    Err(e) => object! { "error" => cause_chain(&e) }.pretty(2),
+                    Err(e) => object! { "error" => chain_text(&e) }.pretty(2),
                 }
             }))
         })
@@ -1996,7 +1991,7 @@ fn drain_orchard_to_ironwood(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     // Failures cross as `{ "error": .. }` JSON, never as
                     // error prose, matching the success shape — and with
                     // every layer, since the outermost one names none of them.
-                    Err(e) => object! { "error" => cause_chain(&e) }.pretty(2),
+                    Err(e) => object! { "error" => chain_text(&e) }.pretty(2),
                 }
             }))
         })
@@ -2050,7 +2045,7 @@ fn plan_ironwood_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let plan = lightclient
                     .plan_ironwood_migration(zip32::AccountId::ZERO)
                     .await
-                    .map_err(|e| ZingolibError::Read(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Read(chain_text(&e)))?;
                 let split_rounds: Vec<Vec<serde_json::Value>> = plan
                     .split_rounds
                     .iter()
@@ -2111,7 +2106,7 @@ fn start_ironwood_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
                         per_bucket,
                     )
                     .await
-                    .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
                 Ok(object! { "status" => "started" }.pretty(2))
             })
             })
@@ -2136,7 +2131,7 @@ fn continue_note_splitting(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let step = lightclient
                     .continue_note_splitting()
                     .await
-                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Sync(chain_text(&e)))?;
                 let json = match step {
                     SplitStep::RoundTransmitted { round, txids } => serde_json::json!({
                         "step": "round_broadcast",
@@ -2173,7 +2168,7 @@ fn reschedule_parts(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 lightclient
                     .reschedule_parts(per_bucket)
                     .await
-                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Sync(chain_text(&e)))?;
                 Ok(object! { "status" => "rescheduled" }.pretty(2))
             })
             })
@@ -2189,7 +2184,7 @@ fn migration_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let status = lightclient
                     .migration_status()
                     .await
-                    .map_err(|e| ZingolibError::Read(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Read(chain_text(&e)))?;
                 // From the persisted migration state, derive: the id->denomination
                 // map (WakePoint carries only ids), the cadence, and the complete
                 // batch list.
@@ -2342,7 +2337,7 @@ fn reconcile_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let report = lightclient
                     .reconcile_migration()
                     .await
-                    .map_err(|e| ZingolibError::Read(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Read(chain_text(&e)))?;
                 let actions: Vec<String> =
                     report.actions.iter().map(|a| format!("{a:?}")).collect();
                 Ok(serde_json::json!({ "actions": actions }).to_string())
@@ -2360,7 +2355,7 @@ fn broadcast_due_parts(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let txids = lightclient
                     .transmit_due_parts()
                     .await
-                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Sync(chain_text(&e)))?;
                 Ok(serde_json::json!({
                     "txids": txids.iter().map(|t| t.to_string()).collect::<Vec<_>>(),
                 })
@@ -2379,7 +2374,7 @@ fn catch_up_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let txids = lightclient
                     .catch_up_migration(std::time::Duration::from_secs(2))
                     .await
-                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Sync(chain_text(&e)))?;
                 Ok(serde_json::json!({
                     "txids": txids.iter().map(|t| t.to_string()).collect::<Vec<_>>(),
                 })
@@ -2399,7 +2394,7 @@ fn auto_broadcast_if_due(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let txids = lightclient
                     .auto_transmit_if_due()
                     .await
-                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Sync(chain_text(&e)))?;
                 Ok(serde_json::json!({
                     "txids": txids.iter().map(|t| t.to_string()).collect::<Vec<_>>(),
                 })
@@ -2433,7 +2428,7 @@ fn migrate_to_ironwood(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     .pretty(2),
                     // Failures cross as `{ error }` JSON, matching the drain,
                     // with the cause chain the outermost label hides.
-                    Err(e) => object! { "error" => cause_chain(&e) }.pretty(2),
+                    Err(e) => object! { "error" => chain_text(&e) }.pretty(2),
                 }
             }))
         })
@@ -2448,7 +2443,7 @@ fn cancel_ironwood_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 lightclient
                     .cancel_ironwood_migration()
                     .await
-                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Sync(chain_text(&e)))?;
                 Ok(object! { "status" => "cancelled" }.pretty(2))
             })
         })
@@ -2501,7 +2496,7 @@ fn execute_due_parts(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let report = lightclient
                     .execute_due_parts(std::time::Duration::from_millis(spacing_ms))
                     .await
-                    .map_err(|e| ZingolibError::Sync(cause_chain(&e)))?;
+                    .map_err(|e| ZingolibError::Sync(chain_text(&e)))?;
                 Ok(batch_report_json(&report).pretty(2))
             });
             if let Ok(mut p) = BATCH_PROGRESS.lock() {
@@ -2546,7 +2541,7 @@ fn zec_price_over_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         let fetch = with_initialized_lightclient_read(|lightclient| Ok(lightclient.update_current_price(PRICE_LIMITS)))?;
         let fetch = std::panic::AssertUnwindSafe(fetch);
-        let usd = with_panic_guard(|| RT.block_on(fetch).map_err(|e| ZingolibError::Read(cause_chain(&e))))?.usd;
+        let usd = with_panic_guard(|| RT.block_on(fetch).map_err(|e| ZingolibError::Read(chain_text(&e))))?.usd;
         Ok(object! { "current_price" => usd }.pretty(2))
     })
 }
@@ -2642,7 +2637,7 @@ where
 {
     let request = with_initialized_lightclient_read(|lightclient| Ok(start(lightclient)))?;
     let request = std::panic::AssertUnwindSafe(request);
-    with_panic_guard(|| RT.block_on(request).map_err(|e| ZingolibError::Read(cause_chain(&e))))
+    with_panic_guard(|| RT.block_on(request).map_err(|e| ZingolibError::Read(chain_text(&e))))
         .map(nym_http_json)
 }
 
@@ -2687,7 +2682,7 @@ fn remove_transaction(mut cx: FunctionContext) -> JsResult<JsPromise> {
         with_initialized_lightclient(|lightclient| {
             let txid = match txid_from_hex_encoded_str(&txid) {
                 Ok(txid) => txid,
-                Err(e) => return Ok(object! { "error" => cause_chain(&e) }.pretty(2)),
+                Err(e) => return Ok(object! { "error" => chain_text(&e) }.pretty(2)),
             };
             Ok(RT.block_on(async move {
                 match lightclient
@@ -2697,7 +2692,7 @@ fn remove_transaction(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     .remove_failed_transaction(txid)
                 {
                     Ok(_) => object! { "status" => "Successfully removed transaction." }.pretty(2),
-                    Err(e) => object! { "error" => cause_chain(&e) }.pretty(2),
+                    Err(e) => object! { "error" => chain_text(&e) }.pretty(2),
                 }
             }))
         })
@@ -2707,18 +2702,23 @@ fn remove_transaction(mut cx: FunctionContext) -> JsResult<JsPromise> {
 fn get_spendable_balance_with_address_string(address: String) -> Result<String, ZingolibError> {
     with_initialized_lightclient_read(|lightclient| {
         let address = ZcashAddress::try_from_encoded(&address).map_err(|e| {
-            ZingolibError::Read(format!("unknown address format. {}", cause_chain(&e)))
+            ZingolibError::Read(format!("unknown address format. {}", chain_text(&e)))
         })?;
         RT.block_on(async move {
-            match lightclient
-                .max_send_value(address, AccountId::ZERO)
-                .await
-            {
-                Ok(bal) => {
-                    Ok(object! { "spendable_balance" => bal.into_u64() }.pretty(2))
+            let bal = match lightclient.max_send_value(address, AccountId::ZERO).await {
+                Ok(bal) => bal,
+                // A wallet that has never synced has nothing to send yet.
+                Err(ProposeSendError::Proposal(refusal))
+                    if matches!(
+                        *refusal,
+                        zcash_client_backend::data_api::error::Error::ScanRequired
+                    ) =>
+                {
+                    Zatoshis::ZERO
                 }
-                Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
-            }
+                Err(e) => return Err(ZingolibError::Read(chain_text(&e))),
+            };
+            Ok(object! { "spendable_balance" => bal.into_u64() }.pretty(2))
         })
     })
 }
@@ -2736,7 +2736,7 @@ fn get_spendable_balance_total_string() -> Result<String, ZingolibError> {
             let spendable_balance =
                 match wallet.shielded_spendable_balance(AccountId::ZERO, false) {
                     Ok(bal) => bal,
-                    Err(e) => return Err(ZingolibError::Read(cause_chain(&e))),
+                    Err(e) => return Err(ZingolibError::Read(chain_text(&e))),
                 };
             Ok(object! {
                 "spendable_balance" => spendable_balance.into_u64(),
@@ -2802,7 +2802,7 @@ fn create_new_unified_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
                             "encoded_address" => unified_address.encode(&network),
                         }.pretty(2))
                     }
-                    Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
+                    Err(e) => Err(ZingolibError::Read(chain_text(&e))),
                 }
             })
         })
@@ -2824,7 +2824,7 @@ fn create_new_transparent_address(mut cx: FunctionContext) -> JsResult<JsPromise
                             "encoded_address" => transparent_address.encode(&network),
                         }.pretty(2))
                     }
-                    Err(e) => Err(ZingolibError::Read(cause_chain(&e))),
+                    Err(e) => Err(ZingolibError::Read(chain_text(&e))),
                 }
             })
         })
@@ -2853,7 +2853,7 @@ fn derive_refund_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let network = wallet.chain_type();
                 let (id, address) = wallet
                     .derive_refund_addresses(1, AccountId::ZERO)
-                    .map_err(|e| ZingolibError::Read(cause_chain(&e)))?
+                    .map_err(|e| ZingolibError::Read(chain_text(&e)))?
                     .into_iter()
                     .next()
                     .ok_or_else(|| {
@@ -2895,7 +2895,7 @@ fn reserve_refund_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let network = wallet.chain_type();
                 let (id, address) = wallet
                     .generate_refund_addresses(1, AccountId::ZERO)
-                    .map_err(|e| ZingolibError::Read(cause_chain(&e)))?
+                    .map_err(|e| ZingolibError::Read(chain_text(&e)))?
                     .into_iter()
                     .next()
                     .ok_or_else(|| {
@@ -3058,7 +3058,7 @@ fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     let recipient_address = match j["address"].as_str() {
                         Some(addr) => match ZcashAddress::try_from_encoded(addr) {
                             Ok(a) => a,
-                            Err(e) => return object! { "error" => format!("Invalid address: {}", cause_chain(&e)) }.pretty(2),
+                            Err(e) => return object! { "error" => format!("Invalid address: {}", chain_text(&e)) }.pretty(2),
                         },
                         None => return object! { "error" => "Missing address" }.pretty(2),
                     };
@@ -3086,7 +3086,7 @@ fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let request = match transaction_request_from_receivers(receivers)
                 {
                     Ok(request) => request,
-                    Err(e) => return object! { "error" => format!("Request Error: {}", cause_chain(&e)) }.pretty(2),
+                    Err(e) => return object! { "error" => format!("Request Error: {}", chain_text(&e)) }.pretty(2),
                 };
                 // A memo-bearing deposit is not proposed here. It has its
                 // own shape and its own entry point, `send_swap_deposit`,
@@ -3101,12 +3101,12 @@ fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     Ok(proposal) => {
                         let fee = match zingolib::data::proposal::total_fee(&proposal) {
                             Ok(fee) => fee,
-                            Err(e) => return object! { "error" => cause_chain(&e) }.pretty(2),
+                            Err(e) => return object! { "error" => chain_text(&e) }.pretty(2),
                         };
                         object! { "fee" => fee.into_u64() }
                     }
                     Err(e) => {
-                        object! { "error" => cause_chain(&e) }
+                        object! { "error" => chain_text(&e) }
                     }
                 }
                 .pretty(2)
@@ -3206,14 +3206,14 @@ fn swap_deposit_failure(e: &LightClientError) -> json::JsonValue {
     };
     match after_deshield {
         Some((kind, deshield_txid, op_return_txid)) => object! {
-            "error" => cause_chain(e),
+            "error" => chain_text(e),
             "after_deshield" => object! {
                 "kind" => kind,
                 "deshield_txid" => deshield_txid.to_string(),
                 "op_return_txid" => op_return_txid.map(|txid| txid.to_string()),
             },
         },
-        None => object! { "error" => cause_chain(e) },
+        None => object! { "error" => chain_text(e) },
     }
 }
 
@@ -3315,7 +3315,7 @@ fn shield(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     // selector failure that says why nothing could be
                     // shielded is at the bottom of them.
                     Err(e) => {
-                        object! { "error" => cause_chain(&e) }
+                        object! { "error" => chain_text(&e) }
                     }
                 }
                 .pretty(2)
@@ -3363,7 +3363,7 @@ fn confirm(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     // reports one. The outermost layer alone is "Send error.",
                     // which names the call that failed and nothing about why.
                     Err(e) => {
-                        object! { "error" => cause_chain(&e) }
+                        object! { "error" => chain_text(&e) }
                     }
                 }
                 .pretty(2)
@@ -3385,11 +3385,11 @@ fn delete_wallet_string(
         // uri from a bad chain hint.
         let (builder, _wallet_settings, _lightwalletd_uri) = match construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name.clone()) {
             Ok(v) => v,
-            Err(e) => return Ok(object! { "error" => format!("Config issue, delete failed. {}", cause_chain(&e)) }.pretty(2)),
+            Err(e) => return Ok(object! { "error" => format!("Config issue, delete failed. {}", chain_text(&e)) }.pretty(2)),
         };
         let config = match builder.set_wallet_config(WalletConfig::Read).build() {
             Ok(c) => c,
-            Err(e) => return Ok(object! { "error" => format!("Config issue, delete failed. {}", cause_chain(&e)) }.pretty(2)),
+            Err(e) => return Ok(object! { "error" => format!("Config issue, delete failed. {}", chain_text(&e)) }.pretty(2)),
         };
         let wallet_path = config.get_wallet_path();
         // Its save task would write the file again.

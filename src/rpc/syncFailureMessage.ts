@@ -9,12 +9,11 @@
  * A dropped connection is the exception. It arrives as every layer that
  * carried it:
  *
- *   sync: server error ← server request failed ← code: 'The operation was
+ *   sync: server error: server request failed: code: 'The operation was
  *   cancelled', message: "Timeout expired", source:
- *   tonic::transport::Error(Transport, TimeoutExpired(())) ← transport error
- *   ← Timeout expired
+ *   tonic::transport::Error(Transport, TimeoutExpired(())): transport error
  *
- * Five clauses saying one thing: the server stopped answering. It says nothing
+ * Four clauses saying one thing: the server stopped answering. It says nothing
  * the user can act on, it is the commonest failure there is — it happens
  * whenever the machine sleeps or the window sits in the background long enough
  * for the connection to go stale — and the next poll opens a new connection

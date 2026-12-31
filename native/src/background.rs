@@ -23,7 +23,7 @@ use zingolib::config::WalletConfig;
 use zingolib::lightclient::LightClient;
 
 use super::{
-    account_ufvk, background_nym, caught_up_report, cause_chain, construct_uri_load_config,
+    account_ufvk, background_nym, caught_up_report, chain_text, construct_uri_load_config,
     launch_sync, open_wallet_file, poll_sync_report, retire_client, save_wallet_report,
     spawn_promise, stop_sync_report, with_panic_guard, ZingolibError, LIGHTCLIENT, RT,
 };
@@ -98,7 +98,7 @@ pub(super) fn open_string(
     wallet_name: String,
 ) -> Result<String, ZingolibError> {
     with_panic_guard(|| {
-        let (builder, _wallet_settings, _lightwalletd_uri) = construct_uri_load_config(
+        let (builder, wallet_settings, _lightwalletd_uri) = construct_uri_load_config(
             server_uri,
             chain_hint,
             performance_level,
@@ -109,14 +109,14 @@ pub(super) fn open_string(
             .set_nym(background_nym())
             .set_wallet_config(WalletConfig::Read)
             .build()
-            .map_err(|e| ZingolibError::Init(cause_chain(&e)))?;
+            .map_err(|e| ZingolibError::Init(chain_text(&e)))?;
         if file_held_by(&LIGHTCLIENT).as_deref() == Some(&*config.get_wallet_path()) {
             return Err(ZingolibError::Init(
                 "this wallet is the one open in the app".to_string(),
             ));
         }
         close_string()?;
-        let lightclient = open_wallet_file(config)?;
+        let lightclient = open_wallet_file(config, &wallet_settings)?;
         let mut guard = BACKGROUND
             .write()
             .map_err(|_| ZingolibError::LightclientLockPoisoned)?;
@@ -162,7 +162,7 @@ pub(super) fn sync_caught_up(mut cx: FunctionContext) -> JsResult<JsPromise> {
 }
 
 pub(super) fn stop_sync(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    spawn_promise(&mut cx, || with_background(stop_sync_report))
+    spawn_promise(&mut cx, || with_background_read(stop_sync_report))
 }
 
 pub(super) fn save(mut cx: FunctionContext) -> JsResult<JsPromise> {
