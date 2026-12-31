@@ -18,6 +18,7 @@ mod lock_discipline_tests;
 
 /// How long a single indexer request may take before it is abandoned.
 const INDEXER_REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+const PENDING_INDEXER_DIAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 static WALLET_BASE_DIR: once_cell::sync::OnceCell<std::path::PathBuf> = once_cell::sync::OnceCell::new();
 
@@ -842,6 +843,39 @@ static BATCH_PROGRESS: Lazy<Mutex<Option<BatchProgressHandle>>> = Lazy::new(|| M
 type NetworkStatusWatch = tokio::sync::watch::Receiver<Option<zingolib::lightclient::NetworkStatus>>;
 static NETWORK_STATUS: Lazy<Mutex<Option<NetworkStatusWatch>>> = Lazy::new(|| Mutex::new(None));
 
+/// The server of a wallet that was opened without one because it did not
+/// answer. Every sync launch dials it again.
+static PENDING_INDEXER_URI: Lazy<Mutex<Option<http::Uri>>> = Lazy::new(|| Mutex::new(None));
+
+fn pending_indexer() -> Option<http::Uri> {
+    PENDING_INDEXER_URI.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
+}
+
+fn keep_pending_indexer(uri: Option<http::Uri>) {
+    *PENDING_INDEXER_URI.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = uri;
+}
+
+/// Dials the pending server without the client lock, and attaches it under a
+/// brief write lock once it answers.
+fn attach_pending_indexer() {
+    let Some(uri) = pending_indexer() else { return };
+    let reachable =
+        RT.block_on(async { tokio::time::timeout(PENDING_INDEXER_DIAL_TIMEOUT, dial_indexer(uri.clone())).await });
+    if !matches!(reachable, Ok(Ok(_))) {
+        return;
+    }
+    let attached = with_initialized_lightclient(|lightclient| {
+        // Another wallet may have been opened while the dial ran.
+        if pending_indexer() != Some(uri.clone()) {
+            return Ok(false);
+        }
+        Ok(RT.block_on(lightclient.set_indexer_uri(uri)).is_ok())
+    });
+    if matches!(attached, Ok(true)) {
+        keep_pending_indexer(None);
+    }
+}
+
 fn keep_network_status(watch: Option<NetworkStatusWatch>) {
     let mut slot = NETWORK_STATUS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     *slot = watch;
@@ -908,6 +942,7 @@ fn close_and_wait_for_save() {
 
 fn reset_lightclient() {
     keep_network_status(None);
+    keep_pending_indexer(None);
     with_lightclient_write(|slot| {
         retire_client(slot);
     });
@@ -1294,11 +1329,15 @@ fn open_wallet_file(
     config: zingolib::config::ClientConfig,
     settings: &WalletSettings,
 ) -> Result<LightClient, ZingolibError> {
-    let mut lightclient = match RT.block_on(async { LightClient::new(config, false).await }) {
-        Ok(l) => l,
-        Err(e) => return Err(open_error(&e)),
-    };
+    let lightclient = RT
+        .block_on(LightClient::new(config, false))
+        .map_err(|e| open_error(&e))?;
+    Ok(settle_opened_wallet(lightclient, settings))
+}
 
+/// Puts the caller's `settings` in force on a wallet just read from its file,
+/// and starts its save task.
+fn settle_opened_wallet(mut lightclient: LightClient, settings: &WalletSettings) -> LightClient {
     // A wallet opened here carries the gap limit it was created with, and
     // every wallet this app made until now was made with 1: the scan stops
     // one address past the last one in use, so an owner who skipped an
@@ -1328,7 +1367,7 @@ fn open_wallet_file(
 
     // save the wallet file here
     RT.block_on(async { lightclient.save_task().await });
-    Ok(lightclient)
+    lightclient
 }
 
 fn init_from_b64(mut cx: FunctionContext) -> JsResult<JsString> {
@@ -1339,26 +1378,65 @@ fn init_from_b64(mut cx: FunctionContext) -> JsResult<JsString> {
     let wallet_name = cx.argument::<JsString>(4)?.value(&mut cx);
 
     let res: Result<String, ZingolibError> = with_panic_guard(|| {
-        let (builder, wallet_settings, _lightwalletd_uri) =
-            construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
-        // Read the existing wallet file from disk (Read variant).
-        let config = builder
-            .set_wallet_config(WalletConfig::Read)
-            .build()
-            .map_err(|e| FailureKind::Initialization.with(chain_text(&e)))?;
-        // Before the wallet that was open is let go: a refusal here leaves it
-        // where it was.
-        background::refuse_a_file_it_holds(&config.get_wallet_path())?;
-        reset_lightclient();
-        let lightclient = open_wallet_file(config, &wallet_settings)?;
-        let _ = store_client(lightclient);
-
+        open_wallet(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
         opened_wallet_string()
     });
 
     match res {
         Ok(v) => Ok(cx.string(v)),
         Err(e) => throw_zingolib_error(&mut cx, &e),
+    }
+}
+
+/// Opens the wallet file `wallet_name` as the open wallet. A server that does
+/// not answer does not stop it: the wallet opens without one and the server is
+/// kept to dial again.
+fn open_wallet(
+    server_uri: String,
+    chain_hint: String,
+    performance_level: String,
+    min_confirmations: f64,
+    wallet_name: String,
+) -> Result<(), ZingolibError> {
+    {
+        // Read the existing wallet file from disk (Read variant).
+        let config_for = |server_uri: String| {
+            let (builder, wallet_settings, lightwalletd_uri) = construct_uri_load_config(
+                server_uri,
+                chain_hint.clone(),
+                performance_level.clone(),
+                min_confirmations,
+                wallet_name.clone(),
+            )?;
+            let config = builder
+                .set_wallet_config(WalletConfig::Read)
+                .build()
+                .map_err(|e| FailureKind::Initialization.with(chain_text(&e)))?;
+            Ok::<_, ZingolibError>((config, wallet_settings, lightwalletd_uri))
+        };
+        let names_a_server = !server_uri.is_empty();
+        let (config, wallet_settings, lightwalletd_uri) = config_for(server_uri)?;
+        // Before the wallet that was open is let go: a refusal here leaves it
+        // where it was.
+        background::refuse_a_file_it_holds(&config.get_wallet_path())?;
+        reset_lightclient();
+        let (lightclient, pending) = match RT.block_on(LightClient::new(config, false)) {
+            Ok(lightclient) => (lightclient, None),
+            // The server did not answer. The wallet opens without one, so its
+            // owner still reaches the funds' record and the keys, and the
+            // server is dialed again on every sync launch.
+            Err(LightClientError::ClientError(_)) if names_a_server => {
+                let (config, _, _) = config_for(String::new())?;
+                let lightclient = RT
+                    .block_on(LightClient::new(config, false))
+                    .map_err(|e| open_error(&e))?;
+                (lightclient, Some(lightwalletd_uri))
+            }
+            Err(e) => return Err(open_error(&e)),
+        };
+        let _ = store_client(settle_opened_wallet(lightclient, &wallet_settings));
+        keep_pending_indexer(pending);
+        Ok(())
     }
 }
 
@@ -1950,6 +2028,7 @@ fn launch_sync(lightclient: &mut LightClient) -> Result<String, ZingolibError> {
 
 fn run_sync(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        attach_pending_indexer();
         with_initialized_lightclient(launch_sync)
     })
 }

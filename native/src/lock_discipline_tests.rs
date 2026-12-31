@@ -585,6 +585,35 @@ fn a_closed_wallet_stops_saving() {
     assert!(!wallet_path.exists(), "a closed wallet was saved again");
 }
 
+/// A server that does not answer does not keep a wallet shut: it opens with
+/// no server, which is kept to dial again.
+#[test]
+fn a_wallet_opens_when_its_server_does_not_answer() {
+    let _serial = serialized();
+    init_offline_wallet();
+    with_initialized_lightclient(save_wallet_report).expect("the fixture wallet is written");
+    reset_lightclient();
+
+    open_wallet(
+        "http://127.0.0.1:1".to_string(),
+        "main".to_string(),
+        "Low".to_string(),
+        3.0,
+        FIXTURE_WALLET_NAME.to_string(),
+    )
+    .expect("the wallet opens with its server down");
+
+    assert_eq!(pending_indexer().map(|uri| uri.to_string()), Some("http://127.0.0.1:1/".to_string()));
+    assert!(matches!(with_initialized_lightclient(launch_sync), Err(ZingolibError::Offline)));
+
+    // Still down: the dial fails, the wallet stays open and the server stays pending.
+    attach_pending_indexer();
+    assert!(pending_indexer().is_some());
+
+    reset_lightclient();
+    assert!(pending_indexer().is_none(), "a closed wallet waits for no server");
+}
+
 /// The file keeps the settings its wallet was created with; the ones it is
 /// opened with are the ones in force.
 #[test]

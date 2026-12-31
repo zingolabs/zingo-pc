@@ -16,7 +16,7 @@ import {
 } from "../components/appstate";
 
 import { native, ipcRenderer } from "../electronBridge";
-import { FfiFailure } from "./ffi";
+import { FfiFailure, ffiCodeOf } from "./ffi";
 import { RPCInfoType } from "./components/RPCInfoType";
 import { RPCValueTransferType } from "./components/RPCValueTransferType";
 import { RPCIronwoodDrainType } from "./components/RPCIronwoodDrainType";
@@ -84,6 +84,8 @@ const RETURN_PROBE_MS = 10 * 60 * 1000;
 const RECONNECT_GRACE_MS = 10 * 1000;
 /** How often the price in a currency other than USD is asked for. */
 const FIAT_PRICE_MS = 60 * 1000;
+/** Shown while a wallet that opened without its server waits for it. */
+const SERVER_NOT_ANSWERING = "The server is not answering. The wallet is open and will sync once it does.";
 
 export default class RPC {
   fnSetTotalBalance: (tb: TotalBalanceClass) => void;
@@ -889,7 +891,13 @@ export default class RPC {
       // A rescan is something the user asked for and then watches. Failing it
       // in the console alone left them watching a progress bar that was never
       // going to move.
-      this.fnSetFetchError(fullRescan ? "Rescan" : "Sync", userFacingError(error));
+      // A wallet opened while its server did not answer has none until a
+      // launch finds it answering again.
+      const waitsForServer = ffiCodeOf(error) === "Offline";
+      this.fnSetFetchError(
+        fullRescan ? "Rescan" : "Sync",
+        waitsForServer ? SERVER_NOT_ANSWERING : userFacingError(error),
+      );
     }
   }
 

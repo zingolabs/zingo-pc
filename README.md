@@ -253,6 +253,8 @@ focus shows a ring on every control, and the app follows the system's
 
 **Servers**
 
+- A wallet opens even when its server does not answer: the balance, the history, the addresses and the keys are
+  there, a banner says the wallet is waiting, and it connects and syncs by itself once the server answers
 - Three selection modes per wallet. The bottom of the sidebar always names the server with its network, or what is wrong
   with it; its tooltip has the full URI and the mode:
   - **Auto** — Zingo's zingod server on every launch (zec.global, testnet.zec.global), answering or not.
