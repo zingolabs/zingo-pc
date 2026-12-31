@@ -54,7 +54,7 @@ use json::object;
 use zcash_address::unified::{Container, Encoding, Ufvk};
 use zcash_keys::keys::UnifiedFullViewingKey;
 use zip32::AccountId;
-use zingolib::wallet::migration::{MigrationParams, MigrationPhase, SigningStrategy, plan_hash};
+use zingolib::wallet::migration::{MigrationParams, MigrationPhase, RecommendedAction, SigningStrategy, plan_hash};
 use zingolib::lightclient::migrate::{
     BatchProgressHandle, ImmediateMigrationPhase, ImmediateMigrationProgressHandle, SplitStep,
 };
@@ -991,7 +991,7 @@ fn construct_uri_load_config(
 ) -> Result<(zingolib::config::ClientConfigBuilder, WalletSettings, http::Uri), ZingolibError> {
     // if uri is empty -> Offline Mode.
     let lightwalletd_uri = construct_indexer_uri(uri.clone())
-        .map_err(|e| FailureKind::Initialization.with(format!("Invalid server uri: {e}")))?;
+        .map_err(|e| FailureKind::Initialization.with(format!("Invalid lightwalletd uri: {}", chain_text(&e))))?;
 
     let chaintype = match chain_hint.as_str() {
         "main" => ChainType::Mainnet,
@@ -1035,7 +1035,7 @@ fn construct_uri_load_config(
         // anything that casts to 0 — negatives, NaN, fractional values <1) instead
         // of unwrapping, which would panic and abort the wallet process.
         min_confirmations: NonZeroU32::try_from(min_confirmations as u32)
-            .map_err(|_| FailureKind::Initialization.with("min_confirmations must be >= 1".to_string()))?,
+            .map_err(|_| FailureKind::Initialization.with("min_confirmations must be greater than 0"))?,
     };
 
     let mut builder = ClientConfig::builder()
@@ -1492,17 +1492,32 @@ fn opened_wallet_string() -> Result<String, ZingolibError> {
     })
 }
 
+/// The wallet's own chain as the app names it, so it is known with no server.
+fn chain_name_short(chain: ChainType) -> &'static str {
+    match chain {
+        ChainType::Mainnet => "main",
+        ChainType::Testnet => "test",
+        ChainType::Regtest(_) => "regtest",
+    }
+}
+
 fn get_seed_string() -> Result<String, ZingolibError> {
     with_initialized_lightclient_read(|lightclient| {
         RT.block_on(async move {
             let wallet = lightclient.wallet().read().await;
             match wallet.recovery_info() {
-                Some(recovery_info) => serde_json::to_string_pretty(&recovery_info).map_err(|e| {
-                    FailureKind::Read.with(format!("get seed: failed to serialize. {e}"))
-                }),
-                None => Err(FailureKind::Read.with(
-                    "get seed: no mnemonic found. wallet loaded from key.".to_string(),
-                )),
+                Some(recovery_info) => {
+                    let mut val = serde_json::to_value(&recovery_info).unwrap_or(serde_json::Value::Null);
+                    if let Some(obj) = val.as_object_mut() {
+                        obj.insert(
+                            "chain_name".to_string(),
+                            serde_json::Value::String(chain_name_short(wallet.chain_type()).to_string()),
+                        );
+                    }
+                    serde_json::to_string_pretty(&val)
+                        .map_err(in_context(FailureKind::Read, "get seed. failed to serialize"))
+                }
+                None => Err(FailureKind::Read.with("get seed. no mnemonic found. wallet loaded from key.")),
             }
         })
     })
@@ -1538,7 +1553,8 @@ fn get_ufvk_string() -> Result<String, ZingolibError> {
             let wallet = lightclient.wallet().read().await;
             let mut answer = object! {
                 "ufvk" => ufvk,
-                "birthday" => u32::from(wallet.birthday())
+                "birthday" => u32::from(wallet.birthday()),
+                "chain_name" => chain_name_short(wallet.chain_type())
             };
             // As the seed path's RecoveryInfo does: the height the wallet held
             // before zingolib raised it to Sapling activation, when it did.
@@ -1868,6 +1884,10 @@ fn poll_sync_report(lightclient: &mut LightClient) -> Result<String, ZingolibErr
         PollReport::NotReady => Ok("Sync task is not complete.".to_string()),
         PollReport::Ready(result) => match result {
             Ok(sync_result) => {
+                // A bucket boundary's tree state is witnessable only while its
+                // checkpoint is retained, so the witness is taken on the sync
+                // that crosses it. No-op without a scheduled migration.
+                RT.block_on(lightclient.capture_migration_witnesses()).map_err(ffi_error)?;
                 Ok(json::object! { "sync_complete" => json::JsonValue::from(SessionReport::from(sync_result)) }
                     .pretty(2))
             }
@@ -2049,7 +2069,7 @@ fn info_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     // `ServerInfo` doesn't derive `Serialize` (and its
                     // `server_uri` is an `http::Uri`), so build the JSON
                     // the renderer expects (`RPCInfoType`) by hand.
-                    Ok(info) => Ok(serde_json::json!({
+                    Ok(info) => Ok(serde_json::to_string_pretty(&serde_json::json!({
                         "version": info.version,
                         "git_commit": info.git_commit,
                         "server_uri": info.server_uri.to_string(),
@@ -2059,8 +2079,14 @@ fn info_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
                         "sapling_activation_height": info.sapling_activation_height,
                         "consensus_branch_id": info.consensus_branch_id,
                         "latest_block_height": info.latest_block_height,
-                    })
-                    .to_string()),
+                        // The wallet's chain, not the server's, so it agrees
+                        // with the wallet when the two differ.
+                        "ironwood_activation_height": lightclient
+                            .chain_type()
+                            .activation_height(NetworkUpgrade::Nu6_3)
+                            .map(u32::from),
+                    }))
+                    .unwrap_or_default()),
                     Err(e) => Err(ffi_error(e)),
                 }
             })
@@ -2112,10 +2138,10 @@ fn check_my_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let address = cx.argument::<JsString>(0)?.value(&mut cx);
 
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        let address = ZcashAddress::try_from_encoded(&address)
+            .map_err(in_context(FailureKind::InvalidInput, "unknown address format"))?;
         with_initialized_lightclient_read(|lightclient| {
             RT.block_on(async move {
-                let address = ZcashAddress::try_from_encoded(&address)
-                    .map_err(in_context(FailureKind::InvalidInput, "unknown address format"))?;
                 let wallet = lightclient.wallet().read().await;
                 ownership_report(wallet.address_ownership(&address))
             })
@@ -2302,15 +2328,20 @@ fn get_total_spends_to_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
 
 // Plans (without signing or sending) the happy-path drain of the pre-Ironwood
 // Orchard balance. Read-only and does NOT sync, so it is safe to poll. Returns
-// { migrated, fee, stranded } in zatoshis, where `stranded` is the dust that
-// cannot be migrated (worth at most the sweep minimum). `migrated == 0` means
-// the whole Orchard balance is dust.
+// { transactions: [{ inputs, output, fee }], migrated, fee, residual } in
+// zatoshis, where `residual` is the dust that cannot be migrated (worth at most
+// the sweep minimum). `migrated == 0` means the whole Orchard balance is dust.
 fn plan_orchard_drain(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_initialized_lightclient(|lightclient| {
             RT.block_on(async move {
                 match lightclient.plan_immediate_migration(zip32::AccountId::ZERO).await {
                     Ok(plan) => Ok(object! {
+                        "transactions" => plan
+                            .transactions
+                            .iter()
+                            .map(|tx| object! { "inputs" => tx.inputs.clone(), "output" => tx.output, "fee" => tx.fee() })
+                            .collect::<Vec<_>>(),
                         "migrated" => plan.migrated,
                         "fee" => plan.fee,
                         "residual" => plan.residual,
@@ -2328,7 +2359,7 @@ fn plan_orchard_drain(mut cx: FunctionContext) -> JsResult<JsPromise> {
 // "0" if the upgrade has no scheduled activation on the chain.
 fn get_ironwood_activation_height(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        with_initialized_lightclient(|lightclient| {
+        with_initialized_lightclient_read(|lightclient| {
             let height = lightclient
                 .chain_type()
                 .activation_height(NetworkUpgrade::Nu6_3)
@@ -2341,18 +2372,17 @@ fn get_ironwood_activation_height(mut cx: FunctionContext) -> JsResult<JsPromise
 // Happy-path Ironwood migration: drains every spendable pre-Ironwood Orchard
 // note into the Ironwood pool in one round of independent transactions (the
 // immediate ZIP 318 path). Low privacy, no note-splitting or windows. Returns
-// { txids, migrated, fee, dust } (dust = value left below the economic
+// { txids, migrated, fee, residual } (residual = value left below the economic
 // threshold in Orchard). Requires the ironwood zingolib (see Cargo.toml).
 fn drain_orchard_to_ironwood(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_initialized_lightclient(|lightclient| {
             // Publish the drain's progress handle before it takes the
             // wallet lock, so `drain_status()` can poll it concurrently.
-            *DRAIN_PROGRESS
-                .lock()
-                .map_err(|_| ZingolibError::SideChannelPoisoned)? =
-                Some(lightclient.immediate_migration_progress_handle());
-            RT.block_on(async move {
+            if let Ok(mut progress) = DRAIN_PROGRESS.lock() {
+                *progress = Some(lightclient.immediate_migration_progress_handle());
+            }
+            let out = RT.block_on(async {
                 match lightclient.quick_immediate_migration(zip32::AccountId::ZERO, true).await {
                     Ok(summary) => Ok(object! {
                         "txids" => summary.txids.iter().map(ToString::to_string).collect::<Vec<_>>(),
@@ -2363,7 +2393,11 @@ fn drain_orchard_to_ironwood(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     .pretty(2)),
                     Err(e) => Err(ffi_error(e.into())),
                 }
-            })
+            });
+            if let Ok(mut progress) = DRAIN_PROGRESS.lock() {
+                *progress = None;
+            }
+            out
         })
     })
 }
@@ -2408,7 +2442,7 @@ fn drain_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
 // (nothing signed or sent). Its `plan_hash` is the consent handed to start.
 fn plan_ironwood_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        with_initialized_lightclient(|lightclient| {
+        with_initialized_lightclient_read(|lightclient| {
             RT.block_on(async move {
                 let chain_type = lightclient.wallet().read().await.chain_type();
                 let params = MigrationParams::provisional(chain_type);
@@ -2549,7 +2583,7 @@ fn reschedule_parts(mut cx: FunctionContext) -> JsResult<JsPromise> {
 // migration_status: everything the progress UI + Dashboard banner render.
 fn migration_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        with_initialized_lightclient(|lightclient| {
+        with_initialized_lightclient_read(|lightclient| {
             RT.block_on(async move {
                 let status = lightclient
                     .migration_status()
@@ -2699,7 +2733,7 @@ fn migration_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
 }
 
 // reconcile_migration: run on every launch. Applies the safe-unattended actions
-// and reports what it did (as Debug strings — the UI just surfaces them).
+// and reports what it did, one `{ action, ... }` object each.
 fn reconcile_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_initialized_lightclient(|lightclient| {
@@ -2708,9 +2742,33 @@ fn reconcile_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     .reconcile_migration()
                     .await
                     .map_err(|e| ffi_error(e.into()))?;
-                let actions: Vec<String> =
-                    report.actions.iter().map(|a| format!("{a:?}")).collect();
-                Ok(serde_json::json!({ "actions": actions }).to_string())
+                let actions = report
+                    .actions
+                    .iter()
+                    .map(|action| match action {
+                        RecommendedAction::AwaitSplitConfirmation => object! { "action" => "await_split_confirmation" },
+                        RecommendedAction::RetrySplit { txid } => {
+                            object! { "action" => "retry_split", "txid" => txid.to_string() }
+                        }
+                        RecommendedAction::ContinueNoteSplitting => object! { "action" => "continue_note_splitting" },
+                        RecommendedAction::PromoteConfirmed { part, .. } => {
+                            object! { "action" => "promote_confirmed", "part" => part.0 }
+                        }
+                        RecommendedAction::Rebuild { part } => object! { "action" => "rebuild", "part" => part.0 },
+                        RecommendedAction::MarkInvalidated { part } => {
+                            object! { "action" => "mark_invalidated", "part" => part.0 }
+                        }
+                        RecommendedAction::ReplanRemainder => object! { "action" => "replan_remainder" },
+                        RecommendedAction::PromptCatchUp { parts, .. } => object! {
+                            "action" => "prompt_catch_up",
+                            "parts" => parts.iter().map(|id| id.0).collect::<Vec<_>>(),
+                        },
+                        RecommendedAction::MarkComplete { residual } => {
+                            object! { "action" => "mark_complete", "residual" => *residual }
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                Ok(object! { "actions" => actions }.pretty(2))
             })
         })
     })
@@ -3060,7 +3118,7 @@ fn remove_transaction(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     .await
                     .remove_failed_transaction(txid)
                     .map_err(chained(FailureKind::Wallet))?;
-                Ok(object! { "status" => "Successfully removed transaction." }.pretty(2))
+                Ok("Successfully removed transaction.".to_string())
             })
         })
     })
@@ -3168,7 +3226,7 @@ fn create_new_unified_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
                             "encoded_address" => unified_address.encode(&network),
                         }.pretty(2))
                     }
-                    Err(e) => Err(FailureKind::Read.with(chain_text(&e))),
+                    Err(e) => Err(FailureKind::Wallet.with(chain_text(&e))),
                 }
             })
         })
@@ -3190,7 +3248,7 @@ fn create_new_transparent_address(mut cx: FunctionContext) -> JsResult<JsPromise
                             "encoded_address" => transparent_address.encode(&network),
                         }.pretty(2))
                     }
-                    Err(e) => Err(FailureKind::Read.with(chain_text(&e))),
+                    Err(e) => Err(FailureKind::Wallet.with(chain_text(&e))),
                 }
             })
         })
@@ -3219,7 +3277,7 @@ fn derive_refund_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let network = wallet.chain_type();
                 let (id, address) = wallet
                     .derive_refund_addresses(1, AccountId::ZERO)
-                    .map_err(|e| FailureKind::Read.with(chain_text(&e)))?
+                    .map_err(chained(FailureKind::Wallet))?
                     .into_iter()
                     .next()
                     .ok_or_else(|| {
@@ -3261,7 +3319,7 @@ fn reserve_refund_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 let network = wallet.chain_type();
                 let (id, address) = wallet
                     .generate_refund_addresses(1, AccountId::ZERO)
-                    .map_err(|e| FailureKind::Read.with(chain_text(&e)))?
+                    .map_err(chained(FailureKind::Wallet))?
                     .into_iter()
                     .next()
                     .ok_or_else(|| {
@@ -3333,7 +3391,7 @@ fn set_config_wallet_to_prod(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 wallet.wallet_settings.min_confirmations = min_confirmations;
                 wallet.wallet_settings.sync_config.performance_level = level;
                 wallet.mark_dirty();
-                Ok(object! { "status" => "Successfully set config wallet to prod." }.pretty(2))
+                Ok("Successfully set config wallet to prod.".to_string())
             })
         })
     })
@@ -3391,7 +3449,7 @@ fn interpret_memo_string(memo_str: String) -> Result<MemoBytes, String> {
         Vec::from(memo_str.as_bytes())
     };
     MemoBytes::from_bytes(&s_bytes)
-        .map_err(|_| format!("Error creating output. Memo '{:?}' is too long", memo_str))
+        .map_err(|_| format!("creating output. Memo '{:?}' is too long", memo_str))
 }
 
 /// The request `send` takes: a JSON list of `{ address, amount, memo? }`
@@ -3658,6 +3716,9 @@ fn send_swap_deposit(mut cx: FunctionContext) -> JsResult<JsPromise> {
 
     spawn_promise(&mut cx, move || -> Result<String, SwapDepositError> {
         Ok(with_initialized_lightclient(|lightclient| {
+            if !(amount.is_finite() && amount >= 0.0 && amount.fract() == 0.0) {
+                return Err(FailureKind::InvalidInput.with("invalid amount: not a whole number of zatoshis"));
+            }
             let amount = Zatoshis::from_u64(amount as u64)
                 .map_err(in_context(FailureKind::InvalidInput, "invalid amount"))?;
             let bytes = hex::decode(&memo_hex)
@@ -3780,6 +3841,11 @@ fn resume_swap_deposit(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 )
             };
             Ok(RT.block_on(async move {
+                // Without this the stored proposal of an ordinary send would
+                // be transmitted here, unreviewed.
+                if built.is_none() && lightclient.wallet().read().await.pending_op_return_deshield().is_none() {
+                    return Err(FailureKind::Wallet.with("no swap deposit is waiting to resume").into());
+                }
                 let sent = match built {
                     None => lightclient.send_stored_proposal(true).await,
                     Some(txid) => lightclient.transmit_calculated(nonempty::NonEmpty::new(txid)).await,

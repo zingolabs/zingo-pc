@@ -1643,9 +1643,9 @@ export default class RPC {
     }
   }
 
-  // reconcile_migration returning its applied/recommended actions (Debug
-  // strings), for the driver's diagnostics. Does not sync; offline-safe.
-  static async reconcileActions(): Promise<string[]> {
+  // reconcile_migration returning its applied/recommended actions, for the
+  // driver's diagnostics. Does not sync; offline-safe.
+  static async reconcileActions(): Promise<{ action: string }[]> {
     try {
       return JSON.parse(await native.reconcile_migration()).actions ?? [];
     } catch (error) {
@@ -1690,7 +1690,7 @@ export default class RPC {
   //       jittered window (schedule::place). That is the privacy-preserving
   //       recovery, broadcasting nothing correlated now.
   //
-  //     - PromptCatchUp (windows that passed while closed with parts still
+  //     - prompt_catch_up (windows that passed while closed with parts still
   //       Assigned) is deliberately NOT auto-sent: broadcasting at app-open time
   //       correlates the batch with the user's activity, which needs the ZIP 318
   //       disclosure. That is the user-triggered executeDueParts ("Send now"),
@@ -1717,7 +1717,7 @@ export default class RPC {
         await RPC.autoBroadcastIfDue();
         // Apply privacy-safe unattended fixes (promote / rebuild-forward / complete).
         const actions = await RPC.reconcileActions();
-        if (actions.some((a) => a.includes("PromptCatchUp"))) {
+        if (actions.some((a) => a.action === "prompt_catch_up")) {
           // Windows were missed while closed with parts still Assigned. We do NOT
           // send them here: broadcasting at app-open time correlates the late
           // batch with the user's activity (ZIP 318). That is the user-triggered
