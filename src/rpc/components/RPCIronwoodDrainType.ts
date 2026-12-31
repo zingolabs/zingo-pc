@@ -7,6 +7,6 @@ export type RPCIronwoodDrainType = {
   migrated: number;
   // Total fees paid.
   fee: number;
-  // Dust value left unmigrated in the Orchard pool (below the economic threshold).
-  dust: number;
+  // Value left unmigrated in the Orchard pool (below the economic threshold).
+  residual: number;
 };

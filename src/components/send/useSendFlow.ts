@@ -73,13 +73,18 @@ async function calculateSpendable(
   }
 }
 
-/** The fee of the one transaction that pays every recipient. */
-async function calculateSendFee(toaddrs: ToAddrClass[]): Promise<{ fee: number; error: string }> {
+/**
+ * The fee of the one transaction that pays every recipient. A preview: no
+ * proposal is stored and sync keeps running. `sendsAll` prices the send of
+ * all the shielded funds, which is the transaction a MAX send goes out as.
+ */
+async function calculateSendFee(toaddrs: ToAddrClass[], sendsAll: boolean): Promise<{ fee: number; error: string }> {
   try {
     const sendJson: SendManyJsonType[] = recipientsToSendManyJSON(toaddrs);
-    // Proposing is how the fee is asked for, and zingolib stores the proposal
-    // it answers with — see the `clear_proposal` in the finally.
-    const result: string = await native.send(JSON.stringify(sendJson));
+    const result: string =
+      sendsAll && sendJson.length === 1
+        ? await native.preview_send_all_shielded_funds(sendJson[0].address, sendJson[0].memo ?? "")
+        : await native.preview_send(JSON.stringify(sendJson));
     if (!result) {
       return { fee: 0, error: "" };
     }
@@ -88,15 +93,6 @@ async function calculateSendFee(toaddrs: ToAddrClass[]): Promise<{ fee: number; 
   } catch (error: any) {
     console.error(`Critical Error calculate send fee ${error}`);
     return { fee: 0, error: userFacingError(error) };
-  } finally {
-    // The proposal this quote stored, and the sync pause it holds, are dropped
-    // as soon as the fee has been read. The Send button proposes again when it
-    // is pressed; this one was only ever a question.
-    try {
-      await native.clear_proposal();
-    } catch (error) {
-      console.error(`Error clearing the send quote proposal ${error}`);
-    }
   }
 }
 
@@ -111,7 +107,8 @@ type SendFlowArgs = {
   rowStatuses: { [id: number]: RecipientStatusType };
   /** Hands back the rows a ZNS name moved. */
   replaceRows: (rows: ToAddrClass[]) => void;
-  sendTransaction: (sendJson: SendManyJsonType[]) => Promise<string>;
+  /** `sendsAll`: the one recipient gets all the shielded funds, a MAX send. */
+  sendTransaction: (sendJson: SendManyJsonType[], sendsAll?: boolean) => Promise<string>;
   followZnsAlias: (chain: ServerChainNameEnum, alias: string, address: string) => void;
 };
 
@@ -197,6 +194,15 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   };
   const overCap: boolean = rows.length > MAX_RECIPIENTS;
   const batchOverSpendable: boolean = totalZats > toZats(totalAmountAvailable);
+  // A MAX send: one recipient paid everything the wallet said it could send
+  // there. That figure is sized by a send-all proposal, and an ordinary send
+  // of it can be refused, so it goes out as a send of all the shielded funds.
+  const sendsAll: boolean =
+    rows.length === 1 &&
+    totalZats > 0 &&
+    !spendableError &&
+    rows[0].to === spendableAddress &&
+    totalZats === toZats(totalAmountAvailable);
   const quotable: boolean =
     allRowsValid && rows.every(rowQuotable) && !overCap && !batchOverSpendable && !spendableError;
 
@@ -217,11 +223,11 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
     if (!quotable) return;
     let cancelled: boolean = false;
     const timer = setTimeout(async () => {
-      let { fee, error } = await calculateSendFee(latestToaddrs.current);
+      let { fee, error } = await calculateSendFee(latestToaddrs.current, sendsAll);
       for (let wait = 0; error && wait < FEE_SCAN_WAITS && !cancelled && (await scanPending()); wait++) {
         await new Promise((resolve) => setTimeout(resolve, FEE_SCAN_WAIT_MS));
         if (cancelled) return;
-        ({ fee, error } = await calculateSendFee(latestToaddrs.current));
+        ({ fee, error } = await calculateSendFee(latestToaddrs.current, sendsAll));
       }
       if (cancelled) return;
       setSendFee(fee);
@@ -231,7 +237,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [feeQuoteKey, quotable]);
+  }, [feeQuoteKey, quotable, sendsAll]);
 
   const resetQuote = () => {
     setSendFee(0);
@@ -318,7 +324,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
       const check = znsChecks[toaddr.id];
       return check?.kind === "changed" ? [{ alias: check.alias, address: toaddr.to }] : [];
     });
-    const txids = await sendTransaction(sendJson);
+    const txids = await sendTransaction(sendJson, sendsAll && sendJson.length === 1);
     if (txids) followed.forEach(({ alias, address }) => followZnsAlias(serverChainName, alias, address));
     return txids;
   };

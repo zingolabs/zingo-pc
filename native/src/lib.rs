@@ -74,7 +74,10 @@ use zingolib::utils::conversion::txid_from_hex_encoded_str;
 use zingolib::wallet::keys::unified::ReceiverSelection;
 use zingolib::wallet::keys::AddressOwnership;
 use zingolib::wallet::WalletSettings;
-use zingolib::wallet::error::{ProposeSendError, WalletError};
+use zingolib::wallet::error::{ProposeSendError, ProposeShieldError, WalletError};
+use zingolib::data::proposal::{ProportionalFeeProposal, ProportionalFeeShieldProposal, total_fee};
+use zcash_client_backend::proposal::Proposal;
+use zcash_protocol::{PoolType, ShieldedPool};
 use zingolib::perspective::sync_progress::{SessionReport, SyncProgress};
 use zingolib::data::receivers::Receivers;
 use zcash_address::ZcashAddress;
@@ -167,7 +170,7 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("get_total_memobytes_to_address", get_total_memobytes_to_address)?;
     cx.export_function("get_total_value_to_address", get_total_value_to_address)?;
     cx.export_function("get_total_spends_to_address", get_total_spends_to_address)?;
-    cx.export_function("zec_price_over_mixnet", zec_price_over_mixnet)?;
+    cx.export_function("zec_price", zec_price)?;
     cx.export_function("network_status", network_status)?;
     cx.export_function("os_reported_change", os_reported_change)?;
     cx.export_function("nym_http_get", nym_http_get)?;
@@ -209,7 +212,11 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("resume_swap_deposit", resume_swap_deposit)?;
     cx.export_function("pending_swap_deposit", pending_swap_deposit)?;
     cx.export_function("shield", shield)?;
-    cx.export_function("clear_proposal", clear_proposal)?;
+    cx.export_function("decline", decline)?;
+    cx.export_function("preview_send", preview_send)?;
+    cx.export_function("preview_shield", preview_shield)?;
+    cx.export_function("send_all_shielded_funds", send_all_shielded_funds)?;
+    cx.export_function("preview_send_all_shielded_funds", preview_send_all_shielded_funds)?;
     cx.export_function("confirm", confirm)?;
     cx.export_function("delete_wallet", delete_wallet)?;
 
@@ -2306,7 +2313,7 @@ fn plan_orchard_drain(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     Ok(plan) => Ok(object! {
                         "migrated" => plan.migrated,
                         "fee" => plan.fee,
-                        "stranded" => plan.residual,
+                        "residual" => plan.residual,
                     }
                     .pretty(2)),
                     Err(e) => Err(ffi_error(e.into())),
@@ -2351,7 +2358,7 @@ fn drain_orchard_to_ironwood(mut cx: FunctionContext) -> JsResult<JsPromise> {
                         "txids" => summary.txids.iter().map(ToString::to_string).collect::<Vec<_>>(),
                         "migrated" => summary.migrated,
                         "fee" => summary.fee,
-                        "dust" => summary.residual,
+                        "residual" => summary.residual,
                     }
                     .pretty(2)),
                     Err(e) => Err(ffi_error(e.into())),
@@ -2363,7 +2370,7 @@ fn drain_orchard_to_ironwood(mut cx: FunctionContext) -> JsResult<JsPromise> {
 
 // drain_status: a lock-free snapshot of the in-flight immediate drain's progress
 // (built/sent out of total, and phase) for the "executing" screen. Returns
-// `{ "idle": true }` when no drain is running. Reads the side-channel handle
+// JSON `null` when no drain is running. Reads the side-channel handle
 // published by drain_orchard_to_ironwood, never the wallet lock, so it can poll
 // while the drain holds that lock.
 fn drain_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
@@ -2384,7 +2391,7 @@ fn drain_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     },
                 }
                 .pretty(2)),
-                None => Ok(object! { "idle" => true }.pretty(2)),
+                None => Ok(json::JsonValue::Null.dump()),
             }
         })
     })
@@ -2805,7 +2812,7 @@ fn cancel_ironwood_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     .cancel_ironwood_migration()
                     .await
                     .map_err(|e| ffi_error(e.into()))?;
-                Ok(object! { "status" => "cancelled" }.pretty(2))
+                Ok(object! { "cancelled" => true }.pretty(2))
             })
         })
     })
@@ -2898,7 +2905,7 @@ fn execute_due_parts_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
 // The one price entry point, and it is mixnet-only (ADR 0024 arc 6): zingolib
 // refuses it while the mixnet is off for the session, and never falls back to
 // clearnet.
-fn zec_price_over_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
+fn zec_price(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         let fetch = with_initialized_lightclient_read(|lightclient| Ok(lightclient.update_current_price(PRICE_LIMITS)))?;
         let fetch = std::panic::AssertUnwindSafe(fetch);
@@ -3425,6 +3432,138 @@ fn send_request_from_json(
         .map_err(in_context(FailureKind::InvalidInput, "request error"))
 }
 
+fn shielded_pool_name(pool: ShieldedPool) -> &'static str {
+    match pool {
+        ShieldedPool::Sapling => "sapling",
+        ShieldedPool::Orchard => "orchard",
+        ShieldedPool::Ironwood => "ironwood",
+    }
+}
+
+fn pool_name(pool: PoolType) -> &'static str {
+    match pool {
+        PoolType::Transparent => "transparent",
+        PoolType::Shielded(shielded) => shielded_pool_name(shielded),
+    }
+}
+
+fn push_pool(pools: &mut Vec<&'static str>, pool: &'static str) {
+    if !pools.contains(&pool) {
+        pools.push(pool);
+    }
+}
+
+fn proposal_source_pools<FeeRuleT, NoteRef>(proposal: &Proposal<FeeRuleT, NoteRef>) -> Vec<&'static str> {
+    let mut pools = Vec::new();
+    for step in proposal.steps() {
+        if !step.transparent_inputs().is_empty() {
+            push_pool(&mut pools, "transparent");
+        }
+        if let Some(inputs) = step.shielded_inputs() {
+            for note in inputs.notes() {
+                push_pool(&mut pools, shielded_pool_name(note.note().pool()));
+            }
+        }
+    }
+    pools
+}
+
+fn proposal_destination_pools<FeeRuleT, NoteRef>(proposal: &Proposal<FeeRuleT, NoteRef>) -> Vec<&'static str> {
+    let mut pools = Vec::new();
+    for step in proposal.steps() {
+        for pool in step.payment_pools().values() {
+            push_pool(&mut pools, pool_name(*pool));
+        }
+    }
+    pools
+}
+
+/// The arguments `send_all_shielded_funds` and its preview take: the
+/// recipient, and a memo that is none for the empty string.
+fn send_all_request(address: String, memo: String) -> Result<(ZcashAddress, Option<MemoBytes>), ZingolibError> {
+    let address = ZcashAddress::try_from_encoded(&address)
+        .map_err(in_context(FailureKind::InvalidInput, "invalid address"))?;
+    let memo = if memo.is_empty() {
+        None
+    } else {
+        Some(
+            interpret_memo_string(memo)
+                .map_err(|e| FailureKind::InvalidInput.with(format!("invalid memo: {e}")))?,
+        )
+    };
+    Ok((address, memo))
+}
+
+/// The answer `send` and `preview_send` share: the fee and the pools the
+/// proposal moves value between.
+fn send_answer(proposed: Result<ProportionalFeeProposal, ProposeSendError>) -> Result<String, ZingolibError> {
+    let proposal = proposed.map_err(|e| ffi_error(SendError::from(e).into()))?;
+    let fee = total_fee(&proposal).map_err(chained(FailureKind::Send))?;
+    Ok(object! {
+        "fee" => fee.into_u64(),
+        "source_pools" => proposal_source_pools(&proposal),
+        "destination_pools" => proposal_destination_pools(&proposal),
+    }
+    .pretty(2))
+}
+
+/// The value the send-all recipient receives. A send to a TEX address travels
+/// in two steps, and the recipient's payment rides the last one.
+fn proposal_recipient_amount<FeeRuleT, NoteRef>(proposal: &Proposal<FeeRuleT, NoteRef>) -> Zatoshis {
+    proposal
+        .steps()
+        .last()
+        .transaction_request()
+        .payments()
+        .get(&0)
+        .and_then(|payment| payment.amount())
+        .unwrap_or(Zatoshis::ZERO)
+}
+
+/// `send`'s answer plus the amount the recipient receives, for a send of all
+/// the shielded funds.
+fn send_all_answer(proposed: Result<ProportionalFeeProposal, ProposeSendError>) -> Result<String, ZingolibError> {
+    let proposal = proposed.map_err(|e| ffi_error(SendError::from(e).into()))?;
+    let fee = total_fee(&proposal).map_err(chained(FailureKind::Send))?;
+    let amount = proposal_recipient_amount(&proposal);
+    Ok(object! {
+        "amount" => amount.into_u64(),
+        "fee" => fee.into_u64(),
+        "source_pools" => proposal_source_pools(&proposal),
+        "destination_pools" => proposal_destination_pools(&proposal),
+    }
+    .pretty(2))
+}
+
+/// The answer `shield` and `preview_shield` share: the value shielded and
+/// the fee.
+fn shield_answer(
+    proposed: Result<ProportionalFeeShieldProposal, ProposeShieldError>,
+) -> Result<String, ZingolibError> {
+    let proposal = proposed.map_err(|e| ffi_error(SendError::from(e).into()))?;
+    if proposal.steps().len() != 1 {
+        return Err(FailureKind::InvalidInput
+            .with("shielding transactions should not have multiple proposal steps"));
+    }
+    let step = proposal.steps().first();
+    let value_to_shield = step
+        .balance()
+        .proposed_change()
+        .iter()
+        .try_fold(Zatoshis::ZERO, |acc, c| acc + c.value())
+        .ok_or_else(|| FailureKind::InvalidInput.with("shield amount outside valid range of zatoshis"))?;
+    let fee = step.balance().fee_required();
+    Ok(object! {
+        "value_to_shield" => value_to_shield.into_u64(),
+        "fee" => fee.into_u64(),
+    }
+    .pretty(2))
+}
+
+// Proposes a transfer, for `confirm` to transmit. The stored proposal holds
+// sync paused until `confirm` or `decline` settles it, so a caller that only
+// wants the fee calls `preview_send`.
+//
 // A memo-bearing deposit is not proposed here: it has its own entry point,
 // `send_swap_deposit`, because the wallet cannot attach an OP_RETURN to a
 // shielded spend.
@@ -3432,18 +3571,67 @@ fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let send_json = cx.argument::<JsString>(0)?.value(&mut cx);
 
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        let request = send_request_from_json(&send_json)?;
         with_initialized_lightclient(|lightclient| {
-            let request = send_request_from_json(&send_json)?;
             RT.block_on(async move {
                 refuse_while_deposit_resumes(lightclient).await?;
-                let proposal = lightclient
-                    .propose_send(request, AccountId::ZERO)
-                    .await
-                    .map_err(|e| ffi_error(SendError::from(e).into()))?;
-                let fee = zingolib::data::proposal::total_fee(&proposal)
-                    .map_err(chained(FailureKind::Send))?;
-                Ok(object! { "fee" => fee.into_u64() }.pretty(2))
+                send_answer(lightclient.propose_send(request, AccountId::ZERO).await)
             })
+        })
+    })
+}
+
+// `send`'s answer without storing a proposal or pausing sync: the fee to show
+// while the user is still deciding.
+fn preview_send(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let send_json = cx.argument::<JsString>(0)?.value(&mut cx);
+
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        let request = send_request_from_json(&send_json)?;
+        with_initialized_lightclient_read(|lightclient| {
+            send_answer(RT.block_on(lightclient.preview_send(request, AccountId::ZERO)))
+        })
+    })
+}
+
+// Proposes a transfer of the shielded spendable balance, or of the most
+// valuable notes that fit one transaction, to `address`, for `confirm` to
+// transmit. A MAX send goes through here: the amount
+// `get_spendable_balance_with_address` reports is sized by a send-max
+// proposal, and an ordinary `send` of it can be refused. Answers `send`'s
+// fields plus `amount`, what the recipient receives.
+fn send_all_shielded_funds(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let address = cx.argument::<JsString>(0)?.value(&mut cx);
+    let memo = cx.argument::<JsString>(1)?.value(&mut cx);
+
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        let (address, memo) = send_all_request(address, memo)?;
+        with_initialized_lightclient(|lightclient| {
+            RT.block_on(async move {
+                refuse_while_deposit_resumes(lightclient).await?;
+                send_all_answer(
+                    lightclient
+                        .propose_send_all_shielded_funds(address, memo, AccountId::ZERO)
+                        .await,
+                )
+            })
+        })
+    })
+}
+
+// `send_all_shielded_funds`'s answer without storing a proposal or pausing sync.
+fn preview_send_all_shielded_funds(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let address = cx.argument::<JsString>(0)?.value(&mut cx);
+    let memo = cx.argument::<JsString>(1)?.value(&mut cx);
+
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        let (address, memo) = send_all_request(address, memo)?;
+        with_initialized_lightclient_read(|lightclient| {
+            send_all_answer(RT.block_on(lightclient.preview_send_all_shielded_funds(
+                address,
+                memo,
+                AccountId::ZERO,
+            )))
         })
     })
 }
@@ -3628,60 +3816,43 @@ async fn refuse_while_deposit_resumes(lightclient: &LightClient) -> Result<(), Z
     }
 }
 
+// Proposes a shield of the transparent balance, for `confirm` to transmit.
+// The stored proposal holds sync paused until `confirm` or `decline` settles
+// it; a caller that only wants the fee calls `preview_shield`.
 fn shield(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_initialized_lightclient(|lightclient| {
             RT.block_on(async move {
                 refuse_while_deposit_resumes(lightclient).await?;
-                let proposal = lightclient
-                    .propose_shield(AccountId::ZERO)
-                    .await
-                    .map_err(|e| ffi_error(SendError::from(e).into()))?;
-                if proposal.steps().len() != 1 {
-                    return Err(FailureKind::InvalidInput
-                        .with("shielding transactions should not have multiple proposal steps"));
-                }
-                let step = proposal.steps().first();
-                let value_to_shield = step
-                    .balance()
-                    .proposed_change()
-                    .iter()
-                    .try_fold(Zatoshis::ZERO, |acc, c| acc + c.value())
-                    .ok_or_else(|| {
-                        FailureKind::InvalidInput.with("shield amount outside valid range of zatoshis")
-                    })?;
-                let fee = step.balance().fee_required();
-                Ok(object! {
-                    "value_to_shield" => value_to_shield.into_u64(),
-                    "fee" => fee.into_u64(),
-                }
-                .pretty(2))
+                shield_answer(lightclient.propose_shield(AccountId::ZERO).await)
             })
         })
     })
 }
 
-// clear_proposal: drops the proposal a quote left behind.
-//
-// Proposing is how this app asks what a send or a shield would cost, and
-// zingolib stores the proposal it answers with — and, with it, a guard that
-// keeps the sync engine paused until the proposal is consumed or cleared. A
-// quote consumes nothing, so every fee shown on screen used to leave both
-// behind. That was invisible while sync ended at the chain tip: pausing an
-// engine that was not running does nothing. Under continuous sync the engine
-// is always running, and the first fee quote would have stopped it scanning
-// for the rest of the session.
-fn clear_proposal(mut cx: FunctionContext) -> JsResult<JsPromise> {
+// `shield`'s answer without storing a proposal or pausing sync.
+fn preview_shield(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        with_initialized_lightclient_read(|lightclient| {
+            shield_answer(RT.block_on(lightclient.preview_shield(AccountId::ZERO)))
+        })
+    })
+}
+
+// Drops the proposal `send`, `send_all_shielded_funds` or `shield` stored,
+// without transmitting it, and lets sync resume. The counterpart of
+// `confirm`. Succeeds with no proposal stored.
+fn decline(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_initialized_lightclient(|lightclient| {
             RT.block_on(async move {
-                // A swap deposit waiting to resume is not a quote: clearing it
-                // would leave the swap payable only by deshielding again.
+                // A swap deposit waiting to resume is kept: dropping it would
+                // leave the swap payable only by deshielding again.
                 if lightclient.wallet().read().await.pending_op_return_deshield().is_none() {
                     lightclient.clear_proposal().await;
                 }
             });
-            Ok("OK".to_string())
+            Ok("Proposal declined.".to_string())
         })
     })
 }

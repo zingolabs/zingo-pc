@@ -1890,9 +1890,9 @@ handleNative("native:parse_address", (_e, address) => requireNative("parse_addre
 handleNative("native:check_my_address", (_e, address) => requireNative("check_my_address").check_my_address(address));
 handleNative("native:parse_ufvk", (_e, ufvk) => requireNative("parse_ufvk").parse_ufvk(ufvk));
 handleNative("native:get_messages", (_e, address) => requireNative("get_messages").get_messages(address));
-handleNative("native:zec_price_over_mixnet", async () => {
+handleNative("native:zec_price", async () => {
   try {
-    const price = await requireNative("zec_price_over_mixnet").zec_price_over_mixnet();
+    const price = await requireNative("zec_price").zec_price();
     noteMixnetPrice(null);
     return price;
   } catch (e) {
@@ -2129,21 +2129,37 @@ handleNative("native:shield", async () => {
   shieldProposed = true;
   return answer;
 });
-handleNative("native:clear_proposal", () => {
+handleNative("native:decline", () => {
   shieldProposed = false;
-  return requireNative("clear_proposal").clear_proposal();
+  return requireNative("decline").decline();
 });
 handleNative("native:confirm", async () => {
   const shield = shieldProposed;
   shieldProposed = false;
   const preauthorized = takeSpendAuthorization();
   if (shield) return requireNative("confirm").confirm();
-  return guardedSpend("Authorize transaction", () => requireNative("confirm").confirm(), preauthorized);
+  try {
+    return await guardedSpend("Authorize transaction", () => requireNative("confirm").confirm(), preauthorized);
+  } catch (e) {
+    // The proposal nobody authorized would hold sync paused.
+    if (e?.code === "SpendDeclined") await requireNative("decline").decline();
+    throw e;
+  }
 });
 handleNative("native:send", (_e, send_json) => {
   shieldProposed = false;
   return requireNative("send").send(send_json);
 });
+handleNative("native:send_all_shielded_funds", (_e, address, memo) => {
+  shieldProposed = false;
+  return requireNative("send_all_shielded_funds").send_all_shielded_funds(address, memo);
+});
+// Previews store no proposal, so they leave `shieldProposed` alone.
+handleNative("native:preview_send", (_e, send_json) => requireNative("preview_send").preview_send(send_json));
+handleNative("native:preview_send_all_shielded_funds", (_e, address, memo) =>
+  requireNative("preview_send_all_shielded_funds").preview_send_all_shielded_funds(address, memo),
+);
+handleNative("native:preview_shield", () => requireNative("preview_shield").preview_shield());
 // A deposit the provider must be able to attribute: the memo rides in an
 // OP_RETURN, and an empty one still asks for the transparent hop, which is
 // what gives the deposit a sender to read.

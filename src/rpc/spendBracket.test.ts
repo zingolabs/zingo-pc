@@ -62,6 +62,27 @@ describe("a spend runs with the engine stopped", () => {
     expect(calls).toEqual(["stop_sync", "poll_sync", "shield", "confirm", "configure"]);
   });
 
+  it("proposes a MAX send as a send of all the shielded funds", async () => {
+    answering("send_all_shielded_funds", JSON.stringify({ amount: 150000, fee: 10000 }));
+
+    await expect(makeRpc().sendTransaction([{ address: "u1all", amount: 150000 }], true)).resolves.toBe("ab12");
+
+    expect(calls).toEqual(["stop_sync", "poll_sync", "send_all_shielded_funds", "confirm", "configure"]);
+    expect(native.send_all_shielded_funds).toHaveBeenCalledWith("u1all", "");
+  });
+
+  // The amount on screen is the one the user agreed to.
+  it("sends nothing when a MAX send would pay another amount than the one shown", async () => {
+    answering("send_all_shielded_funds", JSON.stringify({ amount: 140000, fee: 10000 }));
+    answering("decline", "Proposal declined.");
+
+    await expect(makeRpc().sendTransaction([{ address: "u1all", amount: 150000 }], true)).rejects.toThrow(
+      "The amount available changed",
+    );
+
+    expect(calls).toEqual(["stop_sync", "poll_sync", "send_all_shielded_funds", "decline", "configure"]);
+  });
+
   it("stops it before a swap deposit that sends outright", async () => {
     const txids = await makeRpc().sendSwapDeposit({
       depositAddress: "t1vault",

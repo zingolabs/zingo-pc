@@ -392,7 +392,7 @@ export default class RPC {
     // The price keeps its own clock, and deliberately not a multiple of the
     // cycle's.
     //
-    // `zec_price_over_mixnet` holds the wallet's shared lock for the whole
+    // `zec_price` holds the wallet's shared lock for the whole
     // round trip, and over the mixnet that is seconds. Anything needing the
     // exclusive lock waits behind it — measured: `run_sync` answered in 37 to
     // 48ms while the tunnel was down and the price fetch failed instantly, and
@@ -1140,7 +1140,7 @@ export default class RPC {
       const json = JSON.parse(str);
       return {
         migratable: (json.migrated || 0) / 10 ** 8,
-        dust: (json.stranded || 0) / 10 ** 8,
+        dust: (json.residual || 0) / 10 ** 8,
         fee: (json.fee || 0) / 10 ** 8,
       };
     } catch (error) {
@@ -1155,8 +1155,7 @@ export default class RPC {
   // lock-free side channel, so it works while the drain holds the wallet lock.
   static async drainStatus(): Promise<{ total: number; built: number; sent: number; phase: string } | null> {
     try {
-      const s = JSON.parse(await native.drain_status());
-      return s.idle ? null : s;
+      return JSON.parse(await native.drain_status());
     } catch (error) {
       console.error(`Error drain status ${error}`);
       return null;
@@ -1267,8 +1266,11 @@ export default class RPC {
     );
   }
 
-  // Send a transaction using the already constructed sendJson structure
-  async sendTransaction(sendJson: Array<SendJsonToTypeType>): Promise<string> {
+  // Send a transaction using the already constructed sendJson structure.
+  // `sendsAll` is a MAX send: its one recipient gets all the shielded funds,
+  // which zingolib proposes on its own terms (an ordinary send of that amount
+  // can be refused).
+  async sendTransaction(sendJson: Array<SendJsonToTypeType>, sendsAll: boolean = false): Promise<string> {
     // sending
     let sendError: string = "";
     let sendFailure: FfiFailure | undefined;
@@ -1276,10 +1278,18 @@ export default class RPC {
     await this.withSyncStopped(async () => {
       try {
         // creating the propose
-        const proposeStr: string = await native.send(JSON.stringify(sendJson));
+        const all: boolean = sendsAll && sendJson.length === 1;
+        const proposeStr: string = all
+          ? await native.send_all_shielded_funds(sendJson[0].address, sendJson[0].memo ?? "")
+          : await native.send(JSON.stringify(sendJson));
         if (!proposeStr) {
           console.error("Internal Error propose");
           sendError = "Internal RPC Error: propose";
+        } else if (all && JSON.parse(proposeStr).amount !== sendJson[0].amount) {
+          // What can be sent moved since the amount was shown. The amount on
+          // screen is the one the user agreed to, so nothing goes out.
+          await native.decline();
+          sendError = "The amount available changed. Review the amount and send again.";
         }
         if (!sendError) {
           // creating the transaction
@@ -1775,7 +1785,7 @@ export default class RPC {
     // The price travels only over the mixnet: with it off for the session the
     // fetch refuses and the dashboard says so.
     try {
-      const resultStr: string = await native.zec_price_over_mixnet();
+      const resultStr: string = await native.zec_price();
       const resultJSON = JSON.parse(resultStr);
       this.fnSetZecPrice(resultJSON.current_price);
       this.lastPriceFailure = "";
