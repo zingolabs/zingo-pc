@@ -33,7 +33,6 @@ import RPC from "../rpc/rpc";
 import { ZcashURITarget } from "../utils/uris";
 import pickRotationTarget from "../utils/pickRotationTarget";
 import { defaultServerUri } from "../utils/recommendedServers";
-import selectFastestServer from "../utils/selectFastestServer";
 import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
 import { bookWithTags, readAddressTags, writeAddressTags } from "../components/addressBook/AddressbookImpl";
@@ -518,9 +517,10 @@ const AppRoutes: React.FC = () => {
     setSendPageState,
   ]);
 
-  // Changing the active server means reopening the wallet, the way the wallet
-  // settings screen already does. Swapping the URI on a live client left it
-  // unable to reach the new one, so every server picked that way looked dead.
+  // The open wallet moves to the server in place: zingolib connects to it
+  // first and only then leaves the old one, restarting the sync there. A
+  // server that does not answer changes nothing, except under Automatic,
+  // which takes ours answering or not and so reopens the wallet on it.
   // `selection` is what the caller means by the move, and only the caller
   // knows. A hand pick from the list is the `list` mode by definition; a
   // rotation is auto doing exactly what auto is for and must stay on it.
@@ -532,17 +532,16 @@ const AppRoutes: React.FC = () => {
       if (!wallet?.uri || target === wallet.uri) {
         return;
       }
-      // Probe before committing: reopening against a dead server would drop the
-      // user on the wallet-open error screen instead of on their balances.
-      // Automatic takes our server, answering or not.
-      const silent: boolean =
-        selection !== ServerSelectionEnum.auto &&
-        !(await selectFastestServer([
-          { uri: target, chain_name: wallet.chain_name, latency: null, default: false, obsolete: false },
-        ]));
-      if (silent) {
-        openErrorModal("Change Server", `${target} is not responding. Staying on the current server.`);
-        return;
+      let movedInPlace = true;
+      try {
+        await native.change_server(target);
+      } catch (error) {
+        console.error(`Error changing server ${error}`);
+        if (selection !== ServerSelectionEnum.auto) {
+          openErrorModal("Change Server", `${target} is not responding. Staying on the current server.`);
+          return;
+        }
+        movedInPlace = false;
       }
       // A named selection is the user deciding, and it wipes what rotation
       // had been remembering. Those exclusions are auto's own bookkeeping —
@@ -565,7 +564,12 @@ const AppRoutes: React.FC = () => {
       }
       setCurrentWallet(moved);
       setWallets(await ipcRenderer.invoke("wallets:all"));
-      navigateToLoadingScreenChangingWallet();
+      if (movedInPlace) {
+        // The new server's record starts over, and its info is read now.
+        await rpcRef.current?.configure();
+      } else {
+        navigateToLoadingScreenChangingWallet();
+      }
     },
     [currentWallet, openErrorModal, setCurrentWallet, setWallets, navigateToLoadingScreenChangingWallet],
   );

@@ -10,6 +10,7 @@ export const native = {
   set_wallet_base_dir: jest.fn(),
   start_security_scoped_access: jest.fn(),
   get_latest_block_server: jest.fn(),
+  change_server: jest.fn(),
   get_lightd_info_server: jest.fn(),
   // AddNewWallet
   init_new: jest.fn(),
