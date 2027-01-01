@@ -21,6 +21,8 @@ import SearchField from "../ui/SearchField";
 import TextField from "../ui/TextField";
 import listStyles from "../addNewWallet/AddNewWallet.module.css";
 import CustomServerTest from "./CustomServerTest";
+import OfflineSwitch from "./OfflineSwitch";
+import { useI18n } from "../../i18n/i18n";
 import styles from "./ServerModal.module.css";
 
 const PILL: Record<ServerHealthLevel, { tone: Tone; label: string }> = {
@@ -36,6 +38,7 @@ const ADVICE: Record<ServerSelectionEnum, string> = {
   [ServerSelectionEnum.auto]: "Switch to another server.",
   [ServerSelectionEnum.list]: "Choose another one from the list.",
   [ServerSelectionEnum.custom]: "Check the URI in the wallet settings.",
+  [ServerSelectionEnum.offline]: "",
 };
 
 /** A lightwalletd URI as typed: http(s), a host, an optional port. */
@@ -71,7 +74,12 @@ const ServerModal: React.FC<ServerModalProps> = ({
   const navigate = useNavigate();
   const { switchServer, delegateServerChoice, rotateServer, avoidedServers } = useContext(ContextApp);
   const { copy } = useCopy();
-  const [tab, setTab] = useState<ServerSelectionEnum>(mode || ServerSelectionEnum.auto);
+  const { t } = useI18n();
+  const offline: boolean = mode === ServerSelectionEnum.offline;
+  const [moving, setMoving] = useState<boolean>(false);
+  const [tab, setTab] = useState<ServerSelectionEnum>(
+    offline ? ServerSelectionEnum.auto : mode || ServerSelectionEnum.auto,
+  );
   const network: string = Utils.chainDisplayName(chainName);
 
   // Auto: somewhere to rotate to, asked once on open. A network may publish no
@@ -154,6 +162,22 @@ const ServerModal: React.FC<ServerModalProps> = ({
     closeModal();
   };
 
+  // Offline on: the wallet lets go of its server. Off: back to Automatic,
+  // or to a typed server on a network that has none of ours.
+  const setOffline = async (on: boolean) => {
+    const ours: string | undefined = defaultServerUri(chainName);
+    if (!on && !ours) {
+      toSettings();
+      return;
+    }
+    setMoving(true);
+    try {
+      await switchServer(on ? "" : (ours as string), on ? ServerSelectionEnum.offline : ServerSelectionEnum.auto);
+    } finally {
+      setMoving(false);
+    }
+  };
+
   const toSettings = () => {
     closeModal();
     navigate(routes.ADDNEWWALLET, { state: { mode: "settings" } });
@@ -167,13 +191,20 @@ const ServerModal: React.FC<ServerModalProps> = ({
     </Button>
   );
 
-  const bad = level === "down" || level === "unusable";
-  const shaky = level === "slow" || level === "unstable";
+  const bad = !offline && (level === "down" || level === "unusable");
+  const shaky = !offline && (level === "slow" || level === "unstable");
   const shown = servers.filter((s: ServerClass) => matchesAllWords(s.uri, query));
 
   let body: React.ReactNode;
   let footer: React.ReactNode;
-  if (tab === ServerSelectionEnum.auto) {
+  if (offline) {
+    body = <p className={styles.text}>{t("server.offline-card")}</p>;
+    footer = (
+      <Button variant="primary" onClick={closeModal}>
+        Done
+      </Button>
+    );
+  } else if (tab === ServerSelectionEnum.auto) {
     const onAuto = mode === ServerSelectionEnum.auto;
     body = (
       <>
@@ -313,7 +344,11 @@ const ServerModal: React.FC<ServerModalProps> = ({
       title={
         <span className={styles.titleRow}>
           Server
-          <StatusPill tone={PILL[level].tone}>● {PILL[level].label}</StatusPill>
+          {offline ? (
+            <StatusPill tone="muted">● {t("server.offline")}</StatusPill>
+          ) : (
+            <StatusPill tone={PILL[level].tone}>● {PILL[level].label}</StatusPill>
+          )}
         </span>
       }
       footer={footer}
@@ -328,17 +363,20 @@ const ServerModal: React.FC<ServerModalProps> = ({
           </AlertBanner>
         )}
         {shaky && <AlertBanner tone="info">{levelText}</AlertBanner>}
-        <Segmented<ServerSelectionEnum>
-          label="Server mode"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: ServerSelectionEnum.auto, label: "Auto" },
-            { value: ServerSelectionEnum.list, label: "List" },
-            { value: ServerSelectionEnum.custom, label: "Custom" },
-          ]}
-        />
+        <div className={offline ? styles.locked : undefined}>
+          <Segmented<ServerSelectionEnum | "">
+            label="Server mode"
+            value={offline ? "" : tab}
+            onChange={(next) => !offline && next && setTab(next)}
+            options={[
+              { value: ServerSelectionEnum.auto, label: "Auto" },
+              { value: ServerSelectionEnum.list, label: "List" },
+              { value: ServerSelectionEnum.custom, label: "Custom" },
+            ]}
+          />
+        </div>
         {body}
+        <OfflineSwitch checked={offline} disabled={moving} onChange={setOffline} />
       </div>
     </Modal>
   );

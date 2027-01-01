@@ -66,7 +66,7 @@ use zingolib::{
     SyncRecoveryObservables, TransparentAddressDiscovery,
 };
 use zcash_keys::encoding::AddressCodec;
-use zingolib::config::{ChainType, ClientConfig, WalletConfig, construct_indexer_uri};
+use zingolib::config::{ChainType, ClientConfig, WalletConfig, construct_indexer_uri, lib_birthday};
 use zingolib::data::PollReport;
 use zingolib::data::parsed_address::parse_address_json;
 use zingolib::lightclient::LightClient;
@@ -1012,6 +1012,15 @@ fn neon_start_security_scoped_access(mut cx: FunctionContext) -> JsResult<JsObje
     }
 }
 
+fn chain_type_of(chain_hint: &str) -> Result<ChainType, ZingolibError> {
+    match chain_hint {
+        "main" => Ok(ChainType::Mainnet),
+        "test" => Ok(ChainType::Testnet),
+        "regtest" => Ok(ChainType::DEFAULT_REGTEST),
+        _ => Err(FailureKind::Initialization.with("Not a valid chain hint!".to_string())),
+    }
+}
+
 // Builds the pieces shared by every wallet-construction entry point: a
 // `ClientConfigBuilder` primed with chain type, wallet dir/name and (unless
 // Offline) the indexer URI, plus the resolved `WalletSettings` and the parsed
@@ -1029,12 +1038,7 @@ fn construct_uri_load_config(
     let lightwalletd_uri = construct_indexer_uri(uri.clone())
         .map_err(|e| FailureKind::Initialization.with(format!("Invalid lightwalletd uri: {}", chain_text(&e))))?;
 
-    let chaintype = match chain_hint.as_str() {
-        "main" => ChainType::Mainnet,
-        "test" => ChainType::Testnet,
-        "regtest" => ChainType::DEFAULT_REGTEST,
-        _ => return Err(FailureKind::Initialization.with("Not a valid chain hint!".to_string())),
-    };
+    let chaintype = chain_type_of(&chain_hint)?;
     let performancetype = match performance_level.as_str() {
         "Maximum" => PerformanceLevel::Maximum,
         "High" => PerformanceLevel::High,
@@ -1181,25 +1185,32 @@ fn init_new(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_panic_guard(|| {
             reset_lightclient();
+            let offline = server_uri.is_empty();
+            let chain_type = chain_type_of(&chain_hint)?;
             let (builder, wallet_settings, lightwalletd_uri) =
                 construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
-            // Fetch the current chain tip from the server; the NewSeed wallet
-            // derives its birthday from this height (chain_height - 100).
-            let chain_height = RT.block_on(async move {
-                // `GetClientError::Transport` is `transparent` over tonic's
-                // `transport::Error`, whose Display is the bare words "transport
-                // error" — the DNS/TLS/refused-connection cause that names what
-                // actually failed lives in `source()`.
-                let mut indexer = dial_indexer(lightwalletd_uri)
-                    .await
-                    .map_err(|e| chain_text(&e))?;
-                indexer
-                    .get_latest_block(INDEXER_REQUEST_TIMEOUT)
-                    .await
-                    .map(|block_id| block_id.height as u32)
-                    .map_err(|e| chain_text(&e))
-            })
-            .map_err(|detail| FailureKind::Initialization.with(detail))?;
+            // The NewSeed wallet derives its birthday from this height
+            // (chain_height - 100): the server's tip, or with no server
+            // zingolib's Library Birthday, as the mobile binding does.
+            let chain_height = if offline {
+                lib_birthday(chain_type)
+            } else {
+                RT.block_on(async move {
+                    // `GetClientError::Transport` is `transparent` over tonic's
+                    // `transport::Error`, whose Display is the bare words "transport
+                    // error" — the DNS/TLS/refused-connection cause that names what
+                    // actually failed lives in `source()`.
+                    let mut indexer = dial_indexer(lightwalletd_uri)
+                        .await
+                        .map_err(|e| chain_text(&e))?;
+                    indexer
+                        .get_latest_block(INDEXER_REQUEST_TIMEOUT)
+                        .await
+                        .map(|block_id| block_id.height as u32)
+                        .map_err(|e| chain_text(&e))
+                })
+                .map_err(|detail| FailureKind::Initialization.with(detail))?
+            };
             let config = builder
                 .set_wallet_config(WalletConfig::NewSeed {
                     no_of_accounts: NonZeroU32::try_from(1).expect("hard-coded integer"),

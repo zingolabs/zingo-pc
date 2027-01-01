@@ -282,6 +282,57 @@ describe("AddNewWallet settings server", () => {
     expect(serverMoved).not.toHaveBeenCalled();
     consoleError.mockRestore();
   });
+
+  it("Tests that a wallet taken Offline lets go of its server without reopening", async () => {
+    (native.change_server as jest.Mock).mockResolvedValue("server set");
+    render(<AddNewWallet {...baseProps} serverMoved={serverMoved} />, {
+      initialRoute: inMode("settings"),
+      contextOverrides: { currentWallet: custom as never },
+    });
+
+    fireEvent.click(await screen.findByRole("switch", { name: "Offline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save & reopen" }));
+
+    await waitFor(() => expect(serverMoved).toHaveBeenCalled());
+    expect(native.change_server).toHaveBeenCalledWith("");
+    expect(baseProps.setCurrentWallet).toHaveBeenCalledWith(
+      expect.objectContaining({ uri: "", selection: ServerSelectionEnum.offline }),
+    );
+    expect(baseProps.navigateToLoadingScreenChangingWallet).not.toHaveBeenCalled();
+  });
+});
+
+describe("AddNewWallet offline", () => {
+  it("Tests that a wallet created Offline names no server and asks none for its tip", async () => {
+    (native.init_new as jest.Mock).mockReset().mockResolvedValue("{}");
+    (native.get_latest_block_server as jest.Mock).mockClear();
+    (native.wallet_exists as jest.Mock).mockResolvedValue(false);
+    await openForm("Create a new wallet");
+
+    fireEvent.click(screen.getByRole("switch", { name: "Offline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create wallet" }));
+
+    await waitFor(() => expect(native.init_new).toHaveBeenCalledWith("", "main", "High", 3, expect.any(String)));
+    await waitFor(() =>
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith(
+        "wallets:add",
+        expect.objectContaining({ uri: "", selection: ServerSelectionEnum.offline }),
+      ),
+    );
+    expect(native.get_latest_block_server).not.toHaveBeenCalled();
+  });
+
+  it("Tests that leaving Offline goes back to Automatic", async () => {
+    await openForm("Create a new wallet");
+
+    fireEvent.click(screen.getByRole("switch", { name: "Offline" }));
+    expect(screen.getByRole("switch", { name: "Offline" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("switch", { name: "Offline" }));
+
+    expect(await screen.findByText(/zec\.global/)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Offline" })).toHaveAttribute("aria-checked", "false");
+  });
 });
 
 describe("AddNewWallet server picker", () => {

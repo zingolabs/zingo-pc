@@ -15,6 +15,7 @@ import { native, shell } from "../../../electronBridge";
 import routes from "../../../constants/routes.json";
 import { useI18n } from "../../../i18n/i18n";
 import Utils from "../../../utils/utils";
+import { isOffline } from "../../../utils/isOffline";
 import { ZcashURITarget } from "../../../utils/uris";
 import { userFacingError } from "../../../utils/userFacingError";
 import { formatDateTime } from "../../../utils/dates";
@@ -260,7 +261,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
                 {t("history.tx-explorer")}
               </Button>
             )}
-            {failed && sent && !readOnly && (
+            {failed && sent && !readOnly && !isOffline(currentWallet) && (
               <Button variant="primary" size="small" onClick={tryAgain}>
                 {t("history.try-again")}
               </Button>
@@ -404,7 +405,8 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
               {t("swap.save-contact")}
             </Button>
           ) : (
-            !readOnly && (
+            !readOnly &&
+            !isOffline(currentWallet) && (
               <Button variant="text" size="small" icon={SendIcon} onClick={sendMore}>
                 {t("history.send-more")}
               </Button>

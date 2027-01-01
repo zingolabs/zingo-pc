@@ -156,7 +156,7 @@ export default class AppState {
   mixnetView: MixnetView;
   serverHealth: ServerHealthState;
   rotateServer: () => void;
-  switchServer: (uri: string, selection?: ServerSelectionEnum) => void;
+  switchServer: (uri: string, selection?: ServerSelectionEnum) => void | Promise<void>;
   /** Hand the choice of server back to the wallet, keeping the one in use. */
   delegateServerChoice: () => void;
   reopenWallet: () => void;

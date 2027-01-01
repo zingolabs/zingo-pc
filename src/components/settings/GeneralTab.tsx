@@ -87,7 +87,7 @@ const UpdatesRow = () => {
   );
 };
 
-const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "unattached", "died"];
+const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "unattached", "died", "off"];
 
 const GeneralTab = () => {
   const { t, language } = useI18n();

@@ -15,6 +15,7 @@ import { useSwapService } from "../../context/ContextSwapService";
 import { native, shell } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
 import { formatDateTime } from "../../utils/dates";
+import { isOffline } from "../../utils/isOffline";
 import {
   SwapDirectionEnum,
   buildChainAddressUrl,
@@ -386,7 +387,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
           >
             {t("swap.detail-explorers")}
           </Button>
-          {struck && (
+          {struck && !isOffline(currentWallet) && (
             <Button variant="secondary" onClick={() => swapAgain(true)}>
               {t("swap.detail-new-quote")}
             </Button>
@@ -396,7 +397,7 @@ const SwapDetailModal: React.FC<SwapDetailModalProps> = ({
               {t("swap.save-contact")}
             </Button>
           )}
-          {!readOnly && !!swapMoreAddress && (
+          {!readOnly && !isOffline(currentWallet) && !!swapMoreAddress && (
             <Button variant="secondary" onClick={() => swapAgain(false)}>
               {t("swap.detail-swap-more")}
             </Button>

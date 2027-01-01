@@ -15,13 +15,15 @@ type SyncCardProps = {
   /** Two decimals, truncated; null before the figure has been fetched. */
   scanPercent: string | null;
   scanIsComplete: boolean;
+  /** No server by the user's choice: the figures are the last scan's. */
+  offline: boolean;
   expanded: boolean;
   onToggle: () => void;
   doRescan: () => void;
 };
 
 /** One line on the scan, with the nonlinear scanning map one click away. */
-const SyncCard = ({ scanPercent, scanIsComplete, expanded, onToggle, doRescan }: SyncCardProps) => {
+const SyncCard = ({ scanPercent, scanIsComplete, offline, expanded, onToggle, doRescan }: SyncCardProps) => {
   const { t } = useI18n();
   const { info, syncingStatus, birthday } = useContext(ContextApp);
   const [hover, setHover] = useState<string | null>(null);
@@ -33,11 +35,14 @@ const SyncCard = ({ scanPercent, scanIsComplete, expanded, onToggle, doRescan }:
 
   // A stopped session leaves its last figures behind while the chain goes on,
   // so its percentage says it is the last thing measured, never "synced".
-  const stopped: boolean = !!syncingStatus.stopped;
+  const stopped: boolean = !!syncingStatus.stopped || offline;
   const done: boolean = scanIsComplete && !stopped;
   const value: number | undefined = scanPercent === null ? undefined : Number(scanPercent) / 100;
-  const headline: string =
-    scanPercent === null
+  const headline: string = offline
+    ? scanPercent === null
+      ? t("dashboard.headline-offline-none")
+      : t("dashboard.headline-offline", { n: scanPercent })
+    : scanPercent === null
       ? t("syncing")
       : stopped
         ? t("dashboard.headline-stopped", { n: scanPercent })
@@ -92,7 +97,7 @@ const SyncCard = ({ scanPercent, scanIsComplete, expanded, onToggle, doRescan }:
         </div>
 
         <div className={styles.syncRight}>
-          <Button variant="quiet" size="small" icon={RotateCwIcon} onClick={doRescan}>
+          <Button variant="quiet" size="small" icon={RotateCwIcon} disabled={offline} onClick={doRescan}>
             {t("sync.rescan")}
           </Button>
           <InfoTip label={t("sync.info-acc")}>{t("sync.tip-text")}</InfoTip>

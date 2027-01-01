@@ -4,6 +4,7 @@ import { ArrowRightLeftIcon, CopyIcon, EllipsisIcon, PencilIcon, QrCodeIcon, Sen
 import styles from "../Addressbook.module.css";
 import { AddressBookEntryClass, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../../appstate";
 import { ZcashURITarget } from "../../../utils/uris";
+import { isOffline } from "../../../utils/isOffline";
 import routes from "../../../constants/routes.json";
 import Utils, { type AddressDisplayKind, displayKindOf, isPublicKind } from "../../../utils/utils";
 import { ContextApp } from "../../../context/ContextAppState";
@@ -84,9 +85,10 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
 
   // Sending a mainnet address from a testnet wallet would fail, and this
   // wallet holds no other asset to send.
-  const sendable = !readOnly && isZec && !!currentWallet && currentWallet.chain_name === item.chain;
+  const offline = isOffline(currentWallet);
+  const sendable = !readOnly && !offline && isZec && !!currentWallet && currentWallet.chain_name === item.chain;
   // ZEC is the near side of every swap, and swaps are mainnet-only.
-  const swappable = !readOnly && !isZec && currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
+  const swappable = !readOnly && !offline && !isZec && currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
 
   return (
     <div

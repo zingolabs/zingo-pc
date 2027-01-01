@@ -577,7 +577,8 @@
       "retrying": "Mixnet'e henüz ulaşılamıyor",
       "unattached": "Bağlı değil",
       "died": "Mixnet bağlantısı koptu",
-      "unknown": "Bilinmiyor"
+      "unknown": "Bilinmiyor",
+      "off": "Kapalı (çevrimdışı mod)"
     },
     "wallets-folder": "Cüzdan klasörü",
     "no-folder": "Henüz klasör seçilmedi",
@@ -880,7 +881,10 @@
     "quick-change": "Değiştir",
     "quick-send-to": "{name} kişisine gönder",
     "quick-available": "Kul.",
-    "quick-memo-add": "Not ekle"
+    "quick-memo-add": "Not ekle",
+    "price-offline": "Zingo çevrimdışıyken itibari para değerleri boş kalır.",
+    "headline-offline": "Çevrimdışı · son tarama %{n}",
+    "headline-offline-none": "Çevrimdışı"
   },
   "sidebar": {
     "collapse": "Kenar çubuğunu daralt",
@@ -896,7 +900,8 @@
     "server-unstable": "Kararsız",
     "server-down": "Çöktü",
     "server-unusable": "Uygun değil",
-    "server-back": "{host} yeniden çalışıyor"
+    "server-back": "{host} yeniden çalışıyor",
+    "nym-off": "Kapalı"
   },
   "header": {
     "total-balance": "Toplam bakiye",
@@ -930,7 +935,11 @@
     "behind": "Geride"
   },
   "server": {
-    "details": "Ayrıntılar"
+    "details": "Ayrıntılar",
+    "offline": "Çevrimdışı",
+    "offline-sub": "Hiçbir sunucuya bağlanma.",
+    "offline-card": "Zingo hiçbir sunucuya bağlanmıyor",
+    "offline-link": "Zingo çevrimdışı. Ödeme bağlantısı Gönder'de, bir sunucu seçtiğinizde hazır."
   },
   "ironwoodbanner": {
     "hide": "Gizle"
@@ -1599,7 +1608,8 @@
     "unattached": "Bağlı değil",
     "unattached-detail": "Mixnet, açık cüzdanla birlikte başlar.",
     "stranded": "Gönderim mixnet hazır olana kadar bekler: Zingo PC yalnızca Nym üzerinden gönderir.",
-    "privacy": "Rapor sunucuları, zamanları ve hataları içerir; asla anahtarları, adresleri veya bakiyeleri içermez."
+    "privacy": "Rapor sunucuları, zamanları ve hataları içerir; asla anahtarları, adresleri veya bakiyeleri içermez.",
+    "offline": "Bu cüzdan çevrimdışı modda olduğu için mixnet kapalı. Yeniden başlatmak için bir sunucu seçin."
   },
   "walletseed": {
     "vk-copied": "Görüntüleme anahtarı kopyalandı",

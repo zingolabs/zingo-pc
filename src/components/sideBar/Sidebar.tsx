@@ -16,6 +16,7 @@ import { WalletSwitcher } from "../walletBar";
 import { ServerHealthLine } from "../serverHealthLine";
 import IconButton from "../ui/IconButton";
 import MixnetIcon, { MixnetPhase, mixnetPhase } from "../ui/MixnetIcon";
+import { isOffline } from "../../utils/isOffline";
 import { useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
@@ -55,7 +56,7 @@ const NYM_TONE: Record<MixnetPhase, string> = {
 };
 
 /** The keys of settings.nym-status. */
-const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "unattached", "died"];
+const NYM_STATUS_KEYS = ["ready", "bootstrapping", "retrying", "unattached", "died", "off"];
 
 /** A shortcut as this system writes it: Ctrl+Shift, or the Mac's symbols. */
 const shortcut = (key: string): string =>
@@ -114,11 +115,19 @@ const Sidebar: React.FC<SidebarProps> = ({
   const memos = useMemo(() => messages.filter((vt) => !!vt.memos && vt.memos.join("") !== ""), [messages]);
   const newMemos = useUnseenCount("messages", badgeWallet, memos, location.pathname === routes.MESSAGES);
   const newTransfers = useUnseenCount("history", badgeWallet, valueTransfers, location.pathname === routes.HISTORY);
+  const offline: boolean = isOffline(currentWallet);
   const nymPhase = mixnetPhase(mixnetView.statusKey);
   const nymStatusKey = mixnetView.statusKey.replace("mixnet.status.", "");
   const nymStatus: string = t(
     `settings.nym-status.${NYM_STATUS_KEYS.includes(nymStatusKey) ? nymStatusKey : "unknown"}`,
   );
+
+  // Taken Offline while on a screen that spends: there is nothing to do there.
+  useEffect(() => {
+    if (offline && (location.pathname === routes.SEND || location.pathname === routes.SWAP)) {
+      navigate(routes.DASHBOARD);
+    }
+  }, [offline, location.pathname, navigate]);
 
   const [payURIModalIsOpen, setPayURIModalIsOpen] = useState<boolean>(false);
   const [payURIModalInputValue, setPayURIModalInputValue] = useState<string | undefined>(undefined);
@@ -443,6 +452,8 @@ const Sidebar: React.FC<SidebarProps> = ({
       setSendTo(parsedUri);
     }
 
+    // Offline has no Send to open: the request waits there for a server.
+    if (offline) return t("server.offline-link");
     navigate(routes.SEND);
     return "";
   };
@@ -523,7 +534,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           iconname={ZingoHome}
           compact={rail}
         />
-        {!readOnly && walletReady && (
+        {!readOnly && walletReady && !offline && (
           <SidebarMenuItem
             name={t("send.title")}
             routeName={routes.SEND}
@@ -544,7 +555,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         {/* Two reasons the entry can be absent rather than dead. SwapKit routes
             none of our providers off mainnet, and a swap's deposit is a spend,
             which a viewing-key wallet cannot make. */}
-        {walletReady && !readOnly && currentWallet.chain_name === ServerChainNameEnum.mainChainName && (
+        {walletReady && !readOnly && !offline && currentWallet.chain_name === ServerChainNameEnum.mainChainName && (
           <SidebarMenuItem
             name={t("swap.title")}
             routeName={routes.SWAP}
@@ -589,16 +600,16 @@ const Sidebar: React.FC<SidebarProps> = ({
             {!!currentWallet.id && !currentWalletOpenError && <ServerHealthLine compact={rail} />}
             <button
               type="button"
-              className={`${styles.tile} ${NYM_TONE[nymPhase]}`}
+              className={`${styles.tile} ${offline ? "" : NYM_TONE[nymPhase]}`}
               onClick={() => setMixnetModalIsOpen(true)}
               title={[`Nym Mixnet \u2014 ${nymStatus}`, mixnetView.narration].filter(Boolean).join("\n")}
               aria-label="Nym mixnet settings"
             >
-              <MixnetIcon phase={nymPhase} />
+              <MixnetIcon phase={offline ? "off" : nymPhase} />
               {!rail && (
                 <span className={styles.tileText}>
                   <span className={styles.tileTitle}>Nym</span>
-                  <span className={styles.tileSub}>{t(`sidebar.nym-${nymPhase}`)}</span>
+                  <span className={styles.tileSub}>{t(offline ? "sidebar.nym-off" : `sidebar.nym-${nymPhase}`)}</span>
                 </span>
               )}
             </button>

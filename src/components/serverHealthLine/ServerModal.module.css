@@ -10,6 +10,12 @@
   gap: var(--space-8);
 }
 
+/* What the Offline switch sets aside: shown, and out of reach. */
+.locked {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .text {
   margin: 0;
   font-size: var(--text-sm);

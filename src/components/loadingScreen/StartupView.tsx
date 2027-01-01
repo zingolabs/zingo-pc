@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n/i18n";
 import routes from "../../constants/routes.json";
 import APP_VERSION from "../../version";
 import Utils from "../../utils/utils";
+import { isOffline } from "../../utils/isOffline";
 import { useCopy } from "../common/useCopy";
 import AlertBanner from "../ui/AlertBanner";
 import Avatar from "../ui/Avatar";
@@ -104,7 +105,9 @@ const StartupView = (props: StartupViewProps) => {
   // step names it as well.
   const label: string =
     current === "check" || current === "file" || current === "server"
-      ? t(`startup.step-${current}`, { server: serverName(wallet?.uri ?? "") })
+      ? t(`startup.step-${current}`, {
+          server: isOffline(wallet) ? t("server.offline") : serverName(wallet?.uri ?? ""),
+        })
       : t(`startup.step-${current}`);
 
   return (

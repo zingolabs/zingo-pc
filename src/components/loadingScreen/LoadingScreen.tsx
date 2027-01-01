@@ -13,6 +13,7 @@ import {
 import RPC from "../../rpc/rpc";
 import { ContextApp } from "../../context/ContextAppState";
 import serverUrisList from "../../utils/serverUrisList";
+import { isOffline } from "../../utils/isOffline";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
 import { compareWalletOrder } from "../../utils/walletOrder";
@@ -196,6 +197,14 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
     let uri: string = "",
       chain_name: ServerChainNameEnum = ServerChainNameEnum.mainChainName,
       selection: ServerSelectionEnum = ServerSelectionEnum.list;
+    // Offline is the user's choice of no server: nothing is picked for them.
+    if (serverselection === ServerSelectionEnum.offline) {
+      return {
+        uri: "",
+        chain_name: serverchain_name || ServerChainNameEnum.mainChainName,
+        selection: ServerSelectionEnum.offline,
+      };
+    }
     if (!serveruri) {
       // Nothing usable stored, so there is no choice to respect: land on `auto`
       // and let the block below pick. Keep whatever chain the settings do name
@@ -770,7 +779,7 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
         // Passed rather than read back from context: `setReadOnly` has only
         // just been called, so the context still holds the previous wallet's
         // value on this tick.
-        this.getInfo(!readOnly, currentWallet.chain_name);
+        this.getInfo(!readOnly, currentWallet.chain_name, isOffline(currentWallet));
       }
     } catch (error) {
       console.error("Error initializing", error);
@@ -794,13 +803,13 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
     }
   };
 
-  getInfo = async (canSpend: boolean, walletChain: ServerChainNameEnum) => {
+  getInfo = async (canSpend: boolean, walletChain: ServerChainNameEnum, offline: boolean) => {
     // Try getting the info.
     try {
       const { runRPCConfigure, setInfo } = this.props;
 
-      this.setStep("connecting to server");
-      const info: InfoClass = await RPC.getInfoObject(canSpend, walletChain);
+      if (!offline) this.setStep("connecting to server");
+      const info: InfoClass = await RPC.getInfoObject(canSpend, walletChain, offline);
 
       if (info.error) {
         this.props.setFetchError("info", `${info.error}`);
@@ -808,7 +817,7 @@ class LoadingScreen extends Component<LoadingScreenProps, LoadingScreenState> {
 
       setInfo(info);
 
-      this.setStep("starting sync");
+      if (!offline) this.setStep("starting sync");
       runRPCConfigure();
 
       // This will cause a redirect to the dashboard screen

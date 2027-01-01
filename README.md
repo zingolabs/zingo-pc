@@ -264,6 +264,11 @@ focus shows a ring on every control, and the app follows the system's
     launch asks the registry nothing. With no network at launch the choice
     holds untouched
   - **Custom** — your own `lightwalletd` URI
+- **Offline**, a switch under the server choice (new wallet, wallet settings and the Server panel), set per wallet:
+  the wallet connects to no server. It can be created, restored or opened that way, and shows the balance, history,
+  addresses and keys its file holds. Nothing is synced, rescanned or priced, Send, Swap and Shield are hidden, the
+  sidebar and the sync pill say Offline, and Sync all skips it. A payment link waits in Send. Turning it off goes
+  back to Auto and the sync starts; on an open wallet both ways happen in place
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
   clearnet servers and ranked by 30-day uptime; the server lists add the built-in servers it lacks after
   them. It is fetched only over Nym, so until a wallet opens the built-in list (or the last list fetched) applies

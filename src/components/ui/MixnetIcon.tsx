@@ -21,8 +21,8 @@ export const mixnetPhase = (statusKey: string): MixnetPhase => {
 /** Nym's own logo, for places of status and identity; never in a Badge or a Button. */
 export const NymLogo = ({ size }: { size: number }) => <img src={nymOn} width={size} height={size} alt="" />;
 
-/** Mobile's MixnetIcon: the logo in an arc that orbits while it connects, a red ring once lost. */
-const MixnetIcon = ({ phase, size = 20 }: { phase: MixnetPhase; size?: number }) => {
+/** Mobile's MixnetIcon: the logo in an arc that orbits while it connects, a red ring once lost, bare when off. */
+const MixnetIcon = ({ phase, size = 20 }: { phase: MixnetPhase | "off"; size?: number }) => {
   const logo = Math.round(size * 0.64);
   const orbiting = phase === "connecting" || phase === "retrying";
   return (

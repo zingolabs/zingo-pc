@@ -3,6 +3,7 @@ import React, { useContext, useEffect, useMemo, useState } from "react";
 import { ContextApp } from "../../context/ContextAppState";
 import { ValueTransferClass, ValueTransferStatusEnum } from "../appstate";
 import { describeSendRoute } from "../../rpc/components/mixnetPresenter";
+import { isOffline } from "../../utils/isOffline";
 import cstyles from "../common/Common.module.css";
 
 /**
@@ -59,6 +60,7 @@ export function useShieldState(quote: boolean = true): ShieldState {
     shieldQuoteReason,
     valueTransfers,
     syncingStatus,
+    currentWallet,
   } = useContext(ContextApp);
 
   const [shieldFee, setShieldFee] = useState<number>(0);
@@ -81,7 +83,8 @@ export function useShieldState(quote: boolean = true): ShieldState {
     (syncingStatus.percentage_total_blocks_scanned ?? 0) >= 100;
 
   const confirmedTransparent: number = totalBalance.confirmedTransparentBalance;
-  const worthQuoting: boolean = confirmedTransparent > 0 && !readOnly && !anyPending;
+  // Offline there is no server to price a shield, nor to send it.
+  const worthQuoting: boolean = confirmedTransparent > 0 && !readOnly && !anyPending && !isOffline(currentWallet);
   const quoting: boolean = worthQuoting && quote;
 
   useEffect(() => {

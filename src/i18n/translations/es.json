@@ -577,7 +577,8 @@
       "retrying": "Aún no alcanza la mixnet",
       "unattached": "Sin conectar",
       "died": "Se perdió la conexión con la mixnet",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "off": "Desactivada (modo sin conexión)"
     },
     "wallets-folder": "Carpeta de billeteras",
     "no-folder": "Aún no hay carpeta elegida",
@@ -880,7 +881,10 @@
     "quick-change": "Cambiar",
     "quick-send-to": "Enviar a {name}",
     "quick-available": "Disp.",
-    "quick-memo-add": "Añadir memo"
+    "quick-memo-add": "Añadir memo",
+    "price-offline": "Los valores en moneda local quedan en blanco mientras Zingo está sin conexión.",
+    "headline-offline": "Sin conexión · último escaneo {n}%",
+    "headline-offline-none": "Sin conexión"
   },
   "sidebar": {
     "collapse": "Contraer la barra lateral",
@@ -896,7 +900,8 @@
     "server-unstable": "Inestable",
     "server-down": "Caído",
     "server-unusable": "No sirve",
-    "server-back": "{host} vuelve a funcionar"
+    "server-back": "{host} vuelve a funcionar",
+    "nym-off": "Desactivada"
   },
   "header": {
     "total-balance": "Saldo total",
@@ -930,7 +935,11 @@
     "behind": "Pendientes"
   },
   "server": {
-    "details": "Detalles"
+    "details": "Detalles",
+    "offline": "Sin conexión",
+    "offline-sub": "No conectar con ningún servidor.",
+    "offline-card": "Zingo no se conecta a ningún servidor",
+    "offline-link": "Zingo está sin conexión. El enlace de pago está en Enviar, listo cuando elijas un servidor."
   },
   "ironwoodbanner": {
     "hide": "Ocultar"
@@ -1599,7 +1608,8 @@
     "unattached": "Sin conexión",
     "unattached-detail": "La mixnet arranca con la billetera abierta.",
     "stranded": "Los envíos esperan a que la mixnet esté lista: Zingo PC solo envía por Nym.",
-    "privacy": "El informe contiene servidores, horas y errores, nunca claves, direcciones ni saldos."
+    "privacy": "El informe contiene servidores, horas y errores, nunca claves, direcciones ni saldos.",
+    "offline": "La mixnet está desactivada porque esta billetera está en modo sin conexión. Elige un servidor para volver a levantarla."
   },
   "walletseed": {
     "vk-copied": "Clave de visualización copiada",
