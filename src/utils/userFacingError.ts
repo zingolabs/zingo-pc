@@ -2,13 +2,14 @@
  * The message worth putting in front of a user, out of what a failure looks
  * like by the time it has crossed the app.
  *
- * A refusal from the wallet arrives wearing every layer it passed through:
+ * A refusal from the wallet itself arrives clean: the native bridge rethrows
+ * it as an `FfiFailure` whose message is the wallet's own detail. Anything
+ * else that crossed IPC arrives wearing every layer it passed through:
  *
- *   Error: Critical Error calculate send fee Error: Error invoking remote
- *   method 'native:get_spendable_balance_with_address': Error: Error: read:
- *   insufficient funds: 0 available of 10000 required
+ *   Error: Error invoking remote method 'wallets:update': Error: Error:
+ *   saving wallet: disk full
  *
- * Only the last clause is a fact about the user's money. Everything before it
+ * Only the last clause is a fact the user can act on. Everything before it
  * is bookkeeping — worth keeping in the console, worth nothing on screen.
  *
  * Two layers are stripped, each for its own reason:

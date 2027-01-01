@@ -6,7 +6,6 @@ import {
   TransparentAddressClass,
   SyncStatusType,
   SendJsonToTypeType,
-  SendProposeType,
   SendType,
   ValueTransferStatusEnum,
   ValueTransferKindEnum,
@@ -17,6 +16,7 @@ import {
 } from "../components/appstate";
 
 import { native, ipcRenderer } from "../electronBridge";
+import { FfiFailure, ffiCodeOf } from "./ffi";
 import { RPCInfoType } from "./components/RPCInfoType";
 import { RPCValueTransferType } from "./components/RPCValueTransferType";
 import { RPCIronwoodDrainType } from "./components/RPCIronwoodDrainType";
@@ -84,6 +84,8 @@ const RETURN_PROBE_MS = 10 * 60 * 1000;
 const RECONNECT_GRACE_MS = 10 * 1000;
 /** How often the price in a currency other than USD is asked for. */
 const FIAT_PRICE_MS = 60 * 1000;
+/** Shown while a wallet that opened without its server waits for it. */
+const SERVER_NOT_ANSWERING = "The server is not answering. The wallet is open and will sync once it does.";
 
 export default class RPC {
   fnSetTotalBalance: (tb: TotalBalanceClass) => void;
@@ -392,7 +394,7 @@ export default class RPC {
     // The price keeps its own clock, and deliberately not a multiple of the
     // cycle's.
     //
-    // `zec_price_over_mixnet` holds the wallet's shared lock for the whole
+    // `zec_price` holds the wallet's shared lock for the whole
     // round trip, and over the mixnet that is seconds. Anything needing the
     // exclusive lock waits behind it — measured: `run_sync` answered in 37 to
     // 48ms while the tunnel was down and the price fetch failed instantly, and
@@ -506,10 +508,9 @@ export default class RPC {
 
   // Shield the transparent balance into the shielded pool. The destination is
   // Ironwood: zingolib redirects any orchard send to Ironwood at NU6.3. Throws
-  // on any failure (empty result, parse error, or a `{ error }` from
-  // propose/confirm); the thrown message is the error text. Returns the
-  // comma-joined txids on success. No "Error:" prose ever crosses on the data
-  // channel — the caller's catch turns a throw into its own error surface.
+  // on any failure (a typed rejection from propose/confirm, an empty result, a
+  // parse error); the thrown message is the error text. Returns the
+  // comma-joined txids on success.
   async shieldTransparentBalanceToIronwood(): Promise<string> {
     return this.withSyncStopped(async () => this.shieldWithSyncStopped());
   }
@@ -518,14 +519,11 @@ export default class RPC {
     // PROPOSING
     const shieldResult: string = await native.shield();
     if (!shieldResult) throw new Error("internal error: empty shield result");
-    const shieldJSON: { fee?: number; error?: string } = JSON.parse(shieldResult);
-    if (shieldJSON.error) throw new Error(`shield: ${shieldJSON.error}`);
 
     // SHIELDING
     const confirmResult: string = await native.confirm();
     if (!confirmResult) throw new Error("internal error: empty confirm result");
-    const confirmJSON: { txids?: string[]; error?: string } = JSON.parse(confirmResult);
-    if (confirmJSON.error) throw new Error(`confirm: ${confirmJSON.error}`);
+    const confirmJSON: { txids?: string[] } = JSON.parse(confirmResult);
     if (confirmJSON.txids && confirmJSON.txids.length > 0) {
       return confirmJSON.txids.join(", ");
     }
@@ -893,7 +891,13 @@ export default class RPC {
       // A rescan is something the user asked for and then watches. Failing it
       // in the console alone left them watching a progress bar that was never
       // going to move.
-      this.fnSetFetchError(fullRescan ? "Rescan" : "Sync", userFacingError(error));
+      // A wallet opened while its server did not answer has none until a
+      // launch finds it answering again.
+      const waitsForServer = ffiCodeOf(error) === "Offline";
+      this.fnSetFetchError(
+        fullRescan ? "Rescan" : "Sync",
+        waitsForServer ? SERVER_NOT_ANSWERING : userFacingError(error),
+      );
     }
   }
 
@@ -1142,18 +1146,13 @@ export default class RPC {
     try {
       const str: string = await native.plan_orchard_drain();
       const json = JSON.parse(str);
-      // Failures now cross as `{ error }` JSON; migratable -1 is the caller's
-      // error sentinel.
-      if (json.error) {
-        console.error(`Error orchard drain plan: ${json.error}`);
-        return { migratable: -1, dust: 0, fee: 0 };
-      }
       return {
         migratable: (json.migrated || 0) / 10 ** 8,
-        dust: (json.stranded || 0) / 10 ** 8,
+        dust: (json.residual || 0) / 10 ** 8,
         fee: (json.fee || 0) / 10 ** 8,
       };
     } catch (error) {
+      // migratable -1 is the caller's error sentinel.
       console.error(`Error orchard drain plan ${error}`);
       return { migratable: -1, dust: 0, fee: 0 };
     }
@@ -1164,8 +1163,7 @@ export default class RPC {
   // lock-free side channel, so it works while the drain holds the wallet lock.
   static async drainStatus(): Promise<{ total: number; built: number; sent: number; phase: string } | null> {
     try {
-      const s = JSON.parse(await native.drain_status());
-      return s.idle ? null : s;
+      return JSON.parse(await native.drain_status());
     } catch (error) {
       console.error(`Error drain status ${error}`);
       return null;
@@ -1276,51 +1274,59 @@ export default class RPC {
     );
   }
 
-  // Send a transaction using the already constructed sendJson structure
-  async sendTransaction(sendJson: Array<SendJsonToTypeType>): Promise<string> {
+  // Send a transaction using the already constructed sendJson structure.
+  // `sendsAll` is a MAX send: its one recipient gets all the shielded funds,
+  // which zingolib proposes on its own terms (an ordinary send of that amount
+  // can be refused).
+  async sendTransaction(sendJson: Array<SendJsonToTypeType>, sendsAll: boolean = false): Promise<string> {
     // sending
     let sendError: string = "";
+    let sendFailure: FfiFailure | undefined;
     let sendTxids: string = "";
     await this.withSyncStopped(async () => {
       try {
         // creating the propose
-        const proposeStr: string = await native.send(JSON.stringify(sendJson));
+        const all: boolean = sendsAll && sendJson.length === 1;
+        const proposeStr: string = all
+          ? await native.send_all_shielded_funds(sendJson[0].address, sendJson[0].memo ?? "")
+          : await native.send(JSON.stringify(sendJson));
         if (!proposeStr) {
           console.error("Internal Error propose");
           sendError = "Internal RPC Error: propose";
+        } else if (all && JSON.parse(proposeStr).amount !== sendJson[0].amount) {
+          // What can be sent moved since the amount was shown. The amount on
+          // screen is the one the user agreed to, so nothing goes out.
+          await native.decline();
+          sendError = "The amount available changed. Review the amount and send again.";
         }
         if (!sendError) {
-          const proposeJSON: SendProposeType = JSON.parse(proposeStr);
-          if (proposeJSON.error) {
-            console.error(`Error propose ${proposeJSON.error}`);
-            sendError = proposeJSON.error;
+          // creating the transaction
+          const sendStr: string = await native.confirm();
+          if (!sendStr) {
+            console.error("Internal Error confirm");
+            sendError = "Internal RPC Error: confirm";
           }
           if (!sendError) {
-            // creating the transaction
-            const sendStr: string = await native.confirm();
-            if (!sendStr) {
-              console.error("Internal Error confirm");
-              sendError = "Internal RPC Error: confirm";
-            }
-            if (!sendError) {
-              const sendJSON: SendType = JSON.parse(sendStr);
-              if (sendJSON.error) {
-                console.error(`Error confirm ${sendJSON.error}`);
-                sendError = sendJSON.error;
-              } else if (sendJSON.txids && sendJSON.txids.length > 0) {
-                sendTxids = sendJSON.txids.join(", ");
-              }
+            const sendJSON: SendType = JSON.parse(sendStr);
+            if (sendJSON.txids && sendJSON.txids.length > 0) {
+              sendTxids = sendJSON.txids.join(", ");
             }
           }
         }
       } catch (error) {
-        console.error(`Critical Error send ${error}`);
-        sendError = `Error: send ${error}`;
+        console.error(`Error send ${error}`);
+        // The wallet's own refusal goes on as it is: its code says where the
+        // send stopped.
+        if (error instanceof FfiFailure) sendFailure = error;
+        else sendError = `Error: send ${error}`;
       }
     });
 
     if (sendTxids) {
       return sendTxids;
+    }
+    if (sendFailure) {
+      throw sendFailure;
     }
     if (sendError) {
       throw new Error(sendError);
@@ -1381,17 +1387,18 @@ export default class RPC {
     // Sends outright, so it stops the engine first the way `sendTransaction`
     // does.
     return this.withSyncStopped(async () => {
-      const answer: string = await native.send_swap_deposit(
-        args.depositAddress,
-        args.amountAtomic,
-        // Empty when the shape is wanted for the sender alone: the
-        // OP_RETURN output carries nothing, and the deshield to the
-        // transparent address is the point.
-        args.memoBytes && carriesMemo ? bytesToHex(args.memoBytes) : "",
-      );
       // A failure after the deshield throws DepositAfterDeshieldError,
       // which the caller resumes with `resumeSwapDeposit`.
-      return depositTxIds(answer);
+      return depositTxIds(
+        native.send_swap_deposit(
+          args.depositAddress,
+          args.amountAtomic,
+          // Empty when the shape is wanted for the sender alone: the
+          // OP_RETURN output carries nothing, and the deshield to the
+          // transparent address is the point.
+          args.memoBytes && carriesMemo ? bytesToHex(args.memoBytes) : "",
+        ),
+      );
     });
   }
 
@@ -1401,7 +1408,7 @@ export default class RPC {
    * stored proposal from that step. Answers the vault payment's txid alone.
    */
   async resumeSwapDeposit(opReturnTxId?: string): Promise<string[]> {
-    return this.withSyncStopped(async () => depositTxIds(await native.resume_swap_deposit(opReturnTxId ?? "")));
+    return this.withSyncStopped(async () => depositTxIds(native.resume_swap_deposit(opReturnTxId ?? "")));
   }
 
   // Runs an operation that spends with the sync engine stopped, and brings
@@ -1462,18 +1469,13 @@ export default class RPC {
       try {
         const resultStr: string = await native.drain_orchard_to_ironwood();
         if (resultStr) {
-          const resultJSON: RPCIronwoodDrainType & { error?: string } = JSON.parse(resultStr);
-          // Failures now cross as `{ error }` JSON alongside the success shape.
-          if (resultJSON.error) {
-            console.error(`Error drain orchard to ironwood: ${resultJSON.error}`);
-            return { result: null, error: resultJSON.error };
-          }
+          const resultJSON: RPCIronwoodDrainType = JSON.parse(resultStr);
           return { result: resultJSON, error: "" };
         }
         return { result: null, error: "Error: Internal RPC Error: drain orchard to ironwood" };
       } catch (error) {
-        console.error(`Critical error drain orchard to ironwood: ${error}`);
-        return { result: null, error: `Error: ${error}` };
+        console.error(`Error drain orchard to ironwood: ${error}`);
+        return { result: null, error: error instanceof FfiFailure ? error.message : `Error: ${error}` };
       }
     });
   }
@@ -1492,17 +1494,13 @@ export default class RPC {
     try {
       const resultStr: string = await RPC.spending(() => native.migrate_to_ironwood());
       if (resultStr) {
-        const resultJSON: FfiMigrationSummary & { error?: string } = JSON.parse(resultStr);
-        if (resultJSON.error) {
-          console.error(`Error migrate to ironwood: ${resultJSON.error}`);
-          return { result: null, error: resultJSON.error };
-        }
+        const resultJSON: FfiMigrationSummary = JSON.parse(resultStr);
         return { result: resultJSON, error: "" };
       }
       return { result: null, error: "Error: Internal RPC Error: migrate to ironwood" };
     } catch (error) {
-      console.error(`Critical error migrate to ironwood: ${error}`);
-      return { result: null, error: `Error: ${error}` };
+      console.error(`Error migrate to ironwood: ${error}`);
+      return { result: null, error: error instanceof FfiFailure ? error.message : `Error: ${error}` };
     } finally {
       // Always resume the background sync loop.
       await this.configure();
@@ -1653,9 +1651,9 @@ export default class RPC {
     }
   }
 
-  // reconcile_migration returning its applied/recommended actions (Debug
-  // strings), for the driver's diagnostics. Does not sync; offline-safe.
-  static async reconcileActions(): Promise<string[]> {
+  // reconcile_migration returning its applied/recommended actions, for the
+  // driver's diagnostics. Does not sync; offline-safe.
+  static async reconcileActions(): Promise<{ action: string }[]> {
     try {
       return JSON.parse(await native.reconcile_migration()).actions ?? [];
     } catch (error) {
@@ -1700,7 +1698,7 @@ export default class RPC {
   //       jittered window (schedule::place). That is the privacy-preserving
   //       recovery, broadcasting nothing correlated now.
   //
-  //     - PromptCatchUp (windows that passed while closed with parts still
+  //     - prompt_catch_up (windows that passed while closed with parts still
   //       Assigned) is deliberately NOT auto-sent: broadcasting at app-open time
   //       correlates the batch with the user's activity, which needs the ZIP 318
   //       disclosure. That is the user-triggered executeDueParts ("Send now"),
@@ -1727,7 +1725,7 @@ export default class RPC {
         await RPC.autoBroadcastIfDue();
         // Apply privacy-safe unattended fixes (promote / rebuild-forward / complete).
         const actions = await RPC.reconcileActions();
-        if (actions.some((a) => a.includes("PromptCatchUp"))) {
+        if (actions.some((a) => a.action === "prompt_catch_up")) {
           // Windows were missed while closed with parts still Assigned. We do NOT
           // send them here: broadcasting at app-open time correlates the late
           // batch with the user's activity (ZIP 318). That is the user-triggered
@@ -1795,7 +1793,7 @@ export default class RPC {
     // The price travels only over the mixnet: with it off for the session the
     // fetch refuses and the dashboard says so.
     try {
-      const resultStr: string = await native.zec_price_over_mixnet();
+      const resultStr: string = await native.zec_price();
       const resultJSON = JSON.parse(resultStr);
       this.fnSetZecPrice(resultJSON.current_price);
       this.lastPriceFailure = "";

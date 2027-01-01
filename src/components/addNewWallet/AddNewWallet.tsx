@@ -694,16 +694,13 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         // save, which would write the file again.
         walletClosedRef.current = true;
         if (deletesFile) {
-          const resultDelete: { error?: string } = JSON.parse(
-            await native.delete_wallet(
-              currentWallet.uri,
-              currentWallet.chain_name,
-              currentWallet.performanceLevel,
-              3,
-              currentWallet.fileName ? currentWallet.fileName : "zingo-wallet.dat",
-            ),
+          await native.delete_wallet(
+            currentWallet.uri,
+            currentWallet.chain_name,
+            currentWallet.performanceLevel,
+            3,
+            currentWallet.fileName ? currentWallet.fileName : "zingo-wallet.dat",
           );
-          if (resultDelete.error) throw new Error(resultDelete.error);
           if (swapsRef.current) {
             // The address book is shared by every wallet: the tags of the
             // addresses this wallet's swaps made go with its swaps.

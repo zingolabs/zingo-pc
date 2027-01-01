@@ -13,6 +13,7 @@ import {
   AddressBookEntryClass,
 } from "../appstate";
 import { ContextApp } from "../../context/ContextAppState";
+import { FfiFailure } from "../../rpc/ffi";
 
 jest.mock("../../electronBridge");
 
@@ -596,11 +597,11 @@ describe("Send", () => {
     // and ask again: the fee blinked out and back on every keystroke.
     it("keeps the fee while a memo is typed", async () => {
       spendable(2);
-      (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+      (native.preview_send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
       render(<StatefulSend initial={stateWith({ to: "u1abc", amount: 0.5 })} />);
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       await waitFor(() => expect(feeText()).toMatch(/\d/));
-      const quotes = (native.send as jest.Mock).mock.calls.length;
+      const quotes = (native.preview_send as jest.Mock).mock.calls.length;
 
       act(() => {
         rowProps(0).updateToField(null, null, "hello");
@@ -609,22 +610,22 @@ describe("Send", () => {
       await wait(600);
 
       expect(feeText()).toMatch(/\d/);
-      expect((native.send as jest.Mock).mock.calls.length).toBe(quotes);
+      expect((native.preview_send as jest.Mock).mock.calls.length).toBe(quotes);
     });
 
     it("asks again when an amount changes", async () => {
       spendable(2);
-      (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+      (native.preview_send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
       render(<StatefulSend initial={stateWith({ to: "u1abc", amount: 0.5 })} />);
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       await waitFor(() => expect(feeText()).toMatch(/\d/));
-      const quotes = (native.send as jest.Mock).mock.calls.length;
+      const quotes = (native.preview_send as jest.Mock).mock.calls.length;
 
       act(() => {
         rowProps(0).updateToField(null, "0.6", null);
       });
 
-      await waitFor(() => expect((native.send as jest.Mock).mock.calls.length).toBeGreaterThan(quotes));
+      await waitFor(() => expect((native.preview_send as jest.Mock).mock.calls.length).toBeGreaterThan(quotes));
     });
 
     // A dash in its place read as a fee of nothing, rather than as a quote
@@ -638,14 +639,14 @@ describe("Send", () => {
 
     it("quotes one fee for the whole batch", async () => {
       spendable(2);
-      (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 15_000 }));
+      (native.preview_send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 15_000 }));
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: { sendPageState: stateWith({ to: "u1a", amount: 0.5 }, { to: "u1b", amount: 0.25 }) },
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       reportRow(1, { valid: true, addressKind: AddressKindEnum.unified });
-      await waitFor(() => expect(native.send).toHaveBeenCalled());
-      const outputs = JSON.parse((native.send as jest.Mock).mock.calls.at(-1)[0]);
+      await waitFor(() => expect(native.preview_send).toHaveBeenCalled());
+      const outputs = JSON.parse((native.preview_send as jest.Mock).mock.calls.at(-1)[0]);
       expect(outputs.map((o: any) => o.address)).toEqual(["u1a", "u1b"]);
       await waitFor(() => expect(feeText()).toMatch(/0\.00015/));
     });
@@ -660,7 +661,7 @@ describe("Send", () => {
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.transparent });
       await wait(450);
-      expect(native.send).not.toHaveBeenCalled();
+      expect(native.preview_send).not.toHaveBeenCalled();
     });
 
     it("Tests that no fee is asked when a unified address with only a transparent receiver is still at zero.", async () => {
@@ -670,27 +671,27 @@ describe("Send", () => {
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified, publicReceiver: true });
       await wait(450);
-      expect(native.send).not.toHaveBeenCalled();
+      expect(native.preview_send).not.toHaveBeenCalled();
     });
 
     // A zero-valued shielded output is allowed: a memo with no money is a
     // message. Its fee is there as soon as the address is.
     it("quotes the fee for a shielded recipient at zero as soon as its address is valid", async () => {
       spendable(2);
-      (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+      (native.preview_send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: { sendPageState: stateWith({ to: "u1abc", amount: 0 }) },
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
-      await waitFor(() => expect(native.send).toHaveBeenCalled());
-      expect(JSON.parse((native.send as jest.Mock).mock.calls.at(-1)[0])[0].amount).toBe(0);
+      await waitFor(() => expect(native.preview_send).toHaveBeenCalled());
+      expect(JSON.parse((native.preview_send as jest.Mock).mock.calls.at(-1)[0])[0].amount).toBe(0);
     });
 
     // A quote is harmless, a send is not: no amount and no memo would pay a fee
     // to deliver nothing, so Send waits for one or the other.
     it("offers to send nothing only when a memo goes with it", async () => {
       spendable(2);
-      (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+      (native.preview_send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
       const mixnetView = {
         ...jest.requireActual("../../rpc/components/mixnetPresenter").UNKNOWN_MIXNET_VIEW,
         sendBlocked: false,
@@ -700,7 +701,7 @@ describe("Send", () => {
         contextOverrides: { mixnetView, sendPageState: stateWith({ to: "u1abc", amount: 0 }) },
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
-      await waitFor(() => expect(native.send).toHaveBeenCalled());
+      await waitFor(() => expect(native.preview_send).toHaveBeenCalled());
       await wait(50);
       expect(screen.getByRole("button", { name: /Review & send/ })).toBeDisabled();
       unmount();
@@ -712,16 +713,31 @@ describe("Send", () => {
       await waitFor(() => expect(screen.getByRole("button", { name: /Review & send/ })).toBeEnabled());
     });
 
+    // The figure the wallet gives as sendable is sized by a send-all
+    // proposal, and an ordinary send of it can be refused.
+    it("prices a send of everything available as a send of all the shielded funds", async () => {
+      spendable(2);
+      (native.preview_send_all_shielded_funds as jest.Mock).mockResolvedValue(
+        JSON.stringify({ amount: 2 * 10 ** 8, fee: 10_000 }),
+      );
+      render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
+        contextOverrides: { sendPageState: stateWith({ to: "u1abc", amount: 2 }) },
+      });
+      reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
+      await waitFor(() => expect(native.preview_send_all_shielded_funds).toHaveBeenCalledWith("u1abc", ""));
+      expect(native.preview_send).not.toHaveBeenCalled();
+    });
+
     // The open row says it beside its amount; the footer repeating it was one
     // warning shown twice.
     it("leaves a single recipient's warning to the row", async () => {
       spendable(2);
-      (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+      (native.preview_send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: { sendPageState: stateWith({ to: "u1abc", amount: 0 }) },
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
-      await waitFor(() => expect(native.send).toHaveBeenCalled());
+      await waitFor(() => expect(native.preview_send).toHaveBeenCalled());
       await wait(50);
       expect(screen.queryByText(/amount or a memo|no amount or memo/)).not.toBeInTheDocument();
     });
@@ -730,7 +746,7 @@ describe("Send", () => {
     // the footer names every one, the open one (the last, here) included.
     it("names every recipient that carries nothing in a batch", async () => {
       spendable(2);
-      (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+      (native.preview_send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: {
           sendPageState: stateWith(
@@ -768,7 +784,7 @@ describe("Send", () => {
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       reportRow(1, { valid: false });
       await wait(450);
-      expect(native.send).not.toHaveBeenCalled();
+      expect(native.preview_send).not.toHaveBeenCalled();
     });
 
     it("does not quote a batch that exceeds the spendable funds", async () => {
@@ -779,7 +795,7 @@ describe("Send", () => {
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       reportRow(1, { valid: true, addressKind: AddressKindEnum.unified });
       expect(await screen.findByText("Total exceeds spendable funds")).toBeInTheDocument();
-      expect(native.send).not.toHaveBeenCalled();
+      expect(native.preview_send).not.toHaveBeenCalled();
     });
 
     it("captures errors returned by native.get_spendable_balance_with_address", async () => {
@@ -789,7 +805,7 @@ describe("Send", () => {
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       await wait(450);
-      expect(native.send).not.toHaveBeenCalled();
+      expect(native.preview_send).not.toHaveBeenCalled();
     });
 
     it("keeps the spendable funds when zingolib reads 0 while it still has a block to scan", async () => {
@@ -826,7 +842,7 @@ describe("Send", () => {
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       await wait(450);
       expect(screen.getByTestId("send-spendable").textContent).toMatch(/^0 /);
-      expect(native.send).not.toHaveBeenCalled();
+      expect(native.preview_send).not.toHaveBeenCalled();
     });
 
     it("handles thrown exceptions while reading the spendable funds", async () => {
@@ -836,12 +852,12 @@ describe("Send", () => {
       });
       reportRow(0, { valid: true, addressKind: AddressKindEnum.unified });
       await wait(450);
-      expect(native.send).not.toHaveBeenCalled();
+      expect(native.preview_send).not.toHaveBeenCalled();
     });
 
     it("shows the proposal's own error under the recipients", async () => {
       spendable(2);
-      (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ error: "insufficient" }));
+      (native.preview_send as jest.Mock).mockRejectedValue(new FfiFailure({ code: "Send", message: "insufficient" }));
       render(<Send sendTransaction={jest.fn()} setSendPageState={jest.fn()} />, {
         contextOverrides: { sendPageState: stateWith({ to: "u1abc", amount: 0.5 }) },
       });
@@ -886,7 +902,7 @@ describe("Send to a contact saved from a ZNS name", () => {
     (native.get_spendable_balance_with_address as jest.Mock).mockResolvedValue(
       JSON.stringify({ spendable_balance: 2 * 10 ** 8 }),
     );
-    (native.send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+    (native.preview_send as jest.Mock).mockResolvedValue(JSON.stringify({ fee: 10_000 }));
     (native.parse_address as jest.Mock).mockImplementation(async (address: string) =>
       JSON.stringify({
         status: "success",

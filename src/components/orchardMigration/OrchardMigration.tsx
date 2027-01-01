@@ -436,7 +436,9 @@ const OrchardMigration: React.FC<OrchardMigrationProps> = ({ drainToIronwood }) 
         <DetailList>
           <DetailRow label={t("migration.moved")} value={zec(result.migrated / 100_000_000)} />
           <DetailRow label={t("migration.fees-paid")} value={`${zatsToZec(result.fee)} ${info.currencyName}`} />
-          {result.dust > 0 && <DetailRow label={t("migration.left-dust")} value={zec(result.dust / 100_000_000)} />}
+          {result.residual > 0 && (
+            <DetailRow label={t("migration.left-dust")} value={zec(result.residual / 100_000_000)} />
+          )}
           {result.txids.map((txid, i) => {
             const url = explorerUrl(txid);
             return (

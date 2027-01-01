@@ -778,47 +778,30 @@ const AppRoutes: React.FC = () => {
 
   const calculateShieldFee = useCallback(async (): Promise<number> => {
     try {
-      // Proposing is how the fee is asked for, and zingolib stores the
-      // proposal it answers with — see the `clear_proposal` in the finally.
-      const result: string = await native.shield();
+      // A preview: no proposal is stored and sync keeps running.
+      const result: string = await native.preview_shield();
       if (!result) {
         setFetchError("Shield", "the wallet returned no shielding quote");
         setShieldQuoteReason("the wallet returned no shielding quote");
         return 0;
       }
       const resultJSON = JSON.parse(result);
-      if (resultJSON.error) {
-        // A quote the wallet cannot give yet is an answer, not a fault: see
-        // `shieldQuoteSaysNotYet`. No fee means no button, which is the right
-        // screen either way.
-        const reason: string = userFacingError(resultJSON.error);
-        // Said in three places, because each answers a different question: the
-        // log for a report, the banner for a fault, and the shield block for
-        // the user looking at transparent funds and no button. The refusals
-        // kept off the banner are ordinary states rather than faults — and
-        // they are precisely the ones that used to leave the screen silent.
-        console.log(`Shield quote refused: ${reason}`);
-        setShieldQuoteReason(reason);
-        if (!shieldQuoteSaysNotYet(reason)) setFetchError("Shield", reason);
-        return 0;
-      }
       setShieldQuoteReason("");
       return resultJSON.fee ? resultJSON.fee / 10 ** 8 : 0;
     } catch (error) {
-      console.error(`Critical Error calculate shield fee ${error}`);
+      // A quote the wallet cannot give yet is an answer, not a fault: see
+      // `shieldQuoteSaysNotYet`. No fee means no button, which is the right
+      // screen either way.
       const reason: string = userFacingError(error);
+      // Said in three places, because each answers a different question: the
+      // log for a report, the banner for a fault, and the shield block for
+      // the user looking at transparent funds and no button. The refusals
+      // kept off the banner are ordinary states rather than faults — and
+      // they are precisely the ones that used to leave the screen silent.
+      console.log(`Shield quote refused: ${reason}`);
       setShieldQuoteReason(reason);
       if (!shieldQuoteSaysNotYet(reason)) setFetchError("Shield", reason);
       return 0;
-    } finally {
-      // The proposal this quote stored, and the sync pause it holds, are
-      // dropped as soon as the fee has been read. Nothing here is going to
-      // send it: the Shield button proposes again when it is pressed.
-      try {
-        await native.clear_proposal();
-      } catch (error) {
-        console.error(`Error clearing the shield quote proposal ${error}`);
-      }
     }
   }, [setFetchError]);
 
@@ -853,16 +836,19 @@ const AppRoutes: React.FC = () => {
     );
   }, [openConfirmModal]);
 
-  const runRPCSendTransaction = useCallback(async (sendJson: SendManyJsonType[]): Promise<string> => {
-    try {
-      const result: string = await rpcRef.current!.sendTransaction(sendJson);
-      if (!result) throw result;
-      return result;
-    } catch (err) {
-      console.error("route sendtx error", err);
-      throw err;
-    }
-  }, []);
+  const runRPCSendTransaction = useCallback(
+    async (sendJson: SendManyJsonType[], sendsAll?: boolean): Promise<string> => {
+      try {
+        const result: string = await rpcRef.current!.sendTransaction(sendJson, sendsAll);
+        if (!result) throw result;
+        return result;
+      } catch (err) {
+        console.error("route sendtx error", err);
+        throw err;
+      }
+    },
+    [],
+  );
 
   const runRPCSendSwapDeposit = useCallback(
     async (args: {

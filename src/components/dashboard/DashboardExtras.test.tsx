@@ -210,7 +210,7 @@ describe("Dashboard extras", () => {
       }),
     );
     native.get_spendable_balance_with_address.mockResolvedValue(JSON.stringify({ spendable_balance: 2 * 10 ** 8 }));
-    native.send.mockResolvedValue(JSON.stringify({ fee: 10_000 }));
+    native.preview_send.mockResolvedValue(JSON.stringify({ fee: 10_000 }));
     renderDash({
       mixnetView: {
         ...jest.requireActual("../../rpc/components/mixnetPresenter").UNKNOWN_MIXNET_VIEW,
