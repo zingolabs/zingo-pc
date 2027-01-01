@@ -91,7 +91,9 @@ module.exports = function (webpackEnv) {
             plugins: [
               require("postcss-flexbugs-fixes"),
               require("postcss-preset-env")({
-                autoprefixer: { flexbox: "no-2009" },
+                // The app only ever runs in Electron's Chromium, which needs
+                // no vendor prefixes.
+                autoprefixer: false,
                 stage: 3,
               }),
               postcssNormalize(),
