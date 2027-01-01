@@ -23,6 +23,7 @@ import { useI18n } from "../../i18n/i18n";
 import routes from "../../constants/routes.json";
 import Avatar from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
+import { isOffline } from "../../utils/isOffline";
 import Icon from "../ui/Icon";
 import IconButton from "../ui/IconButton";
 import RenameWalletModal from "./RenameWalletModal";
@@ -348,6 +349,7 @@ const WalletSwitcher = ({
                                 {w.creationType !== CreationTypeEnum.Ufvk && w.backedUp === false && (
                                   <Badge tone="warning">{t("wallets.not-backed-up")}</Badge>
                                 )}
+                                {isOffline(w) && <Badge tone="muted">{t("server.offline")}</Badge>}
                               </span>
                             </span>
                             {w.id === currentWallet.id && <Icon icon={CheckIcon} size="md" className={styles.check} />}

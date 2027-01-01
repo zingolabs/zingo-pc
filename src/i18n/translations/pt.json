@@ -939,7 +939,8 @@
     "offline": "Offline",
     "offline-sub": "Não ligar a nenhum servidor.",
     "offline-card": "O Zingo não está ligado a nenhum servidor",
-    "offline-link": "O Zingo está offline. O link de pagamento está em Enviar, pronto quando escolher um servidor."
+    "offline-link": "O Zingo está offline. O link de pagamento está em Enviar, pronto quando escolher um servidor.",
+    "offline-needs-server": "O Zingo está offline. Escolha primeiro um servidor."
   },
   "ironwoodbanner": {
     "hide": "Ocultar"
@@ -1240,7 +1241,8 @@
     "opt-import-title": "Importar de outra instalação",
     "opt-import-sub": "Migra carteiras, contatos e swaps de uma instalação anterior",
     "change-language": "Alterar idioma",
-    "change-currency": "Alterar moeda"
+    "change-currency": "Alterar moeda",
+    "err-server-network": "{server} está em {theirs} e esta carteira está em {network}. As definições não foram guardadas."
   },
   "payuri": {
     "title": "Pagar URI (ZIP-321)",
@@ -1298,7 +1300,8 @@
     "banner-running": "Sincronizando todas as carteiras",
     "banner-count": "{done} de {total} concluídas",
     "banner-count-auto": "{done} de {total} concluídas · a cada {n} min",
-    "banner-in-hand": "Em andamento · {name}:"
+    "banner-in-hand": "Em andamento · {name}:",
+    "offline": "Offline · não sincronizada"
   },
   "migration": {
     "accept": "Aceitar",

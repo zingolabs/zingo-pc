@@ -294,6 +294,20 @@ describe("AddNewWallet settings server", () => {
     );
   });
 
+  it("Tests that a typed server on another network is refused before the wallet moves", async () => {
+    (native.get_lightd_info_server as jest.Mock).mockResolvedValueOnce('{"chain_name":"test"}');
+
+    await saveWithServer("https://testnet.example:443");
+
+    expect(
+      await screen.findByText(
+        "https://testnet.example:443 is on Testnet, and this wallet is on Mainnet. Settings were not saved.",
+      ),
+    ).toBeInTheDocument();
+    expect(native.change_server).not.toHaveBeenCalled();
+    expect(baseProps.setCurrentWallet).not.toHaveBeenCalled();
+  });
+
   it("Tests that a server that does not answer saves nothing", async () => {
     (native.change_server as jest.Mock).mockRejectedValue(new Error("Indexer"));
     const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});

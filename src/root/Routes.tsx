@@ -34,6 +34,9 @@ import { ZcashURITarget } from "../utils/uris";
 import pickRotationTarget from "../utils/pickRotationTarget";
 import { defaultServerUri } from "../utils/recommendedServers";
 import { isOffline } from "../utils/isOffline";
+import { useI18n } from "../i18n/i18n";
+import Utils from "../utils/utils";
+import { serverChainOf } from "../utils/serverChainOf";
 import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
 import { bookWithTags, readAddressTags, writeAddressTags } from "../components/addressBook/AddressbookImpl";
@@ -76,6 +79,7 @@ function deepEqual(a: unknown, b: unknown): boolean {
 
 const AppRoutes: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useI18n();
   // For the menu listeners, subscribed once: navigate changes with the location.
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
@@ -538,6 +542,19 @@ const AppRoutes: React.FC = () => {
       if (!target && selection !== ServerSelectionEnum.offline) {
         return;
       }
+      // A typed server is the one choice no list vetted, and zingolib
+      // connects to a server of any network: the wallet would move there and
+      // then fail to sync.
+      if (selection === ServerSelectionEnum.custom) {
+        const theirs: string | null = await serverChainOf(target);
+        if (theirs && theirs !== wallet.chain_name) {
+          openErrorModal(
+            "Change Server",
+            `${target} is on ${Utils.chainDisplayName(theirs as ServerChainNameEnum) || theirs}, and this wallet is on ${Utils.chainDisplayName(wallet.chain_name)}. Staying on the current server.`,
+          );
+          return;
+        }
+      }
       let movedInPlace = true;
       try {
         await native.change_server(target);
@@ -836,7 +853,7 @@ const AppRoutes: React.FC = () => {
 
   const runRPCRescan = useCallback(() => {
     if (isOffline(currentWallet)) {
-      openErrorModal("Rescan Wallet", "Zingo is offline. Pick a server first.");
+      openErrorModal("Rescan Wallet", t("server.offline-needs-server"));
       return;
     }
     openConfirmModal(
@@ -848,7 +865,7 @@ const AppRoutes: React.FC = () => {
       undefined,
       { label: "Rescan" },
     );
-  }, [openConfirmModal, openErrorModal, currentWallet]);
+  }, [openConfirmModal, openErrorModal, currentWallet, t]);
 
   const runRPCSendTransaction = useCallback(
     async (sendJson: SendManyJsonType[], sendsAll?: boolean): Promise<string> => {
@@ -1039,6 +1056,7 @@ const AppRoutes: React.FC = () => {
           key={swapWalletKey.current}
           chainName={currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName}
           enabled={!!currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING}
+          offline={isOffline(currentWallet)}
         >
           <SwapExpiryNotice />
           <OwnSwapTags claim={claimSwapTags} />

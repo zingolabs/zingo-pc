@@ -266,8 +266,8 @@ focus shows a ring on every control, and the app follows the system's
   - **Custom** — your own `lightwalletd` URI
 - **Offline**, a switch under the server choice (new wallet, wallet settings and the Server panel), set per wallet:
   the wallet connects to no server. It can be created, restored or opened that way, and shows the balance, history,
-  addresses and keys its file holds. Nothing is synced, rescanned or priced, Send, Swap and Shield are hidden, the
-  sidebar and the sync pill say Offline, and Sync all skips it. A payment link waits in Send. Turning it off goes
+  addresses and keys its file holds. Nothing is synced, rescanned or priced, no swap is quoted or tracked, Send, Swap and Shield are hidden, the
+  sidebar, the sync pill and the wallet list say Offline, and Sync all lists it without syncing it. A payment link waits in Send. Turning it off goes
   back to Auto and the sync starts; on an open wallet both ways happen in place
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
   clearnet servers and ranked by 30-day uptime; the server lists add the built-in servers it lacks after
@@ -279,7 +279,8 @@ focus shows a ring on every control, and the app follows the system's
   List picks from the registry timed from here, Custom takes a typed URI, tests it first if asked (its network, block and
   answer time, read straight from the server without touching the wallet) or leads to the wallet settings;
   diagnostics copy from any tab. A server picked there takes over in place: the wallet stays open, the sync restarts on
-  the new server, and one that does not answer leaves the wallet on the server it had
+  the new server, and one that does not answer leaves the wallet on the server it had. A typed server on another network than the
+  wallet's is refused
 - In Auto on another server, the default server is checked every 10 minutes, and the way back is offered
   once it answers up to date twice in a row. Stay keeps the wallet where it is for the session. The check
   waits while the machine is offline, for 10 seconds after the network comes back, and while a payment is

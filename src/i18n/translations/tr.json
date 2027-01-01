@@ -939,7 +939,8 @@
     "offline": "Çevrimdışı",
     "offline-sub": "Hiçbir sunucuya bağlanma.",
     "offline-card": "Zingo hiçbir sunucuya bağlanmıyor",
-    "offline-link": "Zingo çevrimdışı. Ödeme bağlantısı Gönder'de, bir sunucu seçtiğinizde hazır."
+    "offline-link": "Zingo çevrimdışı. Ödeme bağlantısı Gönder'de, bir sunucu seçtiğinizde hazır.",
+    "offline-needs-server": "Zingo çevrimdışı. Önce bir sunucu seçin."
   },
   "ironwoodbanner": {
     "hide": "Gizle"
@@ -1240,7 +1241,8 @@
     "opt-import-title": "Başka bir kurulumdan içe aktar",
     "opt-import-sub": "Cüzdanları, kişileri ve takasları önceki kurulumdan taşır",
     "change-language": "Dili değiştir",
-    "change-currency": "Para birimini değiştir"
+    "change-currency": "Para birimini değiştir",
+    "err-server-network": "{server} {theirs} ağında, bu cüzdan ise {network} ağında. Ayarlar kaydedilmedi."
   },
   "payuri": {
     "title": "URI ile öde (ZIP-321)",
@@ -1298,7 +1300,8 @@
     "banner-running": "Tüm cüzdanlar eşitleniyor",
     "banner-count": "{total} içinden {done} tamam",
     "banner-count-auto": "{total} içinden {done} tamam · {n} dk'da bir",
-    "banner-in-hand": "Sıradaki · {name}:"
+    "banner-in-hand": "Sıradaki · {name}:",
+    "offline": "Çevrimdışı · eşitlenmiyor"
   },
   "migration": {
     "accept": "Kabul et",

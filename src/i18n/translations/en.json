@@ -939,7 +939,8 @@
     "offline": "Offline",
     "offline-sub": "Don't connect to any server.",
     "offline-card": "Zingo isn't connecting to any server",
-    "offline-link": "Zingo is offline. The payment link is in Send, ready once you pick a server."
+    "offline-link": "Zingo is offline. The payment link is in Send, ready once you pick a server.",
+    "offline-needs-server": "Zingo is offline. Pick a server first."
   },
   "ironwoodbanner": {
     "hide": "Hide"
@@ -1240,7 +1241,8 @@
     "opt-import-title": "Import from another installation",
     "opt-import-sub": "Moves wallets, contacts and swaps from an earlier installation",
     "change-language": "Change language",
-    "change-currency": "Change currency"
+    "change-currency": "Change currency",
+    "err-server-network": "{server} is on {theirs}, and this wallet is on {network}. Settings were not saved."
   },
   "payuri": {
     "title": "Pay URI (ZIP-321)",
@@ -1298,7 +1300,8 @@
     "banner-running": "Syncing all wallets",
     "banner-count": "{done} of {total} done",
     "banner-count-auto": "{done} of {total} done · every {n} min",
-    "banner-in-hand": "In hand · {name}:"
+    "banner-in-hand": "In hand · {name}:",
+    "offline": "Offline · not synced"
   },
   "migration": {
     "accept": "Accept",

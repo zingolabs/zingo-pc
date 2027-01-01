@@ -939,7 +939,8 @@
     "offline": "Sin conexión",
     "offline-sub": "No conectar con ningún servidor.",
     "offline-card": "Zingo no se conecta a ningún servidor",
-    "offline-link": "Zingo está sin conexión. El enlace de pago está en Enviar, listo cuando elijas un servidor."
+    "offline-link": "Zingo está sin conexión. El enlace de pago está en Enviar, listo cuando elijas un servidor.",
+    "offline-needs-server": "Zingo está sin conexión. Elige antes un servidor."
   },
   "ironwoodbanner": {
     "hide": "Ocultar"
@@ -1240,7 +1241,8 @@
     "opt-import-title": "Importar de otra instalación",
     "opt-import-sub": "Migra billeteras, libreta y swaps desde una instalación anterior",
     "change-language": "Cambiar idioma",
-    "change-currency": "Cambiar moneda"
+    "change-currency": "Cambiar moneda",
+    "err-server-network": "{server} está en {theirs} y esta billetera está en {network}. No se han guardado los ajustes."
   },
   "payuri": {
     "title": "Pagar URI (ZIP-321)",
@@ -1298,7 +1300,8 @@
     "banner-running": "Sincronizando todas las billeteras",
     "banner-count": "{done} de {total} hechas",
     "banner-count-auto": "{done} de {total} hechas · cada {n} min",
-    "banner-in-hand": "En curso · {name}:"
+    "banner-in-hand": "En curso · {name}:",
+    "offline": "Sin conexión · no se sincroniza"
   },
   "migration": {
     "accept": "Aceptar",

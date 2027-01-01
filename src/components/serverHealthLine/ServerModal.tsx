@@ -90,6 +90,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
   // other server, and offering a move with nowhere to go was the old bug.
   const [elsewhere, setElsewhere] = useState<number | null>(null);
   useEffect(() => {
+    if (mode === ServerSelectionEnum.offline) return;
     let dropped = false;
     rotationCandidates(chainName, [...avoidedServers, currentUri]).then((c) => {
       if (!dropped) setElsewhere(c.length);
@@ -99,7 +100,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
     };
     // Asked once per open: the avoided list changing does not re-ask.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chainName, currentUri]);
+  }, [chainName, currentUri, mode]);
 
   // List: the registry, then each server timed from here. A sweep, not a race:
   // the list exists to compare, so every answer is waited for, and the rows are

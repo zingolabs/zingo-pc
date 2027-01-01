@@ -28,6 +28,7 @@ import { userFacingError } from "../../utils/userFacingError";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
 import { defaultServerUri, withRecommended, withStatic } from "../../utils/recommendedServers";
+import { serverChainOf } from "../../utils/serverChainOf";
 import Utils from "../../utils/utils";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
 import { defaultWalletAlias } from "../../utils/defaultWalletAlias";
@@ -608,6 +609,21 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       // and Automatic takes our server answering or not.
       const reopens: boolean =
         performanceLevel !== currentWallet.performanceLevel || selectedSelection === ServerSelectionEnum.auto;
+      // A typed server is the one choice no list vetted, and zingolib
+      // connects to a server of any network.
+      if (serverChanged && selectedSelection === ServerSelectionEnum.custom) {
+        const theirs: string | null = await serverChainOf(selectedServer);
+        if (theirs && theirs !== currentWallet.chain_name) {
+          setError(
+            t("addwallet.err-server-network", {
+              server: selectedServer,
+              theirs: Utils.chainDisplayName(theirs as ServerChainNameEnum) || theirs,
+              network: Utils.chainDisplayName(currentWallet.chain_name),
+            }),
+          );
+          return;
+        }
+      }
       let movedInPlace = false;
       if (serverChanged && !reopens) {
         // The open wallet moves there in place, and the connect is the test.
