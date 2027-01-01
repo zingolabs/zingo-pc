@@ -30,7 +30,11 @@ export const native = {
   send: jest.fn(),
   confirm: jest.fn(),
   shield: jest.fn(),
-  clear_proposal: jest.fn(),
+  decline: jest.fn(),
+  preview_send: jest.fn(),
+  preview_shield: jest.fn(),
+  send_all_shielded_funds: jest.fn(),
+  preview_send_all_shielded_funds: jest.fn(),
   get_spendable_balance_with_address: jest.fn(),
   // History
   remove_transaction: jest.fn(),

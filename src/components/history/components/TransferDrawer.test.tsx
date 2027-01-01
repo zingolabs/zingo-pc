@@ -344,7 +344,7 @@ describe("TransferDrawer — removing a failed transaction", () => {
   const failed = () => makeVt({ confirmations: 0, status: ValueTransferStatusEnum.failed });
 
   it("asks first, and removes it on confirmation", async () => {
-    (native.remove_transaction as jest.Mock).mockResolvedValue(JSON.stringify({ status: "Success" }));
+    (native.remove_transaction as jest.Mock).mockResolvedValue("Successfully removed transaction.");
     const onClose = jest.fn();
     const vt = failed();
     renderDrawer(vt, { onClose });

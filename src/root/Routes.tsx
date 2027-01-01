@@ -778,9 +778,8 @@ const AppRoutes: React.FC = () => {
 
   const calculateShieldFee = useCallback(async (): Promise<number> => {
     try {
-      // Proposing is how the fee is asked for, and zingolib stores the
-      // proposal it answers with — see the `clear_proposal` in the finally.
-      const result: string = await native.shield();
+      // A preview: no proposal is stored and sync keeps running.
+      const result: string = await native.preview_shield();
       if (!result) {
         setFetchError("Shield", "the wallet returned no shielding quote");
         setShieldQuoteReason("the wallet returned no shielding quote");
@@ -803,15 +802,6 @@ const AppRoutes: React.FC = () => {
       setShieldQuoteReason(reason);
       if (!shieldQuoteSaysNotYet(reason)) setFetchError("Shield", reason);
       return 0;
-    } finally {
-      // The proposal this quote stored, and the sync pause it holds, are
-      // dropped as soon as the fee has been read. Nothing here is going to
-      // send it: the Shield button proposes again when it is pressed.
-      try {
-        await native.clear_proposal();
-      } catch (error) {
-        console.error(`Error clearing the shield quote proposal ${error}`);
-      }
     }
   }, [setFetchError]);
 
@@ -846,16 +836,19 @@ const AppRoutes: React.FC = () => {
     );
   }, [openConfirmModal]);
 
-  const runRPCSendTransaction = useCallback(async (sendJson: SendManyJsonType[]): Promise<string> => {
-    try {
-      const result: string = await rpcRef.current!.sendTransaction(sendJson);
-      if (!result) throw result;
-      return result;
-    } catch (err) {
-      console.error("route sendtx error", err);
-      throw err;
-    }
-  }, []);
+  const runRPCSendTransaction = useCallback(
+    async (sendJson: SendManyJsonType[], sendsAll?: boolean): Promise<string> => {
+      try {
+        const result: string = await rpcRef.current!.sendTransaction(sendJson, sendsAll);
+        if (!result) throw result;
+        return result;
+      } catch (err) {
+        console.error("route sendtx error", err);
+        throw err;
+      }
+    },
+    [],
+  );
 
   const runRPCSendSwapDeposit = useCallback(
     async (args: {
