@@ -77,6 +77,10 @@ const ServerModal: React.FC<ServerModalProps> = ({
   const { t } = useI18n();
   const offline: boolean = mode === ServerSelectionEnum.offline;
   const [moving, setMoving] = useState<boolean>(false);
+  // A network with no server of ours (regtest): the switch goes off and the
+  // wallet stays Offline until a server is typed.
+  const [picking, setPicking] = useState<boolean>(false);
+  const locked: boolean = offline && !picking;
   const [tab, setTab] = useState<ServerSelectionEnum>(
     offline ? ServerSelectionEnum.auto : mode || ServerSelectionEnum.auto,
   );
@@ -167,7 +171,12 @@ const ServerModal: React.FC<ServerModalProps> = ({
   const setOffline = async (on: boolean) => {
     const ours: string | undefined = defaultServerUri(chainName);
     if (!on && !ours) {
-      toSettings();
+      setTab(ServerSelectionEnum.custom);
+      setPicking(true);
+      return;
+    }
+    if (on && offline) {
+      setPicking(false);
       return;
     }
     setMoving(true);
@@ -197,7 +206,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
 
   let body: React.ReactNode;
   let footer: React.ReactNode;
-  if (offline) {
+  if (locked) {
     body = <p className={styles.text}>{t("server.offline-card")}</p>;
     footer = (
       <Button variant="primary" onClick={closeModal}>
@@ -363,11 +372,11 @@ const ServerModal: React.FC<ServerModalProps> = ({
           </AlertBanner>
         )}
         {shaky && <AlertBanner tone="info">{levelText}</AlertBanner>}
-        <div className={offline ? styles.locked : undefined}>
+        <div className={locked ? styles.locked : undefined}>
           <Segmented<ServerSelectionEnum | "">
             label="Server mode"
-            value={offline ? "" : tab}
-            onChange={(next) => !offline && next && setTab(next)}
+            value={locked ? "" : tab}
+            onChange={(next) => !locked && next && setTab(next)}
             options={[
               { value: ServerSelectionEnum.auto, label: "Auto" },
               { value: ServerSelectionEnum.list, label: "List" },
@@ -376,7 +385,7 @@ const ServerModal: React.FC<ServerModalProps> = ({
           />
         </div>
         {body}
-        <OfflineSwitch checked={offline} disabled={moving} onChange={setOffline} />
+        <OfflineSwitch checked={locked} disabled={moving} onChange={setOffline} />
       </div>
     </Modal>
   );

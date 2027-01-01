@@ -374,3 +374,20 @@ test("Tests that an Offline wallet says so, names no server, and goes back to ou
 
   expect(switchServer).toHaveBeenCalledWith("https://zec.global:443", ServerSelectionEnum.auto);
 });
+
+test("Tests that leaving Offline on a network with no server of ours asks for a typed one in the same panel", () => {
+  show(
+    ServerSelectionEnum.offline,
+    DEAD,
+    wallet(ServerSelectionEnum.offline, ServerChainNameEnum.regtestChainName, ""),
+  );
+  fireEvent.click(tile());
+
+  fireEvent.click(screen.getByRole("switch", { name: "Offline" }));
+
+  expect(switchServer).not.toHaveBeenCalled();
+  expect(mockNavigate).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Server URI"), { target: { value: "http://127.0.0.1:9067" } });
+  fireEvent.click(screen.getByRole("button", { name: "Use this server" }));
+  expect(switchServer).toHaveBeenCalledWith("http://127.0.0.1:9067", ServerSelectionEnum.custom);
+});
