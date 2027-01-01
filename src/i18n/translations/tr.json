@@ -1185,6 +1185,7 @@
     "err-ufvk-chain": "Bu anahtar {key} için, ancak seçili ağ {network}. Ağı {key} olarak değiştirip tekrar deneyin.",
     "err-chain-change": "Bir cüzdanın ağı değiştirilemez.",
     "err-server-silent": "Sunucu {seconds} sn içinde yanıt vermedi ({server}). Ayarlar kaydedilmedi.",
+    "err-server-refused": "{server} yanıt vermedi. Ayarlar kaydedilmedi.",
     "err-network": "Önce bir ağ seçin.",
     "err-server": "Önce bir sunucu seçin.",
     "err-delete": "Cüzdan silinemedi ve hâlâ listede: {reason}",

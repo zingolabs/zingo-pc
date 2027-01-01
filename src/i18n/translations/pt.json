@@ -1185,6 +1185,7 @@
     "err-ufvk-chain": "Esta chave é de {key}, mas a rede escolhida é {network}. Mude a rede para {key} e tente de novo.",
     "err-chain-change": "Uma carteira não pode mudar de rede.",
     "err-server-silent": "O servidor não respondeu em {seconds} s ({server}). As configurações não foram salvas.",
+    "err-server-refused": "{server} não respondeu. As configurações não foram salvas.",
     "err-network": "Escolha uma rede primeiro.",
     "err-server": "Escolha um servidor primeiro.",
     "err-delete": "Não foi possível excluir a carteira e ela continua na lista: {reason}",

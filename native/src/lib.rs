@@ -1171,57 +1171,54 @@ fn wallet_exists(mut cx: FunctionContext) -> JsResult<JsBoolean> {
 }
 
 // Create a new wallet and return the seed for the newly created wallet.
-fn init_new(mut cx: FunctionContext) -> JsResult<JsString> {
+fn init_new(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let server_uri = cx.argument::<JsString>(0)?.value(&mut cx);
     let chain_hint = cx.argument::<JsString>(1)?.value(&mut cx);
     let performance_level = cx.argument::<JsString>(2)?.value(&mut cx);
     let min_confirmations = cx.argument::<JsNumber>(3)?.value(&mut cx);
     let wallet_name = cx.argument::<JsString>(4)?.value(&mut cx);
 
-    let res: Result<String, ZingolibError> = with_panic_guard(|| {
-        reset_lightclient();
-        let (builder, wallet_settings, lightwalletd_uri) =
-            construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
-        // Fetch the current chain tip from the server; the NewSeed wallet
-        // derives its birthday from this height (chain_height - 100).
-        let chain_height = RT.block_on(async move {
-            // `GetClientError::Transport` is `transparent` over tonic's
-            // `transport::Error`, whose Display is the bare words "transport
-            // error" — the DNS/TLS/refused-connection cause that names what
-            // actually failed lives in `source()`.
-            let mut indexer = dial_indexer(lightwalletd_uri)
-                .await
-                .map_err(|e| chain_text(&e))?;
-            indexer
-                .get_latest_block(INDEXER_REQUEST_TIMEOUT)
-                .await
-                .map(|block_id| block_id.height as u32)
-                .map_err(|e| chain_text(&e))
-        })
-        .map_err(|detail| FailureKind::Initialization.with(detail))?;
-        let config = builder
-            .set_wallet_config(WalletConfig::NewSeed {
-                no_of_accounts: NonZeroU32::try_from(1).expect("hard-coded integer"),
-                chain_height,
-                wallet_settings,
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        with_panic_guard(|| {
+            reset_lightclient();
+            let (builder, wallet_settings, lightwalletd_uri) =
+                construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
+            // Fetch the current chain tip from the server; the NewSeed wallet
+            // derives its birthday from this height (chain_height - 100).
+            let chain_height = RT.block_on(async move {
+                // `GetClientError::Transport` is `transparent` over tonic's
+                // `transport::Error`, whose Display is the bare words "transport
+                // error" — the DNS/TLS/refused-connection cause that names what
+                // actually failed lives in `source()`.
+                let mut indexer = dial_indexer(lightwalletd_uri)
+                    .await
+                    .map_err(|e| chain_text(&e))?;
+                indexer
+                    .get_latest_block(INDEXER_REQUEST_TIMEOUT)
+                    .await
+                    .map(|block_id| block_id.height as u32)
+                    .map_err(|e| chain_text(&e))
             })
-            .build()
-            .map_err(|e| FailureKind::Initialization.with(chain_text(&e)))?;
-        let mut lightclient = match RT.block_on(async { LightClient::new(config, false).await }) {
-            Ok(l) => l,
-            Err(e) => return Err(FailureKind::Initialization.with(chain_text(&e))),
-        };
-        // save the wallet file here
-        RT.block_on(async { lightclient.save_task().await });
-        let _ = store_client(lightclient);
+            .map_err(|detail| FailureKind::Initialization.with(detail))?;
+            let config = builder
+                .set_wallet_config(WalletConfig::NewSeed {
+                    no_of_accounts: NonZeroU32::try_from(1).expect("hard-coded integer"),
+                    chain_height,
+                    wallet_settings,
+                })
+                .build()
+                .map_err(|e| FailureKind::Initialization.with(chain_text(&e)))?;
+            let mut lightclient = match RT.block_on(async { LightClient::new(config, false).await }) {
+                Ok(l) => l,
+                Err(e) => return Err(FailureKind::Initialization.with(chain_text(&e))),
+            };
+            // save the wallet file here
+            RT.block_on(async { lightclient.save_task().await });
+            let _ = store_client(lightclient);
 
-        opened_wallet_string()
-    });
-
-    match res {
-        Ok(v) => Ok(cx.string(v)),
-        Err(e) => throw_zingolib_error(&mut cx, &e),
-    }
+            opened_wallet_string()
+        })
+    })
 }
 
 // Restore a wallet from the seed phrase
@@ -1263,7 +1260,7 @@ fn init_from_seed_string(
     })
 }
 
-fn init_from_seed(mut cx: FunctionContext) -> JsResult<JsString> {
+fn init_from_seed(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let seed = cx.argument::<JsString>(0)?.value(&mut cx);
     let birthday = cx.argument::<JsNumber>(1)?.value(&mut cx);
     let server_uri = cx.argument::<JsString>(2)?.value(&mut cx);
@@ -1272,21 +1269,20 @@ fn init_from_seed(mut cx: FunctionContext) -> JsResult<JsString> {
     let min_confirmations = cx.argument::<JsNumber>(5)?.value(&mut cx);
     let wallet_name = cx.argument::<JsString>(6)?.value(&mut cx);
 
-    match init_from_seed_string(
-        seed,
-        birthday,
-        server_uri,
-        chain_hint,
-        performance_level,
-        min_confirmations,
-        wallet_name,
-    ) {
-        Ok(v) => Ok(cx.string(v)),
-        Err(e) => throw_zingolib_error(&mut cx, &e),
-    }
+    spawn_promise(&mut cx, move || {
+        init_from_seed_string(
+            seed,
+            birthday,
+            server_uri,
+            chain_hint,
+            performance_level,
+            min_confirmations,
+            wallet_name,
+        )
+    })
 }
 
-fn init_from_ufvk(mut cx: FunctionContext) -> JsResult<JsString> {
+fn init_from_ufvk(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let ufvk = cx.argument::<JsString>(0)?.value(&mut cx);
     let birthday = cx.argument::<JsNumber>(1)?.value(&mut cx);
     let server_uri = cx.argument::<JsString>(2)?.value(&mut cx);
@@ -1295,33 +1291,30 @@ fn init_from_ufvk(mut cx: FunctionContext) -> JsResult<JsString> {
     let min_confirmations = cx.argument::<JsNumber>(5)?.value(&mut cx);
     let wallet_name = cx.argument::<JsString>(6)?.value(&mut cx);
 
-    let res: Result<String, ZingolibError> = with_panic_guard(|| {
-        reset_lightclient();
-        let (builder, wallet_settings, _lightwalletd_uri) =
-            construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
-        let config = builder
-            .set_wallet_config(WalletConfig::Ufvk {
-                ufvk,
-                birthday: birthday as u32,
-                wallet_settings,
-            })
-            .build()
-            .map_err(|e| FailureKind::Initialization.with(chain_text(&e)))?;
-        let mut lightclient = match RT.block_on(async { LightClient::new(config, false).await }) {
-            Ok(l) => l,
-            Err(e) => return Err(FailureKind::Initialization.with(chain_text(&e))),
-        };
-        // save the wallet file here
-        RT.block_on(async { lightclient.save_task().await });
-        let _ = store_client(lightclient);
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        with_panic_guard(|| {
+            reset_lightclient();
+            let (builder, wallet_settings, _lightwalletd_uri) =
+                construct_uri_load_config(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
+            let config = builder
+                .set_wallet_config(WalletConfig::Ufvk {
+                    ufvk,
+                    birthday: birthday as u32,
+                    wallet_settings,
+                })
+                .build()
+                .map_err(|e| FailureKind::Initialization.with(chain_text(&e)))?;
+            let mut lightclient = match RT.block_on(async { LightClient::new(config, false).await }) {
+                Ok(l) => l,
+                Err(e) => return Err(FailureKind::Initialization.with(chain_text(&e))),
+            };
+            // save the wallet file here
+            RT.block_on(async { lightclient.save_task().await });
+            let _ = store_client(lightclient);
 
-        opened_wallet_string()
-    });
-
-    match res {
-        Ok(v) => Ok(cx.string(v)),
-        Err(e) => throw_zingolib_error(&mut cx, &e),
-    }
+            opened_wallet_string()
+        })
+    })
 }
 
 /// Opens the wallet file `config` names, under the caller's `settings`, and
@@ -1371,22 +1364,19 @@ fn settle_opened_wallet(mut lightclient: LightClient, settings: &WalletSettings)
     lightclient
 }
 
-fn init_from_b64(mut cx: FunctionContext) -> JsResult<JsString> {
+fn init_from_b64(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let server_uri = cx.argument::<JsString>(0)?.value(&mut cx);
     let chain_hint = cx.argument::<JsString>(1)?.value(&mut cx);
     let performance_level = cx.argument::<JsString>(2)?.value(&mut cx);
     let min_confirmations = cx.argument::<JsNumber>(3)?.value(&mut cx);
     let wallet_name = cx.argument::<JsString>(4)?.value(&mut cx);
 
-    let res: Result<String, ZingolibError> = with_panic_guard(|| {
-        open_wallet(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
-        opened_wallet_string()
-    });
-
-    match res {
-        Ok(v) => Ok(cx.string(v)),
-        Err(e) => throw_zingolib_error(&mut cx, &e),
-    }
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        with_panic_guard(|| {
+            open_wallet(server_uri, chain_hint, performance_level, min_confirmations, wallet_name)?;
+            opened_wallet_string()
+        })
+    })
 }
 
 /// Opens the wallet file `wallet_name` as the open wallet. A server that does
@@ -2591,7 +2581,7 @@ fn start_ironwood_migration(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     )
                     .await
                     .map_err(|e| ffi_error(e.into()))?;
-                Ok(object! { "status" => "started" }.pretty(2))
+                Ok(object! { "started" => true }.pretty(2))
             })
             })
         })
@@ -2640,12 +2630,15 @@ fn continue_note_splitting(mut cx: FunctionContext) -> JsResult<JsPromise> {
 // and re-buckets every part under the new cadence with fresh randomization.
 // Callable any time between consent and the first signed part; afterwards it
 // fails (CadenceFixed). After a successful call the old schedule is void —
-// re-read migration_status. Returns { status: "rescheduled" }.
+// re-read migration_status. Returns { rescheduled: true }.
 fn reschedule_parts(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let per_bucket = cx.argument::<JsNumber>(0)?.value(&mut cx);
 
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_panic_guard(|| {
+            if !(per_bucket.is_finite() && per_bucket >= 0.0 && per_bucket.fract() == 0.0) {
+                return Err(FailureKind::InvalidInput.with("invalid per_bucket: not a whole number"));
+            }
             let per_bucket = per_bucket as u32;
             with_initialized_lightclient(|lightclient| {
             RT.block_on(async move {
@@ -2653,7 +2646,7 @@ fn reschedule_parts(mut cx: FunctionContext) -> JsResult<JsPromise> {
                     .reschedule_parts(per_bucket)
                     .await
                     .map_err(|e| ffi_error(e.into()))?;
-                Ok(object! { "status" => "rescheduled" }.pretty(2))
+                Ok(object! { "rescheduled" => true }.pretty(2))
             })
             })
         })

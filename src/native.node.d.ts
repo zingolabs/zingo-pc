@@ -30,7 +30,7 @@ export function init_new(
   performance_level: PerformanceLevelEnum,
   min_confirmations: number,
   wallet_name: string,
-): string;
+): Promise<string>;
 export function init_from_seed(
   seed: string,
   birthday: number,
@@ -39,7 +39,7 @@ export function init_from_seed(
   performance_level: PerformanceLevelEnum,
   min_confirmations: number,
   wallet_name: string,
-): string;
+): Promise<string>;
 export function init_from_ufvk(
   ufvk: string,
   birthday: number,
@@ -48,14 +48,14 @@ export function init_from_ufvk(
   performance_level: PerformanceLevelEnum,
   min_confirmations: number,
   wallet_name: string,
-): string;
+): Promise<string>;
 export function init_from_b64(
   server_uri: string,
   chain_hint: ServerChainNameEnum,
   performance_level: PerformanceLevelEnum,
   min_confirmations: number,
   wallet_name: string,
-): string;
+): Promise<string>;
 export function background_open(
   server_uri: string,
   chain_hint: ServerChainNameEnum,

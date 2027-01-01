@@ -61,6 +61,8 @@ type AddNewWalletProps = {
   navigateToLoadingScreenChangingWallet: () => void;
   doSaveWallet: () => void;
   clearTimers: () => Promise<void>;
+  /** The open wallet was moved to another server without being reopened. */
+  serverMoved?: () => void;
 };
 
 type WalletKind = "new" | "seed" | "ufvk" | "file";
@@ -84,6 +86,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   removeAddresses,
   setCurrentWallet,
   navigateToLoadingScreenChangingWallet,
+  serverMoved,
   doSaveWallet,
   clearTimers,
 }) => {
@@ -584,8 +587,26 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         setError(t("addwallet.err-chain-change"));
         return;
       }
-      // verify the server right here; Automatic takes ours, answering or not
-      if (selectedServer !== currentWallet.uri && selectedSelection !== ServerSelectionEnum.auto) {
+      const serverChanged: boolean = selectedServer !== currentWallet.uri;
+      // A new performance level only takes hold on a wallet opened with it,
+      // and Automatic takes our server answering or not.
+      const reopens: boolean =
+        performanceLevel !== currentWallet.performanceLevel || selectedSelection === ServerSelectionEnum.auto;
+      let movedInPlace = false;
+      if (serverChanged && !reopens) {
+        // The open wallet moves there in place, and the connect is the test.
+        setSaveState("testing");
+        try {
+          await native.change_server(selectedServer);
+          movedInPlace = true;
+        } catch (err) {
+          console.error(`Error changing server ${err}`);
+          setSaveState("idle");
+          setError(t("addwallet.err-server-refused", { server: selectedServer }));
+          return;
+        }
+      } else if (serverChanged && selectedSelection !== ServerSelectionEnum.auto) {
+        // verify the server right here, before the wallet reopens on it
         setSaveState("testing");
         const serverFaster = await selectFastestServer([
           {
@@ -616,11 +637,9 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       // re-fetching wallets
       const newWallets = await ipcRenderer.invoke("wallets:all");
       setWallets(newWallets);
-      const needStart: boolean =
-        selectedServer !== currentWallet.uri ||
-        performanceLevel !== currentWallet.performanceLevel ||
-        selectedSelection === ServerSelectionEnum.auto;
+      const needStart: boolean = !movedInPlace && (serverChanged || reopens);
       setCurrentWallet(currentWalletSave);
+      if (movedInPlace) serverMoved?.();
       if (needStart) {
         setSaveState("reopening");
         await delay(1000);

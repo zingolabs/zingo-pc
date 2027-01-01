@@ -1115,6 +1115,7 @@ const AppRoutes: React.FC = () => {
                         navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
                         doSaveWallet={() => RPC.doSave()}
                         clearTimers={() => rpcRef.current?.clearTimers() ?? Promise.resolve()}
+                        serverMoved={() => rpcRef.current?.configure()}
                       />
                     }
                   />

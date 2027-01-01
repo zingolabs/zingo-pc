@@ -1185,6 +1185,7 @@
     "err-ufvk-chain": "This key is for {key}, but the selected network is {network}. Switch the network to {key} and try again.",
     "err-chain-change": "A wallet cannot change its network.",
     "err-server-silent": "Server did not respond within {seconds} s ({server}). Settings were not saved.",
+    "err-server-refused": "{server} did not answer. Settings were not saved.",
     "err-network": "Choose a network first.",
     "err-server": "Choose a server first.",
     "err-delete": "The wallet could not be deleted and is still in the list: {reason}",

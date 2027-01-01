@@ -4,7 +4,13 @@ import { choose, render } from "../../test-utils";
 import AddNewWallet from "./AddNewWallet";
 import { ipcRenderer, native } from "../../electronBridge";
 import fetchServerList from "../../utils/fetchServerList";
-import { CreationTypeEnum, ServerChainNameEnum, ServerClass } from "../appstate";
+import {
+  CreationTypeEnum,
+  PerformanceLevelEnum,
+  ServerChainNameEnum,
+  ServerClass,
+  ServerSelectionEnum,
+} from "../appstate";
 import { SwapStore, readCurrentWalletFingerprint } from "../../swap";
 import { useSwapService } from "../../context/ContextSwapService";
 import { FfiFailure } from "../../rpc/ffi";
@@ -218,6 +224,63 @@ describe("AddNewWallet steps", () => {
     expect(await screen.findByDisplayValue("Savings")).toBeInTheDocument();
     expect(screen.getByText("zingo-wallet-4.dat")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save & reopen" })).toBeInTheDocument();
+  });
+});
+
+describe("AddNewWallet settings server", () => {
+  const serverMoved = jest.fn();
+  const custom = {
+    id: 4,
+    alias: "Savings",
+    fileName: "zingo-wallet-4.dat",
+    chain_name: ServerChainNameEnum.mainChainName,
+    creationType: CreationTypeEnum.Seed,
+    uri: "https://old.example:443",
+    selection: ServerSelectionEnum.custom,
+    performanceLevel: PerformanceLevelEnum.High,
+  };
+
+  const saveWithServer = async (uri: string) => {
+    render(<AddNewWallet {...baseProps} serverMoved={serverMoved} />, {
+      initialRoute: inMode("settings"),
+      contextOverrides: { currentWallet: custom as never },
+    });
+    fireEvent.change(await screen.findByLabelText("Custom server URI"), { target: { value: uri } });
+    fireEvent.click(screen.getByRole("button", { name: "Save & reopen" }));
+  };
+
+  beforeEach(() => {
+    serverMoved.mockClear();
+    baseProps.closeModal.mockClear();
+    (native.change_server as jest.Mock).mockReset();
+  });
+
+  it("Tests that a wallet whose server alone changes moves there without reopening", async () => {
+    (native.change_server as jest.Mock).mockResolvedValue("server set");
+
+    await saveWithServer("https://new.example:443");
+
+    await waitFor(() => expect(serverMoved).toHaveBeenCalled());
+    expect(native.change_server).toHaveBeenCalledWith("https://new.example:443");
+    expect(baseProps.setCurrentWallet).toHaveBeenCalledWith(
+      expect.objectContaining({ uri: "https://new.example:443" }),
+    );
+    expect(baseProps.navigateToLoadingScreenChangingWallet).not.toHaveBeenCalled();
+    expect(baseProps.closeModal).toHaveBeenCalled();
+  });
+
+  it("Tests that a server that does not answer saves nothing", async () => {
+    (native.change_server as jest.Mock).mockRejectedValue(new Error("Indexer"));
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    await saveWithServer("https://down.example:443");
+
+    expect(
+      await screen.findByText("https://down.example:443 did not answer. Settings were not saved."),
+    ).toBeInTheDocument();
+    expect(baseProps.setCurrentWallet).not.toHaveBeenCalled();
+    expect(serverMoved).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 });
 

@@ -1185,6 +1185,7 @@
     "err-ufvk-chain": "Esta clave es de {key}, pero la red elegida es {network}. Cambia la red a {key} y vuelve a intentarlo.",
     "err-chain-change": "Una billetera no puede cambiar de red.",
     "err-server-silent": "El servidor no respondió en {seconds} s ({server}). No se guardaron los ajustes.",
+    "err-server-refused": "{server} no respondió. No se guardaron los ajustes.",
     "err-network": "Elige primero una red.",
     "err-server": "Elige primero un servidor.",
     "err-delete": "No se ha podido eliminar la billetera y sigue en la lista: {reason}",
