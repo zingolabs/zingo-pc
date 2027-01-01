@@ -269,6 +269,31 @@ describe("AddNewWallet settings server", () => {
     expect(baseProps.closeModal).toHaveBeenCalled();
   });
 
+  it("Tests that saving the settings keeps what the form does not edit", async () => {
+    (native.change_server as jest.Mock).mockResolvedValue("server set");
+    render(<AddNewWallet {...baseProps} serverMoved={serverMoved} />, {
+      initialRoute: inMode("settings"),
+      contextOverrides: {
+        currentWallet: { ...custom, backedUp: false, lastKnownPath: "C:/wallets/zingo-wallet-4.dat" } as never,
+      },
+    });
+    fireEvent.change(await screen.findByLabelText("Custom server URI"), {
+      target: { value: "https://new.example:443" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save & reopen" }));
+
+    await waitFor(() =>
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith(
+        "wallets:update",
+        expect.objectContaining({
+          uri: "https://new.example:443",
+          backedUp: false,
+          lastKnownPath: "C:/wallets/zingo-wallet-4.dat",
+        }),
+      ),
+    );
+  });
+
   it("Tests that a server that does not answer saves nothing", async () => {
     (native.change_server as jest.Mock).mockRejectedValue(new Error("Indexer"));
     const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});

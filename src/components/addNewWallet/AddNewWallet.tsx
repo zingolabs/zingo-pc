@@ -640,12 +640,12 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
           return;
         }
       }
+      // Over the record it had: what this form does not edit stays, the
+      // seed backup mark and the last known path among it.
       const currentWalletSave: WalletType = {
-        id: currentWallet.id,
-        fileName: currentWallet.fileName, // by default: zingo-wallet.dat
+        ...currentWallet,
         alias,
         chain_name: selectedChain ? selectedChain : ServerChainNameEnum.mainChainName,
-        creationType: currentWallet.creationType,
         uri: selectedServer,
         selection: selectedSelection ? selectedSelection : ServerSelectionEnum.auto,
         performanceLevel: performanceLevel,
