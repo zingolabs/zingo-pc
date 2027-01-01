@@ -174,6 +174,7 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("zec_price", zec_price)?;
     cx.export_function("network_status", network_status)?;
     cx.export_function("os_reported_change", os_reported_change)?;
+    cx.export_function("change_server", change_server)?;
     cx.export_function("nym_http_get", nym_http_get)?;
     cx.export_function("nym_http_post", nym_http_post)?;
     cx.export_function("drain_orchard_to_ironwood", drain_orchard_to_ironwood)?;
@@ -3102,6 +3103,38 @@ fn network_status(mut cx: FunctionContext) -> JsResult<JsPromise> {
 
 // Tells zingolib the network may have changed (a wake, an unlock). Desktop has
 // its own route monitor; this only nudges it. Nothing to do with no wallet open.
+/// Moves `lightclient` to the server `server_uri` names, or takes it offline
+/// when it is empty. On an error nothing changed.
+///
+/// A running or paused sync restarts on the new server and a stored proposal
+/// is dropped; a stopped sync stays stopped.
+fn move_to_server(lightclient: &mut LightClient, server_uri: String) -> Result<String, ZingolibError> {
+    let choice = if server_uri.is_empty() {
+        zingolib::config::IndexerChoice::Offline
+    } else {
+        zingolib::config::IndexerChoice::Named(
+            construct_indexer_uri(server_uri).map_err(in_context(FailureKind::InvalidInput, "invalid server uri"))?,
+        )
+    };
+    RT.block_on(lightclient.choose_indexer(choice)).map_err(|e| match e {
+        zingolib::lightclient::ChooseIndexerError::NoDefaultIndexer(no_default) => {
+            FailureKind::InvalidInput.with(no_default.to_string())
+        }
+        zingolib::lightclient::ChooseIndexerError::Connect(connect) => ffi_error(connect.into()),
+    })?;
+    // The server chosen here replaces one still waited for since the open.
+    keep_pending_indexer(None);
+    Ok("server set".to_string())
+}
+
+fn change_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let server_uri = cx.argument::<JsString>(0)?.value(&mut cx);
+
+    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
+        with_initialized_lightclient(|lightclient| move_to_server(lightclient, server_uri))
+    })
+}
+
 fn os_reported_change(mut cx: FunctionContext) -> JsResult<JsPromise> {
     spawn_promise(&mut cx, || {
         match with_initialized_lightclient_read(|lightclient| {

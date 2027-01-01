@@ -614,6 +614,24 @@ fn a_wallet_opens_when_its_server_does_not_answer() {
     assert!(pending_indexer().is_none(), "a closed wallet waits for no server");
 }
 
+/// A server that does not answer is refused and the wallet stays where it was.
+#[test]
+fn a_move_to_a_server_that_does_not_answer_changes_nothing() {
+    let _serial = serialized();
+    init_offline_wallet();
+    let before = with_initialized_lightclient(|lightclient| Ok(lightclient.indexer_uri())).expect("a wallet is open");
+
+    let refused =
+        with_initialized_lightclient(|lightclient| move_to_server(lightclient, "http://127.0.0.1:1".to_string()));
+    assert!(matches!(refused, Err(ZingolibError::Failed { failure: FailureKind::Indexer, .. })), "{refused:?}");
+
+    let after = with_initialized_lightclient(|lightclient| Ok(lightclient.indexer_uri())).expect("a wallet is open");
+    assert_eq!(before, after);
+
+    let malformed = with_initialized_lightclient(|lightclient| move_to_server(lightclient, "not a uri".to_string()));
+    assert!(matches!(malformed, Err(ZingolibError::Failed { failure: FailureKind::InvalidInput, .. })), "{malformed:?}");
+}
+
 /// The file keeps the settings its wallet was created with; the ones it is
 /// opened with are the ones in force.
 #[test]
