@@ -1,4 +1,6 @@
-export const native = window.electronAPI.native;
+import { typedNative } from "./rpc/ffi";
+
+export const native = typedNative(window.electronAPI.native);
 export const clipboard = window.electronAPI.clipboard;
 export const shell = window.electronAPI.shell;
 export const ipcRenderer = window.electronAPI.ipcRenderer;

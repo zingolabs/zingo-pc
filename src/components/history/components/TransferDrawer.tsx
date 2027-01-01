@@ -130,14 +130,9 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
     setRemoving(true);
     setRemoveError("");
     try {
-      // Structured JSON: `{ status }` on success, `{ error }` on failure.
-      const result = JSON.parse(await native.remove_transaction(vt.txid));
-      if (result.error) {
-        setRemoveError(`${result.error}`);
-      } else {
-        onClose();
-        return;
-      }
+      await native.remove_transaction(vt.txid);
+      onClose();
+      return;
     } catch (error) {
       console.error(`Removing the transaction failed ${error}`);
       setRemoveError(userFacingError(error));

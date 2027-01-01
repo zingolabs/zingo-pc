@@ -300,8 +300,6 @@ crate-type = ["cdylib"]
 # prices, logos and the Maya/THORChain reads, and os_reported_change, which
 # nudges the client after a wake instead of restarting it.
 zingolib ={ git = "https://github.com/zingolabs/zingolib", rev = "c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff", features = ["perspective"] }
-pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff" }
-zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff" }
 # The txid list zingolib's transmit_calculated takes; the version zingolib uses.
 nonempty = "0.11.0"
 
@@ -321,20 +319,12 @@ zcash_client_backend = { version = "=0.26.0", features = [
     "orchard",
     "transparent-inputs",
 ] }
-zcash_encoding = "0.6.0"
 zcash_keys = { version = "=0.18.1", features = [
     "transparent-inputs",
     "sapling",
     "orchard",
 ] }
-zcash_note_encryption = "0.5.1"
-zcash_proofs = "=0.32.0"
 zcash_protocol = "=0.12.1"
-zcash_transparent = "=0.13.1"
-
-rusqlite = { version = "0.37.0", features = ["bundled"] }
-
-zingo_common_components = "0.4.0"
 
 bip0039 = { version = "0.14", features = [ "rand" ] }
 zip32 = "0.3.0"
@@ -346,15 +336,6 @@ http = "1"
 base64 = "0.22"
 tokio = "1"
 
-# zingo-price fetches the ZEC price over HTTPS with reqwest built as
-# `rustls-tls-no-provider`, which resolves to `rustls-tls-manual-roots` — an
-# EMPTY root-certificate store. It relies on some other crate in the build
-# enabling a reqwest roots feature (cargo unifies reqwest features across the
-# whole graph). Nothing else in zingo-pc's native build does, so the Gemini
-# request fails with no trust anchors. We enable webpki (Mozilla) roots here.
-# The `-no-provider` variant is required: the plain `rustls-tls-webpki-roots`
-# also pulls in the `ring` provider, which the ironwood workspace excised.
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots-no-provider"] }
 thiserror = "2"
 log = "0.4"
 
@@ -368,6 +349,12 @@ liblzma = { version = "0.4", features = ["static"] }
 [dependencies.neon]
 version = "1"
 default-features = true
+
+# The probes in examples/ name lightwallet-protocol messages, which zingolib's
+# netutils funnel does not re-export. The crate itself reaches netutils and
+# pepper-sync through zingolib alone.
+[dev-dependencies]
+zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "c75d5c0c3073a929ac3b6a2cee57f2e6c78d1aff" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.61", features = ["Security_Credentials_UI"] }

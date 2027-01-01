@@ -4,9 +4,8 @@ describe("syncFailureMessage", () => {
   // What a wallet left in the background long enough reports when it wakes up.
   it("says a dropped connection in one sentence", () => {
     const reason =
-      "sync: server error ← server request failed ← code: 'The operation was cancelled', " +
-      'message: "Timeout expired", source: tonic::transport::Error(Transport, TimeoutExpired(())) ' +
-      "← transport error ← Timeout expired";
+      "sync: server error: server request failed: code: 'The operation was cancelled', " +
+      'message: "Timeout expired", source: tonic::transport::Error(Transport, TimeoutExpired(())): transport error';
     expect(isConnectionFailure(reason)).toBe(true);
     expect(syncFailureMessage(reason)).toBe("The server stopped answering — reconnecting.");
   });
@@ -24,7 +23,7 @@ describe("syncFailureMessage", () => {
   // thing they can do about it is use a different server.
   it("says what to do when the server cannot serve the wallet", () => {
     const reason =
-      "sync: server error ← server request failed ← code: 'Client specified an invalid argument', " +
+      "sync: server error: server request failed: code: 'Client specified an invalid argument', " +
       'message: "Error: Invalid shielded protocol value."';
 
     expect(syncFailureMessage(reason, "server_unavailable")).toBe(
@@ -37,8 +36,8 @@ describe("syncFailureMessage", () => {
   // says the wallet is reconnecting.
   it("reads a timed-out request as the connection, not the server", () => {
     const reason =
-      "server error ← server request failed ← code: 'The operation was cancelled', " +
-      'message: "Timeout expired" ← transport error ← Timeout expired';
+      "server error: server request failed: code: 'The operation was cancelled', " +
+      'message: "Timeout expired": transport error: Timeout expired';
 
     expect(syncFailureMessage(reason, "maybe_recoverable_server")).toBe("The server stopped answering — reconnecting.");
   });
@@ -46,14 +45,14 @@ describe("syncFailureMessage", () => {
   // The same failure text, classified as transient, is the ordinary dropped
   // connection and keeps its own sentence.
   it("keeps the reconnecting sentence for a failure the library calls recoverable", () => {
-    expect(syncFailureMessage("transport error ← Timeout expired", "maybe_recoverable_server")).toBe(
+    expect(syncFailureMessage("transport error: Timeout expired", "maybe_recoverable_server")).toBe(
       "The server stopped answering — reconnecting.",
     );
   });
 
   // The library's words stay, with the one thing the user can do about them.
   it("says a rescan recovers a failure the library cannot retry", () => {
-    const reason = "shard tree error ← Inserted root conflicts with existing root";
+    const reason = "shard tree error: Inserted root conflicts with existing root";
     expect(syncFailureMessage(reason, "abort")).toBe(`Sync stopped: ${reason}. Rescan the wallet to recover.`);
   });
 

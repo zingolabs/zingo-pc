@@ -18,7 +18,7 @@ describe("shieldQuoteSaysNotYet", () => {
   // A fault is still a fault, and still worth the red line.
   it("leaves anything else to be reported", () => {
     expect(shieldQuoteSaysNotYet("the wallet returned no shielding quote")).toBe(false);
-    expect(shieldQuoteSaysNotYet("server error ← transport error ← Timeout expired")).toBe(false);
+    expect(shieldQuoteSaysNotYet("server error: transport error: Timeout expired")).toBe(false);
     expect(shieldQuoteSaysNotYet("wallet file is corrupt")).toBe(false);
   });
 });

@@ -1,5 +1,12 @@
 import { PerformanceLevelEnum, ServerChainNameEnum } from "./components/appstate";
 
+/**
+ * Every method resolves a success payload only. A failure is a rejection: an
+ * `Error` whose `code` is a `FailureKind` or a `ZingolibError` variant
+ * name, the contract of the mobile binding. The renderer reads it as an
+ * `FfiFailure` (`src/rpc/ffi.ts`).
+ */
+
 export function deinitialize(): string;
 export function locate_wallet(
   server_uri: string,
@@ -87,7 +94,7 @@ export function get_balance(): Promise<string>;
 export function get_total_memobytes_to_address(): Promise<string>;
 export function get_total_value_to_address(): Promise<string>;
 export function get_total_spends_to_address(): Promise<string>;
-export function zec_price_over_mixnet(): Promise<string>;
+export function zec_price(): Promise<string>;
 export function set_nym_cache_dir(path: string): boolean;
 export function network_status(): Promise<string>;
 export function os_reported_change(): Promise<string>;
@@ -114,13 +121,30 @@ export function set_config_wallet_to_test(): Promise<string>;
 export function set_config_wallet_to_prod(performance_level: string, min_confirmations: number): Promise<string>;
 export function get_config_wallet_performance(): Promise<string>;
 export function get_wallet_version(): Promise<string>;
+/**
+ * Proposes a send for `confirm` to transmit: `{ fee, source_pools,
+ * destination_pools }`. The stored proposal holds sync paused until `confirm`
+ * or `decline` settles it.
+ */
 export function send(send_json: string): Promise<string>;
+/** `send`'s answer, with no proposal stored and sync left running. */
+export function preview_send(send_json: string): Promise<string>;
+/**
+ * Proposes a send of all the shielded funds to `address`, the MAX send:
+ * `send`'s answer plus `amount`, what the recipient receives. An empty memo
+ * is none.
+ */
+export function send_all_shielded_funds(address: string, memo: string): Promise<string>;
+/** `send_all_shielded_funds`'s answer, with no proposal stored. */
+export function preview_send_all_shielded_funds(address: string, memo: string): Promise<string>;
 export function send_swap_deposit(vault_address: string, amount: number, memo_hex: string): Promise<string>;
 export function resume_swap_deposit(op_return_txid: string): Promise<string>;
 export function pending_swap_deposit(): Promise<string>;
 export function shield(): Promise<string>;
-/** Drops the proposal a fee quote stored, releasing the sync pause it holds. */
-export function clear_proposal(): Promise<string>;
+/** `shield`'s answer, with no proposal stored and sync left running. */
+export function preview_shield(): Promise<string>;
+/** Drops the stored proposal without transmitting it and lets sync resume. */
+export function decline(): Promise<string>;
 export function confirm(): Promise<string>;
 export function drain_orchard_to_ironwood(): Promise<string>;
 export function drain_status(): Promise<string>;

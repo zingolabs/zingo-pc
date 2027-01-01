@@ -117,7 +117,7 @@ describe("OrchardMigration", () => {
 
   it("migrates now and lists what it moved and the transactions it made", async () => {
     const drain = jest.fn().mockResolvedValue({
-      result: { migrated: 2.4998 * ZAT, fee: 10000, dust: 0, txids: ["a".repeat(64), "b".repeat(64)] },
+      result: { migrated: 2.4998 * ZAT, fee: 10000, residual: 0, txids: ["a".repeat(64), "b".repeat(64)] },
       error: "",
     });
     renderWizard({ drain });

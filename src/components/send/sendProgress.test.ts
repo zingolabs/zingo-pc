@@ -1,5 +1,6 @@
 import { ValueTransferClass, ValueTransferKindEnum, ValueTransferStatusEnum } from "../appstate";
 import { expiredInPool, failedSince, followTxids, sendStage } from "./sendProgress";
+import { FfiFailure } from "../../rpc/ffi";
 
 const vt = (
   txid: string,
@@ -10,23 +11,32 @@ const vt = (
   ({ txid, status, confirmations, type: ValueTransferKindEnum.sent, time: 100, ...extra }) as ValueTransferClass;
 
 describe("sendStage", () => {
-  it("Tests that a send is read as failed while creating when the error says nothing of transmission", () => {
-    expect(sendStage("Insufficient funds")).toBe("create");
+  it("Tests that a send is read as failed while creating when the failure is not a transmission", () => {
+    expect(sendStage(new FfiFailure({ code: "Send", message: "Insufficient funds" }))).toBe("create");
+    expect(sendStage(new Error("Internal RPC Error: propose"))).toBe("create");
   });
 
   it("Tests that a send is read as failed on its way when transmission failed with no node code", () => {
-    expect(sendStage("Transmission error. connection reset")).toBe("send");
+    expect(sendStage(new FfiFailure({ code: "Transmission", message: "Transmission error. connection reset" }))).toBe(
+      "send",
+    );
   });
 
-  it("Tests that a send is read as rejected when the node gave a reject code", () => {
-    expect(sendStage("Transmission error. 18: bad-txns-inputs-spent")).toBe("rejected");
-  });
-
-  it("Tests that a send is read as rejected when the indexer refused it in its reply", () => {
+  it("Tests that a send is read as rejected when the node answered a reject", () => {
     expect(
       sendStage(
-        "Transmission error. Transmission failed. indexer rejected the transaction: code -25: Failed to validate",
+        new FfiFailure({
+          code: "Transmission",
+          message: "Transmission error. Transmission failed.",
+          reject: { code: -25, reason: "Failed to validate" },
+        }),
       ),
+    ).toBe("rejected");
+  });
+
+  it("Tests that a send is read as rejected when the reject code came inside the text", () => {
+    expect(
+      sendStage(new FfiFailure({ code: "Transmission", message: "Transmission error. 18: bad-txns-inputs-spent" })),
     ).toBe("rejected");
   });
 });

@@ -1,5 +1,6 @@
 import { BroadcastStatusEnum } from "./enums/BroadcastStatusEnum";
 import type { SwapRecordType } from "./types/SwapRecordType";
+import { toFfiError } from "../rpc/ffi";
 
 /**
  * A swap deposit that involves a deshield already sent: the first
@@ -26,30 +27,28 @@ export class DepositAfterDeshieldError extends Error {
   }
 }
 
-/** The answer of `send_swap_deposit` or `resume_swap_deposit`. */
-type DepositAnswer = {
-  txids?: string[];
-  error?: string;
-  after_deshield?: { kind?: "failed" | "pending"; deshield_txid: string; op_return_txid?: string | null };
-};
-
 /**
- * The txids of a deposit answer, or the failure it carries: one after a
- * deshield as `DepositAfterDeshieldError`, any other as a plain `Error`.
+ * The txids `send_swap_deposit` or `resume_swap_deposit` answers. A
+ * rejection that involves a deshield already sent is rethrown as
+ * `DepositAfterDeshieldError`; any other passes as it came.
  */
-export function depositTxIds(answer: string): string[] {
-  const parsed: DepositAnswer = JSON.parse(answer);
-  if (parsed.after_deshield) {
-    throw new DepositAfterDeshieldError(
-      parsed.error ?? "the deposit stopped after its first transaction",
-      parsed.after_deshield.kind ?? "failed",
-      parsed.after_deshield.deshield_txid,
-      parsed.after_deshield.op_return_txid ?? undefined,
-    );
+export async function depositTxIds(deposit: Promise<string>): Promise<string[]> {
+  let answer: string;
+  try {
+    answer = await deposit;
+  } catch (rejection) {
+    const failure = toFfiError(rejection);
+    if (failure.afterDeshield) {
+      throw new DepositAfterDeshieldError(
+        failure.message,
+        failure.afterDeshield.kind,
+        failure.afterDeshield.deshieldTxid,
+        failure.afterDeshield.opReturnTxid,
+      );
+    }
+    throw rejection;
   }
-  if (parsed.error) {
-    throw new Error(parsed.error);
-  }
+  const parsed: { txids?: string[] } = JSON.parse(answer);
   return parsed.txids ?? [];
 }
 

@@ -84,11 +84,11 @@ test("progress does not lift a halt", () => {
 });
 
 test("the banner says nothing for a single failure", () => {
-  expect(deriveSyncBanner(failures(1, "maybe_recoverable_server", "transport error ← Timeout expired"))).toBe("");
+  expect(deriveSyncBanner(failures(1, "maybe_recoverable_server", "transport error: Timeout expired"))).toBe("");
 });
 
 test("the banner says what happened from the second failure", () => {
-  expect(deriveSyncBanner(failures(2, "maybe_recoverable_server", "transport error ← Timeout expired"))).toBe(
+  expect(deriveSyncBanner(failures(2, "maybe_recoverable_server", "transport error: Timeout expired"))).toBe(
     "The server stopped answering — reconnecting.",
   );
 });
