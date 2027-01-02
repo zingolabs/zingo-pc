@@ -1,4 +1,6 @@
 import { RPCMixnetStatusType } from "./RPCMixnetStatusType";
+import type { FfiResult } from "../ffi";
+import type { ServerProbe } from "../../utils/probeServer";
 
 // What main reports for the Nym doctor (public/electron.js, `mixnet:doctor-state`).
 // Everything here is read and rendered; nothing decides a route, which stays with
@@ -41,6 +43,29 @@ export type DoctorDirect =
   | { kind: "answered"; chainName: string; blockHeight: number; latencyMs: number };
 
 export const NOT_RUN: DoctorDirect = { kind: "not-run" };
+
+/** What a direct probe of the server says, with the stage it stopped at as the cause. */
+export function directOf(result: FfiResult<ServerProbe>): DoctorDirect {
+  if (!result.ok) return { kind: "failed", cause: result.error.message };
+  const probe = result.value;
+  switch (probe.outcome) {
+    case "verified":
+      return {
+        kind: "answered",
+        chainName: probe.chainName,
+        blockHeight: probe.blockHeight,
+        latencyMs: probe.latencyMs,
+      };
+    case "unresolved":
+      return { kind: "failed", cause: `${probe.host}:${probe.port} did not resolve: ${probe.cause}` };
+    case "unreachable":
+      return { kind: "failed", cause: `${probe.host}:${probe.port} unreachable: ${probe.cause}` };
+    case "noAnswer":
+      return { kind: "failed", cause: `${probe.host}:${probe.port} gave no answer in ${probe.afterSeconds} s` };
+    case "refused":
+      return { kind: "failed", cause: `${probe.host}:${probe.port} refused: ${probe.cause}` };
+  }
+}
 
 export type DoctorRun = {
   serverUri: string;

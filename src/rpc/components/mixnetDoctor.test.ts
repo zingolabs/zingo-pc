@@ -4,6 +4,7 @@ import {
   DoctorState,
   NOT_RUN,
   diagnose,
+  directOf,
   doctorReport,
   doctorRows,
   doctorSteps,
@@ -44,6 +45,48 @@ const losses = (count: number) =>
 
 const silent: DoctorDirect = { kind: "failed", cause: "connection refused" };
 const answered: DoctorDirect = { kind: "answered", chainName: "main", blockHeight: 3_700_000, latencyMs: 120 };
+
+describe("directOf", () => {
+  const target = { host: "zec.rocks", port: 443, resolved: ["203.0.113.7"], literal: false };
+
+  it("Tests that the direct answer carries the probe's own latency when the server is verified.", () => {
+    expect(
+      directOf({
+        ok: true,
+        value: {
+          ...target,
+          outcome: "verified",
+          latencyMs: 120,
+          chainName: "main",
+          blockHeight: 3_700_000,
+          details: "",
+        },
+      }),
+    ).toEqual(answered);
+  });
+
+  it("Tests that the cause names the stage when the probe stops before an answer.", () => {
+    const cause = (value: Parameters<typeof directOf>[0]) => {
+      const direct = directOf(value);
+      return direct.kind === "failed" ? direct.cause : direct.kind;
+    };
+    expect(
+      cause({ ok: true, value: { outcome: "unresolved", host: "zec.rocks", port: 443, cause: "no such host" } }),
+    ).toBe("zec.rocks:443 did not resolve: no such host");
+    expect(cause({ ok: true, value: { ...target, outcome: "unreachable", cause: "connection refused" } })).toBe(
+      "zec.rocks:443 unreachable: connection refused",
+    );
+    expect(cause({ ok: true, value: { ...target, outcome: "noAnswer", afterSeconds: 10 } })).toBe(
+      "zec.rocks:443 gave no answer in 10 s",
+    );
+    expect(cause({ ok: true, value: { ...target, outcome: "refused", cause: "unimplemented" } })).toBe(
+      "zec.rocks:443 refused: unimplemented",
+    );
+    expect(cause({ ok: false, error: { code: "InvalidInput", message: "the server address has no host" } })).toBe(
+      "the server address has no host",
+    );
+  });
+});
 
 describe("diagnose", () => {
   it("Tests that the verdict says connected when the Nym client is ready.", () => {

@@ -295,7 +295,7 @@ describe("AddNewWallet settings server", () => {
   });
 
   it("Tests that a typed server on another network is refused before the wallet moves", async () => {
-    (native.get_lightd_info_server as jest.Mock).mockResolvedValueOnce('{"chain_name":"test"}');
+    (native.probe_server as jest.Mock).mockResolvedValueOnce('{"outcome":"verified","chain_name":"test"}');
 
     await saveWithServer("https://testnet.example:443");
 

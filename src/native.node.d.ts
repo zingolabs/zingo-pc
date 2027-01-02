@@ -76,7 +76,8 @@ export function get_zennies_for_zingo_donation_address(): string;
 export function get_latest_block_server(server_uri: string): Promise<string>;
 /** Moves the open wallet to `server_uri` without reopening it. Rejects, with nothing changed, when it does not answer. */
 export function change_server(server_uri: string): Promise<string>;
-export function get_lightd_info_server(server_uri: string): Promise<string>;
+/** How far a check of `server_uri` got, without a wallet. Rejects only for an address with no host. */
+export function probe_server(server_uri: string): Promise<string>;
 export function get_latest_block_wallet(): Promise<string>;
 export function get_value_transfers(): Promise<string>;
 export function poll_sync(): Promise<string>;

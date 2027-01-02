@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import styles from "./Mixnet.module.css";
 import RPC from "../../../rpc/rpc";
-import { native } from "../../../electronBridge";
+import { probeServer } from "../../../utils/probeServer";
 import { ContextApp } from "../../../context/ContextAppState";
 import { useCopy } from "../../common/useCopy";
 import { useI18n } from "../../../i18n/i18n";
@@ -15,6 +15,7 @@ import {
   DoctorVerdict,
   NOT_RUN,
   diagnose,
+  directOf,
   doctorReport,
   doctorSteps,
   indicator,
@@ -96,19 +97,7 @@ export function useMixnetDoctor(): MixnetDoctorHandle {
   const runDiagnostics = async () => {
     setRunning(true);
     const read = await refresh();
-    const start = Date.now();
-    let probed: DoctorDirect;
-    try {
-      const lightd = JSON.parse(await native.get_lightd_info_server(serverUri));
-      probed = {
-        kind: "answered",
-        chainName: String(lightd.chain_name ?? ""),
-        blockHeight: Number(lightd.block_height ?? 0),
-        latencyMs: Date.now() - start,
-      };
-    } catch (e) {
-      probed = { kind: "failed", cause: e instanceof Error ? e.message : String(e) };
-    }
+    const probed = directOf(await probeServer(serverUri));
     if (!mounted.current) return;
     setDirect(probed);
     setDirectIndicator(read ? indicator(read) : state ? indicator(state) : "");
