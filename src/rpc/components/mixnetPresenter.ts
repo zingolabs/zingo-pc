@@ -18,6 +18,13 @@ export const UNKNOWN_MIXNET_VIEW: MixnetView = {
   sendBlocked: true,
 };
 
+// The view of a wallet the user took Offline: no server, so nothing is sent.
+export const OFFLINE_MIXNET_VIEW: MixnetView = {
+  statusKey: "mixnet.status.off",
+  narration: null,
+  sendBlocked: true,
+};
+
 // Projects main's snapshot to the screen view. Pure.
 export function deriveMixnetView(status: RPCMixnetStatusType): MixnetView {
   switch (status.mode) {
@@ -53,6 +60,8 @@ export function describeSendRoute(view: MixnetView): string {
       return `Sending waits for the Nym mixnet to finish connecting${view.narration ? ` (${view.narration})` : ""}.`;
     case "mixnet.status.retrying":
       return "Sending waits for the Nym mixnet, which cannot be reached right now and keeps being retried.";
+    case "mixnet.status.off":
+      return "Zingo is offline. Sending needs a server.";
     default:
       return "Sending waits for the Nym mixnet. The Nym Doctor can restart it.";
   }

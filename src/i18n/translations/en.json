@@ -577,7 +577,8 @@
       "retrying": "Can't reach the mixnet yet",
       "unattached": "Not connected",
       "died": "Connection to the mixnet was lost",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "off": "Off (offline mode)"
     },
     "wallets-folder": "Wallets folder",
     "no-folder": "No folder selected yet",
@@ -880,7 +881,10 @@
     "quick-change": "Change",
     "quick-send-to": "Send to {name}",
     "quick-available": "Avail.",
-    "quick-memo-add": "Add memo"
+    "quick-memo-add": "Add memo",
+    "price-offline": "Fiat values stay blank while Zingo is offline.",
+    "headline-offline": "Offline · last scan {n}%",
+    "headline-offline-none": "Offline"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",
@@ -896,7 +900,8 @@
     "server-unstable": "Unstable",
     "server-down": "Down",
     "server-unusable": "Unusable",
-    "server-back": "{host} works again"
+    "server-back": "{host} works again",
+    "nym-off": "Off"
   },
   "header": {
     "total-balance": "Total balance",
@@ -930,7 +935,12 @@
     "behind": "Behind"
   },
   "server": {
-    "details": "Details"
+    "details": "Details",
+    "offline": "Offline",
+    "offline-sub": "Don't connect to any server.",
+    "offline-card": "Zingo isn't connecting to any server",
+    "offline-link": "Zingo is offline. The payment link is in Send, ready once you pick a server.",
+    "offline-needs-server": "Zingo is offline. Pick a server first."
   },
   "ironwoodbanner": {
     "hide": "Hide"
@@ -1185,6 +1195,7 @@
     "err-ufvk-chain": "This key is for {key}, but the selected network is {network}. Switch the network to {key} and try again.",
     "err-chain-change": "A wallet cannot change its network.",
     "err-server-silent": "Server did not respond within {seconds} s ({server}). Settings were not saved.",
+    "err-server-refused": "{server} did not answer. Settings were not saved.",
     "err-network": "Choose a network first.",
     "err-server": "Choose a server first.",
     "err-delete": "The wallet could not be deleted and is still in the list: {reason}",
@@ -1230,7 +1241,8 @@
     "opt-import-title": "Import from another installation",
     "opt-import-sub": "Moves wallets, contacts and swaps from an earlier installation",
     "change-language": "Change language",
-    "change-currency": "Change currency"
+    "change-currency": "Change currency",
+    "err-server-network": "{server} is on {theirs}, and this wallet is on {network}. Settings were not saved."
   },
   "payuri": {
     "title": "Pay URI (ZIP-321)",
@@ -1288,7 +1300,8 @@
     "banner-running": "Syncing all wallets",
     "banner-count": "{done} of {total} done",
     "banner-count-auto": "{done} of {total} done · every {n} min",
-    "banner-in-hand": "In hand · {name}:"
+    "banner-in-hand": "In hand · {name}:",
+    "offline": "Offline · not synced"
   },
   "migration": {
     "accept": "Accept",
@@ -1598,7 +1611,8 @@
     "unattached": "Not connected",
     "unattached-detail": "The mixnet starts with the open wallet.",
     "stranded": "Sending waits until the mixnet is ready: Zingo PC sends only over Nym.",
-    "privacy": "The report holds servers, times and errors, never keys, addresses or balances."
+    "privacy": "The report holds servers, times and errors, never keys, addresses or balances.",
+    "offline": "The mixnet is off because this wallet is in offline mode. Pick a server to bring it back up."
   },
   "walletseed": {
     "vk-copied": "Viewing key copied",

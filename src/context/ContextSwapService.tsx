@@ -56,12 +56,24 @@ export type SwapServiceProviderProps = {
    * open there is nothing to bind to and the attempt would only log a failure.
    */
   enabled?: boolean;
+  /**
+   * The wallet is Offline by the user's choice. The provider is reached
+   * straight from this machine, not through the wallet's server, so it has to
+   * be told: the store stays bound and nothing is quoted or polled.
+   */
+  offline?: boolean;
   /** Override the bundled API key. Intended for tests. */
   apiKey?: string;
   children: ReactNode;
 };
 
-export function SwapServiceProvider({ chainName, enabled = true, apiKey, children }: SwapServiceProviderProps) {
+export function SwapServiceProvider({
+  chainName,
+  enabled = true,
+  offline = false,
+  apiKey,
+  children,
+}: SwapServiceProviderProps) {
   // Two concerns, deliberately decoupled:
   //
   //   A. Binding the store to the wallet. Swap history is local data, keyed by
@@ -82,7 +94,8 @@ export function SwapServiceProvider({ chainName, enabled = true, apiKey, childre
       setStatus("off");
       return;
     }
-    setStatus(chainName === ChainNameEnum.mainChainName ? "starting" : "off");
+    const served: boolean = chainName === ChainNameEnum.mainChainName && !offline;
+    setStatus(served ? "starting" : "off");
 
     let cancelled = false;
     let created: SwapService | null = null;
@@ -99,7 +112,7 @@ export function SwapServiceProvider({ chainName, enabled = true, apiKey, childre
         await SwapStore.bindToWallet(fingerprint);
         if (cancelled) return;
 
-        if (chainName !== ChainNameEnum.mainChainName) {
+        if (!served) {
           setService(null);
           return;
         }
@@ -126,7 +139,7 @@ export function SwapServiceProvider({ chainName, enabled = true, apiKey, childre
       // and there is nothing useful to do if it fails.
       SwapStore.unbind().catch((error) => console.error(`SwapServiceProvider: unbind failed ${error}`));
     };
-  }, [chainName, enabled, apiKey, attempt]);
+  }, [chainName, enabled, offline, apiKey, attempt]);
 
   const statusValue = useMemo(() => ({ status, retry: () => setAttempt((n) => n + 1) }), [status]);
 

@@ -99,6 +99,39 @@
   font-weight: var(--weight-regular);
 }
 
+.offline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--bottom-sheet-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+}
+
+.offlineText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.offlineTitle {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--fg-default);
+}
+
+/* What the Offline switch sets aside: shown, and out of reach. */
+.locked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .text {
   margin: 0;
   color: var(--fg-muted);

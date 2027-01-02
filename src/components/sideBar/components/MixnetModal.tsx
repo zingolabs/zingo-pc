@@ -5,6 +5,7 @@ import { Modal } from "../../ui/Modal";
 import Button from "../../ui/Button";
 import AlertBanner from "../../ui/AlertBanner";
 import MixnetIcon, { mixnetPhase } from "../../ui/MixnetIcon";
+import { isOffline } from "../../../utils/isOffline";
 import ServerModal from "../../serverHealthLine/ServerModal";
 import { DOT_TOOLTIP } from "../../serverHealthLine/ServerHealthLine";
 import { deriveServerHealth } from "../../../rpc/components/serverHealth";
@@ -32,8 +33,9 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
     mixnetView.statusKey === "mixnet.status.ready" ||
     mixnetView.statusKey === "mixnet.status.bootstrapping" ||
     mixnetView.statusKey === "mixnet.status.retrying";
+  const offline: boolean = isOffline(currentWallet);
   // The mixnet is absent, and sends go only over it: they wait.
-  const stranded = !active;
+  const stranded = !active && !offline;
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -61,7 +63,7 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
       onClose={closeModal}
       title={
         <span className={styles.title}>
-          <MixnetIcon phase={mixnetPhase(mixnetView.statusKey)} size={22} />
+          <MixnetIcon phase={offline ? "off" : mixnetPhase(mixnetView.statusKey)} size={22} />
           {t("mixnetdoctor.title")}
         </span>
       }
@@ -76,7 +78,9 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
       <div className={styles.section}>
         <p className={styles.intro}>{t("mixnetdoctor.intro")}</p>
 
-        {verdict && (
+        {offline && <AlertBanner tone="info">{t("mixnetdoctor.offline")}</AlertBanner>}
+
+        {verdict && !offline && (
           <div className={styles.verdict}>
             <span data-testid="mixnet-doctor-headline" className={`${styles.headline} ${TONE_CLASS[verdict.tone]}`}>
               {t(`mixnetdoctor.${verdict.headlineKey}`)}
@@ -85,7 +89,7 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
           </div>
         )}
 
-        {steps.length > 0 && (
+        {steps.length > 0 && !offline && (
           <ul className={styles.steps}>
             {steps.map((step) => (
               <li key={step.labelKey} className={`${styles.step} ${STEP_CLASS[step.state]}`}>
@@ -100,17 +104,17 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
         {stranded && <AlertBanner tone="info">{t("mixnetdoctor.stranded")}</AlertBanner>}
 
         <div className={styles.doctorActions}>
-          {verdict?.action === "server" && currentWallet && (
+          {(offline || verdict?.action === "server") && currentWallet && (
             <Button variant="primary" onClick={() => setServerOpen(true)}>
               {t("mixnetdoctor.choose-server")}
             </Button>
           )}
-          {verdict?.action === "restart" && (
+          {verdict?.action === "restart" && !offline && (
             <Button variant="primary" onClick={restart} disabled={busy}>
               {t("mixnetdoctor.restart")}
             </Button>
           )}
-          {currentWallet && (
+          {currentWallet && !offline && (
             <Button
               variant={verdict?.action === "none" ? "primary" : "text"}
               onClick={doctor.runDiagnostics}
@@ -161,7 +165,7 @@ const MixnetScreen = ({ closeModal }: { closeModal: () => void }) => {
         <ServerModal
           closeModal={() => setServerOpen(false)}
           chainName={currentWallet.chain_name}
-          currentUri={currentWallet.uri || info.serverUri || ""}
+          currentUri={offline ? "" : currentWallet.uri || info.serverUri || ""}
           mode={currentWallet.selection}
           walletName={currentWallet.alias}
           level={health}

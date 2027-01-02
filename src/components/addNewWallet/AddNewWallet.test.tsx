@@ -4,7 +4,13 @@ import { choose, render } from "../../test-utils";
 import AddNewWallet from "./AddNewWallet";
 import { ipcRenderer, native } from "../../electronBridge";
 import fetchServerList from "../../utils/fetchServerList";
-import { CreationTypeEnum, ServerChainNameEnum, ServerClass } from "../appstate";
+import {
+  CreationTypeEnum,
+  PerformanceLevelEnum,
+  ServerChainNameEnum,
+  ServerClass,
+  ServerSelectionEnum,
+} from "../appstate";
 import { SwapStore, readCurrentWalletFingerprint } from "../../swap";
 import { useSwapService } from "../../context/ContextSwapService";
 import { FfiFailure } from "../../rpc/ffi";
@@ -218,6 +224,153 @@ describe("AddNewWallet steps", () => {
     expect(await screen.findByDisplayValue("Savings")).toBeInTheDocument();
     expect(screen.getByText("zingo-wallet-4.dat")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save & reopen" })).toBeInTheDocument();
+  });
+});
+
+describe("AddNewWallet settings server", () => {
+  const serverMoved = jest.fn();
+  const custom = {
+    id: 4,
+    alias: "Savings",
+    fileName: "zingo-wallet-4.dat",
+    chain_name: ServerChainNameEnum.mainChainName,
+    creationType: CreationTypeEnum.Seed,
+    uri: "https://old.example:443",
+    selection: ServerSelectionEnum.custom,
+    performanceLevel: PerformanceLevelEnum.High,
+  };
+
+  const saveWithServer = async (uri: string) => {
+    render(<AddNewWallet {...baseProps} serverMoved={serverMoved} />, {
+      initialRoute: inMode("settings"),
+      contextOverrides: { currentWallet: custom as never },
+    });
+    fireEvent.change(await screen.findByLabelText("Custom server URI"), { target: { value: uri } });
+    fireEvent.click(screen.getByRole("button", { name: "Save & reopen" }));
+  };
+
+  beforeEach(() => {
+    serverMoved.mockClear();
+    baseProps.closeModal.mockClear();
+    (native.change_server as jest.Mock).mockReset();
+  });
+
+  it("Tests that a wallet whose server alone changes moves there without reopening", async () => {
+    (native.change_server as jest.Mock).mockResolvedValue("server set");
+
+    await saveWithServer("https://new.example:443");
+
+    await waitFor(() => expect(serverMoved).toHaveBeenCalled());
+    expect(native.change_server).toHaveBeenCalledWith("https://new.example:443");
+    expect(baseProps.setCurrentWallet).toHaveBeenCalledWith(
+      expect.objectContaining({ uri: "https://new.example:443" }),
+    );
+    expect(baseProps.navigateToLoadingScreenChangingWallet).not.toHaveBeenCalled();
+    expect(baseProps.closeModal).toHaveBeenCalled();
+  });
+
+  it("Tests that saving the settings keeps what the form does not edit", async () => {
+    (native.change_server as jest.Mock).mockResolvedValue("server set");
+    render(<AddNewWallet {...baseProps} serverMoved={serverMoved} />, {
+      initialRoute: inMode("settings"),
+      contextOverrides: {
+        currentWallet: { ...custom, backedUp: false, lastKnownPath: "C:/wallets/zingo-wallet-4.dat" } as never,
+      },
+    });
+    fireEvent.change(await screen.findByLabelText("Custom server URI"), {
+      target: { value: "https://new.example:443" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save & reopen" }));
+
+    await waitFor(() =>
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith(
+        "wallets:update",
+        expect.objectContaining({
+          uri: "https://new.example:443",
+          backedUp: false,
+          lastKnownPath: "C:/wallets/zingo-wallet-4.dat",
+        }),
+      ),
+    );
+  });
+
+  it("Tests that a typed server on another network is refused before the wallet moves", async () => {
+    (native.get_lightd_info_server as jest.Mock).mockResolvedValueOnce('{"chain_name":"test"}');
+
+    await saveWithServer("https://testnet.example:443");
+
+    expect(
+      await screen.findByText(
+        "https://testnet.example:443 is on Testnet, and this wallet is on Mainnet. Settings were not saved.",
+      ),
+    ).toBeInTheDocument();
+    expect(native.change_server).not.toHaveBeenCalled();
+    expect(baseProps.setCurrentWallet).not.toHaveBeenCalled();
+  });
+
+  it("Tests that a server that does not answer saves nothing", async () => {
+    (native.change_server as jest.Mock).mockRejectedValue(new Error("Indexer"));
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    await saveWithServer("https://down.example:443");
+
+    expect(
+      await screen.findByText("https://down.example:443 did not answer. Settings were not saved."),
+    ).toBeInTheDocument();
+    expect(baseProps.setCurrentWallet).not.toHaveBeenCalled();
+    expect(serverMoved).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it("Tests that a wallet taken Offline lets go of its server without reopening", async () => {
+    (native.change_server as jest.Mock).mockResolvedValue("server set");
+    render(<AddNewWallet {...baseProps} serverMoved={serverMoved} />, {
+      initialRoute: inMode("settings"),
+      contextOverrides: { currentWallet: custom as never },
+    });
+
+    fireEvent.click(await screen.findByRole("switch", { name: "Offline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save & reopen" }));
+
+    await waitFor(() => expect(serverMoved).toHaveBeenCalled());
+    expect(native.change_server).toHaveBeenCalledWith("");
+    expect(baseProps.setCurrentWallet).toHaveBeenCalledWith(
+      expect.objectContaining({ uri: "", selection: ServerSelectionEnum.offline }),
+    );
+    expect(baseProps.navigateToLoadingScreenChangingWallet).not.toHaveBeenCalled();
+  });
+});
+
+describe("AddNewWallet offline", () => {
+  it("Tests that a wallet created Offline names no server and asks none for its tip", async () => {
+    (native.init_new as jest.Mock).mockReset().mockResolvedValue("{}");
+    (native.get_latest_block_server as jest.Mock).mockClear();
+    (native.wallet_exists as jest.Mock).mockResolvedValue(false);
+    await openForm("Create a new wallet");
+
+    fireEvent.click(screen.getByRole("switch", { name: "Offline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create wallet" }));
+
+    await waitFor(() => expect(native.init_new).toHaveBeenCalledWith("", "main", "High", 3, expect.any(String)));
+    await waitFor(() =>
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith(
+        "wallets:add",
+        expect.objectContaining({ uri: "", selection: ServerSelectionEnum.offline }),
+      ),
+    );
+    expect(native.get_latest_block_server).not.toHaveBeenCalled();
+  });
+
+  it("Tests that leaving Offline goes back to Automatic", async () => {
+    await openForm("Create a new wallet");
+
+    fireEvent.click(screen.getByRole("switch", { name: "Offline" }));
+    expect(screen.getByRole("switch", { name: "Offline" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("switch", { name: "Offline" }));
+
+    expect(await screen.findByText(/zec\.global/)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Offline" })).toHaveAttribute("aria-checked", "false");
   });
 });
 

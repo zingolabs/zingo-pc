@@ -28,6 +28,7 @@ import { userFacingError } from "../../utils/userFacingError";
 import fetchServerList from "../../utils/fetchServerList";
 import selectFastestServer from "../../utils/selectFastestServer";
 import { defaultServerUri, withRecommended, withStatic } from "../../utils/recommendedServers";
+import { serverChainOf } from "../../utils/serverChainOf";
 import Utils from "../../utils/utils";
 import { birthdayAdjustedNotice } from "../../utils/birthdayAdjustedNotice";
 import { defaultWalletAlias } from "../../utils/defaultWalletAlias";
@@ -61,6 +62,8 @@ type AddNewWalletProps = {
   navigateToLoadingScreenChangingWallet: () => void;
   doSaveWallet: () => void;
   clearTimers: () => Promise<void>;
+  /** The open wallet was moved to another server without being reopened. */
+  serverMoved?: () => void;
 };
 
 type WalletKind = "new" | "seed" | "ufvk" | "file";
@@ -84,6 +87,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   removeAddresses,
   setCurrentWallet,
   navigateToLoadingScreenChangingWallet,
+  serverMoved,
   doSaveWallet,
   clearTimers,
 }) => {
@@ -248,7 +252,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       setSelectedSelection(ServerSelectionEnum.auto);
       setError("");
       if (mode !== "addnew") {
-        setSelectedServer(autoServer);
+        // A wallet that was Offline has no server of its own to keep.
+        setSelectedServer(autoServer || (defaultServerUri(currentWallet?.chain_name ?? chain) ?? ""));
         return;
       }
       setAutoResolving(true);
@@ -269,7 +274,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         setAutoResolving(false);
       }
     },
-    [mode, autoServer, resolveAutoServer, t],
+    [mode, autoServer, currentWallet, resolveAutoServer, t],
   );
 
   const chooseAutomatic = useCallback(() => {
@@ -294,6 +299,17 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
     setSelectedServer(uri);
   };
 
+  /** Offline names no server; leaving it goes to Automatic. */
+  const chooseOffline = (offline: boolean) => {
+    if (!offline) {
+      chooseAutomatic();
+      return;
+    }
+    setError("");
+    setSelectedSelection(ServerSelectionEnum.offline);
+    setSelectedServer("");
+  };
+
   useEffect(() => {
     (async () => {
       // Try to read the default server
@@ -302,8 +318,10 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       const currChain: ServerChainNameEnum = currentWallet ? currentWallet.chain_name : settings.serverchain_name;
       const currSelection: ServerSelectionEnum = currentWallet ? currentWallet.selection : settings.serverselection;
       const safeChain = currChain || "";
-      const safeServer = currServer || "";
-      const safeSelection = currSelection || "";
+      // A new wallet does not inherit Offline from the open one: it starts on Automatic.
+      const fromOffline: boolean = mode === "addnew" && currSelection === ServerSelectionEnum.offline;
+      const safeServer = fromOffline ? (defaultServerUri(safeChain) ?? "") : currServer || "";
+      const safeSelection = fromOffline ? ServerSelectionEnum.auto : currSelection || "";
       setAutoServer(safeServer);
       setCustomServer(safeSelection === ServerSelectionEnum.custom ? safeServer : "");
       setSelectedServer(safeServer);
@@ -538,6 +556,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       // right after and this one closes.
       const tipForFile: number | null = await (async () => {
         try {
+          if (!selectedServer) return null;
           const height = Number(await native.get_latest_block_server(selectedServer));
           return Number.isFinite(height) ? height : null;
         } catch {
@@ -584,8 +603,43 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         setError(t("addwallet.err-chain-change"));
         return;
       }
-      // verify the server right here; Automatic takes ours, answering or not
-      if (selectedServer !== currentWallet.uri && selectedSelection !== ServerSelectionEnum.auto) {
+      const goesOffline: boolean = selectedSelection === ServerSelectionEnum.offline;
+      const serverChanged: boolean = selectedServer !== currentWallet.uri;
+      // A new performance level only takes hold on a wallet opened with it,
+      // and Automatic takes our server answering or not.
+      const reopens: boolean =
+        performanceLevel !== currentWallet.performanceLevel || selectedSelection === ServerSelectionEnum.auto;
+      // A typed server is the one choice no list vetted, and zingolib
+      // connects to a server of any network.
+      if (serverChanged && selectedSelection === ServerSelectionEnum.custom) {
+        const theirs: string | null = await serverChainOf(selectedServer);
+        if (theirs && theirs !== currentWallet.chain_name) {
+          setError(
+            t("addwallet.err-server-network", {
+              server: selectedServer,
+              theirs: Utils.chainDisplayName(theirs as ServerChainNameEnum) || theirs,
+              network: Utils.chainDisplayName(currentWallet.chain_name),
+            }),
+          );
+          return;
+        }
+      }
+      let movedInPlace = false;
+      if (serverChanged && !reopens) {
+        // The open wallet moves there in place, and the connect is the test.
+        // Offline is the empty server: the wallet lets go of the one it had.
+        setSaveState("testing");
+        try {
+          await native.change_server(selectedServer);
+          movedInPlace = true;
+        } catch (err) {
+          console.error(`Error changing server ${err}`);
+          setSaveState("idle");
+          setError(t("addwallet.err-server-refused", { server: selectedServer }));
+          return;
+        }
+      } else if (serverChanged && selectedSelection !== ServerSelectionEnum.auto && !goesOffline) {
+        // verify the server right here, before the wallet reopens on it
         setSaveState("testing");
         const serverFaster = await selectFastestServer([
           {
@@ -602,12 +656,12 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
           return;
         }
       }
+      // Over the record it had: what this form does not edit stays, the
+      // seed backup mark and the last known path among it.
       const currentWalletSave: WalletType = {
-        id: currentWallet.id,
-        fileName: currentWallet.fileName, // by default: zingo-wallet.dat
+        ...currentWallet,
         alias,
         chain_name: selectedChain ? selectedChain : ServerChainNameEnum.mainChainName,
-        creationType: currentWallet.creationType,
         uri: selectedServer,
         selection: selectedSelection ? selectedSelection : ServerSelectionEnum.auto,
         performanceLevel: performanceLevel,
@@ -616,11 +670,9 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       // re-fetching wallets
       const newWallets = await ipcRenderer.invoke("wallets:all");
       setWallets(newWallets);
-      const needStart: boolean =
-        selectedServer !== currentWallet.uri ||
-        performanceLevel !== currentWallet.performanceLevel ||
-        selectedSelection === ServerSelectionEnum.auto;
+      const needStart: boolean = !movedInPlace && (serverChanged || reopens);
       setCurrentWallet(currentWalletSave);
+      if (movedInPlace) serverMoved?.();
       if (needStart) {
         setSaveState("reopening");
         await delay(1000);
@@ -731,7 +783,8 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
   /** Checks the form before anything is created: each refusal says why. */
   const invalidReason = async (): Promise<string> => {
     if (!selectedChain) return t("addwallet.err-network");
-    if (!selectedServer || !selectedSelection) return t("addwallet.err-server");
+    const offline: boolean = selectedSelection === ServerSelectionEnum.offline;
+    if (!offline && (!selectedServer || !selectedSelection)) return t("addwallet.err-server");
     if (mode !== "addnew") return "";
     const floor = activationHeight[selectedChain];
     if (newWalletType === "seed" && !seedPhrase) return t("addwallet.err-seed");
@@ -752,7 +805,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       // above still holds either way.
       let tip: number | null = null;
       try {
-        const height = Number(await native.get_latest_block_server(selectedServer));
+        const height = offline ? NaN : Number(await native.get_latest_block_server(selectedServer));
         tip = Number.isFinite(height) ? height : null;
       } catch {
         tip = null;
@@ -803,6 +856,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       void chooseAutomaticFor(chain);
       return;
     }
+    if (selectedSelection === ServerSelectionEnum.offline) return;
     const listed = servers.filter((s) => s.chain_name === chain);
     if (listed.length === 0) {
       setSelectedSelection(ServerSelectionEnum.custom);
@@ -865,6 +919,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
         onAuto={chooseAutomatic}
         onList={chooseList}
         onCustom={chooseCustom}
+        onOffline={chooseOffline}
         currentUri={mode === "settings" ? currentWallet?.uri : undefined}
       />
     ) : null;
@@ -969,7 +1024,9 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
       ? t("addwallet.server-list")
       : selectedSelection === ServerSelectionEnum.custom
         ? t("addwallet.server-custom")
-        : t("addwallet.server-auto");
+        : selectedSelection === ServerSelectionEnum.offline
+          ? t("server.offline")
+          : t("addwallet.server-auto");
   const performanceName: string = t(`addwallet.perf-${performanceLevel.toLowerCase()}`);
 
   const pickKind = (kind: WalletKind) => {

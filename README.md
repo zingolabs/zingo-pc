@@ -154,7 +154,7 @@ focus shows a ring on every control, and the app follows the system's
   data of another installation. Each takes a name, its birthday (with _Use default_), and under Advanced its
   network, sync performance and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
   only). A custom server can be tried first with _Test server_, which asks it for its info without touching
-  the wallet. Wallet settings test a new server for up to 15 s before the wallet reopens on it
+  the wallet. Wallet settings move the open wallet to a new server in place when the server is all that changes; with a new sync performance they test it for up to 15 s and reopen the wallet on it
 - Seed backup: a wallet created here asks, from a Dashboard notice, to write its words down and type
   three of them back; the check can be repeated from the seed dialog (_Verify again_). Wallets restored
   from a seed, and those from before the check, are not asked
@@ -264,6 +264,11 @@ focus shows a ring on every control, and the app follows the system's
     launch asks the registry nothing. With no network at launch the choice
     holds untouched
   - **Custom** — your own `lightwalletd` URI
+- **Offline**, a switch under the server choice (new wallet, wallet settings and the Server panel), set per wallet:
+  the wallet connects to no server. It can be created, restored or opened that way, and shows the balance, history,
+  addresses and keys its file holds. Nothing is synced, rescanned or priced, no swap is quoted or tracked, Send, Swap and Shield are hidden, the
+  sidebar, the sync pill and the wallet list say Offline, and Sync all lists it without syncing it. A payment link waits in Send. Turning it off goes
+  back to Auto and the sync starts; on an open wallet both ways happen in place
 - Live server list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), filtered to online
   clearnet servers and ranked by 30-day uptime; the server lists add the built-in servers it lacks after
   them. It is fetched only over Nym, so until a wallet opens the built-in list (or the last list fetched) applies
@@ -274,7 +279,8 @@ focus shows a ring on every control, and the app follows the system's
   List picks from the registry timed from here, Custom takes a typed URI, tests it first if asked (its network, block and
   answer time, read straight from the server without touching the wallet) or leads to the wallet settings;
   diagnostics copy from any tab. A server picked there takes over in place: the wallet stays open, the sync restarts on
-  the new server, and one that does not answer leaves the wallet on the server it had
+  the new server, and one that does not answer leaves the wallet on the server it had. A typed server on another network than the
+  wallet's is refused
 - In Auto on another server, the default server is checked every 10 minutes, and the way back is offered
   once it answers up to date twice in a row. Stay keeps the wallet where it is for the session. The check
   waits while the machine is offline, for 10 seconds after the network comes back, and while a payment is

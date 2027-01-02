@@ -577,7 +577,8 @@
       "retrying": "Ainda sem alcançar a mixnet",
       "unattached": "Não conectada",
       "died": "A conexão com a mixnet caiu",
-      "unknown": "Desconhecido"
+      "unknown": "Desconhecido",
+      "off": "Desligada (modo offline)"
     },
     "wallets-folder": "Pasta das carteiras",
     "no-folder": "Nenhuma pasta escolhida ainda",
@@ -880,7 +881,10 @@
     "quick-change": "Alterar",
     "quick-send-to": "Enviar para {name}",
     "quick-available": "Disp.",
-    "quick-memo-add": "Adicionar memo"
+    "quick-memo-add": "Adicionar memo",
+    "price-offline": "Os valores em moeda local ficam em branco enquanto o Zingo está offline.",
+    "headline-offline": "Offline · última verificação {n}%",
+    "headline-offline-none": "Offline"
   },
   "sidebar": {
     "collapse": "Recolher a barra lateral",
@@ -896,7 +900,8 @@
     "server-unstable": "Instável",
     "server-down": "Fora do ar",
     "server-unusable": "Não serve",
-    "server-back": "{host} voltou a funcionar"
+    "server-back": "{host} voltou a funcionar",
+    "nym-off": "Desligada"
   },
   "header": {
     "total-balance": "Saldo total",
@@ -930,7 +935,12 @@
     "behind": "Faltam"
   },
   "server": {
-    "details": "Detalhes"
+    "details": "Detalhes",
+    "offline": "Offline",
+    "offline-sub": "Não ligar a nenhum servidor.",
+    "offline-card": "O Zingo não está ligado a nenhum servidor",
+    "offline-link": "O Zingo está offline. O link de pagamento está em Enviar, pronto quando escolher um servidor.",
+    "offline-needs-server": "O Zingo está offline. Escolha primeiro um servidor."
   },
   "ironwoodbanner": {
     "hide": "Ocultar"
@@ -1185,6 +1195,7 @@
     "err-ufvk-chain": "Esta chave é de {key}, mas a rede escolhida é {network}. Mude a rede para {key} e tente de novo.",
     "err-chain-change": "Uma carteira não pode mudar de rede.",
     "err-server-silent": "O servidor não respondeu em {seconds} s ({server}). As configurações não foram salvas.",
+    "err-server-refused": "{server} não respondeu. As configurações não foram salvas.",
     "err-network": "Escolha uma rede primeiro.",
     "err-server": "Escolha um servidor primeiro.",
     "err-delete": "Não foi possível excluir a carteira e ela continua na lista: {reason}",
@@ -1230,7 +1241,8 @@
     "opt-import-title": "Importar de outra instalação",
     "opt-import-sub": "Migra carteiras, contatos e swaps de uma instalação anterior",
     "change-language": "Alterar idioma",
-    "change-currency": "Alterar moeda"
+    "change-currency": "Alterar moeda",
+    "err-server-network": "{server} está em {theirs} e esta carteira está em {network}. As definições não foram guardadas."
   },
   "payuri": {
     "title": "Pagar URI (ZIP-321)",
@@ -1288,7 +1300,8 @@
     "banner-running": "Sincronizando todas as carteiras",
     "banner-count": "{done} de {total} concluídas",
     "banner-count-auto": "{done} de {total} concluídas · a cada {n} min",
-    "banner-in-hand": "Em andamento · {name}:"
+    "banner-in-hand": "Em andamento · {name}:",
+    "offline": "Offline · não sincronizada"
   },
   "migration": {
     "accept": "Aceitar",
@@ -1598,7 +1611,8 @@
     "unattached": "Não conectada",
     "unattached-detail": "A mixnet inicia com a carteira aberta.",
     "stranded": "Os envios esperam a mixnet ficar pronta: o Zingo PC só envia pela Nym.",
-    "privacy": "O relatório contém servidores, horários e erros, nunca chaves, endereços ou saldos."
+    "privacy": "O relatório contém servidores, horários e erros, nunca chaves, endereços ou saldos.",
+    "offline": "A mixnet está desligada porque esta carteira está em modo offline. Escolha um servidor para a voltar a ligar."
   },
   "walletseed": {
     "vk-copied": "Chave de visualização copiada",

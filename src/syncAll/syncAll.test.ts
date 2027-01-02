@@ -35,6 +35,11 @@ describe("syncAllOrder", () => {
     expect(ordered.map((w) => w.id)).toEqual([1, 4, 2, 5, 7]);
   });
 
+  it("leaves out a wallet the user took Offline", () => {
+    const offline: WalletType = { ...wallet(2), uri: "", selection: ServerSelectionEnum.offline };
+    expect(syncAllOrder([wallet(3), offline, wallet(1)]).map((w) => w.id)).toEqual([1, 3]);
+  });
+
   it("leaves the list it was given as it was", () => {
     const wallets = [wallet(2), wallet(1)];
     syncAllOrder(wallets);

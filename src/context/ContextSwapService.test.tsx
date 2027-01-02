@@ -55,4 +55,19 @@ describe("SwapServiceProvider status", () => {
     await waitFor(() => expect(mockFingerprint).toHaveBeenCalled());
     expect(screen.getByRole("button")).toHaveTextContent("off");
   });
+
+  it("Tests that an Offline wallet gets no service until it leaves Offline", async () => {
+    mockFingerprint.mockResolvedValue("fp");
+    const tree = (offline: boolean) => (
+      <SwapServiceProvider chainName={ChainNameEnum.mainChainName} offline={offline} apiKey="test">
+        <Status />
+      </SwapServiceProvider>
+    );
+    const { rerender } = render(tree(true));
+    await waitFor(() => expect(mockFingerprint).toHaveBeenCalled());
+    expect(screen.getByRole("button")).toHaveTextContent("off");
+
+    rerender(tree(false));
+    await waitFor(() => expect(screen.getByRole("button")).toHaveTextContent("ready"));
+  });
 });

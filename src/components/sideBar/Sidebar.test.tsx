@@ -97,6 +97,13 @@ describe("Sidebar", () => {
       expect(screen.queryByText("Send")).not.toBeInTheDocument();
     });
 
+    it("Tests that Send and Swap are hidden when the wallet is Offline", () => {
+      renderSidebar({ currentWallet: { ...makeWallet(), uri: "", selection: "offline" } });
+      expect(screen.queryByText("Send")).not.toBeInTheDocument();
+      expect(screen.queryByText("Swap")).not.toBeInTheDocument();
+      expect(screen.getByText("Receive")).toBeInTheDocument();
+    });
+
     it("hides Receive/History/Messages/Insight when no current wallet", () => {
       renderSidebar({ currentWallet: null });
       expect(screen.queryByText("Receive")).not.toBeInTheDocument();
@@ -224,6 +231,22 @@ describe("Sidebar", () => {
       });
       expect(setSendTo).toHaveBeenCalledWith({ address: "u1resolved" });
       expect(mockNavigate).toHaveBeenCalledWith(routes.SEND);
+    });
+
+    it("Tests that 'payuri' keeps the request for Send and says so when the wallet is Offline", async () => {
+      const setSendTo = jest.fn();
+      const openErrorModal = jest.fn();
+      renderSidebar({ setSendTo, openErrorModal, currentWallet: { ...makeWallet(), uri: "", selection: "offline" } });
+      mockParseZcashURIImpl = async () => "u1resolved";
+      await act(async () => {
+        getListener("payuri")?.({}, "zcash:u1resolved");
+        await Promise.resolve();
+      });
+      expect(setSendTo).toHaveBeenCalledWith({ address: "u1resolved" });
+      expect(mockNavigate).not.toHaveBeenCalledWith(routes.SEND);
+      await waitFor(() =>
+        expect(openErrorModal).toHaveBeenCalledWith("URI Error", expect.stringContaining("Zingo is offline")),
+      );
     });
 
     it("'payuri' surfaces parse errors", async () => {

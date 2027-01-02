@@ -18,6 +18,7 @@ import { useDashboardLayout } from "./dashboardLayout";
 import { NoWallet, WalletOpenError } from "./components/WalletUnavailable";
 import styles from "./Dashboard.module.css";
 import { ServerChainNameEnum } from "../appstate";
+import { isOffline } from "../../utils/isOffline";
 import type { SendManyJsonType } from "../send";
 
 type DashboardProps = {
@@ -56,8 +57,10 @@ const Dashboard: React.FC<DashboardProps> = ({
         : (Math.floor(verificationProgress * 100) / 100).toFixed(2);
   const stopped: boolean = !!syncingStatus.stopped;
 
-  const syncPill: SyncPill =
-    scanPercent === null
+  const offline: boolean = isOffline(currentWallet);
+  const syncPill: SyncPill = offline
+    ? { tone: "muted", label: t("server.offline") }
+    : scanPercent === null
       ? { tone: "warning", label: t("syncing") }
       : stopped
         ? { tone: "muted", label: t("dashboard.not-syncing") }
@@ -84,7 +87,7 @@ const Dashboard: React.FC<DashboardProps> = ({
 
   const walletOpen: boolean = currentWallet !== null && !currentWalletOpenError;
   const serverKnown: boolean = !!info.serverUri && !!info.chainName && !!info.latestBlock;
-  const slot = effectiveSlot(layout.rightSlot, readOnly);
+  const slot = effectiveSlot(layout.rightSlot, readOnly || offline);
   const right: React.ReactNode =
     slot === "server" ? (
       serverKnown && <ServerInfoCard />
@@ -121,6 +124,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             <SyncCard
               scanPercent={scanPercent}
               scanIsComplete={scanIsComplete}
+              offline={offline}
               expanded={mapOpen}
               onToggle={() => setMapOpen((o) => !o)}
               doRescan={doRescan}

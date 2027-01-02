@@ -33,6 +33,10 @@ import RPC from "../rpc/rpc";
 import { ZcashURITarget } from "../utils/uris";
 import pickRotationTarget from "../utils/pickRotationTarget";
 import { defaultServerUri } from "../utils/recommendedServers";
+import { isOffline } from "../utils/isOffline";
+import { useI18n } from "../i18n/i18n";
+import Utils from "../utils/utils";
+import { serverChainOf } from "../utils/serverChainOf";
 import { AddNewWallet } from "../components/addNewWallet";
 import { AddressBook, AddressbookImpl } from "../components/addressBook";
 import { bookWithTags, readAddressTags, writeAddressTags } from "../components/addressBook/AddressbookImpl";
@@ -57,7 +61,7 @@ import { shieldQuoteSaysNotYet } from "../utils/shieldQuote";
 import { Messages } from "../components/messages";
 import { OrchardMigration } from "../components/orchardMigration";
 import { RPCIronwoodDrainType } from "../rpc/components/RPCIronwoodDrainType";
-import { MixnetView, deriveMixnetView } from "../rpc/components/mixnetPresenter";
+import { MixnetView, OFFLINE_MIXNET_VIEW, deriveMixnetView } from "../rpc/components/mixnetPresenter";
 import { ServerHealthState } from "../rpc/components/serverHealth";
 import { RPCMixnetStatusType } from "../rpc/components/RPCMixnetStatusType";
 import { ConfirmModal } from "../components/confirmModal";
@@ -75,6 +79,7 @@ function deepEqual(a: unknown, b: unknown): boolean {
 
 const AppRoutes: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useI18n();
   // For the menu listeners, subscribed once: navigate changes with the location.
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
@@ -526,11 +531,29 @@ const AppRoutes: React.FC = () => {
   // rotation is auto doing exactly what auto is for and must stay on it.
   // Omitted, the mode is left alone — this function moves a server, and
   // deciding the mode on its behalf turned every rotation into a hand pick.
+  // Offline is the empty target: the wallet lets go of its server, and a
+  // wallet that is Offline has none to leave.
   const switchServer = useCallback(
     async (target: string, selection?: ServerSelectionEnum) => {
       const wallet: WalletType | null = currentWallet;
-      if (!wallet?.uri || target === wallet.uri) {
+      if (!wallet || target === wallet.uri || (!wallet.uri && !isOffline(wallet))) {
         return;
+      }
+      if (!target && selection !== ServerSelectionEnum.offline) {
+        return;
+      }
+      // A typed server is the one choice no list vetted, and zingolib
+      // connects to a server of any network: the wallet would move there and
+      // then fail to sync.
+      if (selection === ServerSelectionEnum.custom) {
+        const theirs: string | null = await serverChainOf(target);
+        if (theirs && theirs !== wallet.chain_name) {
+          openErrorModal(
+            "Change Server",
+            `${target} is on ${Utils.chainDisplayName(theirs as ServerChainNameEnum) || theirs}, and this wallet is on ${Utils.chainDisplayName(wallet.chain_name)}. Staying on the current server.`,
+          );
+          return;
+        }
       }
       let movedInPlace = true;
       try {
@@ -818,7 +841,7 @@ const AppRoutes: React.FC = () => {
 
   // The menu's Shield: only a wallet that is open and can spend.
   const shieldReadyRef = useRef<boolean>(false);
-  shieldReadyRef.current = !!currentWallet?.id && !currentWalletOpenError && !readOnly;
+  shieldReadyRef.current = !!currentWallet?.id && !currentWalletOpenError && !readOnly && !isOffline(currentWallet);
   useEffect(
     () =>
       ipcRenderer.on("shield", () => {
@@ -829,6 +852,10 @@ const AppRoutes: React.FC = () => {
   );
 
   const runRPCRescan = useCallback(() => {
+    if (isOffline(currentWallet)) {
+      openErrorModal("Rescan Wallet", t("server.offline-needs-server"));
+      return;
+    }
     openConfirmModal(
       "Rescan Wallet",
       "Please confirm the Action",
@@ -838,7 +865,7 @@ const AppRoutes: React.FC = () => {
       undefined,
       { label: "Rescan" },
     );
-  }, [openConfirmModal]);
+  }, [openConfirmModal, openErrorModal, currentWallet, t]);
 
   const runRPCSendTransaction = useCallback(
     async (sendJson: SendManyJsonType[], sendsAll?: boolean): Promise<string> => {
@@ -880,6 +907,9 @@ const AppRoutes: React.FC = () => {
   }, []);
 
   // --- P4: memoized context value ---
+  // Offline has no mixnet to report on, whatever main last pushed.
+  const shownMixnetView: MixnetView = isOffline(currentWallet) ? OFFLINE_MIXNET_VIEW : mixnetView;
+
   const contextAppState = useMemo<AppState>(
     () => ({
       totalBalance,
@@ -920,7 +950,7 @@ const AppRoutes: React.FC = () => {
       zecPrice,
       fiat,
       setFiatCurrency,
-      mixnetView,
+      mixnetView: shownMixnetView,
       serverHealth,
       rotateServer,
       switchServer,
@@ -977,7 +1007,7 @@ const AppRoutes: React.FC = () => {
       zecPrice,
       fiat,
       setFiatCurrency,
-      mixnetView,
+      shownMixnetView,
       serverHealth,
       rotateServer,
       switchServer,
@@ -1026,6 +1056,7 @@ const AppRoutes: React.FC = () => {
           key={swapWalletKey.current}
           chainName={currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName}
           enabled={!!currentWallet && !currentWalletOpenError && location.pathname !== routes.LOADING}
+          offline={isOffline(currentWallet)}
         >
           <SwapExpiryNotice />
           <OwnSwapTags claim={claimSwapTags} />
@@ -1115,6 +1146,7 @@ const AppRoutes: React.FC = () => {
                         navigateToLoadingScreenChangingWallet={navigateToLoadingScreenChangingWallet}
                         doSaveWallet={() => RPC.doSave()}
                         clearTimers={() => rpcRef.current?.clearTimers() ?? Promise.resolve()}
+                        serverMoved={() => rpcRef.current?.configure()}
                       />
                     }
                   />

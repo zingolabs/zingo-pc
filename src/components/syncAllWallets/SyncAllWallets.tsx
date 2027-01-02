@@ -12,6 +12,7 @@ import { Checkbox } from "../ui/Choice";
 import { Modal } from "../ui/Modal";
 import { ProgressBar } from "../ui/Progress";
 import styles from "./SyncAllWallets.module.css";
+import { isOffline } from "../../utils/isOffline";
 
 type SyncAllWalletsProps = {
   /** Leaves the dialog. A run in progress goes on without it. */
@@ -74,6 +75,8 @@ const SyncAllWallets: React.FC<SyncAllWalletsProps> = ({ onClose }) => {
   const running = run.phase === "running";
   const done = run.phase === "done";
   const listed: WalletType[] = openFirst(idle ? syncAllOrder(allWallets ?? []) : run.wallets, currentWallet?.id);
+  // A wallet the user took Offline has no server to sync from: shown, never run.
+  const offlineWallets: WalletType[] = (allWallets ?? []).filter((w) => isOffline(w));
   const total = listed.length;
   const synced = run.wallets.filter((w) => run.progress[w.id]?.kind === "synced").length;
   const failed = run.wallets.filter((w) => run.progress[w.id]?.kind === "failed").length;
@@ -250,6 +253,17 @@ const SyncAllWallets: React.FC<SyncAllWalletsProps> = ({ onClose }) => {
             </li>
           );
         })}
+        {offlineWallets.map((wallet) => (
+          <li key={wallet.id} className={styles.row} data-testid={`sync-all-wallet-${wallet.id}`}>
+            <div className={styles.who}>
+              <Avatar tone={2} name={wallet.alias} />
+              <div className={styles.names}>
+                <div className={styles.name}>{wallet.alias}</div>
+                <div className={styles.state}>{t("syncall.offline")}</div>
+              </div>
+            </div>
+          </li>
+        ))}
       </ul>
 
       <Checkbox

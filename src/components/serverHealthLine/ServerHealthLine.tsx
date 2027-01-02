@@ -5,6 +5,7 @@ import { ContextApp } from "../../context/ContextAppState";
 import { ServerSelectionEnum } from "../appstate";
 import Utils from "../../utils/utils";
 import { serverHost } from "../../utils/serverHost";
+import { isOffline } from "../../utils/isOffline";
 import { defaultServerUri } from "../../utils/recommendedServers";
 import { useI18n } from "../../i18n/i18n";
 import ServerIcon from "../ui/ServerIcon";
@@ -56,7 +57,7 @@ const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
   // The wallet record is the source of truth, but an older record can carry no
   // URI while the session is perfectly well connected. Falling back to the one
   // the server itself reports keeps the line from vanishing in that case.
-  const uri: string = currentWallet.uri || info.serverUri || "";
+  const uri: string = isOffline(currentWallet) ? "" : currentWallet.uri || info.serverUri || "";
   const level: ServerHealthLevel = deriveServerHealth(serverHealth);
   const mode: ServerSelectionEnum = currentWallet.selection;
   // Empty for a chain name that is none of the three, which renders nothing
@@ -64,7 +65,8 @@ const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
   const network: string = Utils.chainDisplayName(currentWallet.chain_name);
   const ours: string = serverHost(defaultServerUri(currentWallet.chain_name) ?? "");
   const here: string = serverHost(uri);
-  const back: boolean = serverHealth.defaultBack;
+  const offline: boolean = isOffline(currentWallet);
+  const back: boolean = serverHealth.defaultBack && !offline;
 
   const askBack = () =>
     openConfirmModal(
@@ -79,21 +81,27 @@ const ServerHealthLine: React.FC<ServerHealthLineProps> = ({ compact }) => {
     <>
       <button
         type="button"
-        className={`${styles.tile} ${TONE[level]}`}
+        className={`${styles.tile} ${offline ? "" : TONE[level]}`}
         onClick={() => (back ? askBack() : setOpen(true))}
         aria-label="Active server health"
-        title={`${[uri, network, mode].filter(Boolean).join(" \u00b7 ")}\n${DOT_TOOLTIP[level]}`}
+        title={
+          offline
+            ? `${[network, mode].filter(Boolean).join(" \u00b7 ")}\n${t("server.offline-card")}`
+            : `${[uri, network, mode].filter(Boolean).join(" \u00b7 ")}\n${DOT_TOOLTIP[level]}`
+        }
       >
-        <ServerIcon level={level} />
+        <ServerIcon level={offline ? "unknown" : level} />
         {!compact && (
           <span className={styles.tileText}>
-            <span className={styles.tileTitle}>{serverHost(uri)}</span>
+            <span className={styles.tileTitle}>{offline ? t("server.offline") : serverHost(uri)}</span>
             <span className={styles.tileSub}>
-              {back
-                ? t("sidebar.server-back", { host: ours })
-                : level === "ok"
-                  ? network
-                  : t(`sidebar.server-${level}`)}
+              {offline
+                ? network
+                : back
+                  ? t("sidebar.server-back", { host: ours })
+                  : level === "ok"
+                    ? network
+                    : t(`sidebar.server-${level}`)}
             </span>
           </span>
         )}

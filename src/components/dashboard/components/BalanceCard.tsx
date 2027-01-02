@@ -5,6 +5,7 @@ import { TotalBalanceClass } from "../../appstate";
 import { useI18n } from "../../../i18n/i18n";
 import { useShieldState } from "../../shieldBalance/ShieldBalance";
 import Utils from "../../../utils/utils";
+import { isOffline } from "../../../utils/isOffline";
 import { Card } from "../../ui/Card";
 import { Badge, StatusPill } from "../../ui/Badge";
 import Button from "../../ui/Button";
@@ -31,7 +32,7 @@ type BalanceCardProps = {
 /** Total balance, fiat, shield, and the button that opens the pools. */
 const BalanceCard = ({ syncPill, onSyncPill, onFiat, migrationBusy, headerEnd }: BalanceCardProps) => {
   const { t } = useI18n();
-  const { totalBalance, info, fiat, readOnly, orchardPool, saplingPool, transparentPool, mixnetView } =
+  const { totalBalance, info, fiat, readOnly, orchardPool, saplingPool, transparentPool, mixnetView, currentWallet } =
     useContext(ContextApp);
   const shield = useShieldState();
   const [open, setOpen] = useState<boolean>(false);
@@ -84,6 +85,7 @@ const BalanceCard = ({ syncPill, onSyncPill, onFiat, migrationBusy, headerEnd }:
   // settled: bootstrapping and unknown are not an answer yet.
   const priceNeedsMixnet: boolean =
     mixnetView.statusKey === "mixnet.status.unattached" || mixnetView.statusKey === "mixnet.status.died";
+  const offline: boolean = isOffline(currentWallet);
 
   return (
     <Card>
@@ -158,6 +160,7 @@ const BalanceCard = ({ syncPill, onSyncPill, onFiat, migrationBusy, headerEnd }:
       {shield.anyPending && <div className={styles.caption}>{t("dashboard.pending-warning")}</div>}
 
       {priceNeedsMixnet && <div className={styles.priceNotice}>{t("dashboard.price-mixnet")}</div>}
+      {offline && currency === "ZEC" && <div className={styles.priceNotice}>{t("dashboard.price-offline")}</div>}
 
       <PoolsModal
         isOpen={open}

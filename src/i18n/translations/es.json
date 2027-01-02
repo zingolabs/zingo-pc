@@ -577,7 +577,8 @@
       "retrying": "Aún no alcanza la mixnet",
       "unattached": "Sin conectar",
       "died": "Se perdió la conexión con la mixnet",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "off": "Desactivada (modo sin conexión)"
     },
     "wallets-folder": "Carpeta de billeteras",
     "no-folder": "Aún no hay carpeta elegida",
@@ -880,7 +881,10 @@
     "quick-change": "Cambiar",
     "quick-send-to": "Enviar a {name}",
     "quick-available": "Disp.",
-    "quick-memo-add": "Añadir memo"
+    "quick-memo-add": "Añadir memo",
+    "price-offline": "Los valores en moneda local quedan en blanco mientras Zingo está sin conexión.",
+    "headline-offline": "Sin conexión · último escaneo {n}%",
+    "headline-offline-none": "Sin conexión"
   },
   "sidebar": {
     "collapse": "Contraer la barra lateral",
@@ -896,7 +900,8 @@
     "server-unstable": "Inestable",
     "server-down": "Caído",
     "server-unusable": "No sirve",
-    "server-back": "{host} vuelve a funcionar"
+    "server-back": "{host} vuelve a funcionar",
+    "nym-off": "Desactivada"
   },
   "header": {
     "total-balance": "Saldo total",
@@ -930,7 +935,12 @@
     "behind": "Pendientes"
   },
   "server": {
-    "details": "Detalles"
+    "details": "Detalles",
+    "offline": "Sin conexión",
+    "offline-sub": "No conectar con ningún servidor.",
+    "offline-card": "Zingo no se conecta a ningún servidor",
+    "offline-link": "Zingo está sin conexión. El enlace de pago está en Enviar, listo cuando elijas un servidor.",
+    "offline-needs-server": "Zingo está sin conexión. Elige antes un servidor."
   },
   "ironwoodbanner": {
     "hide": "Ocultar"
@@ -1185,6 +1195,7 @@
     "err-ufvk-chain": "Esta clave es de {key}, pero la red elegida es {network}. Cambia la red a {key} y vuelve a intentarlo.",
     "err-chain-change": "Una billetera no puede cambiar de red.",
     "err-server-silent": "El servidor no respondió en {seconds} s ({server}). No se guardaron los ajustes.",
+    "err-server-refused": "{server} no respondió. No se guardaron los ajustes.",
     "err-network": "Elige primero una red.",
     "err-server": "Elige primero un servidor.",
     "err-delete": "No se ha podido eliminar la billetera y sigue en la lista: {reason}",
@@ -1230,7 +1241,8 @@
     "opt-import-title": "Importar de otra instalación",
     "opt-import-sub": "Migra billeteras, libreta y swaps desde una instalación anterior",
     "change-language": "Cambiar idioma",
-    "change-currency": "Cambiar moneda"
+    "change-currency": "Cambiar moneda",
+    "err-server-network": "{server} está en {theirs} y esta billetera está en {network}. No se han guardado los ajustes."
   },
   "payuri": {
     "title": "Pagar URI (ZIP-321)",
@@ -1288,7 +1300,8 @@
     "banner-running": "Sincronizando todas las billeteras",
     "banner-count": "{done} de {total} hechas",
     "banner-count-auto": "{done} de {total} hechas · cada {n} min",
-    "banner-in-hand": "En curso · {name}:"
+    "banner-in-hand": "En curso · {name}:",
+    "offline": "Sin conexión · no se sincroniza"
   },
   "migration": {
     "accept": "Aceptar",
@@ -1598,7 +1611,8 @@
     "unattached": "Sin conexión",
     "unattached-detail": "La mixnet arranca con la billetera abierta.",
     "stranded": "Los envíos esperan a que la mixnet esté lista: Zingo PC solo envía por Nym.",
-    "privacy": "El informe contiene servidores, horas y errores, nunca claves, direcciones ni saldos."
+    "privacy": "El informe contiene servidores, horas y errores, nunca claves, direcciones ni saldos.",
+    "offline": "La mixnet está desactivada porque esta billetera está en modo sin conexión. Elige un servidor para volver a levantarla."
   },
   "walletseed": {
     "vk-copied": "Clave de visualización copiada",

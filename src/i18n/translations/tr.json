@@ -577,7 +577,8 @@
       "retrying": "Mixnet'e henüz ulaşılamıyor",
       "unattached": "Bağlı değil",
       "died": "Mixnet bağlantısı koptu",
-      "unknown": "Bilinmiyor"
+      "unknown": "Bilinmiyor",
+      "off": "Kapalı (çevrimdışı mod)"
     },
     "wallets-folder": "Cüzdan klasörü",
     "no-folder": "Henüz klasör seçilmedi",
@@ -880,7 +881,10 @@
     "quick-change": "Değiştir",
     "quick-send-to": "{name} kişisine gönder",
     "quick-available": "Kul.",
-    "quick-memo-add": "Not ekle"
+    "quick-memo-add": "Not ekle",
+    "price-offline": "Zingo çevrimdışıyken itibari para değerleri boş kalır.",
+    "headline-offline": "Çevrimdışı · son tarama %{n}",
+    "headline-offline-none": "Çevrimdışı"
   },
   "sidebar": {
     "collapse": "Kenar çubuğunu daralt",
@@ -896,7 +900,8 @@
     "server-unstable": "Kararsız",
     "server-down": "Çöktü",
     "server-unusable": "Uygun değil",
-    "server-back": "{host} yeniden çalışıyor"
+    "server-back": "{host} yeniden çalışıyor",
+    "nym-off": "Kapalı"
   },
   "header": {
     "total-balance": "Toplam bakiye",
@@ -930,7 +935,12 @@
     "behind": "Geride"
   },
   "server": {
-    "details": "Ayrıntılar"
+    "details": "Ayrıntılar",
+    "offline": "Çevrimdışı",
+    "offline-sub": "Hiçbir sunucuya bağlanma.",
+    "offline-card": "Zingo hiçbir sunucuya bağlanmıyor",
+    "offline-link": "Zingo çevrimdışı. Ödeme bağlantısı Gönder'de, bir sunucu seçtiğinizde hazır.",
+    "offline-needs-server": "Zingo çevrimdışı. Önce bir sunucu seçin."
   },
   "ironwoodbanner": {
     "hide": "Gizle"
@@ -1185,6 +1195,7 @@
     "err-ufvk-chain": "Bu anahtar {key} için, ancak seçili ağ {network}. Ağı {key} olarak değiştirip tekrar deneyin.",
     "err-chain-change": "Bir cüzdanın ağı değiştirilemez.",
     "err-server-silent": "Sunucu {seconds} sn içinde yanıt vermedi ({server}). Ayarlar kaydedilmedi.",
+    "err-server-refused": "{server} yanıt vermedi. Ayarlar kaydedilmedi.",
     "err-network": "Önce bir ağ seçin.",
     "err-server": "Önce bir sunucu seçin.",
     "err-delete": "Cüzdan silinemedi ve hâlâ listede: {reason}",
@@ -1230,7 +1241,8 @@
     "opt-import-title": "Başka bir kurulumdan içe aktar",
     "opt-import-sub": "Cüzdanları, kişileri ve takasları önceki kurulumdan taşır",
     "change-language": "Dili değiştir",
-    "change-currency": "Para birimini değiştir"
+    "change-currency": "Para birimini değiştir",
+    "err-server-network": "{server} {theirs} ağında, bu cüzdan ise {network} ağında. Ayarlar kaydedilmedi."
   },
   "payuri": {
     "title": "URI ile öde (ZIP-321)",
@@ -1288,7 +1300,8 @@
     "banner-running": "Tüm cüzdanlar eşitleniyor",
     "banner-count": "{total} içinden {done} tamam",
     "banner-count-auto": "{total} içinden {done} tamam · {n} dk'da bir",
-    "banner-in-hand": "Sıradaki · {name}:"
+    "banner-in-hand": "Sıradaki · {name}:",
+    "offline": "Çevrimdışı · eşitlenmiyor"
   },
   "migration": {
     "accept": "Kabul et",
@@ -1598,7 +1611,8 @@
     "unattached": "Bağlı değil",
     "unattached-detail": "Mixnet, açık cüzdanla birlikte başlar.",
     "stranded": "Gönderim mixnet hazır olana kadar bekler: Zingo PC yalnızca Nym üzerinden gönderir.",
-    "privacy": "Rapor sunucuları, zamanları ve hataları içerir; asla anahtarları, adresleri veya bakiyeleri içermez."
+    "privacy": "Rapor sunucuları, zamanları ve hataları içerir; asla anahtarları, adresleri veya bakiyeleri içermez.",
+    "offline": "Bu cüzdan çevrimdışı modda olduğu için mixnet kapalı. Yeniden başlatmak için bir sunucu seçin."
   },
   "walletseed": {
     "vk-copied": "Görüntüleme anahtarı kopyalandı",

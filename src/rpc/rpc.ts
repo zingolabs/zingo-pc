@@ -40,6 +40,7 @@ import {
 } from "./components/serverHealth";
 import { defaultServerUri } from "../utils/recommendedServers";
 import { isOnline } from "../utils/connectivity";
+import { isOffline } from "../utils/isOffline";
 import {
   INITIAL_SYNC_FAILURES,
   SyncFailureState,
@@ -332,6 +333,11 @@ export default class RPC {
     }
   }
 
+  /** The user chose no server: nothing that needs one is asked. */
+  private offline(): boolean {
+    return isOffline(this.currentWallet);
+  }
+
   async runTaskPromises(): Promise<void> {
     await Promise.allSettled([
       this.once("syncPoll", () => this.fetchSyncPoll()),
@@ -346,7 +352,7 @@ export default class RPC {
       this.once("messages", () => this.fetchTandZandOMessages()),
       // Foreground driver: send the current window's due parts and fold in any
       // windows missed while the app was closed. No-op when none in progress.
-      this.once("migration", () => RPC.driveMigration()),
+      this.once("migration", () => (this.offline() ? Promise.resolve() : RPC.driveMigration())),
     ]);
   }
 
@@ -374,6 +380,12 @@ export default class RPC {
     // The new wallet opened with the session's mixnet setting. Seeding the
     // indicator now keeps the previous wallet's state off the screen.
     await this.getMixnetView();
+
+    // Offline asks for no price, and the last one fetched is not today's.
+    if (this.offline()) {
+      this.fnSetZecPrice(0);
+      this.fnSetFiatPrice(this.fiatCurrency, 0);
+    }
 
     // takes a while to start
     await this.fetchTandZandOValueTransfers();
@@ -547,7 +559,23 @@ export default class RPC {
   // Special method to get the Info object. This is used both internally and by the Loading screen.
   // `walletChain` is the chain of the wallet being shown, which decides its currency whether or
   // not the server answers; `chainName` stays the server's own, which is what "Server Network" means.
-  static async getInfoObject(canSpend: boolean, walletChain?: ServerChainNameEnum): Promise<InfoClass> {
+  static async getInfoObject(
+    canSpend: boolean,
+    walletChain?: ServerChainNameEnum,
+    offline: boolean = false,
+  ): Promise<InfoClass> {
+    if (offline) {
+      // No server is asked: what the wallet itself knows, and no error to show.
+      const info = new InfoClass();
+      info.currencyName = RPC.currencyForChain(walletChain);
+      try {
+        info.zingolib = (await native.get_version()) || "<none>";
+        await RPC.populateLocalIronwoodFields(info, canSpend);
+      } catch (e) {
+        console.error("Error populating local info", e);
+      }
+      return info;
+    }
     try {
       const infostr: string = await native.info_server();
       if (!infostr) {
@@ -697,7 +725,7 @@ export default class RPC {
 
   async fetchInfo(): Promise<void> {
     const epoch = this.epoch;
-    const info: InfoClass = await RPC.getInfoObject(!this.readOnly, this.currentWallet?.chain_name);
+    const info: InfoClass = await RPC.getInfoObject(!this.readOnly, this.currentWallet?.chain_name, this.offline());
     if (this.stale(epoch)) return;
 
     this.fnSetInfo(info);
@@ -720,6 +748,7 @@ export default class RPC {
   }
 
   async fetchSyncPoll(): Promise<void> {
+    if (this.offline()) return;
     try {
       // A failed poll rejects (typed error on the throw channel); the catch
       // below records it and puts it on screen. Status replies ("not
@@ -841,6 +870,7 @@ export default class RPC {
   }
 
   async refreshSync(fullRescan?: boolean): Promise<void> {
+    if (this.offline()) return;
     try {
       // This is async, so when it is done, we finish the refresh.
       if (fullRescan) {
@@ -1178,12 +1208,17 @@ export default class RPC {
   ): Promise<void> {
     const epoch = this.epoch;
     try {
+      // The list is the wallet's own record: a server that does not answer,
+      // or no server at all, only leaves the confirmations counted from the
+      // wallet's height.
       let latestBlockHeight: number = 0;
-      const heightStr: string = await native.get_latest_block_server(this.currentWallet ? this.currentWallet.uri : "");
-      if (!heightStr) {
-        console.error("Internal Error server height");
-      } else {
-        latestBlockHeight = Number(heightStr);
+      const uri: string = this.currentWallet?.uri ?? "";
+      if (uri && !this.offline()) {
+        try {
+          latestBlockHeight = Number(await native.get_latest_block_server(uri)) || 0;
+        } catch (error) {
+          console.log(`${fetchLabel}: no server height`, error);
+        }
       }
 
       const txsJSON: RPCValueTransferType[] = await fetcher();
@@ -1771,6 +1806,7 @@ export default class RPC {
     const currency = this.fiatCurrency;
     if (
       currency === "USD" ||
+      this.offline() ||
       (this.currentWallet && this.currentWallet.chain_name !== ServerChainNameEnum.mainChainName)
     ) {
       return;
@@ -1787,6 +1823,9 @@ export default class RPC {
     // doesn't render the value anyway (BalanceBlock only shows USD when
     // currencyName === "ZEC").
     if (this.currentWallet && this.currentWallet.chain_name !== ServerChainNameEnum.mainChainName) {
+      return;
+    }
+    if (this.offline()) {
       return;
     }
 
