@@ -143,7 +143,7 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("get_seed", get_seed)?;
     cx.export_function("get_ufvk", get_ufvk)?;
     cx.export_function("get_latest_block_server", get_latest_block_server)?;
-    cx.export_function("get_lightd_info_server", get_lightd_info_server)?;
+    cx.export_function("probe_server", probe_server)?;
     cx.export_function("get_latest_block_wallet", get_latest_block_wallet)?;
     cx.export_function("get_value_transfers", get_value_transfers)?;
     cx.export_function("poll_sync", poll_sync)?;
@@ -1869,41 +1869,377 @@ fn get_latest_block_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
     })
 }
 
-/// The lightd info of any server, without a wallet: what the Server panel's
-/// custom test reads to tell the user which network a typed URI is on.
-fn get_lightd_info_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
-    let server_uri = cx.argument::<JsString>(0)?.value(&mut cx);
+const PROBE_CONNECT_TIMEOUT: std::time::Duration = netutils::time::INDEXER_CONNECT_TIMEOUT;
+const PROBE_REQUEST_TIMEOUT: std::time::Duration = netutils::time::UNARY_RPC_TIMEOUT;
 
-    spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
-        with_panic_guard(|| {
-            let lightwalletd_uri: http::Uri = match server_uri.parse() {
-                Ok(uri) => uri,
-                Err(e) => {
-                    return Err(FailureKind::Read.with(format!("failed to parse uri. {e}")));
-                }
-            };
-            match RT.block_on(async move {
-                let mut indexer = dial_indexer(lightwalletd_uri)
-                    .await
-                    .map_err(|e| chain_text(&e))?;
-                indexer
-                    .get_lightd_info(INDEXER_REQUEST_TIMEOUT)
-                    .await
-                    .map_err(|e| chain_text(&e))
-            }) {
-                Ok(info) => Ok(serde_json::json!({
-                    "version": info.version,
-                    "vendor": info.vendor,
-                    "chain_name": info.chain_name,
-                    "block_height": info.block_height,
-                    "sapling_activation_height": info.sapling_activation_height,
-                    "consensus_branch_id": info.consensus_branch_id,
-                })
-                .to_string()),
-                Err(e) => Err(FailureKind::Read.with(e)),
+struct ProbeTarget {
+    host: String,
+    port: u16,
+    resolved: Vec<std::net::IpAddr>,
+    literal: bool,
+}
+
+enum Probe {
+    Verified {
+        target: ProbeTarget,
+        latency_ms: u64,
+        info: Box<zingolib::data::ServerInfo>,
+    },
+    Unresolved {
+        host: String,
+        port: u16,
+        cause: String,
+    },
+    Unreachable {
+        target: ProbeTarget,
+        cause: String,
+    },
+    NoAnswer {
+        target: ProbeTarget,
+        after: std::time::Duration,
+    },
+    Refused {
+        target: ProbeTarget,
+        cause: String,
+    },
+}
+
+/// Dial gave up at the connect timeout (connector's `Elapsed` / OS `TimedOut` in the chain)
+fn dial_timed_out(error: &netutils::GetClientError) -> bool {
+    let mut link = std::error::Error::source(error);
+    while let Some(cause) = link {
+        if cause.is::<tokio::time::error::Elapsed>()
+            || cause
+                .downcast_ref::<std::io::Error>()
+                .is_some_and(|io| io.kind() == std::io::ErrorKind::TimedOut)
+        {
+            return true;
+        }
+        link = cause.source();
+    }
+    false
+}
+
+async fn resolve(host: &str) -> Result<Vec<std::net::IpAddr>, String> {
+    let addresses = tokio::time::timeout(PROBE_CONNECT_TIMEOUT, netutils::dns::lookup(host))
+        .await
+        .map_err(|elapsed| chain_text(&elapsed))?
+        .map_err(|cause| chain_text(&cause))?;
+    let mut resolved: Vec<std::net::IpAddr> = Vec::new();
+    for address in addresses {
+        if !resolved.contains(&address) {
+            resolved.push(address);
+        }
+    }
+    Ok(resolved)
+}
+
+impl Probe {
+    async fn of(uri: http::Uri) -> Self {
+        let host = uri.host().unwrap_or_default().to_string();
+        let port = uri
+            .port_u16()
+            .unwrap_or(if uri.scheme_str() == Some("https") { 443 } else { 80 });
+        let literal = host
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .parse::<std::net::IpAddr>();
+        let target = match literal {
+            Ok(ip) => ProbeTarget { host, port, resolved: vec![ip], literal: true },
+            Err(_) => {
+                let resolved = match resolve(&host).await {
+                    Ok(resolved) => resolved,
+                    Err(cause) => return Self::Unresolved { host, port, cause },
+                };
+                ProbeTarget { host, port, resolved, literal: false }
             }
-        })
+        };
+        let mut indexer = match dial_indexer(uri.clone()).await {
+            Ok(indexer) => indexer,
+            Err(cause) if dial_timed_out(&cause) => {
+                return Self::NoAnswer { target, after: PROBE_CONNECT_TIMEOUT };
+            }
+            Err(cause) => {
+                return Self::Unreachable { target, cause: chain_text(&cause) };
+            }
+        };
+        let started = std::time::Instant::now();
+        match indexer.get_lightd_info(PROBE_REQUEST_TIMEOUT).await {
+            Ok(info) => Self::Verified {
+                target,
+                latency_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+                info: Box::new(zingolib::data::ServerInfo::from_lightd_info(info, uri)),
+            },
+            Err(netutils::IndexerError::Deadline(_)) => Self::NoAnswer {
+                target,
+                after: PROBE_REQUEST_TIMEOUT,
+            },
+            Err(
+                failure @ (netutils::IndexerError::Unreached(_) | netutils::IndexerError::Lost(_)),
+            ) => Self::Unreachable { target, cause: chain_text(&failure) },
+            Err(failure @ netutils::IndexerError::Answered(_)) => Self::Refused {
+                target,
+                cause: chain_text(&failure),
+            },
+        }
+    }
+
+    fn report(self) -> String {
+        let report = match self {
+            Self::Verified { target, latency_ms, info } => {
+                let mut report = probe_target_json(target);
+                report["outcome"] = "verified".into();
+                report["latency_ms"] = latency_ms.into();
+                report["chain_name"] = info.chain_name.clone().into();
+                report["block_height"] = info.latest_block_height.into();
+                report["details"] = json::JsonValue::from(*info);
+                report
+            }
+            Self::Unresolved { host, port, cause } => object! {
+                "outcome" => "unresolved",
+                "host" => host,
+                "port" => port,
+                "cause" => cause,
+            },
+            Self::Unreachable { target, cause } => {
+                let mut report = probe_target_json(target);
+                report["outcome"] = "unreachable".into();
+                report["cause"] = cause.into();
+                report
+            }
+            Self::NoAnswer { target, after } => {
+                let mut report = probe_target_json(target);
+                report["outcome"] = "noAnswer".into();
+                report["after_seconds"] = after.as_secs().into();
+                report
+            }
+            Self::Refused { target, cause } => {
+                let mut report = probe_target_json(target);
+                report["outcome"] = "refused".into();
+                report["cause"] = cause.into();
+                report
+            }
+        };
+        report.pretty(2)
+    }
+}
+
+fn probe_target_json(target: ProbeTarget) -> json::JsonValue {
+    object! {
+        "host" => target.host,
+        "port" => target.port,
+        "resolved" => target.resolved.iter().map(|ip| ip.to_string()).collect::<Vec<_>>(),
+        "literal" => target.literal,
+    }
+}
+
+fn probe_server_string(server_uri: String) -> Result<String, ZingolibError> {
+    with_panic_guard(|| {
+        let uri = construct_indexer_uri(server_uri).map_err(chained(FailureKind::InvalidInput))?;
+        if uri.host().is_none_or(str::is_empty) {
+            return Err(FailureKind::InvalidInput.with("the server address has no host"));
+        }
+        Ok(RT.block_on(Probe::of(uri)).report())
     })
+}
+
+/// How far a check of any server got, without a wallet: the ffi's
+/// `probe_server`. A server that fails is an answer, not a rejection.
+fn probe_server(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let server_uri = cx.argument::<JsString>(0)?.value(&mut cx);
+    spawn_promise(&mut cx, move || probe_server_string(server_uri))
+}
+
+#[cfg(test)]
+mod probe_server_tests {
+    use std::io::Read;
+    use std::net::{TcpListener, TcpStream};
+    use std::time::{Duration, Instant};
+
+    use super::*;
+
+    const LOOPBACK_ANY_PORT: &str = "127.0.0.1:0";
+    #[cfg(not(windows))]
+    const BACKLOG_FULL_SIGNAL: Duration = Duration::from_millis(250);
+    const TIMER_SLACK: Duration = Duration::from_secs(5);
+    const H2_PREFACE_LEN: usize = 24;
+    const H2_FRAME_HEADER_LEN: usize = 9;
+    const H2_HEADERS_FRAME: u8 = 0x1;
+    const READ_CHUNK: usize = 4096;
+
+    fn outcome(server: &str) -> json::JsonValue {
+        json::parse(&probe_server_string(server.to_string()).expect("a probe reports"))
+            .expect("a probe reports json")
+    }
+
+    fn timed_outcome(server: &str) -> (json::JsonValue, Duration) {
+        let started = Instant::now();
+        let report = outcome(server);
+        (report, started.elapsed())
+    }
+
+    fn local_listener() -> (TcpListener, u16) {
+        let listener = TcpListener::bind(LOOPBACK_ANY_PORT).expect("a local listener");
+        let port = listener.local_addr().expect("a local address").port();
+        (listener, port)
+    }
+
+    fn free_port() -> u16 {
+        local_listener().1
+    }
+
+    fn serve(handle: fn(TcpStream)) -> u16 {
+        let (listener, port) = local_listener();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                handle(stream);
+            }
+        });
+        port
+    }
+
+    // A full backlog drops the connection on Unix; Windows refuses it instead.
+    #[cfg(not(windows))]
+    fn blackhole() -> (TcpListener, Vec<TcpStream>, u16) {
+        let (listener, port) = local_listener();
+        let address = listener.local_addr().expect("a local address");
+        let mut queued = Vec::new();
+        while let Ok(stream) = TcpStream::connect_timeout(&address, BACKLOG_FULL_SIGNAL) {
+            queued.push(stream);
+        }
+        (listener, queued, port)
+    }
+
+    fn read_until_headers_frame(stream: &mut TcpStream) {
+        let mut received = Vec::new();
+        let mut chunk = [0u8; READ_CHUNK];
+        loop {
+            let read = stream.read(&mut chunk).expect("the client keeps writing");
+            assert!(read > 0, "the client closed before sending a request");
+            received.extend_from_slice(&chunk[..read]);
+            let mut cursor = H2_PREFACE_LEN;
+            while received.len() >= cursor + H2_FRAME_HEADER_LEN {
+                if received[cursor + 3] == H2_HEADERS_FRAME {
+                    return;
+                }
+                let length = usize::from(received[cursor]) << 16
+                    | usize::from(received[cursor + 1]) << 8
+                    | usize::from(received[cursor + 2]);
+                cursor += H2_FRAME_HEADER_LEN + length;
+            }
+        }
+    }
+
+    fn close_after_the_request(mut stream: TcpStream) {
+        read_until_headers_frame(&mut stream);
+    }
+
+    fn never_answer(mut stream: TcpStream) {
+        let mut sink = [0u8; READ_CHUNK];
+        while matches!(stream.read(&mut sink), Ok(read) if read > 0) {}
+    }
+
+    fn assert_no_answer_after(report: &json::JsonValue, elapsed: Duration, bound: Duration) {
+        assert_eq!(report["outcome"], "noAnswer", "{report:#}");
+        assert_eq!(report["after_seconds"], bound.as_secs());
+        assert!(elapsed >= bound, "gave up after {elapsed:?}, before {bound:?}");
+        assert!(
+            elapsed < bound + TIMER_SLACK,
+            "gave up after {elapsed:?}, long past {bound:?}"
+        );
+    }
+
+    #[test]
+    fn an_address_without_a_host_is_invalid_input() {
+        for server in ["", "http://"] {
+            assert!(
+                probe_server_string(server.to_string())
+                    .is_err_and(|error| failed_as(&error, FailureKind::InvalidInput)),
+                "{server:?} has no host"
+            );
+        }
+    }
+
+    #[test]
+    fn a_host_that_does_not_resolve_reports_unresolved() {
+        let report = outcome("https://zingo-probe.invalid:9067");
+        assert_eq!(report["outcome"], "unresolved");
+        assert_eq!(report["host"], "zingo-probe.invalid");
+        assert_eq!(report["port"], 9067);
+    }
+
+    #[test]
+    fn a_closed_port_on_a_literal_address_reports_unreachable() {
+        let report = outcome(&format!("http://127.0.0.1:{}", free_port()));
+        assert_eq!(report["outcome"], "unreachable");
+        assert_eq!(report["literal"], true);
+        assert_eq!(report["resolved"][0], "127.0.0.1");
+    }
+
+    #[test]
+    fn a_closed_port_on_a_resolved_name_reports_unreachable_with_its_addresses() {
+        let report = outcome(&format!("http://localhost:{}", free_port()));
+        assert_eq!(report["outcome"], "unreachable", "{report:#}");
+        assert_eq!(report["literal"], false);
+        assert!(
+            report["resolved"]
+                .members()
+                .any(|address| address == "127.0.0.1" || address == "::1"),
+            "{report:#}"
+        );
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_target_that_drops_every_connection_reports_no_answer_after_the_connect_bound() {
+        let (_listener, _queued, port) = blackhole();
+        let (report, elapsed) = timed_outcome(&format!("http://127.0.0.1:{port}"));
+        assert_no_answer_after(&report, elapsed, PROBE_CONNECT_TIMEOUT);
+    }
+
+    #[test]
+    fn a_server_that_never_answers_reports_no_answer_after_the_request_bound() {
+        let port = serve(never_answer);
+        let (report, elapsed) = timed_outcome(&format!("http://127.0.0.1:{port}"));
+        assert_no_answer_after(&report, elapsed, PROBE_REQUEST_TIMEOUT);
+    }
+
+    #[test]
+    fn a_connection_the_server_closes_mid_request_is_unreachable_not_refused() {
+        let port = serve(close_after_the_request);
+        let report = outcome(&format!("http://127.0.0.1:{port}"));
+        assert_eq!(report["outcome"], "unreachable", "{report:#}");
+    }
+
+    #[test]
+    fn a_verified_report_carries_the_server_info_as_fields() {
+        let info = zingolib::data::ServerInfo {
+            version: "0.1.0".to_string(),
+            git_commit: String::new(),
+            server_uri: "http://127.0.0.1:9067".parse().expect("a server uri"),
+            vendor: "zingo-test".to_string(),
+            taddr_support: true,
+            chain_name: "regtest".to_string(),
+            sapling_activation_height: 1,
+            consensus_branch_id: String::new(),
+            latest_block_height: 7,
+        };
+        let probe = Probe::Verified {
+            target: ProbeTarget {
+                host: "127.0.0.1".to_string(),
+                port: 9067,
+                resolved: vec![std::net::Ipv4Addr::LOCALHOST.into()],
+                literal: true,
+            },
+            latency_ms: 1,
+            info: Box::new(info),
+        };
+        let report = json::parse(&probe.report()).expect("json");
+        assert_eq!(report["details"]["vendor"], "zingo-test", "{report:#}");
+        assert_eq!(report["details"]["version"], "0.1.0");
+        assert_eq!(report["details"]["chain_name"], "regtest");
+        assert_eq!(report["details"]["latest_block_height"], 7);
+    }
 }
 
 fn get_latest_block_wallet_string() -> Result<String, ZingolibError> {

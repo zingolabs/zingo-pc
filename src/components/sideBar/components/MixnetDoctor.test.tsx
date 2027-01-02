@@ -13,7 +13,7 @@ jest.mock("../../../electronBridge");
 jest.mock("../../../rpc/rpc");
 
 const getState = RPC.getMixnetDoctorState as jest.MockedFunction<typeof RPC.getMixnetDoctorState>;
-const lightdInfo = native.get_lightd_info_server as jest.Mock;
+const probe = native.probe_server as jest.Mock;
 
 const state: DoctorState = {
   at: 1_800_000_000_000,
@@ -43,7 +43,9 @@ const show = (status: RPCMixnetStatusType = { mode: "ready" }) =>
 
 beforeEach(() => {
   getState.mockReset().mockResolvedValue(state);
-  lightdInfo.mockReset().mockResolvedValue(JSON.stringify({ chain_name: "main", block_height: 3_700_000 }));
+  probe
+    .mockReset()
+    .mockResolvedValue(JSON.stringify({ outcome: "verified", chain_name: "main", block_height: 3_700_000 }));
   (clipboard.writeText as jest.Mock).mockReset();
 });
 
@@ -52,7 +54,7 @@ test("Tests that the screen opens on the verdict with no diagnostics run when th
 
   expect(await screen.findByText("Connected")).toBeInTheDocument();
   expect(screen.queryByText("Your server")).toBeNull();
-  expect(lightdInfo).not.toHaveBeenCalled();
+  expect(probe).not.toHaveBeenCalled();
 });
 
 test("Tests that the report carries the reconnect cause when the Nym client reconnects.", async () => {
@@ -72,7 +74,7 @@ test("Tests that both steps pass when the server answers directly and the mixnet
   fireEvent.click(screen.getByRole("button", { name: "Run diagnostics" }));
 
   const steps = await screen.findAllByRole("listitem");
-  expect(lightdInfo).toHaveBeenCalledWith("https://zec.rocks:443");
+  expect(probe).toHaveBeenCalledWith("https://zec.rocks:443");
   expect(steps.map((step) => step.textContent)).toEqual(["✓Your server", "✓Mixnet"]);
 });
 
@@ -82,7 +84,9 @@ test("Tests that the server is blamed with a server choice when it does not answ
     status: { mode: "died" },
     network: { ...state.network!, nym: { state: "stopped" } },
   });
-  lightdInfo.mockRejectedValue(new Error("connection refused"));
+  probe.mockResolvedValue(
+    JSON.stringify({ outcome: "unreachable", host: "zec.rocks", port: 443, cause: "connection refused" }),
+  );
   show({ mode: "died" });
   await screen.findByText("The connection to the mixnet was lost");
 

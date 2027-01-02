@@ -153,8 +153,8 @@ focus shows a ring on every control, and the app follows the system's
   the language, the currency and the wallpaper; later ones in a dialog. On the Mac App Store and Flatpak its first step also imports the
   data of another installation. Each takes a name, its birthday (with _Use default_), and under Advanced its
   network, sync performance and server (Auto, a listed server with its round trip, or a custom one; Regtest is custom
-  only). A custom server can be tried first with _Test server_, which asks it for its info without touching
-  the wallet. Wallet settings move the open wallet to a new server in place when the server is all that changes; with a new sync performance they test it for up to 15 s and reopen the wallet on it
+  only). A custom server can be tried first with _Test server_, which checks it without touching
+  the wallet and says how far it got: the name resolved, the port connected, the server answered, and on which network. Wallet settings move the open wallet to a new server in place when the server is all that changes; with a new sync performance they test it for up to 15 s and reopen the wallet on it
 - Seed backup: a wallet created here asks, from a Dashboard notice, to write its words down and type
   three of them back; the check can be repeated from the seed dialog (_Verify again_). Wallets restored
   from a seed, and those from before the check, are not asked

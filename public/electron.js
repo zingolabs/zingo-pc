@@ -1884,9 +1884,7 @@ handleNative("native:get_latest_block_server", (_e, server_uri) =>
   requireNative("get_latest_block_server").get_latest_block_server(server_uri),
 );
 handleNative("native:change_server", (_e, server_uri) => requireNative("change_server").change_server(server_uri));
-handleNative("native:get_lightd_info_server", (_e, server_uri) =>
-  requireNative("get_lightd_info_server").get_lightd_info_server(server_uri),
-);
+handleNative("native:probe_server", (_e, server_uri) => requireNative("probe_server").probe_server(server_uri));
 handleNative("native:parse_address", (_e, address) => requireNative("parse_address").parse_address(address));
 handleNative("native:check_my_address", (_e, address) => requireNative("check_my_address").check_my_address(address));
 handleNative("native:parse_ufvk", (_e, ufvk) => requireNative("parse_ufvk").parse_ufvk(ufvk));

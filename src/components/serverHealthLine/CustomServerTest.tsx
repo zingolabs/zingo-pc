@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, XIcon } from "lucide-react";
-import { native } from "../../electronBridge";
 import { ServerChainNameEnum } from "../appstate";
 import Utils from "../../utils/utils";
+import { probeServer } from "../../utils/probeServer";
 import Button from "../ui/Button";
 import Icon from "../ui/Icon";
 import styles from "./ServerModal.module.css";
@@ -10,13 +10,14 @@ import styles from "./ServerModal.module.css";
 type Tone = "ok" | "bad" | "warn" | "";
 type Line = { text: string; tone: Tone; final?: boolean; details?: string };
 
-type LightdInfo = {
-  version: string;
-  vendor: string;
-  chain_name: string;
-  block_height: number;
-  sapling_activation_height: number;
-  consensus_branch_id: string;
+/** The LightdInfo a verified probe carries, on one line. */
+const detailsLine = (details: string): string => {
+  try {
+    const info = JSON.parse(details);
+    return `version: ${info.version} | chainName: ${info.chain_name} | blockHeight: ${info.latest_block_height} | saplingActivationHeight: ${info.sapling_activation_height} | vendor: ${info.vendor}`;
+  } catch {
+    return details;
+  }
 };
 
 /** host:port as the test names it: the port a lightwalletd URI defaults to when none is typed. */
@@ -41,9 +42,9 @@ type CustomServerTestProps = {
 };
 
 /**
- * Test server, for a typed URI: asks it for its lightd info straight, outside the
- * wallet, and says what came back. The wallet is not touched, so a server that
- * fails leaves nothing to undo.
+ * Test server, for a typed URI: probes it straight, outside the wallet, and says
+ * how far it got (name resolved, connected, answered, network). The wallet is not
+ * touched, so a server that fails leaves nothing to undo.
  */
 const CustomServerTest: React.FC<CustomServerTestProps> = ({ uri, chainName, currentUri }) => {
   const [testing, setTesting] = useState<boolean>(false);
@@ -56,41 +57,67 @@ const CustomServerTest: React.FC<CustomServerTestProps> = ({ uri, chainName, cur
     setDetailsOpen(false);
     setTesting(true);
     setLines([first]);
-    const start = Date.now();
-    let info: LightdInfo;
-    try {
-      info = JSON.parse(await native.get_lightd_info_server(uri.trim()));
-    } catch (error) {
-      setLines([
-        first,
-        { text: `No answer from ${addr}`, tone: "bad", details: `${error}` },
-        {
-          text: "Check the host for typos, and that the node is running and the port is open.",
-          tone: "bad",
-          final: true,
-        },
-      ]);
+    const fail = (...rest: Line[]) => {
+      setLines([first, ...rest]);
       setTesting(false);
+    };
+    const bad = (text: string, details?: string): Line => ({ text, tone: "bad", details: details || undefined });
+    const fix = (text: string): Line => ({ text, tone: "bad", final: true });
+    const result = await probeServer(uri.trim());
+    if (!result.ok) {
+      fail(bad(result.error.message), fix("Check the address and try again."));
       return;
     }
-    const ms = Date.now() - start;
+    const probe = result.value;
+    if (probe.outcome === "unresolved") {
+      fail(bad(`Couldn't resolve ${probe.host}`, probe.cause), fix("Check the host for typos."));
+      return;
+    }
+    const ip = probe.resolved[0] ?? probe.host;
+    const reached: Line = { text: probe.literal ? `Using address ${ip}` : `DNS resolved to ${ip}`, tone: "ok" };
+    if (probe.outcome === "unreachable") {
+      fail(
+        reached,
+        bad(`Couldn't connect to ${probe.host}:${probe.port}`, probe.cause),
+        fix("Check that your node is running and the port is open."),
+      );
+      return;
+    }
+    if (probe.outcome === "noAnswer") {
+      fail(
+        reached,
+        bad(`No response on port ${probe.port} after ${probe.afterSeconds} s`),
+        fix("Check that your node is running and the port is open."),
+      );
+      return;
+    }
+    if (probe.outcome === "refused") {
+      fail(
+        reached,
+        bad("The server answered with an error", probe.cause),
+        fix("Check that this is a Zcash indexer (zingod, Zaino or lightwalletd)."),
+      );
+      return;
+    }
     const network = Utils.chainDisplayName(chainName);
-    const details = `version: ${info.version} | chainName: ${info.chain_name} | blockHeight: ${info.block_height} | saplingActivationHeight: ${info.sapling_activation_height} | vendor: ${info.vendor}`;
-    const answered: Line = { text: `GetLightdInfo responded in ${ms} ms`, tone: "ok" };
-    if (info.chain_name !== chainName) {
-      const theirs = Utils.chainDisplayName(info.chain_name as ServerChainNameEnum) || info.chain_name;
+    const details = detailsLine(probe.details);
+    const answered: Line = { text: `GetLightdInfo responded in ${probe.latencyMs} ms`, tone: "ok" };
+    if (probe.chainName !== chainName) {
+      const theirs = Utils.chainDisplayName(probe.chainName as ServerChainNameEnum) || probe.chainName;
       setLines([
         first,
+        reached,
         answered,
-        { text: `chainName is "${info.chain_name}", expected "${chainName}"`, tone: "bad", details },
+        { text: `chainName is "${probe.chainName}", expected "${chainName}"`, tone: "bad", details },
         { text: `This server is on ${theirs}, not ${network}.`, tone: "bad", final: true },
       ]);
     } else {
       setLines([
         first,
+        reached,
         answered,
         {
-          text: `Endpoint verified: ${network}, block ${info.block_height.toLocaleString("en-US")}`,
+          text: `Endpoint verified: ${network}, block ${probe.blockHeight.toLocaleString("en-US")}`,
           tone: "ok",
           details,
         },

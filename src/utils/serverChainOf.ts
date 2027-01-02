@@ -1,13 +1,9 @@
-import { native } from "../electronBridge";
+import { probeServer } from "./probeServer";
 
 /** The network the server at `uri` says it is on, or null when it does not answer. */
 export const serverChainOf = async (uri: string): Promise<string | null> => {
-  try {
-    const info: { chain_name?: string } = JSON.parse(await native.get_lightd_info_server(uri));
-    return info.chain_name || null;
-  } catch {
-    return null;
-  }
+  const result = await probeServer(uri);
+  return result.ok && result.value.outcome === "verified" ? result.value.chainName || null : null;
 };
 
 export default serverChainOf;
